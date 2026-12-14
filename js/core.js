@@ -68,6 +68,8 @@
       gait: { walk: { phases: [0, 0.5], duty: [0.66, 0.58] }, run: { phases: [0, 0.5], duty: [0.40, 0.27] }, frRun: 0.5, frMax: 5 },
       torso: { len: 0.50, neck: 0.13, headR: 0.115, shoulderW: 0.19 },
       arms: { upper: 0.29, lower: 0.27 },
+      // in water: how fast it swims, and its weight for its size against water's (with kit, a little more: it has to work to stay up)
+      swim: { v: 1.2, density: 1.01 },
       mount: { type: 'held', kit: 'rifle', omega: 38, aimOmega: 16, min: -0.9, max: 1.1, yaw: 1.0 },
       fight: { stance: [[-0.17, 0.05], [0.16, -0.03]] }       // on guard: right foot back, left foot forward
     },
@@ -110,7 +112,7 @@
       gait: { walk: { phases: [0, 0.75, 0.5, 0.25], duty: [0.72, 0.60] }, run: { phases: [0, 0.5, 0.5, 0], duty: [0.46, 0.36] }, frRun: 0.5, frMax: 2.2,
         gallop: { phases: [0.88, 0.43, 0, 0.55], duty: [0.34, 0.24], fr: 2.2, frMax: 14 } },
       beast: { half: 0.36, neck: 0.27, neckUp: 0.55, skull: 0.21, jaw: 0.17, flex: 0.20, rock: 0.08 },
-      tail: { at: [-0.40, 0.01], n: 4, seg: 0.085, rest: 1.05, curl: 0.10, omega: 12, zeta: 0.35, soft: 0.5, sag: 0.15, lift: 0.9, wag: 0.35, alert: 1.0, sway: 0.3 },
+      tail: { at: [-0.40, 0.01], keep: 0.095, fore: 0.1, n: 4, seg: 0.085, rest: 1.05, curl: 0.10, omega: 12, zeta: 0.35, soft: 0.5, sag: 0.15, lift: 0.9, wag: 0.35, alert: 1.0, sway: 0.3 },
       mount: { type: 'jaw', n: 1, rate: 2, kick: 0, rise: 0, omega: 30, aimOmega: 11, min: -0.7, max: 0.7, yaw: 1.0, bodyKick: 0 }
     },
     horse: {
@@ -126,7 +128,7 @@
       gait: { walk: { phases: [0, 0.75, 0.5, 0.25], duty: [0.70, 0.60] }, run: { phases: [0, 0.5, 0.5, 0], duty: [0.45, 0.36] }, frRun: 0.5, frMax: 2.4,
         gallop: { phases: [0.88, 0.43, 0, 0.55], duty: [0.32, 0.22], fr: 2.4, frMax: 16 } },
       beast: { half: 0.55, neck: 0.62, neckUp: 0.78, skull: 0.44, jaw: 0.30, flex: 0.06, rock: 0.05, look: 'horse' },
-      tail: { at: [-0.60, 0.12], n: 5, seg: 0.15, rest: 1.25, curl: 0.05, omega: 9, zeta: 0.4, soft: 0.6, sag: 0.2, lift: 0.75, wag: 0.25, alert: 0.25, sway: 0.25 },
+      tail: { at: [-0.75, 0.17], keep: 0.145, fore: -0.15, n: 5, seg: 0.15, rest: 0.9, curl: 0.16, omega: 9, zeta: 0.4, soft: 0.6, sag: 0.2, lift: 0.75, wag: 0.25, alert: 0.25, sway: 0.25 },
       mount: { type: 'jaw', n: 1, rate: 2, kick: 0, rise: 0, omega: 30, aimOmega: 8, min: -0.7, max: 0.5, yaw: 0.9, bodyKick: 0 },
       // where a rider sits: the seat from the body's root (along, up); stirrups and hands from the seat (along, up, to the side)
       saddle: { at: [0.02, 0.33], stirrup: [0.10, -0.50, 0.33], hands: [0.34, 0.20, 0.10], reins: 'bit' }
@@ -169,10 +171,10 @@
     [1, -1].forEach(function (sd) { for (var k = 0; k < 4; k++) legs.push(leg((sd > 0 ? 'R' : 'L') + nm[k], sd, [ax[k], 0.02, sd * 0.15], [rx[k], sd * rz[k]], 0.40, 0.52, [0.15 * (1.5 - k), 1, sd * 0.3])); });
     return {
       id: 'scorpion', label: 'Scorpion', kind: 'hex', L: 0.55, rootHeight: 0.30, crouchDrop: 0.35, runDrop: 0,
-      vmax: 3.4, viewH: 2.3, jumpH: 0, bob: 0.3, sway: 0.25, liftWalk: 0.16, liftRun: 0.16, runStride: 1,
+      vmax: 2.4, viewH: 2.3, jumpH: 0, bob: 0.3, sway: 0.25, liftWalk: 0.16, liftRun: 0.16, runStride: 1,
       legs: legs,
       gait: { walk: { phases: [0, 0.5, 0, 0.5, 0.5, 0, 0.5, 0], duty: [0.70, 0.55] }, run: null, frRun: 0.7, frMax: 1.2 },
-      arthro: { half: 0.38, claw: { at: [0.40, 0.02, 0.16], upper: 0.32, lower: 0.34, hand: 0.24, rest: [0.92, 0.10, 0.34] } },
+      arthro: { half: 0.38, claw: { at: [0.45, 0.03, 0.09], upper: 0.30, lower: 0.32, hand: 0.24, rest: [0.95, 0.10, 0.30], pole: [0.5, 1, 0.15] } },      // the claws leave the front of the shell, clear of the first legs
       tail: { at: [-0.42, 0.05], n: 6, seg: 0.22, rest: -1.0, curl: -0.44, omega: 12, zeta: 0.5, soft: 0.3, sag: 0.08, lift: 0, wag: 0.10, alert: 0, sway: 0.08 },
       mount: { type: 'jaw', n: 1, rate: 2, kick: 0, rise: 0, omega: 30, aimOmega: 9, min: -0.3, max: 0.5, yaw: 0.6, bodyKick: 0 }
     };
@@ -181,6 +183,24 @@
   // Dynamic similarity: animals of different sizes move alike at the same
   // Froude number v^2 / (g L). This is what makes the mech stride slowly
   // and the soldier quickly without tuning either by hand.
+  // how close two feet of one body may come: ch.clear, or twice the leg's thickness at the foot (ch.thick) and a little, or a ninth of the leg
+  function footClear(ch) { return ch.clear != null ? ch.clear : ch.thick ? 2 * ch.thick + 0.02 * ch.L : 0.11 * ch.L; }
+  /* The room a foot has, for a body with three or more legs on a side: the least distance between the places of two
+     neighbouring feet of one side, less the feet themselves; and how far the furthest foot is from the middle. */
+  function legRoom(ch) {
+    if (ch.room !== undefined) return ch.room;
+    var n = ch.legs.length, i, j, gap = 1e9, far = 0, side = [0, 0];
+    for (i = 0; i < n; i++) side[ch.legs[i].side > 0 ? 0 : 1]++;
+    if (Math.max(side[0], side[1]) < 3) return (ch.room = null);
+    for (i = 0; i < n; i++) {
+      var a = ch.legs[i].rest; far = Math.max(far, Math.sqrt(a[0] * a[0] + a[1] * a[1]));
+      for (j = i + 1; j < n; j++) if (ch.legs[j].side === ch.legs[i].side) { var b = ch.legs[j].rest, d = Math.sqrt((a[0] - b[0]) * (a[0] - b[0]) + (a[1] - b[1]) * (a[1] - b[1])); if (d < gap) gap = d; }
+    }
+    // feet that step together when the body turns on the spot make one set; the sets step one after another
+    var ph = (ch.gait.run || ch.gait.walk).phases, sets = 0;
+    for (i = 0; i < n; i++) { for (j = 0; j < i; j++) if (Math.abs(wrapPi(TAU * (ph[i] - ph[j]))) <= 0.1) break; if (j === i) sets++; }
+    return (ch.room = { gap: gap, far: far, travel: Math.max(gap - footClear(ch), 0.3 * gap), sets: sets });
+  }
   function gaitParams(ch, S, st, dt) {
     var Leff = ch.L * (1 - 0.5 * ch.crouchDrop * S.crouch);
     var Tn = TAU * Math.sqrt(Leff / G);              // natural swing period of the leg
@@ -218,6 +238,30 @@
     var Ts = period / 2;
     var Ar = Math.min(G * Ts * Ts / (TAU * TAU) * (1 + 2 * Math.max(0, 0.5 - duty)), 0.09 * Leff);
     return { Leff: Leff, Tn: Tn, Fr: Fr, run: run, stride: stride, period: period, duty: duty, phases: phases, moving: moving, Aw: Aw, Ar: Ar, gal: gal };
+  }
+
+  /* Room for the feet. The gait above gives the stride a body of that leg length takes at that speed; three things
+     can make it take shorter, quicker ones instead, so that no leg has to cross another.
+     Going sideways, a foot has only the room between the other foot and as far out as its leg reaches.
+     Turning tightly, the body comes round over a planted foot: no more than a quarter of a right angle or so a step.
+     With three or more legs on a side, a foot is never carried back as far as the next foot behind it comes forward:
+     the ground a foot covers while planted is no more than the room between it and its neighbour (a turn moves the
+     outer feet further than the body: that counts too), and the body goes faster by stepping more often. */
+  function gaitRoom(ch, S, gp, dzA) {
+    var period = gp.period, duty = gp.duty, zi;
+    if (dzA > 1e-6) {
+      var zr = 1e9;
+      for (zi = 0; zi < ch.legs.length; zi++) zr = Math.min(zr, Math.abs(ch.legs[zi].attach[2]) + 0.4 * (ch.legs[zi].upper + ch.legs[zi].lower) - 0.5 * footClear(ch));
+      period = Math.min(period, zr / (duty * S.v * dzA + 1e-9));
+    }
+    if (Math.abs(S.om) > 1e-6) period = Math.min(period, 0.45 / (duty * Math.abs(S.om)));
+    var room = legRoom(ch);
+    if (room) period = Math.min(period, room.travel / (duty * (S.v + Math.abs(S.om) * room.far) + 1e-9));
+    if (period >= gp.period) return;
+    gp.period = period; gp.stride = S.v * period;
+    var q4 = Math.min(gp.stride / 4, 0.8 * gp.Leff), Ts = period / 2;
+    gp.Aw = 0.3 * (gp.Leff - Math.sqrt(gp.Leff * gp.Leff - q4 * q4));
+    gp.Ar = Math.min(G * Ts * Ts / (TAU * TAU) * (1 + 2 * Math.max(0, 0.5 - duty)), 0.09 * gp.Leff);
   }
 
   // Idle motion is built from three harmonics of one period, so an idle clip loops exactly.
@@ -266,11 +310,12 @@
       twist: sp(0), kit: ch.mount.kit || null, ammo: ch.mount.kit ? fullAmmo(ch.mount.kit) : null, act: null,
       jaw: sp(0), gal: 0, galWant: false, chains: {}, vl: null, tv: [1, 0],
       guard: sp(0), block: sp(0), stance: sp(0), carry: null, mv: [0, 0], actCrouch: 0, actBack: 0, acTw: 0, hoRel: [null, null],
-      item: null, actRise: 0, hopWant: 0, brace: sp(0), braceH: 0, stun: 0, faced: false
+      item: null, actRise: 0, hopWant: 0, brace: sp(0), braceH: 0, stun: 0, faced: false, wade: 0, swim: null
     };
     S.legs = ch.legs.map(function (l) {
       return { ball: [l.rest[0], env.terrain(l.rest[0]), l.rest[1]], swing: null, alpha: 0, strike: 0, slope: 0, fwd: 0, drop: 0, refY: g0, w: null, hd: 0 };
     });
+    if (ch.fish) { S.mode = 'swim'; S.y = S.lastY = g0 + 1.5 * ch.L; }
     return S;
   }
 
@@ -287,6 +332,8 @@
     // on the move: no tighter than about one leg length of radius, no more than a third of g sideways.
     // on the spot: as fast as the feet can shuffle, easing off whenever a foot falls behind
     var omSpot = 5 / Tn0 * clamp(1.8 - (S.lag || 0) / 0.2, 0.2, 1) * clamp(1 - S.v / (0.5 * Math.sqrt(G * L)), 0, 1);
+    var roomT = legRoom(ch);
+    if (roomT) omSpot = Math.min(omSpot, roomT.travel / (roomT.far * roomT.sets * 0.17 * Tn0));      // many feet: no faster than they can all be brought round without crossing
     var omMax = Math.max(omSpot, S.v > 0.01 ? Math.min(0.35 * G / S.v, S.v / (1.1 * L)) : 0) * clamp(1 - S.reachDrop / (0.05 * L), 0.1, 1);   // and never faster than the legs can reach
     var omT = inp.heading != null ? clamp(he * 6, -omMax, omMax) : clamp(inp.steer || 0, -1, 1) * omMax;
     if (S.jump && S.jump.stage === 'air') omT = S.om;
@@ -297,6 +344,16 @@
     function toL(p) { var x = p[0] - S.px, z = (p[2] || 0) - S.pz; return [S.x + x * hc + z * hs, p[1], -x * hs + z * hc]; }
     // ground height under a point given in the body's frame
     var terrain = function (lx, lz) { return env.terrain(S.px + (lx - S.x) * hc - (lz || 0) * hs, S.pz + (lx - S.x) * hs + (lz || 0) * hc); };
+    /* Water. env.water(x, z), when the game gives it, is the height of the surface there (null where there is none).
+       Wading costs speed - a little to the ankles, most of it to the chest - and takes the weight off the legs, so
+       the bounce goes out of the step and a jump out of the legs. A body that swims (ch.swim) floats off its feet
+       where the water is deep enough; one that does not walks on the bottom. */
+    var wy = waterAt(env, S.px, S.pz), wd = Math.max(0, wy - terrain(S.x, 0)), wade = clamp(wd / (1.2 * ch.rootHeight), 0, 1), wk = Math.sqrt(wade);
+    S.wade += (wade - S.wade) * decay(8, dt);
+    if (ch.swim && S.mode === 'ground' && wd > floatDepth(ch) && (!S.jump || S.jump.stage !== 'air' || S.jump.y - 0.5 * ch.rootHeight < wy)) {
+      toSwim(S, ch, env, S.jump && S.jump.stage === 'air' ? S.jump.vy : 0, S.jump && S.jump.stage === 'air' ? S.jump.y : S.y);
+      S.t -= dt; return stepSwimBody(S, ch, inp, st, env, dt);
+    }
     // a blow that does not floor the body: it slides, the torso snaps away, the knees give, the aim is thrown
     if (inp.hit) {
       var hi = inp.hit.impulse, kq = Math.sqrt(L / 0.92), hf = hi[0] * hc + (hi[2] || 0) * hs, hlat = -hi[0] * hs + (hi[2] || 0) * hc, hm = Math.sqrt(hf * hf + hlat * hlat);
@@ -308,6 +365,7 @@
     S.crouch += (Math.max(clamp(inp.crouch || 0, 0, 1), S.actCrouch || 0) - S.crouch) * decay(14 / Tn0, dt);
     var vT = clamp(inp.speed || 0, 0, ch.vmax * (1 - 0.65 * Math.min(S.crouch, 1)));
     if (S.stun > 0) { S.stun -= dt; vT = 0; }                  // getting up out of a hard landing
+    if (wade > 0) vT = Math.min(vT, ch.vmax * (1 - 0.88 * wk));
     if (S.carry) vT = S.act ? 0 : Math.min(vT, 0.62 * Math.sqrt(G * L));       // a load is walked, not run; lifting and setting down are done standing
     var kitNow = heldKit(S, ch);
     if (kitNow && kitNow.pace && S.armed.x > 0.5) vT = Math.min(vT, kitNow.pace * Math.sqrt(G * L));       // nor is a case on wheels run with
@@ -315,6 +373,7 @@
     var aMax = (vT > S.v ? 0.4 : 0.65) * G;
     if (S.jump && S.jump.pounce && S.jump.stage === 'land') aMax = 1.3 * G;      // dig in after a pounce
     if (S.stun > 0) aMax = (0.65 + 0.9 * S.braceH) * G;        // and after coming down hard
+    if (wade > 0) aMax *= vT > S.v ? 1 - 0.55 * wade : 1 + 1.5 * wade;      // water holds a body back, and stops it sooner
     var dv = clamp(vT - S.v, -aMax * dt, aMax * dt), dx = 1, dz = 0;
     if (S.jump && S.jump.stage === 'air') dv = 0;              // no steering in the air
     if (inp.dir || S.vl) {
@@ -334,11 +393,11 @@
     }
     S.a += (dv / dt - S.a) * decay(30 / Tn0, dt);
     S.v += dv;
-    var gp = gaitParams(ch, S, st, dt);
+    var gp = gaitParams(ch, S, st, dt); gaitRoom(ch, S, gp, Math.abs(dz));
     // jump: crouch (prep), leave the ground on a ballistic arc (air), absorb the landing with a spring (land)
     var J = S.jump, n = S.legs.length;
     // inp.jump: true for a full jump, or a number (0.3 to 1) for that part of the full height
-    if (inp.jump && !J && ch.jumpH && !S.carry && !(S.act && S.act.name !== 'reload')) J = S.jump = { stage: 'prep', t: 0, vy: 0, y: 0, v0: Math.sqrt(2 * G * ch.jumpH * L * (inp.jump === true ? 1 : clamp(inp.jump, 0.3, 1))), phi: 0, landed: false };
+    if (inp.jump && !J && ch.jumpH && !S.carry && !(S.act && S.act.name !== 'reload')) J = S.jump = { stage: 'prep', t: 0, vy: 0, y: 0, v0: Math.sqrt(2 * G * ch.jumpH * L * (inp.jump === true ? 1 : clamp(inp.jump, 0.3, 1)) * (1 - 0.85 * wade)), phi: 0, landed: false };
     if (S.hopWant) {                                           // a hop, to reach something overhead: no higher than it has to be
       if (!J && ch.jumpH) J = S.jump = { stage: 'prep', t: 0, vy: 0, y: 0, v0: Math.sqrt(2 * G * S.hopWant), phi: 0, landed: false };
       S.hopWant = 0;
@@ -410,7 +469,8 @@
            A hard landing is taken deep, with the hands going out to the ground, and the feet dig in until it is over. What it does to
            the body beyond that (a roll, a knock-down, damage) is the game's to say: the 'impact' event carries the
            speed, the height fallen and this number. */
-        var vi = -J.vy, vs = Math.sqrt(2 * G * 1.5 * ch.jumpH * L), vh = Math.sqrt(2 * G * 3 * L), hard = clamp((vi - vs) / (vh - vs), 0, 1.5);
+        var vi = -J.vy, vs = Math.sqrt(2 * G * 1.5 * ch.jumpH * L), vh = Math.sqrt(2 * G * 3 * L), hard = clamp((vi - vs) / (vh - vs), 0, 1.5) * (1 - 0.8 * wade);      // water takes most of a landing
+        if (wd > 0.05 * L) S.events.push({ type: 'splash', pos: toW([S.x, wy, 0]), v: vi, depth: wd });
         S.braceH = Math.min(hard, 1); S.stun = hard > 0 ? (0.10 + 0.22 * S.braceH) * Tn0 : 0;
         S.events.push({ type: 'impact', v: vi, drop: J.top - J.y, hard: hard });
         for (i = 0; i < n; i++) {
@@ -464,6 +524,18 @@
     S.idleT = standing && !J && Math.abs(S.om) < 0.2 ? S.idleT + dt : 0;
 
     var stanceTravel = gp.duty * gp.stride;
+    /* Two legs on a side, one behind the other: once the steps are long enough for the hind foot to come forward
+       past where the fore foot goes back, they cannot share a track. The hind feet then go down outside the fore
+       feet, and the fore feet a little inside, as a trotting or galloping animal's do. */
+    var lane = [], Rl = footClear(ch);
+    for (i = 0; i < n; i++) {
+      lane.push(0);
+      if (n < 4 || legRoom(ch)) continue;
+      for (var jl = 0; jl < n; jl++) if (jl !== i && ch.legs[jl].side === ch.legs[i].side) {
+        var gx = ch.legs[i].rest[0] - ch.legs[jl].rest[0], wl = clamp((stanceTravel + 3 * Rl - Math.abs(gx)) / (2 * Rl), 0, 1);
+        lane[i] = (ch.legs[i].side > 0 ? 1 : -1) * wl * Rl * (gx < 0 ? 1.2 : -0.3) * dx * dx;      // (not in a side step)
+      }
+    }
     for (i = 0; i < S.legs.length; i++) {
       lg = S.legs[i]; ld = ch.legs[i];
       if (air) {
@@ -510,10 +582,36 @@
         }
         // where the foot's place under the body will be when it lands: the body will have moved on and turned
         var fwd = S.v * tRem + 0.5 * S.a * tRem * tRem * (standing ? 0 : 1), ang = S.om * tRem, ca = Math.cos(ang), sa = Math.sin(ang);
-        var rr = restOf(i), rx = rr[0] + lead * dx, rz = rr[1] + lead * dz, ch2 = Math.cos(ang / 2), sh2 = Math.sin(ang / 2);
-        if (dz) rz = ld.side > 0 ? Math.max(rz, 0.02 * L) : Math.min(rz, -0.02 * L);        // going sideways, a foot closes up to the other but does not cross it
+        var rr = restOf(i), rx = rr[0] + lead * dx, rz = rr[1] + lead * dz + lane[i], ch2 = Math.cos(ang / 2), sh2 = Math.sin(ang / 2);
+        if (dz) {
+          // going sideways, a foot closes up to the other but does not cross it, nor come nearer than the legs are thick:
+          // the feet are set that much wider apart, as a side step is taken
+          var zmin = 0.5 * footClear(ch), sgz = ld.side > 0 ? 1 : -1;
+          rz += sgz * Math.max(0, zmin + Math.abs(lead * dz) - Math.abs(rr[1]));
+          rz = sgz > 0 ? Math.max(rz, zmin) : Math.min(rz, -zmin);
+        }
         var tx = S.x + fwd * (dx * ch2 - dz * sh2) + rx * ca - rz * sa, tz = fwd * (dx * sh2 + dz * ch2) + rx * sa + rz * ca;
         if (standing && mvs > 1e-4) { var ahead = tRem + 0.09 * gp.Tn; tx += mvl[0] * ahead; tz += mvl[1] * ahead; }   // drifting: step to where the body is going
+        /* Not onto another foot, nor across it. Any foot that will be on the ground when this one comes down - one
+           planted now that stays, or one in the air, at the place it is going to - keeps its clearance: a target inside
+           it is drawn back toward this leg's own place until it is outside. */
+        if (n > 1) {
+          var Rc = footClear(ch), ox = S.x + rr[0], oz = rr[1], j2;
+          for (j2 = 0; j2 < n; j2++) {
+            if (j2 === i) continue;
+            var lj = S.legs[j2], qx, qz;
+            if (lj.swing) { if (lj.swing.air || lj.swing.tz == null) continue; qx = lj.swing.tx; qz = lj.swing.tz; }
+            else { if (!standing && frac(S.phase + gp.phases[j2]) + tRem / gp.period >= gp.duty + 0.35 * (1 - gp.duty)) continue; qx = lj.ball[0]; qz = lj.ball[2]; }      // (one that will have lifted, and be well on its way, is not in the way)
+            var ex = tx - qx, ez = tz - qz, e2 = ex * ex + ez * ez;
+            if (e2 >= Rc * Rc) continue;
+            var ux2 = ox - tx, uz2 = oz - tz, ul = Math.sqrt(ux2 * ux2 + uz2 * uz2);
+            if (ul < 1e-9) { ux2 = 0; uz2 = ld.side > 0 ? 1 : -1; ul = 1; }
+            ux2 /= ul; uz2 /= ul;
+            var eb = ex * ux2 + ez * uz2, sq = -eb + Math.sqrt(Math.max(eb * eb - (e2 - Rc * Rc), 0));      // how far back along that line the clearance ends
+            sq = Math.min(sq, ul);
+            tx += sq * ux2; tz += sq * uz2;
+          }
+        }
         var ty = terrain(tx, tz), over = !!ch.jumpH && ty < S.gRef.x - FALL * L;
         if (ch.jumpH && ty > S.gRef.x + FALL * L) {
           // nor onto what is too high to step up onto in one: the foot comes down this side of the rise, as far on as it can
@@ -525,6 +623,22 @@
         sw.tx = tx; sw.ty = ty; sw.tz = tz;
         var e = ease(sw.s, st.snap);
         var bx = lerp(sw.start[0], tx, e), bz = lerp(sw.start[2], tz, e);
+        // on its way the foot keeps as far out to its side as where it left the ground or where it is going, whichever
+        // is nearer the middle (the body turning over it would otherwise draw it in under the body and through the
+        // other leg), and it goes round a planted foot of the other side, on its own side of it
+        if (sw.z0 == null) sw.z0 = sw.start[2];
+        if (n > 1 && !sw.air) { var sgq = ld.side > 0 ? 1 : -1, zf = sgq * Math.min(sgq * sw.z0, sgq * tz); if (sgq * (zf - bz) > 0) bz = zf; }
+        if (n > 1) {
+          var Rp = footClear(ch), sgp = ld.side > 0 ? 1 : -1, jp;
+          Rp += Math.min(0.4 * Math.abs(S.om) * S.v / G * ch.rootHeight, 0.6 * Rp);      // leaning into a turn brings the knees over: more room
+          for (jp = 0; jp < n; jp++) {
+            if (jp === i || S.legs[jp].swing || ch.legs[jp].side === ld.side) continue;
+            var px2 = bx - S.legs[jp].ball[0], pr = Rp * Rp - px2 * px2;
+            if (pr <= 0) continue;
+            var zl = S.legs[jp].ball[2] + sgp * Math.sqrt(pr);
+            if (sgp * (zl - bz) > 0) bz = zl;
+          }
+        }
         var dist = Math.sqrt(Math.pow(tx - sw.start[0], 2) + Math.pow(tz - sw.start[2], 2));
         var lift = L * lerp(ch.liftWalk, ch.liftRun, S.run) * st.step * clamp(dist / (0.3 * L), 0.2, 1) * (sw.manual ? 0.7 : 1);
         var up = ty > sw.start[1];
@@ -593,7 +707,7 @@
     var phiMid = gp.duty / 2 - gp.phases[0];
     var c = Math.cos(2 * TAU * (S.phase - phiMid));
     c = (c < 0 ? -1 : 1) * Math.pow(Math.abs(c), 1 - 0.6 * st.snap);
-    var bob = st.bounce * ch.bob * gp.moving * ((1 - gp.run) * gp.Aw - gp.run * gp.Ar) * c;
+    var bob = st.bounce * ch.bob * gp.moving * ((1 - gp.run) * gp.Aw - gp.run * gp.Ar) * c * (1 - 0.6 * S.wade);
     if (gp.gal > 1e-3) bob = lerp(bob, st.bounce * ch.bob * 0.075 * L * Math.cos(TAU * (S.phase - 0.95)), gp.gal);   // one rise and fall a stride, highest in flight
     var sway = 0.02 * L * ch.sway * (1 - gp.run) * gp.moving * Math.cos(TAU * (S.phase - phiMid)) * ch.legs[0].side;
     // idle: slow weight shifts; the planted feet stay put, so the knees and hips do the work
@@ -649,6 +763,8 @@
         var top = ankle[1] + Math.sqrt(Math.max(Lmax * Lmax - dh2, 0));
         lg.over = hip[1] - top; lg.behind = hip[0] - ankle[0];
         need = Math.max(need, lg.over);
+        // a planted foot that the body has been carried across in a side step has run out of room as surely as one out of reach
+        if (dz && (ld.side > 0 ? 1 : -1) * lg.ball[2] < 0.25 * footClear(ch)) { lg.over = Math.max(lg.over, 0.04 * L); lg.behind = Math.max(lg.behind, 1e-3); }
       } else {
         lg.over = 0;
         /* A foot on its way down: what its leg will want when it lands is let in as the landing nears, so that the
@@ -705,7 +821,7 @@
 
     S.stats = {
       Fr: gp.Fr, stride: gp.stride, period: gp.period, duty: gp.duty, run: gp.run, phases: gp.phases, v: S.v,
-      gait: air ? 'Jump' : standing || S.v < 0.02 ? 'Standing' : gp.gal > 0.5 ? 'Gallop' : gp.run > 0.5 ? (ch.kind === 'quad' && S.legs.length > 2 ? 'Trot' : 'Run') : 'Walk',
+      gait: air ? (J.fell ? 'Fall' : 'Jump') : standing || S.v < 0.02 ? 'Standing' : S.wade > 0.3 ? 'Wading' : gp.gal > 0.5 ? 'Gallop' : gp.run > 0.5 ? (ch.kind === 'quad' && S.legs.length > 2 ? 'Trot' : 'Run') : 'Walk',
       idlePeriod: P,
       steps: S.v > 0.02 ? 60 * S.legs.length / gp.period : 0,
       air: ch.gait.run ? Math.max(0, 1 - 2 * gp.duty) : 0
@@ -1052,6 +1168,8 @@
         th += wrapPi(Math.atan2(dy, dx) - th) * ctl.pull.k; ps += (Math.asin(clamp(dz / dl, -1, 1)) - ps) * ctl.pull.k;
         C.vth[k] *= 1 - ctl.pull.k; C.vps[k] *= 1 - ctl.pull.k;
       }
+      // a tail that hangs (T.fore: the most it may point forwards) does not swing through the body it hangs from
+      if (T.fore != null && Math.cos(th) > T.fore) { th = (Math.sin(th) < 0 ? -1 : 1) * Math.acos(T.fore); if (C.vth[k] * Math.sin(th) < 0) C.vth[k] = 0; }
       // a link bends only so far from the one before, and does not go through the ground
       var bmax = ctl.pull && ctl.pull.k > 0 ? 2.5 : T.bend || 1.3, off = wrapPi(th - tt); if (Math.abs(off) > bmax) { th = tt + clamp(off, -bmax, bmax); C.vth[k] = 0; }
       var smax = k === 0 ? 1.35 : Math.abs(pps) + (T.bend || 1.3); if (Math.abs(ps) > smax) { ps = clamp(ps, -smax, smax); C.vps[k] = 0; }
@@ -1062,6 +1180,21 @@
         var sv = clamp((gy - prev[1]) / (T.seg * Math.max(cps, 0.2)), -1, 1), a1 = Math.asin(sv), a2 = Math.PI - a1;
         th = Math.abs(wrapPi(a1 - th)) < Math.abs(wrapPi(a2 - th)) ? a1 : a2; if (C.vth[k] * Math.cos(th) < 0) C.vth[k] = 0;
         q = [prev[0] + T.seg * Math.cos(th) * cps, prev[1] + T.seg * Math.sin(th) * cps, prev[2] + T.seg * Math.sin(ps)];
+      }
+      if (ctl.keep) {
+        // nor through a leg: beside one (ctl.keep: its ends and how near the chain may come) the link is turned
+        // back to the middle side of it, though never across the middle
+        for (var kk = 0; kk < ctl.keep.length; kk++) {
+          var ka = ctl.keep[kk][0], kb = ctl.keep[kk][1], kx = kb[0] - ka[0], ky = kb[1] - ka[1], kz = kb[2] - ka[2];
+          var kh = clamp(((q[0] - ka[0]) * kx + (q[1] - ka[1]) * ky + (q[2] - ka[2]) * kz) / (kx * kx + ky * ky + kz * kz || 1), 0, 1);
+          var cx = ka[0] + kx * kh, cy = ka[1] + ky * kh, cz = ka[2] + kz * kh, d2 = (q[0] - cx) * (q[0] - cx) + (q[1] - cy) * (q[1] - cy), R2 = ctl.keep[kk][2] * ctl.keep[kk][2];
+          if (d2 >= R2) continue;
+          var zt = cz >= base[2] ? Math.max(cz - Math.sqrt(R2 - d2), base[2]) : Math.min(cz + Math.sqrt(R2 - d2), base[2]);
+          if (cz >= base[2] ? q[2] <= zt : q[2] >= zt) continue;
+          ps = Math.asin(clamp((zt - prev[2]) / T.seg, -1, 1)); cps = Math.cos(ps);
+          if ((cz >= base[2]) === (C.vps[k] > 0)) C.vps[k] = 0;
+          q = [prev[0] + T.seg * Math.cos(th) * cps, prev[1] + T.seg * Math.sin(th) * cps, prev[2] + T.seg * Math.sin(ps)];
+        }
       }
       C.th[k] = th; C.ps[k] = ps; pts.push(q);
       pth = th; pps = ps; pvt = C.vth[k]; pvp = C.vps[k];
@@ -1226,6 +1359,7 @@
         if (kind === 'rifle' || kind === 'shotgun' || kind === 'launcher') Wi -= 0.45 * tk;
         if ((kind === 'chaingun' || kind === 'sidegun' || kind === 'flamer') && rel >= 0) Wi -= 0.5 * smooth(0, 0.15, rel) * (1 - smooth(0.8, 1, rel));          // a new belt: the muzzle goes down while it is fed in
         place = readyPlace(kind, i, chest, u, f, Wi, S.kick[i].x);
+        if (kind === 'case' || kind === 'trolley') place.z = Math.max(place.z, legs[0].hip[2] + 2 * ch.thick + 0.05);      // what hangs from the hand hangs outside the hip, however the body leans
         if (kind === 'pistol' && rel >= 0) {
           // one-handed: the pistol comes down to the belt, the magazine drops into the holder and a fresh one is pushed home
           place = mixPlace(place, beltPlace(i, root, u, f), smooth(0, 0.3, rel) * (1 - smooth(0.66, 1, rel)));
@@ -1371,6 +1505,9 @@
 
       // out of a hard landing: free hands go to the ground ahead of the feet
       if (br > 0.01) for (i = 0; i < 2; i++) if (!hold[i] && !HO[i]) { sd2 = i === 0 ? 1 : -1; HO[i] = { p: unturn([root[0] + 0.42 * ch.L, B.terrain(root[0] + 0.42 * ch.L) + 0.04, root[2] + sd2 * 0.20]), k: br, pole: [-0.5, -0.6, sd2 * 0.8] }; }
+      // wading waist-deep and deeper: free hands are carried above the water, swinging a little with the stride
+      var wu = smooth(0.55, 0.85, S.wade);
+      if (wu > 0.01) for (i = 0; i < 2; i++) if (!hold[i] && !HO[i]) { sd2 = i === 0 ? 1 : -1; HO[i] = { p: fromChest(0.16 + 0.06 * Math.sin(TAU * S.phase + i * Math.PI), -0.04, sd2 * 0.30), k: wu, pole: [-0.4, -0.5, sd2 * 0.9] }; }
       if (B.hands) for (i = 0; i < 2; i++) if (!HO[i] || !(HO[i].k > 0)) HO[i] = { p: unturn(B.hands[i]), k: 1 - eH[i], pole: [-0.2, -1, i === 0 ? 0.5 : -0.5] };      // reins or handles, unless the hand is busy
       var swing = st.arm * 0.2 * gp.moving * legs[0].side * S.legs[0].fwd * (1 - 0.7 * e);
       var arms = [];
@@ -1382,6 +1519,11 @@
         var el = 0.22 + 1.25 * gp.run + 0.35 * Math.max(0, th) + 0.3 * S.crouch + 0.4 * S.airB + 0.6 * Math.abs(FL);
         var eb = [sh[0] + Math.sin(th) * A.upper, sh[1] - Math.cos(th) * A.upper, sh[2] + side * 0.03];
         var free = [eb[0] + Math.sin(th + el) * A.lower, eb[1] - Math.cos(th + el) * A.lower, eb[2]];
+        // a hand that hangs beside the hip stays outside it, however the body leans over it
+        var zh = side > 0 ? Math.max(legs[s].hip[2], 0.5 * (legs[s].hip[2] + legs[s].knee[2])) : Math.min(legs[s].hip[2], 0.5 * (legs[s].hip[2] + legs[s].knee[2]));      // (the thigh goes out to the side in a side step)
+        var zo = zh + side * (2 * (ch.thick || 0.06) + 0.03), wo = 1 - smooth(legs[s].hip[1] + 0.05, legs[s].hip[1] + 0.30, free[1]);
+        if (side * (zo - free[2]) > 0) free[2] += wo * (zo - free[2]);
+        if (side * (zo - 0.02 * side - eb[2]) > 0) eb[2] += wo * (zo - 0.02 * side - eb[2]);
         var hk = hold[s] ? eH[s] : 0;
         var hand = hold[s] ? lerp3(free, hold[s], hk) : free;
         var pole = lerp3([-1, -0.25, side * 0.2], [-0.5, -0.9, side * 0.6], hk);
@@ -1502,7 +1644,8 @@
           // (the root of the tail also swings with the hips at every stride, and that swing runs down the chain)
           var Tl = ch.tail, wag = Tl.wag * B.idle * Math.sin(4 * TAU * S.t / B.P) + 0.6 * Tl.wag * AC.alert * Math.sin(19 * S.t) + Tl.sway * gq.moving * Math.sin(TAU * S.phase);
           pose.tailPts = tailStep(S, ch, B, locB(Tl.at[0], Tl.at[1]), pa + flex,
-            { lift: Tl.lift * (0.45 * gq.run + 0.75 * (gq.gal || 0)) + Tl.alert * AC.alert - 0.7 * Math.abs(FL), yaw: wag }, dt);
+            { lift: Tl.lift * (0.45 * gq.run + 0.75 * (gq.gal || 0)) + Tl.alert * AC.alert - 0.7 * Math.abs(FL), yaw: wag,
+              keep: Tl.keep ? legs.filter(function (l, k) { return ch.legs[k].attach[0] < 0; }).map(function (l) { return [l.hip, l.knee, Tl.keep]; }) : null }, dt);
           pose.tail = pose.tailPts[Tl.n];
         } else pose.tail = locB(-Bz.half - 0.2, 0.05);
       } else if (ch.kind === 'quad') {
@@ -1519,8 +1662,7 @@
         // crawling: the mantle sits behind the head and wobbles after it; each arm is a curve through its leg
         var Oq = ch.octo, actO = S.act && S.act.name === 'grab' ? S.act : null, breathe = 1 + 0.05 * Math.sin(TAU * S.t / 1.9) - 0.2 * clamp(S.jaw.x, 0, 1);
         aimFrom(loc(0.15, 0.1), 1);
-        pose.back = loc(-0.2, 0); pose.front = loc(0.2, 0); pose.eye = loc(0.10, 0.12);
-        octoMantle(pose, loc(-0.10, 0.13), loc(-0.40, 0.20 + pose.pack * 2.5, 0.05 * B.idle * Math.sin(2 * TAU * S.t / B.P)), Oq.mantle * breathe);
+        pose.back = loc(-0.2, 0); pose.front = loc(0.2, 0); pose.eye = loc(0.05, 0.17);
         pose.arms = legs.map(function (l) { return armCurve(l.hip, l.knee, l.ankle, Oq.arm.seg); });
         if (actO) {
           // the arm nearest the target leaves the ground and reaches for it, link by link
@@ -1535,6 +1677,8 @@
             var gw7 = B.toW(pose.arms[actO.arm][6]); S.events.push({ type: 'grab', pos: gw7, arm: actO.arm, miss: actO.target ? len(sub(gw7, actO.target)) : 0 });
           }
         }
+        octoMantle(pose, loc(-0.18, 0.30), loc(-0.46, 0.38 + pose.pack * 2.5, 0.05 * B.idle * Math.sin(2 * TAU * S.t / B.P)), Oq.mantle * breathe);      // carried behind the head and above the arms
+        mantleClear(pose, Oq);
         if (AC.ink) S.events.push({ type: 'ink', pos: B.toW(loc(-0.3, 0.1)), dir: [-Math.cos(S.h), 0.2, -Math.sin(S.h)] });
         pose.tail = pose.arms[0][6];
         pose.mounts = [{ joint: root, base: root, tip: pose.eye, dir: [cp, sn, 0], flash: 0, side: 0 }];
@@ -1558,7 +1702,7 @@
           // the hand points mostly forwards, turning towards what it reaches for
           var rd = sub(tipT, shc), rl = len(rd) || 1, hdv = [0.5 * cp + 0.5 * rd[0] / rl, 0.5 * sn + 0.5 * rd[1] / rl, 0.5 * rd[2] / rl], hl = len(hdv) || 1;
           hdv = mul(hdv, 1 / hl);
-          var kc = ik2(shc, sub(tipT, mul(hdv, Cw.hand)), Cw.upper, Cw.lower, [0, 1, sg * 0.8]), wr = kc.end, tipC = add(wr, mul(hdv, Cw.hand));
+          var kc = ik2(shc, sub(tipT, mul(hdv, Cw.hand)), Cw.upper, Cw.lower, Cw.pole ? [Cw.pole[0], Cw.pole[1], sg * Cw.pole[2]] : [0, 1, sg * 0.8]), wr = kc.end, tipC = add(wr, mul(hdv, Cw.hand));
           var inw = [0, 0, -sg], io = dot(inw, hdv); inw = sub(inw, mul(hdv, io)); inw = mul(inw, 1 / (len(inw) || 1));
           var fa3 = add(wr, mul(hdv, 0.30 * Cw.hand)), fd3 = add(mul(hdv, Math.cos(open)), mul(inw, Math.sin(open)));
           pose.claws.push({ shoulder: shc, elbow: kc.mid, wrist: wr, tip: tipC, fingerA: fa3, fingerB: add(fa3, mul(fd3, 0.72 * Cw.hand)), side: sg, open: open });
@@ -1657,15 +1801,15 @@
      glide while the mantle refills. There the arms are eight of the same chains as a tail, trailing behind,
      drawn together by each stroke and spreading in the glide. */
   CHARACTERS.octopus = (function () {
-    var legs = [], ang = [0.45, 1.15, 1.95, 2.7], nm = ['1', '2', '3', '4'];
-    [1, -1].forEach(function (sd) { for (var k = 0; k < 4; k++) legs.push(leg((sd > 0 ? 'R' : 'L') + nm[k], sd, [0.12 * Math.cos(ang[k]), -0.04, sd * 0.12 * Math.sin(ang[k])], [0.60 * Math.cos(ang[k]), sd * 0.60 * Math.sin(ang[k])], 0.40, 0.44, [0.2 * Math.cos(ang[k]), 1, sd * 0.3 * Math.sin(ang[k])])); });
+    var legs = [], ang = [0.45, 1.15, 1.80, 2.35], nm = ['1', '2', '3', '4'];      // the last pair goes out beside the mantle, not under it
+    [1, -1].forEach(function (sd) { for (var k = 0; k < 4; k++) legs.push(leg((sd > 0 ? 'R' : 'L') + nm[k], sd, [0.15 * Math.cos(ang[k]), -0.04, sd * 0.15 * Math.sin(ang[k])], [0.60 * Math.cos(ang[k]), sd * 0.60 * Math.sin(ang[k])], 0.40, 0.44, [0.2 * Math.cos(ang[k]), 1, sd * 0.3 * Math.sin(ang[k])])); });
     return {
       id: 'octopus', label: 'Octopus', kind: 'hex', L: 0.5, rootHeight: 0.24, crouchDrop: 0.4, runDrop: 0,
-      vmax: 1.4, viewH: 2.3, jumpH: 0, bob: 0.5, sway: 0.5, liftWalk: 0.14, liftRun: 0.14, runStride: 1,
+      vmax: 1.0, viewH: 2.3, jumpH: 0, bob: 0.5, sway: 0.5, liftWalk: 0.14, liftRun: 0.14, runStride: 1,
       legs: legs,
       // the arms move in a ripple, never more than two at a time
       gait: { walk: { phases: [0, 0.5, 0.25, 0.75, 0.5, 0, 0.75, 0.25], duty: [0.78, 0.70] }, run: null, frRun: 0.7, frMax: 1.2 },
-      octo: { mantle: 0.20, head: 0.13, vswim: 3.0, arm: { n: 6, seg: 0.14, rest: 0, curl: 0, omega: 8, zeta: 0.5, soft: 0.55, sag: 0.02, bend: 0.5, inert: 0.6 } },
+      octo: { mantle: 0.20, head: 0.13, vswim: 3.0, arm: { n: 6, seg: 0.14, thick: [0.058, 0.016], rest: 0, curl: 0, omega: 8, zeta: 0.5, soft: 0.55, sag: 0.02, bend: 0.5, inert: 0.6 } },
       mount: { type: 'jaw', n: 1, rate: 2, kick: 0, rise: 0, omega: 30, aimOmega: 8, min: -0.3, max: 0.5, yaw: 0.6, bodyKick: 0 }
     };
   })();
@@ -1674,7 +1818,7 @@
   function civilian(id, label, kit) {
     var so = CHARACTERS.soldier, c = {}, k;
     for (k in so) c[k] = so[k];
-    c.id = id; c.label = label; c.vmax = 5.2;
+    c.id = id; c.label = label; c.vmax = 5.2; c.swim = { v: 1.4, density: 0.98 };
     c.mount = { type: 'held', kit: kit, civil: true, omega: so.mount.omega, aimOmega: so.mount.aimOmega, min: so.mount.min, max: so.mount.max, yaw: so.mount.yaw };
     return c;
   }
@@ -1687,14 +1831,59 @@
   function gunner(id, label) {
     var so = CHARACTERS.soldier, c = {}, k;
     for (k in so) c[k] = so[k];
-    c.id = id; c.label = label; c.vmax = 5.4;
+    c.id = id; c.label = label; c.vmax = 5.4; c.swim = { v: 1.0, density: 1.03 };
+    // heavier legs stand a little wider apart
+    c.legs = so.legs.map(function (l) { return leg(l.name, l.side, [l.attach[0], l.attach[1], l.side * 0.115], [l.rest[0], l.side * 0.125], l.upper, l.lower, l.pole, l.foot); });
     c.mount = { type: 'held', kit: 'chaingun', omega: so.mount.omega, aimOmega: so.mount.aimOmega, min: so.mount.min, max: so.mount.max, yaw: so.mount.yaw };
     return c;
   }
   CHARACTERS.woman = civilian('woman', 'Woman', 'hands');
   CHARACTERS.woman.sway = 1.35; CHARACTERS.woman.vmax = 5.0;      // the hips go from side to side a little more
   CHARACTERS.gunner = gunner('gunner', 'Gunner');
+  /* Fish: one body plan in two sizes. L is the length from nose to the root of the tail. n links; amp, the most a
+     link turns from the line of travel (at the tail, at full speed); wave, how many waves are on the body at once;
+     stride, the water covered in one beat of the tail, in body lengths; deep and wide, the body's height and width;
+     tail and fin, the lengths of the tail fin and the back fin; burst, a dart's speed against the top speed; idle,
+     beats a second when hanging still. */
+  function fish(id, label, L, vmax, o) {
+    return { id: id, label: label, kind: 'fish', L: L, rootHeight: 0.5 * o.deep * L, crouchDrop: 0, runDrop: 0, vmax: vmax, viewH: Math.max(0.9, 1.2 * L), jumpH: 0, bob: 0, sway: 0,
+      liftWalk: 0, liftRun: 0, runStride: 1, legs: [], gait: { walk: { phases: [0], duty: [1, 1] }, run: null, frRun: 1, frMax: 2 }, fish: o,
+      mount: { type: 'jaw', n: 1, rate: 2, kick: 0, rise: 0, omega: 30, aimOmega: 8, min: -0.3, max: 0.5, yaw: 0.6, bodyKick: 0 } };
+  }
+  CHARACTERS.fish = fish('fish', 'Fish', 0.42, 2.1, { n: 8, amp: 0.28, wave: 1.0, stride: 0.62, deep: 0.26, wide: 0.12, tail: 0.20, fin: 0.35, burst: 2.2, idle: 1.4 });
+  CHARACTERS.shark = fish('shark', 'Shark', 2.4, 3.4, { n: 10, amp: 0.26, wave: 0.85, stride: 0.60, deep: 0.20, wide: 0.15, tail: 0.24, fin: 0.75, burst: 2.2, idle: 0.5 });
   CHARACTERS.commando = gunner('commando', 'Jungle commando');
+  // an eel: the fish's body drawn out long, where the whole length takes part in the wave
+  CHARACTERS.eel = fish('eel', 'Eel', 1.1, 1.5, { n: 14, amp: 0.36, wave: 1.7, stride: 0.42, deep: 0.075, wide: 0.06, tail: 0.04, fin: 0.25, burst: 2.0, idle: 0.6 });
+  /* Bodies with no legs, on land. Both follow where the head has been: the body lies along the head's own path.
+     A snake (side: 1) lays itself in bends along that path and slides through them, each part following the part
+     ahead, so that the bends stay where they are on the ground. A worm (side: 0) goes by squeezing: a wave of
+     shortening runs back along it; the short, thick parts grip the ground and the long, thin parts move.
+     n links; thick, the body's radius in lengths; waves, how many are on the body at once; amp, a snake's bends to
+     each side in lengths, or how much a worm's link shortens and lengthens; head, how high it is carried. */
+  function crawler(id, label, L, vmax, o) {
+    return { id: id, label: label, kind: 'worm', L: L, rootHeight: o.thick * L, crouchDrop: 0, runDrop: 0, vmax: vmax, viewH: Math.max(0.9, 0.8 * L), jumpH: 0, bob: 0, sway: 0,
+      liftWalk: 0, liftRun: 0, runStride: 1, legs: [], gait: { walk: { phases: [0], duty: [1, 1] }, run: null, frRun: 1, frMax: 2 }, worm: o,
+      mount: { type: 'jaw', n: 1, rate: 2, kick: 0, rise: 0, omega: 30, aimOmega: 8, min: -0.3, max: 0.5, yaw: 0.6, bodyKick: 0 } };
+  }
+  CHARACTERS.snake = crawler('snake', 'Snake', 1.6, 1.8, { n: 16, side: 1, thick: 0.022, waves: 1.8, amp: 0.09, head: 0.10, strike: 0.22 });
+  CHARACTERS.worm = crawler('worm', 'Worm', 0.9, 0.3, { n: 12, side: 0, thick: 0.05, waves: 1.5, amp: 0.3, head: 0.05, strike: 0 });
+  /* A blob: a soft body with no parts. It is a handful of points that are drawn back, as if by springs, to the
+     places they have in its own shape - turned and carried to wherever the body now is, and allowed to be squashed
+     or stretched as a whole, keeping its volume (shape matching). The ground, gravity and its own rolling do the
+     rest: it rolls along on its skin, sags under its weight, flattens when it lands and wobbles after.
+     r, its radius at rest; stiff, how hard the points are drawn back (per second squared); damp, how fast a wobble
+     dies; give, how much of a squash or stretch it lets stand (0: none, 1: all); hop, how high it jumps in radii. */
+  CHARACTERS.blob = { id: 'blob', label: 'Blob', kind: 'blob', L: 0.45, rootHeight: 0.42, crouchDrop: 0, runDrop: 0, vmax: 2.2, viewH: 1.5, jumpH: 0, bob: 0, sway: 0,
+    liftWalk: 0, liftRun: 0, runStride: 1, legs: [], gait: { walk: { phases: [0], duty: [1, 1] }, run: null, frRun: 1, frMax: 2 },
+    blob: { r: 0.45, stiff: 600, damp: 6, give: 0.6, hop: 1.6 },
+    mount: { type: 'jaw', n: 1, rate: 2, kick: 0, rise: 0, omega: 30, aimOmega: 8, min: -0.3, max: 0.5, yaw: 0.6, bodyKick: 0 } };
+  // how thick each body's legs are at the foot (the radius, in metres): feet keep that far from each other
+  (function () {
+    var T = { soldier: 0.066, mech: 0.30, quad: 0.048, hyena: 0.045, horse: 0.05, raptor: 0.05, spider: 0.13, scorpion: 0.036, mantis: 0.027, wasp: 0.027, dragon: 0.09, octopus: 0.04,
+      person: 0.06, technician: 0.064, scientist: 0.06, hazmat: 0.064, woman: 0.058, gunner: 0.081, commando: 0.077 }, k;
+    for (k in T) CHARACTERS[k].thick = T[k];
+  })();
   // an arm on the ground: six links of fixed length from the body to the planted tip, arching up through the bend of its leg
   function armCurve(hip, knee, foot, seg) {
     var c = [2 * knee[0] - 0.5 * (hip[0] + foot[0]), 2 * knee[1] - 0.5 * (hip[1] + foot[1]), 2 * knee[2] - 0.5 * (hip[2] + foot[2])], pts = [], i;
@@ -1717,6 +1906,22 @@
     return AC;
   }
   function octoMantle(pose, c, tip, r) { pose.mantle = { c: c, tip: tip, r: r }; pose.dome = c; }
+  // the mantle is soft and rides on the arms: where an arm comes up under it, it is carried that much higher
+  function mantleClear(pose, O) {
+    var m = pose.mantle, r0 = O.arm.thick[0], r1 = O.arm.thick[1], pass, a, k, h;
+    for (pass = 0; pass < 2; pass++) {
+      var pen = 0, ab = sub(m.tip, m.c), ab2 = dot(ab, ab) || 1;
+      for (a = 0; a < pose.arms.length; a++) for (k = 2; k <= 7; k++) {
+        // the points of the arm's second to fourth links, and half way between them
+        var A = pose.arms[a], q = k % 2 ? lerp3(A[(k - 1) >> 1], A[(k + 1) >> 1], 0.5) : A[k >> 1], u = (k / 2 - 0.5) / 5;
+        h = clamp(dot(sub(q, m.c), ab) / ab2, 0, 1);
+        pen = Math.max(pen, m.r + lerp(r0, r1, clamp(u, 0, 1)) - len(sub(q, add(m.c, mul(ab, h)))));
+      }
+      if (pen <= 0) break;
+      m.c = [m.c[0], m.c[1] + 1.15 * pen, m.c[2]]; m.tip = [m.tip[0], m.tip[1] + 1.15 * pen, m.tip[2]];
+    }
+    pose.dome = m.c;
+  }
 
   function enterSwim(S, ch, env) {
     if (!ch.octo || S.mode !== 'ground') return false;
@@ -1898,7 +2103,10 @@
     }
   }
   // stand a character somewhere in the world, facing a given way, feet on the ground there
-  function place(S, ch, env, x, z, heading) { S.px = x; S.pz = z || 0; S.h = heading || 0; S.act = null; S.carry = null; leaveLadder(S, ch, env); }
+  function place(S, ch, env, x, z, heading) {
+    S.px = x; S.pz = z || 0; S.h = heading || 0; S.act = null; S.carry = null; S.swim = null; S.worm = null; S.blob = null; leaveLadder(S, ch, env);
+    if (ch.fish) { S.mode = 'swim'; S.y = S.lastY = S.gRef.x + 1.5 * ch.L; }
+  }
   function stepLadder(S, ch, inp, st, env, dt) {
     var lad = env.ladder, Ld = S.lad, i;
     S.t += dt;
@@ -2048,6 +2256,366 @@
     S.pose = poseToWorld(S.local, S.ladFrame);
     S.stats = { Fr: 0, stride: 0, period: dur, duty: 1, run: 0, phases: [0, 0.5], v: 0, gait: Lg.stage === 'hang' ? 'Hanging' : 'Climbing up', steps: 0, air: 0 };
     if (q >= 1) { S.ledge = null; leaveLadder(S, ch, env); S.events.push({ type: 'top' }); }      // on its feet on the top: the ground code takes over
+  }
+
+
+  /* ------------------------------------------------------------------------------------------------ water
+     Swimming for bodies with arms and legs. What holds a swimmer up is the water it pushes aside: the part of the
+     body under the surface, over its density, against its weight - so a body lighter than water floats with a
+     little of itself out, and how much it keeps out beyond that it has to work for. Coming in from a height it goes
+     under by its own speed and comes back up. Under way it lies along the surface and pulls with one arm after the
+     other, the legs beating; standing still it treads water upright; where the bottom comes up it stands.
+     Inputs: speed, steer or heading, dive (metres under the surface to swim at; 0 or nothing: at the surface). */
+  function waterAt(env, x, z) { var w = env.water ? env.water(x, z) : null; return w == null ? -1e9 : w; }
+  // how deep the water has to be for a swimmer to come off its feet: up to the collarbone
+  function floatDepth(ch) { return ch.rootHeight + 0.72 * ch.torso.len; }
+  function toSwim(S, ch, env, vy, y) {
+    var v = S.v, wy = waterAt(env, S.px, S.pz);
+    letGo(S); S.act = null;
+    S.mode = 'swim'; S.swim = { vy: vy || 0, pit: sp(0.10), k: 0, t: 0 }; S.jump = null; S.hop.x = S.hop.v = 0; S.reachDrop = 0; S.airB = 0;
+    S.y = S.lastY = y; S.v = v; S.standing = false; S.vl = null; S.stun = 0; S.wade = 1;
+    if (vy < -1) S.events.push({ type: 'splash', pos: [S.px, wy, S.pz], v: -vy, depth: wy - env.terrain(S.px, S.pz) });
+  }
+  function stepSwimBody(S, ch, inp, st, env, dt) {
+    var W = S.swim, T = ch.torso, A = ch.arms, Q = ch.swim, k = ch.L / 0.92, i;
+    S.t += dt; W.t += dt;
+    var he = inp.heading != null ? wrapPi(inp.heading - S.h) : 0, omT = inp.heading != null ? clamp(he * 2.5, -1.3, 1.3) : clamp(inp.steer || 0, -1, 1) * 1.3;
+    S.om += (omT - S.om) * decay(4, dt); S.h = wrapPi(S.h + S.om * dt);
+    var hc = Math.cos(S.h), hs = Math.sin(S.h);
+    var terrain = function (lx, lz) { return env.terrain(S.px + (lx - S.x) * hc - (lz || 0) * hs, S.pz + (lx - S.x) * hs + (lz || 0) * hc); };
+    var wy = waterAt(env, S.px, S.pz), floor = terrain(S.x, 0), deep = wy - floor, dOut = floatDepth(ch) - 0.22 * T.len;
+    // the bottom has come up (or the water gone): on its feet again, the legs taking what is left of the motion
+    if (deep < dOut && (W.pit.x < 0.45 || deep < 0.6 * dOut)) {
+      var y0 = S.y, v0 = S.v, vy0 = W.vy;
+      S.swim = null; leaveLadder(S, ch, env);
+      S.v = v0; S.standing = false; S.hop.x = clamp(y0 - (S.gRef.x + ch.rootHeight), -0.45 * ch.rootHeight, 0.6 * ch.rootHeight); S.hop.v = clamp(vy0, -2, 2); S.t -= dt;
+      return stepGround(S, ch, inp, st, env, dt);
+    }
+    // how hard it swims, and the stroke: one arm, then the other
+    var shallow = smooth(dOut, floatDepth(ch) + 0.35 * k, deep);
+    W.k += (clamp(inp.speed || 0, 0, Q.v) / Q.v * (0.35 + 0.65 * shallow) - W.k) * decay(2.2, dt);
+    var P = lerp(1.9, 1.15, W.k) * Math.sqrt(k), va = S.v;
+    S.phase = frac(S.phase + dt / P);
+    S.v += 1.6 * (W.k * Q.v * (1 + 0.30 * Math.cos(2 * TAU * S.phase)) - S.v) * dt;
+    S.a += ((S.v - va) / dt - S.a) * decay(30, dt);
+    // up and down: the water pushed aside, the weight, the water's drag, and what the swimmer adds to keep its place
+    var pit = W.pit.x, cp = Math.cos(pit), sn = Math.sin(pit), th = 0.24 * k, up2 = T.len + T.neck + 2 * T.headR;
+    var topOf = cp * up2 + 0.5 * th * Math.abs(sn), top = S.y + topOf, bot = S.y - Math.max(cp, 0) * ch.rootHeight - 0.5 * th * Math.abs(sn);
+    var under = clamp((wy - bot) / (top - bot), 0, 1), dive = clamp(inp.dive || 0, 0, Math.max(0, deep - 0.6 * k));
+    var yT = dive > 0.25 * k ? wy - dive : wy + lerp(0.22, 0.13, Math.abs(sn)) * k - topOf;
+    // what the swimmer adds: what its weight is short of being carried, and a push towards where it wants to be - as far as its strength goes, and only with what of it is in the water
+    var Lm = (0.30 + 0.45 * Math.max(W.k, 0.4)) * G * under, lift = clamp(G * (1 - under / Q.density) + 10 * (yT - S.y) - 5 * W.vy, -Lm, Lm);
+    W.vy += (G * (under / Q.density - 1) + lift - under * (lerp(0.9, 2.4, Math.abs(sn)) * W.vy * Math.abs(W.vy) + 1.2 * W.vy)) * dt;      // (feet first it goes through the water far more easily than flat)
+    W.work = Math.abs(lift) / G;
+    S.y += W.vy * dt;
+    if (S.y < floor + 0.30 * k) { S.y = floor + 0.30 * k; W.vy = Math.max(W.vy, 0); }
+    S.lastY = S.y; S.gRef.x = floor; S.standing = false; W.sub = under;
+    // lying along the surface when under way, upright when not; nose down to go down
+    var go = smooth(0.10, 0.45, S.v / Q.v) * shallow, pT = lerp(0.10, 1.30, go);
+    if (dive > 0.25 * k) pT += clamp((S.y - yT) * 1.2, -0.5, 0.5) * go;
+    spring(W.pit, pT, 4.5, 1, dt);
+    S.x += S.v * dt; S.px += hc * S.v * dt; S.pz += hs * S.v * dt;
+    spring(S.lean, 0, 10, 1, dt); spring(S.flinch, 0, 14, 0.5, dt); spring(S.armed, 0, 14, 1, dt); spring(S.pack, 0, 30, 0.4, dt);
+    fireControl(S, ch, { fire: false }, dt);
+    // the body
+    pit = W.pit.x; cp = Math.cos(pit); sn = Math.sin(pit);
+    var u = [sn, cp, 0], f = [cp, -sn, 0], tread = 1 - go, bobY = 0.02 * k * tread * Math.sin(TAU * 2 * S.phase);
+    var root = [S.x, S.y + bobY, 0], chest = add(root, mul(u, T.len)), ha = pit - 0.62 * sn * go;
+    var head = [chest[0] + Math.sin(ha) * (T.neck + T.headR * 0.7), chest[1] + Math.cos(ha) * (T.neck + T.headR * 0.7), 0];
+    var roll = 0.45 * go * Math.sin(TAU * S.phase), arms = [], legs = [];
+    for (i = 0; i < 2; i++) {
+      var sd = i === 0 ? 1 : -1, q = frac(S.phase + 0.5 * i), al, dp, lat, a2;
+      var sh = add(add(chest, mul(u, -0.04)), add(mul(f, sd * T.shoulderW * Math.sin(roll)), [0, 0, sd * T.shoulderW * Math.cos(roll)]));
+      // the pull under the body, from as far ahead as the arm goes to the hip; then back over the water, elbow high
+      if (q < 0.55) { a2 = q / 0.55; al = lerp(0.60, -0.50, smooth(0, 1, a2)); dp = 0.10 + 0.26 * Math.sin(Math.PI * a2); lat = 0.10; }
+      else { a2 = (q - 0.55) / 0.45; al = lerp(-0.50, 0.60, smooth(0, 1, a2)); dp = 0.02 - 0.16 * Math.sin(Math.PI * a2); lat = 0.22; }
+      var crawl = add(add(sh, mul(u, al * k)), add(mul(f, dp * k), [0, 0, sd * lat * k]));
+      // treading: the hands scull out and in, in front of the chest
+      var sc = Math.sin(TAU * W.t / (1.1 * Math.sqrt(k)) + i * Math.PI), scull = add(add(sh, mul(u, -0.12 * k)), add(mul(f, (0.26 + 0.04 * sc) * k), [0, 0, sd * (0.26 + 0.14 * sc) * k]));
+      var ka = ik2(sh, lerp3(scull, crawl, go), A.upper, A.lower, add(mul(f, -0.5), add(mul(u, -0.3), [0, 0, sd * 0.9])));
+      arms.push({ shoulder: sh, elbow: ka.mid, hand: ka.end, side: sd });
+    }
+    for (i = 0; i < 2; i++) {
+      var ld = ch.legs[i], F = ld.foot, at = ld.attach, hip = add(add(root, mul(f, at[0])), add(mul(u, at[1]), [0, 0, at[2]]));
+      // under way the legs beat, three beats to an arm's stroke; treading they push down by turns, knees coming up
+      var beat = Math.sin(TAU * 3 * S.phase + i * Math.PI), push = Math.sin(TAU * W.t / (0.9 * Math.sqrt(k)) + i * Math.PI);
+      var kk = lerp(0.42 * push + 0.20, 0.26 * beat, go), reach = lerp(0.80 + 0.12 * push, 0.95 - 0.04 * beat, go) * (ld.upper + ld.lower);
+      var dl = add(mul(u, -Math.cos(kk)), mul(f, Math.sin(kk))), ankle = add(hip, mul(dl, reach)), kl = ik2(hip, ankle, ld.upper, ld.lower, add(f, [0, 0, ld.side * 0.2]));
+      var fd = sub(kl.end, kl.mid), fl = len(fd) || 1; fd = mul(fd, 1 / fl);
+      var fd2 = add(mul(fd, lerp(0.75, 1, go)), mul(f, lerp(0.65, 0, go))), fl2 = len(fd2) || 1; fd2 = mul(fd2, 1 / fl2);      // toes pointed when beating, feet flat when treading
+      var ball = add(kl.end, mul(fd2, Math.sqrt(F.fb * F.fb + F.ah * F.ah)));
+      legs.push({ hip: hip, knee: kl.mid, ankle: kl.end, heel: add(kl.end, mul([-fd2[1], fd2[0], 0], -F.hb)), toe: add(ball, mul(fd2, F.toe)), ball: ball, planted: false, target: null, side: ld.side });
+    }
+    var kit = heldKit(S, ch), props = [];
+    if (kit) for (i = 0; i < kit.props.length; i++) {
+      var pl = mixPlace(stowPlace(kit.props[i], i, root, u, f, 0), readyPlace(kit.props[i], i, chest, u, f, 0, 0), S.armed.x);
+      var w = propAt(kit.props[i], pl.o, pl.th, pl.z); w.stow = 1 - S.armed.x; if (!(S.ammo[i] > 0)) unload(w); props.push(w);
+    }
+    S.local = { kind: 'biped', heading: S.h, root: root, pitch: 0, lean: pit, legs: legs, crouch: 0, pack: 0, chest: chest, head: head,
+      gaze: [Math.cos(0.25 * tread), Math.sin(0.25 * tread), 0], arms: arms, u: u, f: f, props: props, swim: true };
+    S.pose = poseToWorld(S.local, { ox: S.x, px: S.px, pz: S.pz, c: hc, s: hs });
+    S.stats = { Fr: 0, stride: S.v * P, period: P, duty: 0.55, run: 0, phases: [0, 0.5], v: S.v, gait: dive > 0.25 * k && under >= 1 ? 'Under water' : go > 0.5 ? 'Swimming' : 'Treading water', steps: 120 / P, air: 0,
+      heading: S.h, turn: S.om, action: null, sub: under, depth: deep, work: W.work };
+  }
+
+  /* A fish. It swims by a wave of bending that runs down its body and grows towards the tail; the tail beats once
+     for every stretch of water of a fixed share of its own length, so a faster fish beats faster, not wider. It
+     weighs what the water does, so it stays at the depth it is at, and goes up or down by pointing there. A turn
+     bends the whole body into it; a dart is a hard bend and a burst. Where the game gives no water (no env.water),
+     it is taken to be in water everywhere; where the water is too shallow to hold it, it lies on its side and flaps.
+     Inputs: speed, steer or heading, depth (metres above the bottom), dart, bite, die. */
+  function stepFish(S, ch, inp, st, env, dt) {
+    var Fp = ch.fish, L = ch.L, n = Fp.n, i;
+    var W = S.swim || (S.swim = { vm: 0, bend: sp(0), dart: 0, vy: 0, dead: false, turn: 1 });
+    S.t += dt;
+    if (inp.die && !W.dead) { W.dead = true; S.events.push({ type: 'die' }); }
+    var w0 = env.water ? env.water(S.px, S.pz) : 1e9, wy = w0 == null ? -1e9 : w0, kv = clamp(S.v / ch.vmax, 0, 1);
+    var omMax = lerp(4.0, 2.2, kv), he = inp.heading != null ? wrapPi(inp.heading - S.h) : 0;
+    var omT = W.dead ? 0 : inp.heading != null ? clamp(he * 4, -omMax, omMax) : clamp(inp.steer || 0, -1, 1) * omMax;
+    S.om += (omT - S.om) * decay(8, dt); S.h = wrapPi(S.h + S.om * dt);
+    var hc = Math.cos(S.h), hs = Math.sin(S.h);
+    function toW(p) { var x = p[0] - S.x, z = p[2] || 0; return [S.px + x * hc - z * hs, p[1], S.pz + x * hs + z * hc]; }
+    var floor = env.terrain(S.px, S.pz), r = 0.5 * Fp.deep * L, room = wy - floor, strand = room < 2.2 * r;
+    W.vm += ((W.dead ? 0 : clamp(inp.speed || 0, 0, strand ? 0.08 * ch.vmax : ch.vmax)) - W.vm) * decay(strand ? 8 : 3, dt);      // aground it can only flap itself along
+    if (inp.dart && !strand && !W.dead && W.dart <= 0) { W.dart = 0.35; W.turn = S.om < 0 ? -1 : 1; S.events.push({ type: 'dart' }); }
+    var darting = W.dart > 0, vt = darting ? Fp.burst * ch.vmax : W.vm, va = S.v;
+    if (darting) W.dart -= dt;
+    // the beat: as often as the speed asks, a fixed stretch of water a beat; hanging still, slow and small
+    var fq = W.dead ? 0 : strand ? 3 : Math.max(Fp.idle, Math.max(vt, S.v) / (Fp.stride * L));
+    S.phase = frac(S.phase + fq * dt);
+    S.v += (darting ? 12 : 3) * (vt * (1 + 0.2 * Math.cos(2 * TAU * S.phase)) - S.v) * dt;
+
+    S.a += ((S.v - va) / dt - S.a) * decay(30, dt);
+    var vy;
+    if (strand) { W.vy -= G * dt; S.y += W.vy * dt; if (S.y < floor + 0.5 * Fp.wide * L) { S.y = floor + 0.5 * Fp.wide * L; W.vy = 0; } vy = 0; }
+    else {
+      var yT = W.dead ? wy - 0.4 * r : clamp(floor + (inp.depth === undefined ? Math.min(0.5 * room, 3 * L) : inp.depth), floor + r, wy - r);
+      var vyM = W.dead ? 0.25 : 0.5 * ch.vmax * (0.3 + 0.7 * Math.min(1, S.v / (0.3 * ch.vmax) + 0.3));
+      vy = clamp((yT - S.y) * 2.5, -vyM, vyM);
+      S.y = clamp(S.y + vy * dt, floor + (W.dead ? 0.5 * Fp.wide * L : r), Math.max(wy - (W.dead ? 0.4 * r : r), floor + r)); W.vy = 0;
+    }
+    S.lastY = S.y; S.gRef.x = floor; S.standing = false;
+    spring(S.pitch, W.dead || strand ? 0 : clamp(Math.atan2(vy, Math.max(S.v, 0.25 * ch.vmax)), -0.9, 0.9), 8, 1, dt);
+    spring(S.bank, W.dead ? Math.PI : strand ? 1.45 : clamp(S.v * S.om / G * 1.2, -0.6, 0.6), W.dead ? 2 : 8, 1, dt);
+    spring(W.bend, clamp(S.om * 0.22, -0.7, 0.7) + (darting ? 1.1 * W.turn * Math.sin(Math.PI * clamp(1 - W.dart / 0.35, 0, 1)) : 0), 14, 0.8, dt);
+    spring(S.jaw, 0, 18, 0.6, dt);
+    if (inp.bite && !W.dead) S.jaw.v += 22;
+    var cpi = Math.cos(S.pitch.x), spi = Math.sin(S.pitch.x), cr = Math.cos(S.bank.x), sr = Math.sin(S.bank.x);
+    S.x += S.v * cpi * dt; S.px += hc * S.v * cpi * dt; S.pz += hs * S.v * cpi * dt;
+    // the body: links of one length, each turned from the line of travel by the wave where it is, and by the turn
+    // (st.still: hanging in the water without a movement, for a pose to draw a model in)
+    var kw = Math.max(kv, clamp(vt / ch.vmax, 0, 1)), live = 1 - (st.still || 0), amp = W.dead ? 0 : Fp.amp * (strand ? 0.5 : lerp(0.22 * live, 0.6 + 0.4 * kw, smooth(0.02, 0.15, kw)) + 0.4 * clamp((vt - S.v) / ch.vmax, 0, 1));
+    var seg = L / n, raw = [[0, 0, 0]], cx = 0, cz = 0, sway = 0, s2, th, en, wr = 0, wi = 0;
+    for (i = 0; i < n; i++) {
+      s2 = (i + 0.5) / n;
+      en = Fp.wave > 1.4 ? 0.45 + 0.55 * s2 : 0.10 + 0.90 * s2 * s2;
+      th = amp * en * Math.sin(TAU * (S.phase - Fp.wave * s2)) + W.bend.x * (s2 - 0.35);
+      raw.push([raw[i][0] - seg * Math.cos(th), 0, raw[i][2] - seg * Math.sin(th)]);
+      // how far the tip of the tail goes to each side: the links' turns added up, each in its own place in the wave (and the fin on the last)
+      en *= i === n - 1 ? 1 + Fp.tail * n : 1; wr += en * Math.cos(TAU * Fp.wave * s2); wi += en * Math.sin(TAU * Fp.wave * s2);
+    }
+    sway = seg * amp * Math.sqrt(wr * wr + wi * wi);
+    // carried at the point a third of the way along, where the body is heaviest
+    var ci = 0.35 * n, c0 = Math.floor(ci), ct = ci - c0; cx = lerp(raw[c0][0], raw[c0 + 1][0], ct); cz = lerp(raw[c0][2], raw[c0 + 1][2], ct);
+    var root = [S.x, S.y, 0], ax = [cpi, spi, 0], up = [-spi * cr, cpi * cr, -sr], lat = [spi * sr, -cpi * sr, cr];
+    var at = function (fw, u2, z) { return [root[0] + ax[0] * fw + up[0] * u2 + lat[0] * z, root[1] + ax[1] * fw + up[1] * u2 + lat[1] * z, root[2] + up[2] * u2 + lat[2] * z]; };
+    var spine = raw.map(function (p) { return at(p[0] - cx, 0, p[2] - cz); });
+    var tl = sub(spine[n], spine[n - 1]), tll = len(tl) || 1, hov = 1 - smooth(0.05, 0.4, kv), brake = clamp((S.v - vt) / ch.vmax, 0, 1);
+    var open = W.dead ? 1.2 : 0.30 + 0.55 * hov * (0.6 + 0.4 * live * Math.sin(TAU * S.t * 1.6)) + 0.9 * brake;
+    var pb = lerp3(spine[Math.floor(0.25 * n)], spine[Math.floor(0.25 * n) + 1], 0.25 * n - Math.floor(0.25 * n)), db = lerp3(spine[Math.floor(0.42 * n)], spine[Math.floor(0.42 * n) + 1], 0.42 * n - Math.floor(0.42 * n));
+    var fin = function (sd) { var b = add(add(pb, mul(lat, sd * 0.45 * Fp.wide * L)), mul(up, -0.25 * Fp.deep * L)); return [b, add(b, add(mul(ax, -0.15 * L * Math.cos(open)), add(mul(lat, sd * 0.15 * L * Math.sin(open)), mul(up, -0.03 * L))))]; };
+    var pose = { kind: 'fish', root: root, pitch: S.pitch.x, roll: S.bank.x, crouch: 0, pack: 0, lean: 0, legs: [], axis: ax, up: up, spine: spine, swim: !strand,
+      fins: { tail: [spine[n], add(spine[n], mul(tl, Fp.tail * L / tll))], dorsal: [add(db, mul(up, 0.5 * Fp.deep * L)), add(db, add(mul(up, (0.5 + Fp.fin) * Fp.deep * L), mul(ax, -0.10 * L)))], right: fin(1), left: fin(-1) },
+      eye: add(lerp3(spine[0], spine[1], 0.8), mul(up, 0.16 * Fp.deep * L)), mouth: spine[0], jaw: clamp(S.jaw.x, 0, 1) };
+    pose.mounts = [{ joint: spine[1], base: spine[1], tip: spine[0], dir: ax, flash: 0, side: 0 }];
+    if (inp.bite && !W.dead) S.events.push({ type: 'bite', pos: toW(spine[0]), dir: [hc * cpi, spi, hs * cpi] });
+    S.local = pose; S.local.heading = S.h;
+    S.stats = { Fr: 0, stride: fq > 0 ? S.v / fq : 0, period: fq > 0 ? 1 / fq : 0, duty: 1, run: 0, phases: [], v: S.v, gait: W.dead ? 'Dead' : strand ? 'Stranded' : darting ? 'Darting' : W.vm > 0.05 * ch.vmax ? 'Swimming' : 'Hovering',
+      steps: 60 * fq, air: 0, heading: S.h, turn: S.om, action: null, beat: fq, sway: 2 * sway, St: S.v > 0.05 ? fq * 2 * sway / S.v : 0, depth: room };
+    S.pose = poseToWorld(S.local, { ox: S.x, px: S.px, pz: S.pz, c: hc, s: hs });
+  }
+
+  // ------------------------------------------------------- snake and worm
+  // the head's path: points a fixed step apart, the newest first; d0 is how far the head is past the newest
+  function trailAt(W, hx, hz, hc, hs, s2) {
+    var T = W.trail, ds = W.ds, d0 = W.d0;
+    if (s2 <= 0) return [hx - s2 * hc, hz - s2 * hs];                 // ahead of the head: straight on
+    if (s2 <= d0) return [lerp(hx, T[0][0], s2 / d0), lerp(hz, T[0][1], s2 / d0)];
+    var q = (s2 - d0) / ds, k = Math.min(Math.floor(q), T.length - 2), t = q - k;
+    return [lerp(T[k][0], T[k + 1][0], t), lerp(T[k][1], T[k + 1][1], t)];
+  }
+  function stepWorm(S, ch, inp, st, env, dt) {
+    var Wp = ch.worm, L = ch.L, n = Wp.n, seg = L / n, i, k;
+    var W = S.worm || (S.worm = { trail: null, ds: 0.5 * seg, d0: 0, u: 0, dead: false, strike: 0, struck: false, limp: sp(0) });
+    S.t += dt;
+    if (inp.die && !W.dead) { W.dead = true; S.events.push({ type: 'die' }); }
+    var kv = clamp(S.v / ch.vmax, 0, 1), omMax = (Wp.side ? lerp(2.2, 1.4, kv) : 0.9) * (S.v < 0.02 * ch.vmax ? 0.6 : 1);
+    var he = inp.heading != null ? wrapPi(inp.heading - S.h) : 0, omT = W.dead ? 0 : inp.heading != null ? clamp(he * 4, -omMax, omMax) : clamp(inp.steer || 0, -1, 1) * omMax;
+    S.om += (omT - S.om) * decay(8, dt); S.h = wrapPi(S.h + S.om * dt);
+    var hc = Math.cos(S.h), hs = Math.sin(S.h), va = S.v, vT = W.dead || W.strike > 0 ? 0 : clamp(inp.speed || 0, 0, ch.vmax), aM = 2.5 * ch.vmax;
+    S.v += clamp(vT - S.v, -aM * dt, aM * dt); S.a += ((S.v - va) / dt - S.a) * decay(30, dt);
+    var adv = S.v * dt; S.x += adv; S.px += hc * adv; S.pz += hs * adv; W.u += adv;
+    // the path the head has taken, laid down a step at a time
+    var T = W.trail, M2 = 4 * n + 6;
+    if (!T) { T = W.trail = []; for (k = 0; k < M2; k++) T.push([S.px - (k + 1) * W.ds * hc, S.pz - (k + 1) * W.ds * hs]); W.d0 = W.ds; }
+    W.d0 = Math.sqrt((S.px - T[0][0]) * (S.px - T[0][0]) + (S.pz - T[0][1]) * (S.pz - T[0][1]));
+    while (W.d0 >= 2 * W.ds) { T.pop(); T.unshift([T[0][0] + (S.px - T[0][0]) * W.ds / W.d0, T[0][1] + (S.pz - T[0][1]) * W.ds / W.d0]); W.d0 -= W.ds; }
+    if (W.d0 < 1e-9) W.d0 = 1e-9;
+    // a strike: the front of the body straightens and the head shoots forward, then draws back
+    if (inp.bite && Wp.strike && !W.dead && W.strike <= 0) { W.strike = 0.42; W.struck = false; }
+    var sq = 0;
+    if (W.strike > 0) { W.strike -= dt; var qs = clamp(1 - W.strike / 0.42, 0, 1); sq = smooth(0.18, 0.36, qs) * (1 - smooth(0.45, 1, qs)); }
+    spring(S.jaw, sq > 0.3 ? 1 : 0, 30, 0.7, dt);
+    spring(W.limp, W.dead ? 1 : 0, 4, 1, dt);
+    var live = (1 - (st.still || 0)) * (1 - clamp(W.limp.x, 0, 1)), idle = (1 - smooth(0.03, 0.2, kv)) * live;
+    var lam = L / Wp.waves, r0 = Wp.thick * L, spine = [], radii = [], P, prev = null, sA = 0, a = Wp.amp, strideNow = 0, fq = 0;
+    function at(sT, off) {
+      // a point on the path, sT behind the head, off to its left-hand side
+      var c = trailAt(W, S.px, S.pz, hc, hs, sT), f = trailAt(W, S.px, S.pz, hc, hs, sT - 0.5 * W.ds), b2 = trailAt(W, S.px, S.pz, hc, hs, sT + 0.5 * W.ds);
+      var tx = f[0] - b2[0], tz = f[1] - b2[1], tl = Math.sqrt(tx * tx + tz * tz) || 1;
+      return [c[0] - off * tz / tl, 0, c[1] + off * tx / tl];
+    }
+    if (Wp.side) {
+      /* Bends that stay where they are on the ground: the offset to the side depends only on how far along the
+         path a point is (W.u - s), not on when. The head swings least. A strike takes the bends out of the front. */
+      var A = Wp.amp * L, kap = 1 / Math.sqrt(1 + 0.5 * Math.pow(TAU * A / lam, 2)), s0 = -Wp.strike * L * sq;
+      var offAt = function (sT, sg) { return A * (0.25 + 0.75 * smooth(0, 0.3, sg)) * (1 - 0.8 * sq * (1 - smooth(0.2, 0.6, sg))) * (1 - 0.5 * clamp(W.limp.x, 0, 1)) * Math.sin(TAU * (W.u - sT) / lam); };
+      for (i = 0; i <= n; i++) {
+        var sg = i / n;
+        if (i === 0) { sA = s0; P = at(sA, offAt(sA, 0)); }
+        else {
+          sA += seg * kap;
+          for (k = 0; k < 2; k++) { P = at(sA, offAt(sA, sg)); sA += seg - Math.sqrt(Math.pow(P[0] - prev[0], 2) + Math.pow(P[2] - prev[2], 2)); }
+          P = at(sA, offAt(sA, sg));
+          var dxp = P[0] - prev[0], dzp = P[2] - prev[2], dl = Math.sqrt(dxp * dxp + dzp * dzp) || 1;
+          P = [prev[0] + dxp * seg / dl, 0, prev[2] + dzp * seg / dl];       // links keep their length exactly
+        }
+        radii.push(r0 * (sg < 0.08 ? lerp(0.85, 1, sg / 0.08) : sg < 0.6 ? 1 : lerp(1, 0.22, (sg - 0.6) / 0.4)));
+        spine.push(P); prev = P;
+      }
+      fq = S.v / lam; strideNow = lam; S.phase = frac(W.u / lam);
+    } else {
+      /* Squeezing along: a link's length is 1 + amp sin(wave), the wave running back along the body; the short,
+         thick links stand still on the ground, so the body's speed is amp x wavelength x waves a second. */
+      fq = S.v / (a * lam); S.phase = frac(S.phase + fq * dt); strideNow = a * lam;
+      var quest = 0.05 * L * idle * Math.sin(TAU * S.t / 2.3);
+      for (i = 0; i <= n; i++) {
+        var xi = i * seg, th = TAU * (xi / lam - S.phase), sg2 = i / n, str = 1 + a * Math.sin(th) * (1 - 0.6 * clamp(W.limp.x, 0, 1));
+        P = at(xi - a * lam / TAU * Math.cos(th) * (1 - 0.6 * clamp(W.limp.x, 0, 1)), quest * Math.pow(1 - smooth(0, 0.3, sg2), 2));
+        radii.push(r0 * (sg2 < 0.1 ? lerp(0.7, 1, sg2 / 0.1) : sg2 > 0.85 ? lerp(1, 0.55, (sg2 - 0.85) / 0.15) : 1) / Math.sqrt(str));
+        spine.push(P);
+      }
+    }
+    // on the ground, the head carried a little above it (higher when it stops to look about, and to strike)
+    var lift = Wp.head * L * (0.5 + 0.5 * idle + 0.8 * sq) * (1 - clamp(W.limp.x, 0, 1));
+    for (i = 0; i <= n; i++) { var sg3 = i / n; spine[i][1] = env.terrain(spine[i][0], spine[i][2]) + radii[i] + lift * Math.pow(1 - smooth(0, Wp.side ? 0.22 : 0.3, sg3), 2); }
+    var hd = sub(spine[0], spine[1]), hl = len(hd) || 1; hd = mul(hd, 1 / hl);
+    var up = [0, 1, 0], latv = [hd[1] * up[2] - hd[2] * up[1], hd[2] * up[0] - hd[0] * up[2], hd[0] * up[1] - hd[1] * up[0]], ll = len(latv) || 1; latv = mul(latv, 1 / ll);
+    var ci = Math.floor(0.4 * n), root = spine[ci].slice(), mouth = add(spine[0], mul(hd, radii[0]));
+    // a snake's tongue comes out now and then, more often when it has stopped
+    var tq = frac(S.t / (1.3 + 1.2 * kv)), tongue = Wp.side && !W.dead && sq < 0.05 && tq < 0.25 ? 0.045 * L * Math.sin(Math.PI * tq / 0.25) * (0.75 + 0.25 * Math.sin(TAU * 9 * S.t)) * (1 - (st.still || 0)) : 0;
+    if (W.strike > 0 && !W.struck && sq > 0.95) { W.struck = true; S.events.push({ type: 'bite', pos: mouth.slice(), dir: [hd[0], hd[1], hd[2]] }); }
+    S.y = S.lastY = root[1]; S.gRef.x = env.terrain(S.px, S.pz); S.standing = S.v < 0.02 * ch.vmax;
+    var pose = { kind: 'worm', root: root, pitch: 0, crouch: 0, pack: 0, lean: 0, legs: [], axis: hd, up: up, side: latv, spine: spine, radii: radii,
+      eye: add(lerp3(spine[0], spine[1], 0.25), mul(up, 0.55 * radii[0])), mouth: mouth, jaw: clamp(S.jaw.x, 0, 1), tongue: tongue, heading: S.h };
+    pose.mounts = [{ joint: spine[1], base: spine[1], tip: spine[0], dir: hd, flash: 0, side: 0 }];
+    S.stats = { Fr: 0, stride: strideNow, period: fq > 0 ? 1 / fq : 0, duty: 1, run: 0, phases: [], v: S.v, gait: W.dead ? 'Dead' : W.strike > 0 ? 'Striking' : S.v < 0.02 * ch.vmax ? 'Still' : Wp.side ? 'Slithering' : 'Squeezing along',
+      steps: 60 * fq, air: 0, heading: S.h, turn: S.om, action: W.strike > 0 ? 'strike' : null, beat: fq, waves: Wp.waves };
+    S.local = pose; S.pose = pose;
+  }
+
+  // ------------------------------------------------------------------ blob
+  // the points of a blob's shape, on a ball of radius 1: the six ends of the axes and the eight corners between them
+  var BLOB_Q = (function () {
+    var q = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]], a, b, c, k = 1 / Math.sqrt(3);
+    for (a = -1; a <= 1; a += 2) for (b = -1; b <= 1; b += 2) for (c = -1; c <= 1; c += 2) q.push([a * k, b * k, c * k]);
+    return q;
+  })();
+  function stepBlob(S, ch, inp, st, env, dt) {
+    var Bp = ch.blob, r = Bp.r, rp = 0.42 * r, N = BLOB_Q.length, i, j, k;
+    var W = S.blob;
+    if (!W) {
+      W = S.blob = { x: [], v: [], roll: 0, air: 0, vyTop: 0, dead: false, squat: 0, hopT: 0, flat: sp(0) };
+      var g0 = env.terrain(S.px, S.pz);
+      for (i = 0; i < N; i++) { W.x.push([S.px + (r - rp) * BLOB_Q[i][0], g0 + r + (r - rp) * BLOB_Q[i][1], S.pz + (r - rp) * BLOB_Q[i][2]]); W.v.push([0, 0, 0]); }
+    }
+    S.t += dt;
+    if (inp.die && !W.dead) { W.dead = true; S.events.push({ type: 'die' }); }
+    var omMax = 2.4, he = inp.heading != null ? wrapPi(inp.heading - S.h) : 0, omT = W.dead ? 0 : inp.heading != null ? clamp(he * 4, -omMax, omMax) : clamp(inp.steer || 0, -1, 1) * omMax;
+    S.om += (omT - S.om) * decay(6, dt); S.h = wrapPi(S.h + S.om * dt);
+    var hc = Math.cos(S.h), hs = Math.sin(S.h), vT = W.dead ? 0 : clamp(inp.speed || 0, 0, ch.vmax);
+    // a hop: it gathers itself flat, then throws itself up and forward
+    if (inp.jump && !W.dead && W.hopT <= 0 && W.air < 0.05) W.hopT = 0.16;
+    var launch = 0;
+    if (W.hopT > 0) { W.hopT -= dt; if (W.hopT <= 0) launch = 1.25 * Math.sqrt(2 * G * Bp.hop * r * (inp.jump === true || !inp.jump ? 1 : clamp(inp.jump, 0.3, 1))); }
+    spring(W.flat, W.dead ? 0.45 : W.hopT > 0 ? 0.4 : 0, 22, 0.8, dt);
+    var nsub = Math.max(1, Math.ceil(dt * 120 - 1e-6)), h = dt / nsub, sub2, c = [0, 0, 0], vc = [0, 0, 0], onG = 0;
+    for (sub2 = 0; sub2 < nsub; sub2++) {
+      c = [0, 0, 0]; vc = [0, 0, 0];
+      for (i = 0; i < N; i++) for (k = 0; k < 3; k++) { c[k] += W.x[i][k] / N; vc[k] += W.v[i][k] / N; }
+      // it rolls on its skin: the shape turns about the axis across the way it is going, as fast as the ground goes by
+      var vf = vc[0] * hc + vc[2] * hs;
+      W.roll = wrapPi(W.roll - vf / r * h);
+      var cr = Math.cos(W.roll), sr = Math.sin(W.roll), fl = 1 - W.flat.x, wd = 1 / Math.sqrt(fl), q = [], Apq = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+      for (i = 0; i < N; i++) {
+        // the shape's own point: rolled, flattened if it is gathering itself (and that much wider), turned to the heading
+        var b = BLOB_Q[i], x1 = (b[0] * cr - b[1] * sr) * wd, y1 = (b[0] * sr + b[1] * cr) * fl, z1 = b[2] * wd;
+        var qi = [(r - rp) * (x1 * hc - z1 * hs), (r - rp) * y1, (r - rp) * (x1 * hs + z1 * hc)]; q.push(qi);
+        for (j = 0; j < 3; j++) for (k = 0; k < 3; k++) Apq[j][k] += (W.x[i][j] - c[j]) * qi[k];
+      }
+      // how the whole body is squashed or stretched just now (the points' places against the shape's), its volume kept
+      var qq = N * (r - rp) * (r - rp) / 3, A = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+      for (j = 0; j < 3; j++) for (k = 0; k < 3; k++) A[j][k] = Apq[j][k] / qq;
+      var det = A[0][0] * (A[1][1] * A[2][2] - A[1][2] * A[2][1]) - A[0][1] * (A[1][0] * A[2][2] - A[1][2] * A[2][0]) + A[0][2] * (A[1][0] * A[2][1] - A[1][1] * A[2][0]);
+      var vs = 1 / Math.cbrt(clamp(det, 0.2, 5)), gv = Bp.give, far = 0;
+      for (j = 0; j < 3; j++) for (k = 0; k < 3; k++) { A[j][k] = A[j][k] * vs - (j === k ? 1 : 0); far += A[j][k] * A[j][k]; }
+      // (only so far out of shape: beyond that it is drawn back in full)
+      far = Math.sqrt(far); gv *= far > 0.9 ? 0.9 / far : 1;
+      for (j = 0; j < 3; j++) for (k = 0; k < 3; k++) A[j][k] = gv * A[j][k] + (j === k ? 1 : 0);
+      // it drives itself along while any of it is on the ground
+      var drive = onG > 0 || sub2 === 0 && W.air < 0.5 ? clamp((vT - vf) * 5, -0.8 * G, 0.8 * G) : 0;
+      onG = 0;
+      for (i = 0; i < N; i++) {
+        var X = W.x[i], V = W.v[i], qg = q[i], g = [c[0] + A[0][0] * qg[0] + A[0][1] * qg[1] + A[0][2] * qg[2], c[1] + A[1][0] * qg[0] + A[1][1] * qg[1] + A[1][2] * qg[2], c[2] + A[2][0] * qg[0] + A[2][1] * qg[1] + A[2][2] * qg[2]];
+        var gy = env.terrain(X[0], X[2]) + rp, low = X[1] <= gy + 0.02 * r;
+        for (k = 0; k < 3; k++) V[k] += (Bp.stiff * (g[k] - X[k]) - Bp.damp * (V[k] - vc[k])) * h;
+        V[1] -= G * h;
+        V[0] += drive * hc * h; V[2] += drive * hs * h; if (low) onG++;
+        if (launch > 0 && sub2 === 0) { V[1] += launch; V[0] += 0.5 * vT * hc; V[2] += 0.5 * vT * hs; }
+        X[0] += V[0] * h; X[1] += V[1] * h; X[2] += V[2] * h;
+        gy = env.terrain(X[0], X[2]) + rp;
+        if (X[1] < gy) {
+          // the ground: no going into it, and a grip on it - sideways across the way it rolls, altogether when it is dead
+          X[1] = gy; if (V[1] < 0) V[1] = 0;
+          var vl = -V[0] * hs + V[2] * hc, grip = decay(W.dead ? 14 : 9, h), vfp = V[0] * hc + V[2] * hs;
+          vl -= vl * grip; if (W.dead || vT < 0.02) vfp -= vfp * decay(W.dead ? 10 : 4, h);
+          V[0] = vfp * hc - vl * hs; V[2] = vfp * hs + vl * hc;
+        }
+      }
+      if (launch > 0 && sub2 === 0) S.events.push({ type: 'jump' });
+    }
+    c = [0, 0, 0]; vc = [0, 0, 0];
+    for (i = 0; i < N; i++) for (k = 0; k < 3; k++) { c[k] += W.x[i][k] / N; vc[k] += W.v[i][k] / N; }
+    // in the air, and coming down
+    var wasAir = W.air > 0.5, floorY = env.terrain(c[0], c[2]);
+    if (onG === 0) { W.air = Math.min(1, W.air + dt / 0.05); W.vyTop = Math.min(W.vyTop, vc[1]); }
+    else { if (wasAir) S.events.push({ type: 'impact', v: -W.vyTop, drop: W.vyTop * W.vyTop / (2 * G), hard: clamp(-W.vyTop / Math.sqrt(2 * G * 6 * r) , 0, 1.5) }); W.air = 0; W.vyTop = 0; }
+    var va = S.v; S.v = vc[0] * hc + vc[2] * hs; S.a += ((S.v - va) / dt - S.a) * decay(30, dt);
+    W.dist = (W.dist || 0) + S.v * dt; S.phase = frac(W.dist / (TAU * r));
+    S.px = c[0]; S.pz = c[2]; S.x += S.v * dt; S.y = S.lastY = c[1]; S.gRef.x = floorY; S.standing = Math.abs(S.v) < 0.03;
+    // how tall, long and wide it is just now, for the drawing and for whoever wants one squashed ball
+    var ext = [0, 0, 0];
+    for (i = 0; i < N; i++) { var dxb = W.x[i][0] - c[0], dzb = W.x[i][2] - c[2]; ext[0] = Math.max(ext[0], Math.abs(dxb * hc + dzb * hs)); ext[1] = Math.max(ext[1], Math.abs(W.x[i][1] - c[1])); ext[2] = Math.max(ext[2], Math.abs(-dxb * hs + dzb * hc)); }
+    var size = [ext[0] + rp, ext[1] + rp, ext[2] + rp], ax = [hc, 0, hs], up = [0, 1, 0], latv = [-hs, 0, hc];
+    spring(S.jaw, 0, 18, 0.6, dt); if (inp.bite && !W.dead) { S.jaw.v += 22; S.events.push({ type: 'bite', pos: [c[0] + hc * size[0], c[1], c[2] + hs * size[0]], dir: [hc, 0, hs] }); }
+    var eyeM = [c[0] + hc * 0.72 * size[0], c[1] + 0.35 * size[1], c[2] + hs * 0.72 * size[0]];
+    var eyeAt = function (sd) { return [eyeM[0] + latv[0] * sd * 0.3 * r, eyeM[1], eyeM[2] + latv[2] * sd * 0.3 * r]; };
+    var pose = { kind: 'blob', root: c.slice(), pitch: 0, crouch: 0, pack: 0, lean: 0, legs: [], axis: ax, up: up, side: latv, pts: W.x.map(function (p2) { return p2.slice(); }), r: rp, size: { long: size[0], tall: size[1], wide: size[2] },
+      eye: eyeM, eyes: [eyeAt(1), eyeAt(-1)], mouth: [eyeM[0] + hc * 0.2 * r, eyeM[1] - 0.4 * r, eyeM[2] + hs * 0.2 * r], jaw: clamp(S.jaw.x, 0, 1), heading: S.h };
+    pose.mounts = [{ joint: c.slice(), base: c.slice(), tip: pose.mouth, dir: ax, flash: 0, side: 0 }];
+    S.stats = { Fr: 0, stride: TAU * r, period: Math.abs(S.v) > 0.02 ? TAU * r / Math.abs(S.v) : 0, duty: 1, run: 0, phases: [], v: S.v, gait: W.dead ? 'Dead' : W.air > 0.5 ? 'In the air' : W.hopT > 0 ? 'Gathering' : Math.abs(S.v) > 0.05 ? 'Rolling' : 'Still',
+      steps: 0, air: W.air, heading: S.h, turn: S.om, action: null, tall: size[1] / r, long: size[0] / r, wide: size[2] / r };
+    S.local = pose; S.pose = pose;
   }
 
   // ---------------------------------------------------------------- ragdoll
@@ -2240,7 +2808,10 @@
       for (i = 0; i < P.length; i++) {
         q = P[i]; var vx = (q.p[0] - q.q[0]) * 0.998, vy = (q.p[1] - q.q[1]) * 0.998, vm = 14 * Math.sqrt(L) * dt, vl = Math.sqrt(vx * vx + vy * vy);
         if (vl > vm) { vx *= vm / vl; vy *= vm / vl; }
-        q.q[0] = q.p[0]; q.q[1] = q.p[1]; q.p[0] += vx; q.p[1] += vy - g; q.hit = false;
+        // under water a body weighs next to nothing and the water holds it back: it sinks slowly, or floats up, as it is denser or lighter than water
+        var gq = g, wq = env.water ? waterAt(env, fr.px + (q.p[0] - fr.ox) * fr.c - q.z * fr.s, fr.pz + (q.p[0] - fr.ox) * fr.s + q.z * fr.c) : -1e9;
+        if (q.p[1] < wq) { R.wet = true; var kq = decay(3, dt); vx -= vx * kq; vy -= vy * kq; gq = g * (1 - 1 / (ch.swim ? ch.swim.density : 1.06)); }
+        q.q[0] = q.p[0]; q.q[1] = q.p[1]; q.p[0] += vx; q.p[1] += vy - gq; q.hit = false;
       }
       for (it = 0; it < 12; it++) {
         for (i = 0; i < R.bones.length; i++) { c = R.bones[i]; pull(c[0], c[1], c[2], d2(c[0], c[1], c[3])); }
@@ -2268,7 +2839,7 @@
         fastest = Math.max(fastest, Math.abs(q.p[0] - q.q[0]) + Math.abs(q.p[1] - q.q[1]));
       }
       R.still = fastest < 0.06 * Math.sqrt(L) * dt ? R.still + dt : 0;
-      if (R.still > 0.5 || R.t > 6) R.asleep = true;
+      if (R.still > 0.5 || R.t > (R.wet ? 40 : 6)) R.asleep = true;      // (in water it takes its time going down)
     }
     R.aim += (-0.45 - R.aim) * decay(2.5, dt);
     S.local = ragPose(S, ch); S.local.heading = fr.h;
@@ -2357,8 +2928,8 @@
         pose.mounts = [{ joint: tj, base: tj, tip: along(tj, td, 1.45), dir: td, flash: 0, side: 0 }];
         if (ch.octo) {
           pose.arms = pose.legs.map(function (l) { return armCurve(l.hip, l.knee, l.ankle, ch.octo.arm.seg); });
-          octoMantle(pose, along(md, ax, -0.10, up, 0.13), along(md, ax, -0.40, up, 0.16), ch.octo.mantle); pose.tail = pose.arms[0][6];
-          pose.eye = along(md, ax, 0.10, up, 0.12); pose.mounts = [{ joint: md, base: md, tip: pose.eye, dir: ax, flash: 0, side: 0 }];
+          octoMantle(pose, along(md, ax, -0.18, up, 0.30), along(md, ax, -0.46, up, 0.34), ch.octo.mantle); pose.tail = pose.arms[0][6];
+          pose.eye = along(md, ax, 0.05, up, 0.17); pose.mounts = [{ joint: md, base: md, tip: pose.eye, dir: ax, flash: 0, side: 0 }];
         }
         if (ch.arthro) {
           // claws and tail are limp chains now: they hang from the body, fall with it and lie where they land
@@ -2392,10 +2963,13 @@
   function stand(S, ch, env) { S.rag = null; leaveLadder(S, ch, env); }
 
   function step(S, ch, inp, st, env, dt) {
-    if (inp.die && S.mode === 'swim') leaveSwim(S, ch, env);
+    if (ch.fish) { stepFish(S, ch, inp, st, env, dt); return S.pose; }
+    if (ch.worm) { stepWorm(S, ch, inp, st, env, dt); return S.pose; }
+    if (ch.blob) { stepBlob(S, ch, inp, st, env, dt); return S.pose; }
+    if (inp.die && S.mode === 'swim') { if (ch.octo) leaveSwim(S, ch, env); else if (S.swim) { var ys = S.y; S.swim = null; leaveLadder(S, ch, env); S.y = S.lastY = ys; } }
     if (inp.die && S.mode !== 'ragdoll' && S.local && S.local.legs && S.local.legs.length) { letGo(S); ragdollStart(S, ch, env, inp.die); }
     if (S.mode === 'ragdoll') stepRagdoll(S, ch, inp, st, env, dt);
-    else if (S.mode === 'swim') stepSwim(S, ch, inp, st, env, dt);
+    else if (S.mode === 'swim') (ch.octo ? stepSwim : stepSwimBody)(S, ch, inp, st, env, dt);
     else if (S.mode === 'fly') stepFly(S, ch, inp, st, env, dt);
     else if (S.mode === 'ledge') stepLedge(S, ch, inp, st, env, dt);
     else if (S.mode === 'ride') stepRide(S, ch, inp, st, env, dt);

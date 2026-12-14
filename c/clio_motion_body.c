@@ -433,7 +433,7 @@ static void octo_tick(cm_state *S, const cm_input *inp, double dt, act_out *AC) 
   cm_spring_step(&S->jaw, 0, 14, 0.6, dt);                     /* the mantle's squeeze, shared by ink and jets */
 }
 
-typedef struct { double lift, yaw, curl, pull_k; double (*pull_pts)[3]; } chain_ctl;
+typedef struct { double lift, yaw, curl, pull_k; double (*pull_pts)[3]; int n_keep, has_fore; double keep[CM_MAX_LEGS][7], fore; } chain_ctl;      /* keep: legs the chain may not pass through (two ends and how near); fore: the most a hanging link may point forwards */
 
 /* A tail as a row of links, each with its own direction and turning speed. A spring turns a link to carry on from
    the one before it, bent by 'curl', so a movement at the root runs down the chain and reaches the tip late. Each
@@ -476,6 +476,8 @@ static void chain_step(cm_state *S, cm_chain *C, const cm_chain_def *T, double l
         th += cm_wrap_pi(atan2(dy, dx) - th) * ctl->pull_k; ps += (asin(cm_clamp(dz / dl, -1, 1)) - ps) * ctl->pull_k;
         C->vth[k] *= 1 - ctl->pull_k; C->vps[k] *= 1 - ctl->pull_k;
       }
+      /* a tail that hangs does not swing through the body it hangs from */
+      if (ctl->has_fore && cos(th) > ctl->fore) { th = (sin(th) < 0 ? -1 : 1) * acos(ctl->fore); if (C->vth[k] * sin(th) < 0) C->vth[k] = 0; }
       /* a link bends only so far from the one before, and does not go through the ground */
       bmax = pulling ? 2.5 : bend; off = cm_wrap_pi(th - tt);
       if (fabs(off) > bmax) { th = tt + cm_clamp(off, -bmax, bmax); C->vth[k] = 0; }
@@ -489,16 +491,52 @@ static void chain_step(cm_state *S, cm_chain *C, const cm_chain_def *T, double l
         th = fabs(cm_wrap_pi(a1 - th)) < fabs(cm_wrap_pi(a2 - th)) ? a1 : a2; if (C->vth[k] * cos(th) < 0) C->vth[k] = 0;
         set3(q, prev[0] + seg * cos(th) * cps, prev[1] + seg * sin(th) * cps, prev[2] + seg * sin(ps));
       }
+      {
+        /* nor through a leg: beside one the link is turned back to the middle side of it, though never across the middle */
+        int kk;
+        for (kk = 0; kk < ctl->n_keep; kk++) {
+          const double *ka = ctl->keep[kk], *kb = ctl->keep[kk] + 3;
+          double kx = kb[0] - ka[0], ky = kb[1] - ka[1], kz = kb[2] - ka[2], kl = kx * kx + ky * ky + kz * kz, kh, cx, cy, cz, d2, R2 = ctl->keep[kk][6] * ctl->keep[kk][6], zt;
+          kh = cm_clamp(((q[0] - ka[0]) * kx + (q[1] - ka[1]) * ky + (q[2] - ka[2]) * kz) / (kl != 0 ? kl : 1), 0, 1);
+          cx = ka[0] + kx * kh; cy = ka[1] + ky * kh; cz = ka[2] + kz * kh; d2 = (q[0] - cx) * (q[0] - cx) + (q[1] - cy) * (q[1] - cy);
+          if (d2 >= R2) continue;
+          zt = cz >= base[2] ? fmax(cz - sqrt(R2 - d2), base[2]) : fmin(cz + sqrt(R2 - d2), base[2]);
+          if (cz >= base[2] ? q[2] <= zt : q[2] >= zt) continue;
+          ps = asin(cm_clamp((zt - prev[2]) / seg, -1, 1)); cps = cos(ps);
+          if ((cz >= base[2]) == (C->vps[k] > 0)) C->vps[k] = 0;
+          set3(q, prev[0] + seg * cos(th) * cps, prev[1] + seg * sin(th) * cps, prev[2] + seg * sin(ps));
+        }
+      }
       C->th[k] = th; C->ps[k] = ps;
       pth = th; pps = ps; pvt = C->vth[k]; pvp = C->vps[k];
     }
   }
 }
 
+/* the mantle is soft and rides on the arms: where an arm comes up under it, it is carried that much higher */
+static void mantle_clear(cm_pose *pose, const cm_character *ch) {
+  double r0 = ch->octo_arm_thick[0], r1 = ch->octo_arm_thick[1];
+  int pass, a, k;
+  for (pass = 0; pass < 2; pass++) {
+    double pen = 0, ab[3], ab2;
+    sub3(pose->mantle_tip, pose->mantle_c, ab); ab2 = dot3(ab, ab); if (ab2 == 0) ab2 = 1;
+    for (a = 0; a < pose->n_arms; a++) for (k = 2; k <= 7; k++) {
+      /* the points of the arm's second to fourth links, and half way between them */
+      double q[3], d[3], c[3], u = (k / 2.0 - 0.5) / 5, h;
+      if (k % 2) lerp3(pose->arms[a][(k - 1) >> 1], pose->arms[a][(k + 1) >> 1], 0.5, q); else copy3(q, pose->arms[a][k >> 1]);
+      sub3(q, pose->mantle_c, d); h = cm_clamp(dot3(d, ab) / ab2, 0, 1);
+      axpy3(pose->mantle_c, ab, h, c); sub3(q, c, d);
+      pen = fmax(pen, pose->mantle_r + cm_lerp(r0, r1, cm_clamp(u, 0, 1)) - len3(d));
+    }
+    if (pen <= 0) break;
+    pose->mantle_c[1] += 1.15 * pen; pose->mantle_tip[1] += 1.15 * pen;
+  }
+}
 static void tail_step(cm_state *S, const cm_character *ch, const cm_bctx *B, const double base[3], double body_ang, const chain_ctl *ctl, double dt, double (*pts)[3]) {
   cm_chain_def T;
   T.n = ch->tail_n; T.seg = ch->tail_seg; T.rest = ch->tail_rest; T.curl = ch->tail_curl; T.omega = ch->tail_omega; T.zeta = ch->tail_zeta;
   T.soft = ch->tail_soft; T.sag = ch->tail_sag; T.bend = ch->tail_bend; T.inert = ch->tail_inert;
+  if (ch->tail_has_fore) { chain_ctl c2 = *ctl; c2.has_fore = 1; c2.fore = ch->tail_fore; chain_step(S, &S->tail, &T, ch->L, &B->fr, B->drift, base, body_ang, &c2, dt, pts); return; }
   chain_step(S, &S->tail, &T, ch->L, &B->fr, B->drift, base, body_ang, ctl, dt, pts);
 }
 
@@ -648,6 +686,7 @@ static void horizontal(cm_state *S, const cm_character *ch, const cm_bctx *B, cm
       memset(&ctl, 0, sizeof ctl);
       ctl.yaw = ch->tail_wag * idle * sin(4 * TAU * S->t / P) + 0.6 * ch->tail_wag * AC->alert * sin(19 * S->t) + ch->tail_sway * gq->moving * sin(TAU * S->phase);
       ctl.lift = ch->tail_lift * (0.45 * gq->run + 0.75 * gq->gal) + ch->tail_alert * AC->alert - 0.7 * fabs(FL);
+      if (ch->tail_keep != 0) for (i = 0; i < ch->legs; i++) if (ch->leg[i].attach[0] < 0) { double *kq = ctl.keep[ctl.n_keep++]; copy3(kq, B->hip[i]); copy3(kq + 3, B->knee[i]); kq[6] = ch->tail_keep; }
       LOCB(tbase, ch->tail_at[0], ch->tail_at[1]);
       tail_step(S, ch, B, tbase, pa + flex, &ctl, dt, pose->tail_pts);
       pose->n_tail_pts = ch->tail_n + 1; copy3(pose->tail, pose->tail_pts[ch->tail_n]);
@@ -671,9 +710,7 @@ static void horizontal(cm_state *S, const cm_character *ch, const cm_bctx *B, cm
     int grab = S->act == CM_ACT_GRAB, k;
     pose->body = CM_BODY_OCTO;
     LOC(piv, 0.15, 0.1, 0); aim_from(S, ch, B, piv, 1, dt);
-    LOC(pose->back, -0.2, 0, 0); LOC(pose->front, 0.2, 0, 0); LOC(pose->eye, 0.10, 0.12, 0);
-    pose->has_mantle = 1; LOC(pose->mantle_c, -0.10, 0.13, 0); LOC(pose->mantle_tip, -0.40, 0.20 + pose->pack * 2.5, 0.05 * idle * sin(2 * TAU * S->t / P));
-    pose->mantle_r = ch->octo_mantle * breathe; copy3(pose->dome, pose->mantle_c);
+    LOC(pose->back, -0.2, 0, 0); LOC(pose->front, 0.2, 0, 0); LOC(pose->eye, 0.05, 0.17, 0);
     pose->n_arms = ch->legs;
     for (i = 0; i < ch->legs; i++) arm_curve(B->hip[i], B->knee[i], B->ankle[i], seg7, pose->arms[i]);
     if (grab) {
@@ -688,6 +725,11 @@ static void horizontal(cm_state *S, const cm_character *ch, const cm_bctx *B, cm
       for (k = 1; k <= 6; k++) { double al2; sub3(cur[k], cur[k - 1], d); al2 = len3(d); if (al2 == 0) al2 = 1; axpy3(cur[k - 1], d, seg7 / al2, cur[k]); }     /* its links keep their length */
       if (!act->done && act->t >= 0.42 * act->dur) { act->done = 1; pos_event(S, &B->fr, CM_EV_GRAB, cur[6], act->has_target, act->target, act->arm); }
     }
+    /* the mantle: carried behind the head and above the arms, and riding on them */
+    pose->has_mantle = 1; LOC(pose->mantle_c, -0.18, 0.30, 0); LOC(pose->mantle_tip, -0.46, 0.38 + pose->pack * 2.5, 0.05 * idle * sin(2 * TAU * S->t / P));
+    pose->mantle_r = ch->octo_mantle * breathe;
+    mantle_clear(pose, ch);
+    copy3(pose->dome, pose->mantle_c);
     if (AC->ink) {
       cm_event e;
       double ip[3];
@@ -731,7 +773,7 @@ static void horizontal(cm_state *S, const cm_character *ch, const cm_bctx *B, cm
       /* the hand points mostly forwards, turning towards what it reaches for */
       sub3(tipT, shc, rd); rl = len3(rd); if (rl == 0) rl = 1;
       set3(hdv, 0.5 * cp + 0.5 * rd[0] / rl, 0.5 * sn + 0.5 * rd[1] / rl, 0.5 * rd[2] / rl); unit3(hdv);
-      axpy3(tipT, hdv, -ch->claw_hand, tgt); set3(pole, 0, 1, sg * 0.8);
+      axpy3(tipT, hdv, -ch->claw_hand, tgt); if (ch->claw_has_pole) set3(pole, ch->claw_pole[0], ch->claw_pole[1], sg * ch->claw_pole[2]); else set3(pole, 0, 1, sg * 0.8);
       set3(tgt, tipT[0] - hdv[0] * ch->claw_hand, tipT[1] - hdv[1] * ch->claw_hand, tipT[2] - hdv[2] * ch->claw_hand);
       cm_ik2(shc, tgt, ch->claw_upper, ch->claw_lower, pole, cl->elbow, cl->wrist);
       copy3(cl->shoulder, shc); axpy3(cl->wrist, hdv, ch->claw_hand, cl->tip);
@@ -957,6 +999,7 @@ static int body_step(cm_state *S, const cm_character *ch, const cm_input *inp, c
       if (kind == CM_PROP_RIFLE || kind == CM_PROP_SHOTGUN || kind == CM_PROP_LAUNCHER) Wi -= 0.45 * tk;
       if ((kind == CM_PROP_CHAINGUN || kind == CM_PROP_SIDEGUN || kind == CM_PROP_FLAMER) && rel >= 0) Wi -= 0.5 * cm_smooth(0, 0.15, rel) * (1 - cm_smooth(0.8, 1, rel));      /* a new belt: the muzzle goes down while it is fed in */
       place = ready_place(kind, i, chest, u, f, Wi, S->kick[i].x);
+      if (kind == CM_PROP_CASE || kind == CM_PROP_TROLLEY) place.z = fmax(place.z, B.hip[0][2] + 2 * ch->thick + 0.05);      /* what hangs from the hand hangs outside the hip, however the body leans */
       if (kind == CM_PROP_PISTOL && rel >= 0) {
         /* one-handed: the pistol comes down to the belt, the magazine drops into the holder and a fresh one is pushed home */
         place = mix_place(place, belt_place(i, root, u, f), cm_smooth(0, 0.3, rel) * (1 - cm_smooth(0.66, 1, rel)));
@@ -1139,6 +1182,15 @@ static int body_step(cm_state *S, const cm_character *ch, const cm_input *inp, c
       HO[i].on = 1; twp(u, gp3, chest, -tws, HO[i].p); HO[i].k = br; set3(HO[i].pole, -0.5, -0.6, sd2 * 0.8);
     }
 
+    /* wading waist-deep and deeper: free hands are carried above the water, swinging a little with the stride */
+    {
+      double wu = cm_smooth(0.55, 0.85, S->wade);
+      if (wu > 0.01) for (i = 0; i < 2; i++) if (!hold[i] && !HO[i].on) {
+        int sd2 = i == 0 ? 1 : -1;
+        double fw2 = 0.16 + 0.06 * sin(TAU * S->phase + i * PI);
+        HO[i].on = 1; set3(HO[i].p, chest[0] + f[0] * fw2 + u[0] * -0.04, chest[1] + f[1] * fw2 + u[1] * -0.04, chest[2] + sd2 * 0.30); HO[i].k = wu; set3(HO[i].pole, -0.4, -0.5, sd2 * 0.9);
+      }
+    }
     /* reins or handles, unless the hand is busy */
     if (B.has_hands) for (i = 0; i < 2; i++) if (!HO[i].on || !(HO[i].k > 0)) { HO[i].on = 1; twp(u, B.hands[i], chest, -tws, HO[i].p); HO[i].k = 1 - eH[i]; set3(HO[i].pole, -0.2, -1, i == 0 ? 0.5 : -0.5); }
     swing = st->arm * 0.2 * gp->moving * B.leg0_side * S->leg[0].fwd * (1 - 0.7 * e);
@@ -1152,6 +1204,13 @@ static int body_step(cm_state *S, const cm_character *ch, const cm_input *inp, c
       el = 0.22 + 1.25 * gp->run + 0.35 * fmax(0, th) + 0.3 * S->crouch + 0.4 * S->air_b + 0.6 * fabs(FL);
       set3(eb, sh[0] + sin(th) * ch->arm_upper, sh[1] - cos(th) * ch->arm_upper, sh[2] + side * 0.03);
       set3(fr_, eb[0] + sin(th + el) * ch->arm_lower, eb[1] - cos(th + el) * ch->arm_lower, eb[2]);
+      {
+        /* a hand that hangs beside the hip stays outside it, however the body leans over it (the thigh goes out to the side in a side step) */
+        double hz2 = B.hip[s][2], kz2 = 0.5 * (B.hip[s][2] + B.knee[s][2]), zh = side > 0 ? fmax(hz2, kz2) : fmin(hz2, kz2);
+        double zo = zh + side * (2 * (ch->thick != 0 ? ch->thick : 0.06) + 0.03), wo = 1 - cm_smooth(B.hip[s][1] + 0.05, B.hip[s][1] + 0.30, fr_[1]);
+        if (side * (zo - fr_[2]) > 0) fr_[2] += wo * (zo - fr_[2]);
+        if (side * (zo - 0.02 * side - eb[2]) > 0) eb[2] += wo * (zo - 0.02 * side - eb[2]);
+      }
       hk = hold[s] ? eH[s] : 0;
       if (hold[s]) lerp3(fr_, hold[s], hk, hand); else copy3(hand, fr_);
       set3(p0, -1, -0.25, side * 0.2); set3(p1, -0.5, -0.9, side * 0.6); lerp3(p0, p1, hk, pole);
@@ -1304,6 +1363,7 @@ void cm_leave_ladder(cm_state *S, const cm_character *ch, cm_terrain_fn terrain,
 }
 void cm_place(cm_state *S, const cm_character *ch, cm_terrain_fn terrain, void *user, double x, double z, double heading) {
   S->px = x; S->pz = z; S->h = heading; S->act = CM_ACT_NONE; S->carry = 0;
+  S->swim.on = 0; S->fish.on = 0; S->worm.on = 0; S->blob.on = 0;
   cm_leave_ladder(S, ch, terrain, user);
 }
 
@@ -1594,10 +1654,450 @@ int cm_grab_ledge(cm_state *S, const cm_character *ch, const double edge[3]) {
   memset(&e, 0, sizeof e); e.type = CM_EV_GRAB; e.leg = -1; cm_event_push(S, &e);
   return 1;
 }
+/* ------------------------------------------------------------------------------------------------------------
+   In the water: a body that swims, and fish. On land with no legs: a snake, a worm and a blob.
+   Ports of toSwim, stepSwimBody, stepFish, stepWorm and stepBlob in js/core.js. */
+void cm_to_swim(cm_state *S, const cm_character *ch, cm_terrain_fn terrain, void *user, double vy, double y) {
+  double v = S->v, wy = cm_water_at(S, S->px, S->pz);
+  (void)ch;
+  let_go(S); S->act = CM_ACT_NONE;
+  S->mode = CM_MODE_SWIM; memset(&S->swim, 0, sizeof S->swim); S->swim.on = 1; S->swim.vy = vy; S->swim.pit.x = 0.10;
+  S->jump.stage = CM_JUMP_NONE; S->hop.x = S->hop.v = 0; S->reach_drop = 0; S->air_b = 0;
+  S->y = S->last_y = y; S->v = v; S->standing = 0; S->has_vl = 0; S->stun = 0; S->wade = 1;
+  if (vy < -1) {
+    cm_event e;
+    memset(&e, 0, sizeof e); e.type = CM_EV_SPLASH; e.leg = -1; set3(e.pos, S->px, wy, S->pz); e.speed = -vy; e.drop = wy - terrain(S->px, S->pz, user);
+    cm_event_push(S, &e);
+  }
+}
+static int ground_step(cm_state *S, const cm_character *ch, const cm_input *inp, const cm_style *st, cm_terrain_fn terrain, void *user, double dt, cm_pose *pose);
+/* A person in deep water: treading upright when still, a crawl along the surface when moving, under it with dive. */
+static int step_swim_body(cm_state *S, const cm_character *ch, const cm_input *inp, const cm_style *st, cm_terrain_fn terrain, void *user, double dt, cm_pose *pose) {
+  double k = ch->L / 0.92, he, om_t, hc, hs, wy, floor_y, deep, d_out, shallow, P, va, pit, cp, sn, th, up2, top_of, top, bot, under, dive, yT, Lm, lift, go, pT;
+  double u[3], f[3], tread, bob_y, root[3], chest[3], ha, head[3], roll, fr5[5];
+  cm_input quiet;
+  int i;
+  S->t += dt; S->swim.t += dt;
+  he = inp->has_heading ? cm_wrap_pi(inp->heading - S->h) : 0;
+  om_t = inp->has_heading ? cm_clamp(he * 2.5, -1.3, 1.3) : cm_clamp(inp->steer, -1, 1) * 1.3;
+  S->om += (om_t - S->om) * cm_decay(4, dt); S->h = cm_wrap_pi(S->h + S->om * dt);
+  hc = cos(S->h); hs = sin(S->h);
+  wy = cm_water_at(S, S->px, S->pz); floor_y = terrain(S->px, S->pz, user); deep = wy - floor_y; d_out = cm_float_depth(ch) - 0.22 * ch->torso_len;
+  /* the bottom has come up (or the water gone): on its feet again, the legs taking what is left of the motion */
+  if (deep < d_out && (S->swim.pit.x < 0.45 || deep < 0.6 * d_out)) {
+    double y0 = S->y, v0 = S->v, vy0 = S->swim.vy;
+    S->swim.on = 0; cm_leave_ladder(S, ch, terrain, user);
+    S->v = v0; S->standing = 0; S->hop.x = cm_clamp(y0 - (S->g_ref.x + ch->root_height), -0.45 * ch->root_height, 0.6 * ch->root_height); S->hop.v = cm_clamp(vy0, -2, 2); S->t -= dt;
+    return ground_step(S, ch, inp, st, terrain, user, dt, pose);
+  }
+  /* how hard it swims, and the stroke: one arm, then the other */
+  shallow = cm_smooth(d_out, cm_float_depth(ch) + 0.35 * k, deep);
+  S->swim.k += (cm_clamp(inp->speed, 0, ch->swim_v) / ch->swim_v * (0.35 + 0.65 * shallow) - S->swim.k) * cm_decay(2.2, dt);
+  P = cm_lerp(1.9, 1.15, S->swim.k) * sqrt(k); va = S->v;
+  S->phase = cm_frac(S->phase + dt / P);
+  S->v += 1.6 * (S->swim.k * ch->swim_v * (1 + 0.30 * cos(2 * TAU * S->phase)) - S->v) * dt;
+  S->a += ((S->v - va) / dt - S->a) * cm_decay(30, dt);
+  /* up and down: the water pushed aside, the weight, the water's drag, and what the swimmer adds to keep its place */
+  pit = S->swim.pit.x; cp = cos(pit); sn = sin(pit); th = 0.24 * k; up2 = ch->torso_len + ch->torso_neck + 2 * ch->torso_head_r;
+  top_of = cp * up2 + 0.5 * th * fabs(sn); top = S->y + top_of; bot = S->y - fmax(cp, 0) * ch->root_height - 0.5 * th * fabs(sn);
+  under = cm_clamp((wy - bot) / (top - bot), 0, 1); dive = cm_clamp(inp->dive, 0, fmax(0, deep - 0.6 * k));
+  yT = dive > 0.25 * k ? wy - dive : wy + cm_lerp(0.22, 0.13, fabs(sn)) * k - top_of;
+  Lm = (0.30 + 0.45 * fmax(S->swim.k, 0.4)) * G * under;
+  lift = cm_clamp(G * (1 - under / ch->swim_density) + 10 * (yT - S->y) - 5 * S->swim.vy, -Lm, Lm);
+  S->swim.vy += (G * (under / ch->swim_density - 1) + lift - under * (cm_lerp(0.9, 2.4, fabs(sn)) * S->swim.vy * fabs(S->swim.vy) + 1.2 * S->swim.vy)) * dt;
+  S->swim.work = fabs(lift) / G;
+  S->y += S->swim.vy * dt;
+  if (S->y < floor_y + 0.30 * k) { S->y = floor_y + 0.30 * k; S->swim.vy = fmax(S->swim.vy, 0); }
+  S->last_y = S->y; S->g_ref.x = floor_y; S->standing = 0; S->swim.sub = under;
+  /* lying along the surface when under way, upright when not; nose down to go down */
+  go = cm_smooth(0.10, 0.45, S->v / ch->swim_v) * shallow; pT = cm_lerp(0.10, 1.30, go);
+  if (dive > 0.25 * k) pT += cm_clamp((S->y - yT) * 1.2, -0.5, 0.5) * go;
+  cm_spring_step(&S->swim.pit, pT, 4.5, 1, dt);
+  S->x += S->v * dt; S->px += hc * S->v * dt; S->pz += hs * S->v * dt;
+  cm_spring_step(&S->lean, 0, 10, 1, dt); cm_spring_step(&S->flinch, 0, 14, 0.5, dt); cm_spring_step(&S->armed, 0, 14, 1, dt); cm_spring_step(&S->pack, 0, 30, 0.4, dt);
+  memset(&quiet, 0, sizeof quiet); fire_control(S, ch, &quiet, dt);
+  /* the body */
+  pit = S->swim.pit.x; cp = cos(pit); sn = sin(pit);
+  set3(u, sn, cp, 0); set3(f, cp, -sn, 0); tread = 1 - go; bob_y = 0.02 * k * tread * sin(TAU * 2 * S->phase);
+  set3(root, S->x, S->y + bob_y, 0); axpy3(root, u, ch->torso_len, chest); ha = pit - 0.62 * sn * go;
+  set3(head, chest[0] + sin(ha) * (ch->torso_neck + ch->torso_head_r * 0.7), chest[1] + cos(ha) * (ch->torso_neck + ch->torso_head_r * 0.7), 0);
+  roll = 0.45 * go * sin(TAU * S->phase);
+  pose->body = CM_BODY_BIPED; pose->swimming = 1; pose->base.legs = 2; pose->base.heading = S->h; pose->base.pitch = 0; pose->base.crouch = 0; pose->lean = pit; pose->pack = 0;
+  copy3(pose->base.root, root); copy3(pose->chest, chest); copy3(pose->head, head); set3(pose->gaze, cos(0.25 * tread), sin(0.25 * tread), 0); copy3(pose->u, u); copy3(pose->f, f);
+  for (i = 0; i < 2; i++) {
+    int sd = i == 0 ? 1 : -1;
+    double q = cm_frac(S->phase + 0.5 * i), al, dp, lat, a2, sh[3], crawl[3], sc, scull[3], tgt[3], pole[3];
+    set3(sh, chest[0] + u[0] * -0.04 + f[0] * sd * ch->torso_shoulder_w * sin(roll), chest[1] + u[1] * -0.04 + f[1] * sd * ch->torso_shoulder_w * sin(roll), chest[2] + sd * ch->torso_shoulder_w * cos(roll));
+    /* the pull under the body, from as far ahead as the arm goes to the hip; then back over the water, elbow high */
+    if (q < 0.55) { a2 = q / 0.55; al = cm_lerp(0.60, -0.50, cm_smooth(0, 1, a2)); dp = 0.10 + 0.26 * sin(PI * a2); lat = 0.10; }
+    else { a2 = (q - 0.55) / 0.45; al = cm_lerp(-0.50, 0.60, cm_smooth(0, 1, a2)); dp = 0.02 - 0.16 * sin(PI * a2); lat = 0.22; }
+    set3(crawl, sh[0] + u[0] * al * k + f[0] * dp * k, sh[1] + u[1] * al * k + f[1] * dp * k, sh[2] + sd * lat * k);
+    /* treading: the hands scull out and in, in front of the chest */
+    sc = sin(TAU * S->swim.t / (1.1 * sqrt(k)) + i * PI);
+    set3(scull, sh[0] + u[0] * -0.12 * k + f[0] * (0.26 + 0.04 * sc) * k, sh[1] + u[1] * -0.12 * k + f[1] * (0.26 + 0.04 * sc) * k, sh[2] + sd * (0.26 + 0.14 * sc) * k);
+    lerp3(scull, crawl, go, tgt);
+    set3(pole, f[0] * -0.5 + u[0] * -0.3, f[1] * -0.5 + u[1] * -0.3, sd * 0.9);
+    copy3(pose->arm[i].shoulder, sh); pose->arm[i].side = sd;
+    cm_ik2(sh, tgt, ch->arm_upper, ch->arm_lower, pole, pose->arm[i].elbow, pose->arm[i].hand);
+  }
+  for (i = 0; i < 2; i++) {
+    const cm_leg_def *ld = &ch->leg[i];
+    cm_leg_pose *l = &pose->base.leg[i];
+    double hip[3], beat, push, kk, reach, dl[3], ankle[3], pole[3], fd[3], fl, fd2[3], fl2, perp[3], bl;
+    set3(hip, root[0] + f[0] * ld->attach[0] + u[0] * ld->attach[1], root[1] + f[1] * ld->attach[0] + u[1] * ld->attach[1], root[2] + ld->attach[2]);
+    /* under way the legs beat, three beats to an arm's stroke; treading they push down by turns, knees coming up */
+    beat = sin(TAU * 3 * S->phase + i * PI); push = sin(TAU * S->swim.t / (0.9 * sqrt(k)) + i * PI);
+    kk = cm_lerp(0.42 * push + 0.20, 0.26 * beat, go); reach = cm_lerp(0.80 + 0.12 * push, 0.95 - 0.04 * beat, go) * (ld->upper + ld->lower);
+    set3(dl, u[0] * -cos(kk) + f[0] * sin(kk), u[1] * -cos(kk) + f[1] * sin(kk), 0);
+    axpy3(hip, dl, reach, ankle);
+    set3(pole, f[0], f[1], ld->side * 0.2);
+    copy3(l->hip, hip);
+    cm_ik2(hip, ankle, ld->upper, ld->lower, pole, l->knee, l->ankle);
+    sub3(l->ankle, l->knee, fd); fl = len3(fd); if (fl == 0) fl = 1; set3(fd, fd[0] / fl, fd[1] / fl, fd[2] / fl);
+    set3(fd2, fd[0] * cm_lerp(0.75, 1, go) + f[0] * cm_lerp(0.65, 0, go), fd[1] * cm_lerp(0.75, 1, go) + f[1] * cm_lerp(0.65, 0, go), fd[2] * cm_lerp(0.75, 1, go));      /* toes pointed when beating, feet flat when treading */
+    fl2 = len3(fd2); if (fl2 == 0) fl2 = 1; set3(fd2, fd2[0] / fl2, fd2[1] / fl2, fd2[2] / fl2);
+    bl = sqrt(ld->foot.fb * ld->foot.fb + ld->foot.ah * ld->foot.ah);
+    axpy3(l->ankle, fd2, bl, l->ball);
+    set3(perp, -fd2[1], fd2[0], 0); axpy3(l->ankle, perp, -ld->foot.hb, l->heel); axpy3(l->ball, fd2, ld->foot.toe, l->toe);
+    l->planted = 0; l->has_target = 0; l->has_foot = 1; l->side = ld->side;
+  }
+  stowed_props(S, ch, root, chest, u, f, 0, pose);
+  fr5[0] = S->x; fr5[1] = S->px; fr5[2] = S->pz; fr5[3] = hc; fr5[4] = hs;
+  climb_to_world(fr5, pose);
+  pose->base.v = S->v; pose->base.period = P; pose->base.stride = S->v * P; pose->base.duty = 0.55; pose->base.turn = S->om;
+  return 0;
+}
+
+/* A fish: a wave of bending that runs down the body and grows towards the tail, one beat for every stretch of water
+   of a fixed share of its length. With no water given it is in water everywhere; where the water is too shallow it
+   lies on its side. Inputs: speed, steer or heading, depth (metres above the bottom), dart, bite, die. */
+static int step_fish(cm_state *S, const cm_character *ch, const cm_input *inp, const cm_style *st, cm_terrain_fn terrain, void *user, double dt, cm_pose *pose) {
+  double L = ch->L, wy, kv, om_max, he, om_t, hc, hs, floor_y, r, room, vt, va, fq, vy, cpi, spi, cr, sr, kw, live, amp, seg, raw[CM_MAX_SPINE + 1][3], wr = 0, wi = 0, sway;
+  double ci, ct, cx, cz, root[3], ax[3], up[3], lat[3], tl[3], tll, hov, brake, opn, pb[3], db[3], fr5[5];
+  int n = ch->fish_n, i, k, strand, darting, c0, i25, i42;
+  if (!S->fish.on) { memset(&S->fish, 0, sizeof S->fish); S->fish.on = 1; S->fish.turn = 1; }
+  S->t += dt;
+  if (inp->die && !S->fish.dead) { cm_event e; S->fish.dead = 1; memset(&e, 0, sizeof e); e.type = CM_EV_DIE; e.leg = -1; cm_event_push(S, &e); }
+  wy = S->water ? S->water(S->px, S->pz, S->water_user) : 1e9;
+  kv = cm_clamp(S->v / ch->vmax, 0, 1);
+  om_max = cm_lerp(4.0, 2.2, kv); he = inp->has_heading ? cm_wrap_pi(inp->heading - S->h) : 0;
+  om_t = S->fish.dead ? 0 : inp->has_heading ? cm_clamp(he * 4, -om_max, om_max) : cm_clamp(inp->steer, -1, 1) * om_max;
+  S->om += (om_t - S->om) * cm_decay(8, dt); S->h = cm_wrap_pi(S->h + S->om * dt);
+  hc = cos(S->h); hs = sin(S->h);
+  floor_y = terrain(S->px, S->pz, user); r = 0.5 * ch->fish_deep * L; room = wy - floor_y; strand = room < 2.2 * r;
+  S->fish.vm += ((S->fish.dead ? 0 : cm_clamp(inp->speed, 0, strand ? 0.08 * ch->vmax : ch->vmax)) - S->fish.vm) * cm_decay(strand ? 8 : 3, dt);      /* aground it can only flap itself along */
+  if (inp->dart && !strand && !S->fish.dead && S->fish.dart <= 0) { cm_event e; S->fish.dart = 0.35; S->fish.turn = S->om < 0 ? -1 : 1; memset(&e, 0, sizeof e); e.type = CM_EV_DART; e.leg = -1; cm_event_push(S, &e); }
+  darting = S->fish.dart > 0; vt = darting ? ch->fish_burst * ch->vmax : S->fish.vm; va = S->v;
+  if (darting) S->fish.dart -= dt;
+  /* the beat: as often as the speed asks, a fixed stretch of water a beat; hanging still, slow and small */
+  fq = S->fish.dead ? 0 : strand ? 3 : fmax(ch->fish_idle, fmax(vt, S->v) / (ch->fish_stride * L));
+  S->phase = cm_frac(S->phase + fq * dt);
+  S->v += (darting ? 12 : 3) * (vt * (1 + 0.2 * cos(2 * TAU * S->phase)) - S->v) * dt;
+  S->a += ((S->v - va) / dt - S->a) * cm_decay(30, dt);
+  if (strand) { S->fish.vy -= G * dt; S->y += S->fish.vy * dt; if (S->y < floor_y + 0.5 * ch->fish_wide * L) { S->y = floor_y + 0.5 * ch->fish_wide * L; S->fish.vy = 0; } vy = 0; }
+  else {
+    double yT = S->fish.dead ? wy - 0.4 * r : cm_clamp(floor_y + (inp->has_depth ? inp->depth : fmin(0.5 * room, 3 * L)), floor_y + r, wy - r);
+    double vyM = S->fish.dead ? 0.25 : 0.5 * ch->vmax * (0.3 + 0.7 * fmin(1, S->v / (0.3 * ch->vmax) + 0.3));
+    vy = cm_clamp((yT - S->y) * 2.5, -vyM, vyM);
+    S->y = cm_clamp(S->y + vy * dt, floor_y + (S->fish.dead ? 0.5 * ch->fish_wide * L : r), fmax(wy - (S->fish.dead ? 0.4 * r : r), floor_y + r)); S->fish.vy = 0;
+  }
+  S->last_y = S->y; S->g_ref.x = floor_y; S->standing = 0;
+  cm_spring_step(&S->pitch, S->fish.dead || strand ? 0 : cm_clamp(atan2(vy, fmax(S->v, 0.25 * ch->vmax)), -0.9, 0.9), 8, 1, dt);
+  cm_spring_step(&S->bank, S->fish.dead ? PI : strand ? 1.45 : cm_clamp(S->v * S->om / G * 1.2, -0.6, 0.6), S->fish.dead ? 2 : 8, 1, dt);
+  cm_spring_step(&S->fish.bend, cm_clamp(S->om * 0.22, -0.7, 0.7) + (darting ? 1.1 * S->fish.turn * sin(PI * cm_clamp(1 - S->fish.dart / 0.35, 0, 1)) : 0), 14, 0.8, dt);
+  cm_spring_step(&S->jaw, 0, 18, 0.6, dt);
+  if (inp->bite && !S->fish.dead) S->jaw.v += 22;
+  cpi = cos(S->pitch.x); spi = sin(S->pitch.x); cr = cos(S->bank.x); sr = sin(S->bank.x);
+  S->x += S->v * cpi * dt; S->px += hc * S->v * cpi * dt; S->pz += hs * S->v * cpi * dt;
+  /* the body: links of one length, each turned from the line of travel by the wave where it is, and by the turn */
+  kw = fmax(kv, cm_clamp(vt / ch->vmax, 0, 1)); live = 1 - st->still;
+  amp = S->fish.dead ? 0 : ch->fish_amp * (strand ? 0.5 : cm_lerp(0.22 * live, 0.6 + 0.4 * kw, cm_smooth(0.02, 0.15, kw)) + 0.4 * cm_clamp((vt - S->v) / ch->vmax, 0, 1));
+  seg = L / n; set3(raw[0], 0, 0, 0);
+  for (i = 0; i < n; i++) {
+    double s2 = (i + 0.5) / n, en = ch->fish_wave > 1.4 ? 0.45 + 0.55 * s2 : 0.10 + 0.90 * s2 * s2;
+    double th = amp * en * sin(TAU * (S->phase - ch->fish_wave * s2)) + S->fish.bend.x * (s2 - 0.35);
+    set3(raw[i + 1], raw[i][0] - seg * cos(th), 0, raw[i][2] - seg * sin(th));
+    en *= i == n - 1 ? 1 + ch->fish_tail * n : 1; wr += en * cos(TAU * ch->fish_wave * s2); wi += en * sin(TAU * ch->fish_wave * s2);
+  }
+  sway = seg * amp * sqrt(wr * wr + wi * wi);
+  /* carried at the point a third of the way along, where the body is heaviest */
+  ci = 0.35 * n; c0 = (int)floor(ci); ct = ci - c0; cx = cm_lerp(raw[c0][0], raw[c0 + 1][0], ct); cz = cm_lerp(raw[c0][2], raw[c0 + 1][2], ct);
+  set3(root, S->x, S->y, 0); set3(ax, cpi, spi, 0); set3(up, -spi * cr, cpi * cr, -sr); set3(lat, spi * sr, -cpi * sr, cr);
+#define FAT(dst, fw, u2, z) set3(dst, root[0] + ax[0] * (fw) + up[0] * (u2) + lat[0] * (z), root[1] + ax[1] * (fw) + up[1] * (u2) + lat[1] * (z), root[2] + up[2] * (u2) + lat[2] * (z))
+  for (i = 0; i <= n; i++) FAT(pose->spine[i], raw[i][0] - cx, 0, raw[i][2] - cz);
+#undef FAT
+  sub3(pose->spine[n], pose->spine[n - 1], tl); tll = len3(tl); if (tll == 0) tll = 1;
+  hov = 1 - cm_smooth(0.05, 0.4, kv); brake = cm_clamp((S->v - vt) / ch->vmax, 0, 1);
+  opn = S->fish.dead ? 1.2 : 0.30 + 0.55 * hov * (0.6 + 0.4 * live * sin(TAU * S->t * 1.6)) + 0.9 * brake;
+  i25 = (int)floor(0.25 * n); i42 = (int)floor(0.42 * n);
+  lerp3(pose->spine[i25], pose->spine[i25 + 1], 0.25 * n - i25, pb); lerp3(pose->spine[i42], pose->spine[i42 + 1], 0.42 * n - i42, db);
+  pose->body = CM_BODY_FISH; pose->n_spine = n; pose->swimming = !strand; pose->base.legs = 0; pose->base.pitch = S->pitch.x; pose->roll = S->bank.x; pose->base.heading = S->h; pose->base.crouch = 0;
+  copy3(pose->base.root, root); copy3(pose->axis, ax); copy3(pose->up, up);
+  /* the fins: tail, back, right, left, each from its root to its tip */
+  copy3(pose->fins[0][0], pose->spine[n]); axpy3(pose->spine[n], tl, ch->fish_tail * L / tll, pose->fins[0][1]);
+  axpy3(db, up, 0.5 * ch->fish_deep * L, pose->fins[1][0]);
+  set3(pose->fins[1][1], db[0] + up[0] * (0.5 + ch->fish_fin) * ch->fish_deep * L + ax[0] * -0.10 * L, db[1] + up[1] * (0.5 + ch->fish_fin) * ch->fish_deep * L + ax[1] * -0.10 * L, db[2] + up[2] * (0.5 + ch->fish_fin) * ch->fish_deep * L + ax[2] * -0.10 * L);
+  for (k = 0; k < 2; k++) {
+    double sd = k == 0 ? 1 : -1, *b = pose->fins[2 + k][0], *e2 = pose->fins[2 + k][1];
+    set3(b, pb[0] + lat[0] * sd * 0.45 * ch->fish_wide * L + up[0] * -0.25 * ch->fish_deep * L, pb[1] + lat[1] * sd * 0.45 * ch->fish_wide * L + up[1] * -0.25 * ch->fish_deep * L, pb[2] + lat[2] * sd * 0.45 * ch->fish_wide * L + up[2] * -0.25 * ch->fish_deep * L);
+    set3(e2, b[0] + ax[0] * -0.15 * L * cos(opn) + lat[0] * sd * 0.15 * L * sin(opn) + up[0] * -0.03 * L, b[1] + ax[1] * -0.15 * L * cos(opn) + lat[1] * sd * 0.15 * L * sin(opn) + up[1] * -0.03 * L,
+         b[2] + ax[2] * -0.15 * L * cos(opn) + lat[2] * sd * 0.15 * L * sin(opn) + up[2] * -0.03 * L);
+  }
+  lerp3(pose->spine[0], pose->spine[1], 0.8, pose->eye); axpy3(pose->eye, up, 0.16 * ch->fish_deep * L, pose->eye);
+  copy3(pose->mouth, pose->spine[0]); pose->jaw = cm_clamp(S->jaw.x, 0, 1);
+  pose->n_mounts = 1; memset(&pose->mount[0], 0, sizeof pose->mount[0]);
+  copy3(pose->mount[0].joint, pose->spine[1]); copy3(pose->mount[0].base, pose->spine[1]); copy3(pose->mount[0].tip, pose->spine[0]); copy3(pose->mount[0].dir, ax);
+  fr5[0] = S->x; fr5[1] = S->px; fr5[2] = S->pz; fr5[3] = hc; fr5[4] = hs;
+  if (inp->bite && !S->fish.dead) {
+    cm_event e; double w0[3];
+    copy3(w0, pose->spine[0]); lf_pt(fr5, w0);
+    memset(&e, 0, sizeof e); e.type = CM_EV_BITE; e.leg = -1; copy3(e.pos, w0); set3(e.vel, hc * cpi, spi, hs * cpi);
+    cm_event_push(S, &e);
+  }
+  /* to the world */
+  lf_pt(fr5, pose->base.root); lf_dir(fr5, pose->axis); lf_dir(fr5, pose->up);
+  for (i = 0; i <= n; i++) lf_pt(fr5, pose->spine[i]);
+  for (i = 0; i < 4; i++) { lf_pt(fr5, pose->fins[i][0]); lf_pt(fr5, pose->fins[i][1]); }
+  lf_pt(fr5, pose->eye); lf_pt(fr5, pose->mouth);
+  lf_pt(fr5, pose->mount[0].joint); lf_pt(fr5, pose->mount[0].base); lf_pt(fr5, pose->mount[0].tip); lf_dir(fr5, pose->mount[0].dir);
+  pose->base.v = S->v; pose->base.period = fq > 0 ? 1 / fq : 0; pose->base.stride = fq > 0 ? S->v / fq : 0; pose->base.duty = 1; pose->base.turn = S->om; pose->flex = 2 * sway;
+  return 0;
+}
+
+/* the head's path: points a fixed step apart, the newest first; d0 is how far the head is past the newest */
+static void trail_at(const cm_state *S, double hc, double hs, double s2, double o[2]) {
+  const double (*T)[2] = S->worm.trail;
+  double ds = S->worm.ds, d0 = S->worm.d0, q, t;
+  int k;
+  if (s2 <= 0) { o[0] = S->px - s2 * hc; o[1] = S->pz - s2 * hs; return; }                 /* ahead of the head: straight on */
+  if (s2 <= d0) { o[0] = cm_lerp(S->px, T[0][0], s2 / d0); o[1] = cm_lerp(S->pz, T[0][1], s2 / d0); return; }
+  q = (s2 - d0) / ds; k = (int)floor(q); if (k > S->worm.n_trail - 2) k = S->worm.n_trail - 2; t = q - k;
+  o[0] = cm_lerp(T[k][0], T[k + 1][0], t); o[1] = cm_lerp(T[k][1], T[k + 1][1], t);
+}
+/* a point on the path, sT behind the head, off to its left-hand side */
+static void trail_pt(const cm_state *S, double hc, double hs, double sT, double off, double o[3]) {
+  double c[2], f[2], b2[2], tx, tz, tl;
+  trail_at(S, hc, hs, sT, c); trail_at(S, hc, hs, sT - 0.5 * S->worm.ds, f); trail_at(S, hc, hs, sT + 0.5 * S->worm.ds, b2);
+  tx = f[0] - b2[0]; tz = f[1] - b2[1]; tl = sqrt(tx * tx + tz * tz); if (tl == 0) tl = 1;
+  set3(o, c[0] - off * tz / tl, 0, c[1] + off * tx / tl);
+}
+/* A snake (worm_side 1) or a worm (0). Inputs: speed, steer or heading, bite (a snake's strike), die. */
+static int step_worm(cm_state *S, const cm_character *ch, const cm_input *inp, const cm_style *st, cm_terrain_fn terrain, void *user, double dt, cm_pose *pose) {
+  double L = ch->L, seg, kv, om_max, he, om_t, hc, hs, va, vT, aM, adv, sq = 0, limp, live, idle, lam, r0, a = ch->worm_amp, lift, hd[3], hl, up[3], latv[3], ll, tq, fq, stride_now;
+  double (*sp)[3] = pose->spine;
+  int n = ch->worm_n, i, k, M2 = 4 * n + 6, ci;
+  seg = L / n;
+  if (!S->worm.on) { memset(&S->worm, 0, sizeof S->worm); S->worm.on = 1; S->worm.ds = 0.5 * seg; }
+  S->t += dt;
+  if (inp->die && !S->worm.dead) { cm_event e; S->worm.dead = 1; memset(&e, 0, sizeof e); e.type = CM_EV_DIE; e.leg = -1; cm_event_push(S, &e); }
+  kv = cm_clamp(S->v / ch->vmax, 0, 1); om_max = (ch->worm_side ? cm_lerp(2.2, 1.4, kv) : 0.9) * (S->v < 0.02 * ch->vmax ? 0.6 : 1);
+  he = inp->has_heading ? cm_wrap_pi(inp->heading - S->h) : 0;
+  om_t = S->worm.dead ? 0 : inp->has_heading ? cm_clamp(he * 4, -om_max, om_max) : cm_clamp(inp->steer, -1, 1) * om_max;
+  S->om += (om_t - S->om) * cm_decay(8, dt); S->h = cm_wrap_pi(S->h + S->om * dt);
+  hc = cos(S->h); hs = sin(S->h); va = S->v; vT = S->worm.dead || S->worm.strike > 0 ? 0 : cm_clamp(inp->speed, 0, ch->vmax); aM = 2.5 * ch->vmax;
+  S->v += cm_clamp(vT - S->v, -aM * dt, aM * dt); S->a += ((S->v - va) / dt - S->a) * cm_decay(30, dt);
+  adv = S->v * dt; S->x += adv; S->px += hc * adv; S->pz += hs * adv; S->worm.u += adv;
+  /* the path the head has taken, laid down a step at a time */
+  if (M2 > CM_MAX_TRAIL) M2 = CM_MAX_TRAIL;
+  if (!S->worm.n_trail) { for (k = 0; k < M2; k++) { S->worm.trail[k][0] = S->px - (k + 1) * S->worm.ds * hc; S->worm.trail[k][1] = S->pz - (k + 1) * S->worm.ds * hs; } S->worm.n_trail = M2; S->worm.d0 = S->worm.ds; }
+  S->worm.d0 = sqrt((S->px - S->worm.trail[0][0]) * (S->px - S->worm.trail[0][0]) + (S->pz - S->worm.trail[0][1]) * (S->pz - S->worm.trail[0][1]));
+  while (S->worm.d0 >= 2 * S->worm.ds) {
+    double nx = S->worm.trail[0][0] + (S->px - S->worm.trail[0][0]) * S->worm.ds / S->worm.d0, nz = S->worm.trail[0][1] + (S->pz - S->worm.trail[0][1]) * S->worm.ds / S->worm.d0;
+    memmove(S->worm.trail[1], S->worm.trail[0], (size_t)(S->worm.n_trail - 1) * sizeof S->worm.trail[0]);
+    S->worm.trail[0][0] = nx; S->worm.trail[0][1] = nz; S->worm.d0 -= S->worm.ds;
+  }
+  if (S->worm.d0 < 1e-9) S->worm.d0 = 1e-9;
+  /* a strike: the front of the body straightens and the head shoots forward, then draws back */
+  if (inp->bite && ch->worm_strike != 0 && !S->worm.dead && S->worm.strike <= 0) { S->worm.strike = 0.42; S->worm.struck = 0; }
+  if (S->worm.strike > 0) { double qs; S->worm.strike -= dt; qs = cm_clamp(1 - S->worm.strike / 0.42, 0, 1); sq = cm_smooth(0.18, 0.36, qs) * (1 - cm_smooth(0.45, 1, qs)); }
+  cm_spring_step(&S->jaw, sq > 0.3 ? 1 : 0, 30, 0.7, dt);
+  cm_spring_step(&S->worm.limp, S->worm.dead ? 1 : 0, 4, 1, dt);
+  limp = cm_clamp(S->worm.limp.x, 0, 1); live = (1 - st->still) * (1 - limp); idle = (1 - cm_smooth(0.03, 0.2, kv)) * live;
+  lam = L / ch->worm_waves; r0 = ch->worm_thick * L;
+  if (ch->worm_side) {
+    /* bends that stay where they are on the ground: the offset to the side depends only on how far along the path a
+       point is, not on when. The head swings least. A strike takes the bends out of the front. */
+    double A = ch->worm_amp * L, kap = 1 / sqrt(1 + 0.5 * pow(TAU * A / lam, 2)), s0 = -ch->worm_strike * L * sq, sA = 0, P[3], prev[3] = { 0, 0, 0 };
+#define OFF_AT(sT, sg) (A * (0.25 + 0.75 * cm_smooth(0, 0.3, (sg))) * (1 - 0.8 * sq * (1 - cm_smooth(0.2, 0.6, (sg)))) * (1 - 0.5 * limp) * sin(TAU * (S->worm.u - (sT)) / lam))
+    for (i = 0; i <= n; i++) {
+      double sg = (double)i / n;
+      if (i == 0) { sA = s0; trail_pt(S, hc, hs, sA, OFF_AT(sA, 0.0), P); }
+      else {
+        double dxp, dzp, dl;
+        sA += seg * kap;
+        for (k = 0; k < 2; k++) { trail_pt(S, hc, hs, sA, OFF_AT(sA, sg), P); sA += seg - sqrt(pow(P[0] - prev[0], 2) + pow(P[2] - prev[2], 2)); }
+        trail_pt(S, hc, hs, sA, OFF_AT(sA, sg), P);
+        dxp = P[0] - prev[0]; dzp = P[2] - prev[2]; dl = sqrt(dxp * dxp + dzp * dzp); if (dl == 0) dl = 1;
+        set3(P, prev[0] + dxp * seg / dl, 0, prev[2] + dzp * seg / dl);      /* links keep their length exactly */
+      }
+      pose->radii[i] = r0 * (sg < 0.08 ? cm_lerp(0.85, 1, sg / 0.08) : sg < 0.6 ? 1 : cm_lerp(1, 0.22, (sg - 0.6) / 0.4));
+      copy3(sp[i], P); copy3(prev, P);
+    }
+#undef OFF_AT
+    fq = S->v / lam; stride_now = lam; S->phase = cm_frac(S->worm.u / lam);
+  } else {
+    /* squeezing along: a link's length is 1 + amp sin(wave), the wave running back along the body; the short, thick
+       links stand still on the ground, so the body's speed is amp x wavelength x waves a second */
+    double quest;
+    fq = S->v / (a * lam); S->phase = cm_frac(S->phase + fq * dt); stride_now = a * lam;
+    quest = 0.05 * L * idle * sin(TAU * S->t / 2.3);
+    for (i = 0; i <= n; i++) {
+      double xi = i * seg, th = TAU * (xi / lam - S->phase), sg2 = (double)i / n, strc = 1 + a * sin(th) * (1 - 0.6 * limp);
+      trail_pt(S, hc, hs, xi - a * lam / TAU * cos(th) * (1 - 0.6 * limp), quest * pow(1 - cm_smooth(0, 0.3, sg2), 2), sp[i]);
+      pose->radii[i] = r0 * (sg2 < 0.1 ? cm_lerp(0.7, 1, sg2 / 0.1) : sg2 > 0.85 ? cm_lerp(1, 0.55, (sg2 - 0.85) / 0.15) : 1) / sqrt(strc);
+    }
+  }
+  /* on the ground, the head carried a little above it (higher when it stops to look about, and to strike) */
+  lift = ch->worm_head * L * (0.5 + 0.5 * idle + 0.8 * sq) * (1 - limp);
+  for (i = 0; i <= n; i++) { double sg3 = (double)i / n; sp[i][1] = terrain(sp[i][0], sp[i][2], user) + pose->radii[i] + lift * pow(1 - cm_smooth(0, ch->worm_side ? 0.22 : 0.3, sg3), 2); }
+  sub3(sp[0], sp[1], hd); hl = len3(hd); if (hl == 0) hl = 1; set3(hd, hd[0] / hl, hd[1] / hl, hd[2] / hl);
+  set3(up, 0, 1, 0); set3(latv, hd[1] * up[2] - hd[2] * up[1], hd[2] * up[0] - hd[0] * up[2], hd[0] * up[1] - hd[1] * up[0]);
+  ll = len3(latv); if (ll == 0) ll = 1; set3(latv, latv[0] / ll, latv[1] / ll, latv[2] / ll);
+  ci = (int)floor(0.4 * n);
+  pose->body = CM_BODY_WORM; pose->n_spine = n; pose->base.legs = 0; pose->base.pitch = 0; pose->base.heading = S->h; pose->base.crouch = 0;
+  copy3(pose->base.root, sp[ci]); copy3(pose->axis, hd); copy3(pose->up, up); copy3(pose->side, latv);
+  axpy3(sp[0], hd, pose->radii[0], pose->mouth);
+  /* a snake's tongue comes out now and then, more often when it has stopped */
+  tq = cm_frac(S->t / (1.3 + 1.2 * kv));
+  pose->tongue = ch->worm_side && !S->worm.dead && sq < 0.05 && tq < 0.25 ? 0.045 * L * sin(PI * tq / 0.25) * (0.75 + 0.25 * sin(TAU * 9 * S->t)) * (1 - st->still) : 0;
+  if (S->worm.strike > 0 && !S->worm.struck && sq > 0.95) {
+    cm_event e;
+    S->worm.struck = 1; memset(&e, 0, sizeof e); e.type = CM_EV_BITE; e.leg = -1; copy3(e.pos, pose->mouth); copy3(e.vel, hd);
+    cm_event_push(S, &e);
+  }
+  S->y = S->last_y = pose->base.root[1]; S->g_ref.x = terrain(S->px, S->pz, user); S->standing = S->v < 0.02 * ch->vmax;
+  lerp3(sp[0], sp[1], 0.25, pose->eye); axpy3(pose->eye, up, 0.55 * pose->radii[0], pose->eye);
+  pose->jaw = cm_clamp(S->jaw.x, 0, 1);
+  pose->n_mounts = 1; memset(&pose->mount[0], 0, sizeof pose->mount[0]);
+  copy3(pose->mount[0].joint, sp[1]); copy3(pose->mount[0].base, sp[1]); copy3(pose->mount[0].tip, sp[0]); copy3(pose->mount[0].dir, hd);
+  pose->base.v = S->v; pose->base.period = fq > 0 ? 1 / fq : 0; pose->base.stride = stride_now; pose->base.duty = 1; pose->base.turn = S->om;
+  return 0;
+}
+
+/* A blob: a handful of points drawn back to their places in its own shape (shape matching).
+   Inputs: speed, steer or heading, jump (a hop: 1, or the part of a full one), bite, die. */
+static int step_blob(cm_state *S, const cm_character *ch, const cm_input *inp, cm_terrain_fn terrain, void *user, double dt, cm_pose *pose) {
+  static double Q[CM_BLOB_N][3];
+  static int have_q = 0;
+  double r = ch->blob_r, rp = 0.42 * r, om_max = 2.4, he, om_t, hc, hs, vT, launch = 0, h, c[3] = { 0, 0, 0 }, vc[3] = { 0, 0, 0 }, floor_y, va, ext[3] = { 0, 0, 0 }, size[3], eye_m[3], latv[3];
+  int N = CM_BLOB_N, i, j, k, nsub, sub2, on_g = 0, was_air;
+  if (!have_q) {
+    static const double AX[6][3] = { { 1, 0, 0 }, { -1, 0, 0 }, { 0, 1, 0 }, { 0, -1, 0 }, { 0, 0, 1 }, { 0, 0, -1 } };
+    double kq = 1 / sqrt(3.0);
+    int a, b, cc, m = 6;
+    memcpy(Q, AX, sizeof AX);
+    for (a = -1; a <= 1; a += 2) for (b = -1; b <= 1; b += 2) for (cc = -1; cc <= 1; cc += 2) { set3(Q[m], a * kq, b * kq, cc * kq); m++; }
+    have_q = 1;
+  }
+  if (!S->blob.on) {
+    double g0 = terrain(S->px, S->pz, user);
+    memset(&S->blob, 0, sizeof S->blob); S->blob.on = 1;
+    for (i = 0; i < N; i++) set3(S->blob.x[i], S->px + (r - rp) * Q[i][0], g0 + r + (r - rp) * Q[i][1], S->pz + (r - rp) * Q[i][2]);
+  }
+  S->t += dt;
+  if (inp->die && !S->blob.dead) { cm_event e; S->blob.dead = 1; memset(&e, 0, sizeof e); e.type = CM_EV_DIE; e.leg = -1; cm_event_push(S, &e); }
+  he = inp->has_heading ? cm_wrap_pi(inp->heading - S->h) : 0;
+  om_t = S->blob.dead ? 0 : inp->has_heading ? cm_clamp(he * 4, -om_max, om_max) : cm_clamp(inp->steer, -1, 1) * om_max;
+  S->om += (om_t - S->om) * cm_decay(6, dt); S->h = cm_wrap_pi(S->h + S->om * dt);
+  hc = cos(S->h); hs = sin(S->h); vT = S->blob.dead ? 0 : cm_clamp(inp->speed, 0, ch->vmax);
+  /* a hop: it gathers itself flat, then throws itself up and forward */
+  if (inp->jump != 0 && !S->blob.dead && S->blob.hop_t <= 0 && S->blob.air < 0.05) S->blob.hop_t = 0.16;
+  if (S->blob.hop_t > 0) { S->blob.hop_t -= dt; if (S->blob.hop_t <= 0) launch = 1.25 * sqrt(2 * G * ch->blob_hop * r * (inp->jump == 0 ? 1 : cm_clamp(inp->jump, 0.3, 1))); }
+  cm_spring_step(&S->blob.flat, S->blob.dead ? 0.45 : S->blob.hop_t > 0 ? 0.4 : 0, 22, 0.8, dt);
+  nsub = (int)ceil(dt * 120 - 1e-6); if (nsub < 1) nsub = 1; h = dt / nsub;
+  for (sub2 = 0; sub2 < nsub; sub2++) {
+    double vf, cr, sr, fl, wd, q[CM_BLOB_N][3], Apq[3][3] = { { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 } }, qq, A[3][3], det, vs, gv, far = 0, drive;
+    set3(c, 0, 0, 0); set3(vc, 0, 0, 0);
+    for (i = 0; i < N; i++) for (k = 0; k < 3; k++) { c[k] += S->blob.x[i][k] / N; vc[k] += S->blob.v[i][k] / N; }
+    /* it rolls on its skin: the shape turns about the axis across the way it is going, as fast as the ground goes by */
+    vf = vc[0] * hc + vc[2] * hs;
+    S->blob.roll = cm_wrap_pi(S->blob.roll - vf / r * h);
+    cr = cos(S->blob.roll); sr = sin(S->blob.roll); fl = 1 - S->blob.flat.x; wd = 1 / sqrt(fl);
+    for (i = 0; i < N; i++) {
+      /* the shape's own point: rolled, flattened if it is gathering itself (and that much wider), turned to the heading */
+      double x1 = (Q[i][0] * cr - Q[i][1] * sr) * wd, y1 = (Q[i][0] * sr + Q[i][1] * cr) * fl, z1 = Q[i][2] * wd;
+      set3(q[i], (r - rp) * (x1 * hc - z1 * hs), (r - rp) * y1, (r - rp) * (x1 * hs + z1 * hc));
+      for (j = 0; j < 3; j++) for (k = 0; k < 3; k++) Apq[j][k] += (S->blob.x[i][j] - c[j]) * q[i][k];
+    }
+    /* how the whole body is squashed or stretched just now (the points' places against the shape's), its volume kept */
+    qq = N * (r - rp) * (r - rp) / 3;
+    for (j = 0; j < 3; j++) for (k = 0; k < 3; k++) A[j][k] = Apq[j][k] / qq;
+    det = A[0][0] * (A[1][1] * A[2][2] - A[1][2] * A[2][1]) - A[0][1] * (A[1][0] * A[2][2] - A[1][2] * A[2][0]) + A[0][2] * (A[1][0] * A[2][1] - A[1][1] * A[2][0]);
+    vs = 1 / cbrt(cm_clamp(det, 0.2, 5)); gv = ch->blob_give;
+    for (j = 0; j < 3; j++) for (k = 0; k < 3; k++) { A[j][k] = A[j][k] * vs - (j == k ? 1 : 0); far += A[j][k] * A[j][k]; }
+    far = sqrt(far); gv *= far > 0.9 ? 0.9 / far : 1;      /* (only so far out of shape: beyond that it is drawn back in full) */
+    for (j = 0; j < 3; j++) for (k = 0; k < 3; k++) A[j][k] = gv * A[j][k] + (j == k ? 1 : 0);
+    /* it drives itself along while any of it is on the ground */
+    drive = on_g > 0 || (sub2 == 0 && S->blob.air < 0.5) ? cm_clamp((vT - vf) * 5, -0.8 * G, 0.8 * G) : 0;
+    on_g = 0;
+    for (i = 0; i < N; i++) {
+      double *X = S->blob.x[i], *V = S->blob.v[i], *qg = q[i], g[3], gy;
+      int low;
+      set3(g, c[0] + A[0][0] * qg[0] + A[0][1] * qg[1] + A[0][2] * qg[2], c[1] + A[1][0] * qg[0] + A[1][1] * qg[1] + A[1][2] * qg[2], c[2] + A[2][0] * qg[0] + A[2][1] * qg[1] + A[2][2] * qg[2]);
+      gy = terrain(X[0], X[2], user) + rp; low = X[1] <= gy + 0.02 * r;
+      for (k = 0; k < 3; k++) V[k] += (ch->blob_stiff * (g[k] - X[k]) - ch->blob_damp * (V[k] - vc[k])) * h;
+      V[1] -= G * h;
+      V[0] += drive * hc * h; V[2] += drive * hs * h; if (low) on_g++;
+      if (launch > 0 && sub2 == 0) { V[1] += launch; V[0] += 0.5 * vT * hc; V[2] += 0.5 * vT * hs; }
+      X[0] += V[0] * h; X[1] += V[1] * h; X[2] += V[2] * h;
+      gy = terrain(X[0], X[2], user) + rp;
+      if (X[1] < gy) {
+        /* the ground: no going into it, and a grip on it - sideways across the way it rolls, altogether when it is dead */
+        double vl, grip, vfp;
+        X[1] = gy; if (V[1] < 0) V[1] = 0;
+        vl = -V[0] * hs + V[2] * hc; grip = cm_decay(S->blob.dead ? 14 : 9, h); vfp = V[0] * hc + V[2] * hs;
+        vl -= vl * grip; if (S->blob.dead || vT < 0.02) vfp -= vfp * cm_decay(S->blob.dead ? 10 : 4, h);
+        V[0] = vfp * hc - vl * hs; V[2] = vfp * hs + vl * hc;
+      }
+    }
+    if (launch > 0 && sub2 == 0) { cm_event e; memset(&e, 0, sizeof e); e.type = CM_EV_JUMP; e.leg = -1; cm_event_push(S, &e); }
+  }
+  set3(c, 0, 0, 0); set3(vc, 0, 0, 0);
+  for (i = 0; i < N; i++) for (k = 0; k < 3; k++) { c[k] += S->blob.x[i][k] / N; vc[k] += S->blob.v[i][k] / N; }
+  /* in the air, and coming down */
+  was_air = S->blob.air > 0.5; floor_y = terrain(c[0], c[2], user);
+  if (on_g == 0) { S->blob.air = fmin(1, S->blob.air + dt / 0.05); S->blob.vy_top = fmin(S->blob.vy_top, vc[1]); }
+  else {
+    if (was_air) {
+      cm_event e;
+      memset(&e, 0, sizeof e); e.type = CM_EV_IMPACT; e.leg = -1; e.speed = -S->blob.vy_top; e.drop = S->blob.vy_top * S->blob.vy_top / (2 * G); e.hard = cm_clamp(-S->blob.vy_top / sqrt(2 * G * 6 * r), 0, 1.5);
+      cm_event_push(S, &e);
+    }
+    S->blob.air = 0; S->blob.vy_top = 0;
+  }
+  va = S->v; S->v = vc[0] * hc + vc[2] * hs; S->a += ((S->v - va) / dt - S->a) * cm_decay(30, dt);
+  S->blob.dist += S->v * dt; S->phase = cm_frac(S->blob.dist / (TAU * r));
+  S->px = c[0]; S->pz = c[2]; S->x += S->v * dt; S->y = S->last_y = c[1]; S->g_ref.x = floor_y; S->standing = fabs(S->v) < 0.03;
+  /* how tall, long and wide it is just now */
+  for (i = 0; i < N; i++) {
+    double dxb = S->blob.x[i][0] - c[0], dzb = S->blob.x[i][2] - c[2];
+    ext[0] = fmax(ext[0], fabs(dxb * hc + dzb * hs)); ext[1] = fmax(ext[1], fabs(S->blob.x[i][1] - c[1])); ext[2] = fmax(ext[2], fabs(-dxb * hs + dzb * hc));
+  }
+  set3(size, ext[0] + rp, ext[1] + rp, ext[2] + rp); set3(latv, -hs, 0, hc);
+  cm_spring_step(&S->jaw, 0, 18, 0.6, dt);
+  if (inp->bite && !S->blob.dead) {
+    cm_event e;
+    S->jaw.v += 22; memset(&e, 0, sizeof e); e.type = CM_EV_BITE; e.leg = -1; set3(e.pos, c[0] + hc * size[0], c[1], c[2] + hs * size[0]); set3(e.vel, hc, 0, hs);
+    cm_event_push(S, &e);
+  }
+  set3(eye_m, c[0] + hc * 0.72 * size[0], c[1] + 0.35 * size[1], c[2] + hs * 0.72 * size[0]);
+  pose->body = CM_BODY_BLOB; pose->base.legs = 0; pose->base.pitch = 0; pose->base.heading = S->h; pose->base.crouch = 0;
+  copy3(pose->base.root, c); set3(pose->axis, hc, 0, hs); set3(pose->up, 0, 1, 0); copy3(pose->side, latv);
+  for (i = 0; i < N; i++) copy3(pose->blob_pts[i], S->blob.x[i]);
+  pose->blob_r = rp; copy3(pose->blob_size, size); copy3(pose->eye, eye_m);
+  set3(pose->eyes[0], eye_m[0] + latv[0] * 0.3 * r, eye_m[1], eye_m[2] + latv[2] * 0.3 * r); set3(pose->eyes[1], eye_m[0] - latv[0] * 0.3 * r, eye_m[1], eye_m[2] - latv[2] * 0.3 * r);
+  set3(pose->mouth, eye_m[0] + hc * 0.2 * r, eye_m[1] - 0.4 * r, eye_m[2] + hs * 0.2 * r); pose->jaw = cm_clamp(S->jaw.x, 0, 1);
+  pose->n_mounts = 1; memset(&pose->mount[0], 0, sizeof pose->mount[0]);
+  copy3(pose->mount[0].joint, c); copy3(pose->mount[0].base, c); copy3(pose->mount[0].tip, pose->mouth); set3(pose->mount[0].dir, hc, 0, hs);
+  pose->base.v = S->v; pose->base.period = fabs(S->v) > 0.02 ? TAU * r / fabs(S->v) : 0; pose->base.stride = TAU * r; pose->base.duty = 1; pose->base.turn = S->om;
+  return 0;
+}
+
 static int ground_step(cm_state *S, const cm_character *ch, const cm_input *inp, const cm_style *st, cm_terrain_fn terrain, void *user, double dt, cm_pose *pose) {
   cm_bctx B;
   memset(&B, 0, sizeof B);
   cm_ground_core(S, ch, inp, st, terrain, user, dt, &pose->base, &B);
+  if (S->mode == CM_MODE_SWIM && S->swim.on) return step_swim_body(S, ch, inp, st, terrain, user, dt, pose);      /* it has floated off its feet */
   return body_step(S, ch, inp, st, dt, &B, pose, 0, 0, 0);
 }
 /* Hanging by the hands with the feet against the wall. climb (or jump) pulls up: chin to the edge, chest over, a knee
@@ -1953,9 +2453,9 @@ static void rag_pose(cm_state *S, const cm_character *ch, const rag_ground *g, c
       if (ch->has_octo) {
         pose->n_arms = R->legs;
         for (i = 0; i < R->legs; i++) arm_curve(pose->base.leg[i].hip, pose->base.leg[i].knee, pose->base.leg[i].ankle, ch->octo_arm.seg, pose->arms[i]);
-        pose->has_mantle = 1; along2(md, ax, -0.10, up, 0.13, pose->mantle_c); along2(md, ax, -0.40, up, 0.16, pose->mantle_tip); pose->mantle_r = ch->octo_mantle;
+        pose->has_mantle = 1; along2(md, ax, -0.18, up, 0.30, pose->mantle_c); along2(md, ax, -0.46, up, 0.34, pose->mantle_tip); pose->mantle_r = ch->octo_mantle;
         copy3(pose->dome, pose->mantle_c); copy3(pose->tail, pose->arms[0][6]);
-        along2(md, ax, 0.10, up, 0.12, pose->eye); copy3(m->joint, md); copy3(m->base, md); copy3(m->tip, pose->eye); copy3(m->dir, ax);
+        along2(md, ax, 0.05, up, 0.17, pose->eye); copy3(m->joint, md); copy3(m->base, md); copy3(m->tip, pose->eye); copy3(m->dir, ax);
       }
       if (ch->has_arthro) {
         /* claws and tail are limp chains now: they hang from the body, fall with it and lie where they land */
@@ -2003,7 +2503,12 @@ static void step_ragdoll(cm_state *S, const cm_character *ch, cm_terrain_fn terr
       cm_particle *q = &R->P[i];
       double vx = (q->p[0] - q->q[0]) * 0.998, vy = (q->p[1] - q->q[1]) * 0.998, vl = sqrt(vx * vx + vy * vy);
       if (vl > vm) { vx *= vm / vl; vy *= vm / vl; }
-      q->q[0] = q->p[0]; q->q[1] = q->p[1]; q->p[0] += vx; q->p[1] += vy - grav; q->hit = 0;
+      {
+        /* under water a body weighs next to nothing and the water holds it back: it sinks slowly, or floats up */
+        double gq = grav, wq = S->water ? cm_water_at(S, R->frame[1] + (q->p[0] - R->frame[0]) * R->frame[3] - q->z * R->frame[4], R->frame[2] + (q->p[0] - R->frame[0]) * R->frame[4] + q->z * R->frame[3]) : -1e9;
+        if (q->p[1] < wq) { double kq = cm_decay(3, dt); R->wet = 1; vx -= vx * kq; vy -= vy * kq; gq = grav * (1 - 1 / (ch->has_swim ? ch->swim_density : 1.06)); }
+        q->q[0] = q->p[0]; q->q[1] = q->p[1]; q->p[0] += vx; q->p[1] += vy - gq; q->hit = 0;
+      }
     }
     for (it = 0; it < 12; it++) {
       for (i = 0; i < R->n_bones; i++) { cm_rag_link *c = &R->bones[i]; rag_pull(&R->P[c->a], &R->P[c->b], c->rest, rag_d2(R, c)); }
@@ -2031,7 +2536,7 @@ static void step_ragdoll(cm_state *S, const cm_character *ch, cm_terrain_fn terr
       fastest = fmax(fastest, fabs(q->p[0] - q->q[0]) + fabs(q->p[1] - q->q[1]));
     }
     R->still = fastest < 0.06 * sqrt(L) * dt ? R->still + dt : 0;
-    if (R->still > 0.5 || R->t > 6) R->asleep = 1;
+    if (R->still > 0.5 || R->t > (R->wet ? 40 : 6)) R->asleep = 1;      /* (in water it takes its time going down) */
   }
   R->aim += (-0.45 - R->aim) * cm_decay(2.5, dt);
   rag_pose(S, ch, &g, pose);
@@ -2132,6 +2637,7 @@ static int step_ride(cm_state *S, const cm_character *ch, const cm_input *inp, c
     set3(o->heel, o->ball[0] - F->fb - F->hb, o->ball[1], o->ball[2]); set3(o->toe, o->ball[0] + F->toe, o->ball[1], o->ball[2]);
     o->planted = 1; o->side = ld->side; o->has_foot = 1;
     S->leg[i].fwd = 0; S->leg[i].swing.active = 0;
+    copy3(B.hip[i], o->hip); copy3(B.knee[i], o->knee); copy3(B.ankle[i], o->ankle);      /* (the upper body keeps the hands clear of these) */
   }
   pv = d->v - S->ride.pv; S->ride.pv = d->v; S->pack.v -= 0.6 * pv; cm_spring_step(&S->pack, 0, 60 / Tn, 0.35, dt);
   pitch_seat = asin(cm_clamp(ax[1], -1, 1));
@@ -2160,14 +2666,23 @@ static int step_ride(cm_state *S, const cm_character *ch, const cm_input *inp, c
 
 int cm_step(cm_state *S, const cm_character *ch, const cm_input *inp, const cm_style *st, cm_terrain_fn terrain, void *user, double dt, cm_pose *pose) {
   int r;
+  if (ch->has_fish || ch->has_worm || ch->has_blob) {
+    memset(pose, 0, sizeof *pose); pose->kind = ch->kind;
+    r = ch->has_fish ? step_fish(S, ch, inp, st, terrain, user, dt, pose) : ch->has_worm ? step_worm(S, ch, inp, st, terrain, user, dt, pose) : step_blob(S, ch, inp, terrain, user, dt, pose);
+    S->last = *pose; S->has_last = 1;
+    return r;
+  }
   if (inp->die) {
-    if (S->mode == CM_MODE_SWIM) cm_leave_swim(S, ch, terrain, user);
+    if (S->mode == CM_MODE_SWIM) {
+      if (ch->has_octo) cm_leave_swim(S, ch, terrain, user);
+      else if (S->swim.on) { double ys = S->y; S->swim.on = 0; cm_leave_ladder(S, ch, terrain, user); S->y = S->last_y = ys; }
+    }
     if (S->mode != CM_MODE_RAGDOLL && S->has_last && S->last.base.legs > 0) { let_go(S); ragdoll_start(S, ch, inp); }
   }
   memset(pose, 0, sizeof *pose);
   pose->kind = ch->kind;
   switch (S->mode) {
-    case CM_MODE_SWIM: step_swim(S, ch, inp, terrain, user, dt, pose); r = 0; break;
+    case CM_MODE_SWIM: if (ch->has_octo) { step_swim(S, ch, inp, terrain, user, dt, pose); r = 0; } else r = step_swim_body(S, ch, inp, st, terrain, user, dt, pose); break;
     case CM_MODE_FLY: r = step_fly(S, ch, inp, st, terrain, user, dt, pose); break;
     case CM_MODE_LADDER: r = step_ladder(S, ch, inp, st, dt, pose); break;
     case CM_MODE_LEDGE: r = step_ledge(S, ch, inp, st, terrain, user, dt, pose); break;

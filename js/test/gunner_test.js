@@ -15,7 +15,7 @@ function run(id, inp, secs, each, terr) {
 const ahead = S => [S.px + 20 * Math.cos(S.h), 1.2, S.pz + 20 * Math.sin(S.h)];
 // who may carry what
 for (const id of GUNNERS) { const c = M.CHARACTERS[id], so = M.CHARACTERS.soldier;
-  ok(c.kind === 'biped' && c.L === so.L && c.legs === so.legs && c.mount.kit === 'chaingun' && !c.mount.civil, id + ' is the soldier\'s body with a chaingun'); }
+  ok(c.kind === 'biped' && c.L === so.L && c.legs.length === 2 && c.legs[0].upper === so.legs[0].upper && c.legs[0].rest[1] > so.legs[0].rest[1] && c.mount.kit === 'chaingun' && !c.mount.civil, id + ' is the soldier\'s body, standing a little wider, with a chaingun'); }
 // any body that bears arms carries any weapon; people who are not soldiers carry their own things, and only those
 const ARMS = ['rifle', 'pistols', 'sword', 'chaingun', 'chainguns', 'shotgun', 'rpg', 'flamer'], CIVIL = ['hands', 'case', 'trolley'];
 for (const id of ['soldier', 'gunner', 'commando']) { const c = M.CHARACTERS[id];

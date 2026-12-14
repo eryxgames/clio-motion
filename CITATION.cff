@@ -1,0 +1,23 @@
+cff-version: 1.2.0
+message: "If you use CLIo Motion, please cite it. The DOI below is for all versions and always points to the latest one."
+title: "CLIo Motion"
+abstract: "Procedural whole-body animation by rule: gaits chosen from speed and leg length, feet planted in the world, weapons, hands, tails, water, flight, a ragdoll, and bodies with no legs. A JavaScript reference with C and Python ports checked against its recorded runs."
+type: software
+authors:
+  - family-names: Sandner
+    given-names: Daniel
+    orcid: "https://orcid.org/0000-0002-1041-814X"
+version: "0.31.0"
+date-released: "2026-12-14"
+license: Apache-2.0
+repository-code: "https://github.com/eryxgames/clio-motion"
+identifiers:
+  - type: doi
+    value: 10.5281/zenodo.25193046
+    description: "All versions (resolves to the latest)"
+keywords:
+  - procedural animation
+  - locomotion
+  - gait
+  - biomechanics
+  - inverse kinematics

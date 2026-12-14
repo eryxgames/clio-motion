@@ -22,6 +22,7 @@ typedef struct cm_body {
   cm_ladder ladder; double rungs[5];     /* y0 spacing amp freq phase */
   struct cm_body *mount;
   int tally[CM_NEV];
+  int has_water, dart; double water_level, dive;      /* a level water surface; a fish's burst at the next step; how far under a swimmer wants to be */
   int take, take_hand, take_item, put; double take_at[3], put_at[3];      /* asked for the next step */
 } cm_body;
 
@@ -91,7 +92,9 @@ CM_API void cm_input_from_numbers_n(const double *v, int n, cm_input *in) {
     in->take = x[0] != 0; c3(in->take_at, x + 1); in->take_hand = (int)x[4]; in->take_item = (int)x[5];
     in->place = x[6] != 0; c3(in->place_at, x + 7);
   }
+  if (n >= CM_NIN3) { in->dive = v[CM_NIN2]; in->dart = v[CM_NIN2 + 1] != 0; }
 }
+static double body_water(double x, double z, void *user) { (void)x; (void)z; return ((const cm_body *)user)->water_level; }
 
 CM_API const char *cm_version(void) { return CM_VERSION; }
 CM_API int cm_body_size(void) { return (int)sizeof(cm_body); }
@@ -99,6 +102,7 @@ CM_API int cm_body_size(void) { return (int)sizeof(cm_body); }
 CM_API void cm_body_reset(void *body) {
   cm_body *b = (cm_body *)body;
   cm_state_init(&b->S, b->ch, height, b);
+  if (b->has_water) cm_set_water(&b->S, body_water, b);
   memset(&b->P, 0, sizeof b->P); memset(&b->sk, 0, sizeof b->sk); memset(&b->in, 0, sizeof b->in); memset(b->tally, 0, sizeof b->tally);
   b->in.armed = 1;
   b->has_pose = 0; b->sk_n = 0; b->mount = 0;
@@ -139,6 +143,15 @@ CM_API void cm_body_take(void *body, const double *at, int hand, int item) {
   cm_body *b = (cm_body *)body;
   b->take = 1; c3(b->take_at, at); b->take_hand = hand; b->take_item = item;
 }
+/* Water: a level surface at that height (has 0: none; a fish is then in water everywhere). It stays through a reset. */
+CM_API void cm_body_water(void *body, int has, double level) {
+  cm_body *b = (cm_body *)body;
+  b->has_water = has != 0; b->water_level = level;
+  cm_set_water(&b->S, b->has_water ? body_water : 0, b);
+}
+/* A swimmer: how far under the surface it wants to be, in metres (0: at the surface), from now on. A fish: a burst of speed, at the next step. */
+CM_API void cm_body_dive(void *body, double metres) { ((cm_body *)body)->dive = metres; }
+CM_API void cm_body_dart(void *body) { ((cm_body *)body)->dart = 1; }
 CM_API void cm_body_put(void *body, const double *at) {
   cm_body *b = (cm_body *)body;
   b->put = 1; c3(b->put_at, at);
@@ -150,6 +163,7 @@ CM_API int cm_body_step(void *body, const double *in, double dt) {
   b->in.take = b->take; c3(b->in.take_at, b->take_at); b->in.take_hand = b->take_hand; b->in.take_item = b->take_item;
   b->in.place = b->put; c3(b->in.place_at, b->put_at);
   b->take = 0; b->put = 0;
+  b->in.dive = b->dive; b->in.dart = b->dart; b->dart = 0;
   if (cm_step(&b->S, b->ch, &b->in, &b->style, height, b, dt, &b->P) != 0) return -1;
   for (k = 0; k < b->S.n_events; k++) { int t = b->S.events[k].type; if (t >= 1 && t <= CM_NEV) b->tally[t - 1]++; }
   b->S.n_events = 0;

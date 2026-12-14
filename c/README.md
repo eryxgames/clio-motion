@@ -11,7 +11,7 @@ interface.
     make test
 
 Everything the JavaScript reference does is here: the numeric kernel (stage 1), the ground step
-(stage 2), whole bodies on the ground (stage 3) for all nineteen characters, and off the ground
+(stage 2), whole bodies on the ground (stage 3) for all twenty-five characters, and off the ground
 (stage 4): swimming, flight, the ladder, the ledge, the ragdoll and riding; and the skeleton of a
 pose for showing it (stage 5a, below).
 
@@ -110,7 +110,7 @@ stretched to the bone's end as `js/rig.js` does.
 
 `examples/live2d_svg.c` is a complete program: a character walking over rolling ground and
 knocked down, written as an SVG strip. `python/examples/live2d_svg.py` writes the same file,
-byte for byte, for all nineteen characters.
+byte for byte, for all twenty-five characters.
 
 The parts carried rigidly by the joints are within a few hundredths of a percent of leg length of
 where the reference's own drawing code puts them, on average. The exceptions are bodies that
@@ -143,9 +143,17 @@ axes if wanted. The 82 numbers are listed at `cm_input_from_numbers`: they are t
 recorded runs keep the inputs in.
 
 `test_api.c` (part of `make test`) uses every call on every character. `python/tests/test_native.py`
-plays all 132 recorded runs through the library from Python and gets the reference's skeletons,
+plays all 149 recorded runs through the library from Python and gets the reference's skeletons,
 events and modes. On Linux the library asks for the maths functions as the oldest C library
 has them, so one built on a new system loads on an old one.
+
+Since 0.31 there is water, and there are bodies with no legs (a fish, a shark, an eel; a snake, a worm; a blob),
+which `cm_step` steps like any other. `cm_set_water(&S, fn, user)` gives the surface (the function answers its
+height at a place, or `CM_NO_WATER`); through the flat interface `cm_body_water(b, 1, level)` sets a level
+surface, `cm_body_dive(b, metres)` takes a swimmer under and `cm_body_dart(b)` makes a fish dart. New in
+`cm_input`: `dive`, `dart`; in `cm_pose`: `spine`, `radii`, `roll`, `tongue`, `fins`, `mouth`, `blob_pts`,
+`blob_r`, `blob_size`, `eyes` (which are filled says `body`: `CM_BODY_FISH`, `CM_BODY_WORM`, `CM_BODY_BLOB`);
+events `CM_EV_SPLASH` and `CM_EV_DART` (`CM_NEV` is 29). `cm_input_from_numbers_n` reads 94 numbers.
 
 Since 0.30 a body also takes small things in one hand and falls off edges. `cm_body_take(b, at, hand, item)`
 and `cm_body_put(b, at)` ask for the next step (in `cm_input`: `take`, `take_at`, `take_hand`, `take_item`,

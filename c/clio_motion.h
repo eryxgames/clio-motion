@@ -58,10 +58,13 @@ void cm_gait_params_step(const cm_gait_config *c, cm_gait_state *s, double v, do
 
 #define CM_MAX_EVENTS 32
 #define CM_MAX_CHAIN 12                        /* links in a tail */
-enum { CM_BIPED, CM_MECH, CM_QUAD, CM_HEX };
+enum { CM_BIPED, CM_MECH, CM_QUAD, CM_HEX, CM_FISH, CM_WORM, CM_BLOB };
+#define CM_MAX_SPINE 20                        /* links in a fish, a snake or a worm */
+#define CM_BLOB_N 14                           /* the points of a blob */
+#define CM_MAX_TRAIL 96                        /* points kept of a snake's or worm's path */
 enum { CM_EV_HIT = 1, CM_EV_JUMP, CM_EV_LAND, CM_EV_FIRE, CM_EV_RELOAD, CM_EV_LOADED, CM_EV_THROW, CM_EV_GRAB, CM_EV_PUTDOWN, CM_EV_PUNCH, CM_EV_STRIKE, CM_EV_DROP,
        CM_EV_BITE, CM_EV_POUNCE, CM_EV_PINCH, CM_EV_STING, CM_EV_INK, CM_EV_GRIP, CM_EV_TOP, CM_EV_DIE, CM_EV_MOUNT, CM_EV_DISMOUNT,
-       CM_EV_TAKE, CM_EV_PLACE, CM_EV_FALL, CM_EV_BUMP, CM_EV_IMPACT };
+       CM_EV_TAKE, CM_EV_PLACE, CM_EV_FALL, CM_EV_BUMP, CM_EV_IMPACT, CM_EV_SPLASH, CM_EV_DART };
 enum { CM_MODE_GROUND, CM_MODE_LADDER, CM_MODE_RAGDOLL, CM_MODE_SWIM, CM_MODE_FLY, CM_MODE_LEDGE, CM_MODE_RIDE };
 enum { CM_MOUNT_HELD, CM_MOUNT_FIXED, CM_MOUNT_TURRET, CM_MOUNT_JAW };
 /* the last three kits are for people who are not soldiers (and only for them): nothing in the hands, a case, a case on wheels */
@@ -69,7 +72,7 @@ enum { CM_KIT_NONE, CM_KIT_RIFLE, CM_KIT_PISTOLS, CM_KIT_SWORD, CM_KIT_HANDS, CM
 enum { CM_PROP_RIFLE, CM_PROP_PISTOL, CM_PROP_SWORD, CM_PROP_SHIELD, CM_PROP_CASE, CM_PROP_TROLLEY, CM_PROP_CHAINGUN, CM_PROP_SIDEGUN, CM_PROP_SHOTGUN, CM_PROP_LAUNCHER, CM_PROP_FLAMER };
 enum { CM_ACT_NONE, CM_ACT_RELOAD, CM_ACT_THROW, CM_ACT_PICKUP, CM_ACT_PUTDOWN, CM_ACT_PUNCH, CM_ACT_SWING, CM_ACT_BITE, CM_ACT_PINCH, CM_ACT_STING, CM_ACT_GRAB, CM_ACT_TAKE, CM_ACT_PLACE };
 enum { CM_ITEM_NONE, CM_ITEM_MUSHROOM, CM_ITEM_TEACUP, CM_ITEM_BOOK, CM_ITEM_APPLE };      /* small things taken in one hand */
-enum { CM_BODY_BIPED, CM_BODY_MECH, CM_BODY_BEAST, CM_BODY_QUAD, CM_BODY_OCTO, CM_BODY_ARTHRO, CM_BODY_SPIDER };
+enum { CM_BODY_BIPED, CM_BODY_MECH, CM_BODY_BEAST, CM_BODY_QUAD, CM_BODY_OCTO, CM_BODY_ARTHRO, CM_BODY_SPIDER, CM_BODY_FISH, CM_BODY_WORM, CM_BODY_BLOB };
 enum { CM_PUNCH_JAB = 1, CM_PUNCH_CROSS, CM_PUNCH_HOOK };
 enum { CM_SWING_SLASH = 1, CM_SWING_CHOP, CM_SWING_THRUST };
 enum { CM_GAIT_STANDING, CM_GAIT_WALK, CM_GAIT_RUN, CM_GAIT_TROT, CM_GAIT_GALLOP, CM_GAIT_JUMP };
@@ -109,6 +112,21 @@ typedef struct {
   /* where a rider sits, if this body can be ridden: the seat from the body's root (along, up); the stirrups and the
      place for the hands from the seat (along, up, to the side); reins: 0 none, 1 to the mouth, 2 to a strap round the neck */
   int has_saddle, saddle_reins; double saddle_at[2], saddle_stirrup[3], saddle_hands[3];
+  /* room for the feet: how thick a leg is at the foot (m), and how near two feet may come (-1: twice that and a little);
+     where a claw's elbow points; how near a hanging tail may come to a hind leg (0: no matter) and the most it may
+     point forwards; how thick an octopus's arm is at its root and its tip */
+  double thick, clear; int claw_has_pole; double claw_pole[3], tail_keep; int tail_has_fore; double tail_fore, octo_arm_thick[2];
+  /* in the water: a body that swims (its speed, and its weight for its size against water's); a fish (links, the
+     most a link turns, waves on the body, water covered in a beat in lengths, height and width in lengths, tail fin
+     and back fin, a dart's speed against the top speed, beats a second when hanging still) */
+  int has_swim; double swim_v, swim_density;
+  int has_fish, fish_n; double fish_amp, fish_wave, fish_stride, fish_deep, fish_wide, fish_tail, fish_fin, fish_burst, fish_idle;
+  /* no legs, on land: a snake (worm_side 1) or a worm (0): links, radius in lengths, waves on the body, a snake's
+     bends to each side in lengths or how much a worm's link shortens, how high the head is carried, how far a
+     strike reaches in lengths; a blob: radius, how hard its points are drawn back, how fast a wobble dies, how much
+     of a squash it lets stand, how high it hops in radii */
+  int has_worm, worm_n, worm_side; double worm_thick, worm_waves, worm_amp, worm_head, worm_strike;
+  int has_blob; double blob_r, blob_stiff, blob_damp, blob_give, blob_hop;
 } cm_character;
 
 /* The built-in characters (clio_motion_characters.c, written by tools/spec.js from the reference). */
@@ -116,7 +134,7 @@ int cm_character_count(void);
 const cm_character *cm_character_at(int i);
 const cm_character *cm_character_find(const char *id);
 
-typedef struct { int active, air, manual, early, has_start_w, has_tz; double s, rate, start[3], alpha0, tx, ty, tz, psi0, start_w[3], t_rem; } cm_swing;
+typedef struct { int active, air, manual, early, has_start_w, has_tz, has_z0; double s, rate, start[3], alpha0, tx, ty, tz, psi0, start_w[3], t_rem, z0; } cm_swing;
 typedef struct { double ball[3]; cm_swing swing; double alpha, strike, slope, fwd, drop, ref_y; int has_w; double w[3], hd, psi, over, behind; } cm_leg_state;
 enum { CM_JUMP_NONE, CM_JUMP_PREP, CM_JUMP_PUSH, CM_JUMP_AIR, CM_JUMP_LAND };
 typedef struct { int stage, landed, pounce, struck, bumped, fell; double t, vy, y, v0, phi, acc, vx, top; } cm_jump;
@@ -126,7 +144,8 @@ typedef struct { int stage, landed, pounce, struck, bumped, fell; double t, vy, 
    sting: pos, miss.  grab by an octopus: pos, hand (which arm), miss.  ink: pos, vel.
    take, place: pos (where the thing was, or is put), hand, kind (CM_ITEM_...).  drop of a small thing: pos, hd.
    fall: nothing.  bump: x y z (the top edge of the face), over (how far above the feet), speed.
-   impact: speed (downwards), drop (the height fallen), hard (0: nothing; 1: from three body lengths). */
+   impact: speed (downwards), drop (the height fallen), hard (0: nothing; 1: from three body lengths).
+   splash: pos (on the surface), speed (downwards), drop (how deep the water is there).  dart: nothing. */
 typedef struct { int type, leg, side, gun, kind, hand; double x, y, z, hd, pos[3], vel[3], point[3], miss, speed, drop, hard, over; } cm_event;
 /* A timed action that takes over part of the upper body while the legs carry on. */
 typedef struct {
@@ -165,6 +184,8 @@ typedef struct {
   int die; double die_impulse[3];              /* knocked down: 1 from straight ahead, 2 with this push (world) */
   /* something small, with one hand: take it from where it is (hand: 0 the body chooses, 1 the right, 2 the left; item: CM_ITEM_...), put it down */
   int take, take_hand, take_item, place; double take_at[3], place_at[3];
+  double dive;                                 /* a swimmer: how far under the surface it wants to be, in metres */
+  int dart;                                    /* a fish: a burst of speed */
 } cm_input;
 /* How the motion is styled: 1 is the plain setting for the first five. still (0..1) takes the life out of a standing
    body: no shifting of weight, no breathing, no looking about (0: alive, the usual). */
@@ -213,6 +234,12 @@ typedef struct {
   int swimming, flying, climbing;              /* in the water; in the air; on a ladder or a ledge (then no carry, grenade or side) */
   int down, no_tail;                           /* lying as a ragdoll (no carry or grenade); a body with no tail point */
   int riding, n_reins; double reins[2][2][3];  /* in the saddle; the reins, each from a hand to the bit or the neck strap */
+  /* bodies with no legs: a fish, a snake or a worm is a spine of n_spine + 1 points from the nose back (radii: how
+     thick a snake or worm is at each); a fish has a roll, four fins (tail, back, right, left: each from its root to
+     its tip) and may be aground (then swimming is 0); a snake has a tongue (how far out); a blob has CM_BLOB_N points
+     of radius blob_r, its size (long, tall, wide) and two eyes. mouth: where the mouth is */
+  int n_spine; double spine[CM_MAX_SPINE + 1][3], radii[CM_MAX_SPINE + 1], roll, tongue, fins[4][2][3], mouth[3];
+  double blob_pts[CM_BLOB_N][3], blob_r, blob_size[3], eyes[2][3];
 } cm_pose;
 
 /* The ragdoll: the joints as point masses in the body's forward-up plane (each keeps its sideways offset), held
@@ -224,7 +251,7 @@ typedef struct { int a, b, c, sign; } cm_rag_sign;
 typedef struct { int n, on; double p[CM_MAX_CHAIN + 1][3], q[CM_MAX_CHAIN + 1][3], seg[CM_MAX_CHAIN], r; } cm_limp;
 typedef struct {
   double frame[5], h, t, still, aim, tw, gaze_off, dt;
-  int asleep, n, n_bones, n_mins, n_maxs, n_signs, n_upper, n_center, upper[2], center[2];
+  int asleep, wet, n, n_bones, n_mins, n_maxs, n_signs, n_upper, n_center, upper[2], center[2];      /* wet: it has been under water */
   cm_particle P[CM_RAG_MAX];
   cm_rag_link bones[CM_RAG_MAX], mins[CM_RAG_MAX], maxs[4];
   cm_rag_sign signs[CM_RAG_MAX];
@@ -276,6 +303,14 @@ typedef struct cm_state {
   const struct cm_state *mount; const cm_character *mount_ch;       /* riding: the body ridden (must outlive the ride) */
   struct { cm_spring d; int has_sy; double sy, svy, acc, pv; } ride;
   cm_jump jump;
+  /* water: the surface (set with cm_set_water; none: no water, but a fish is then in water everywhere), how deep
+     the body wades (0 to 1), and what a swimmer, a fish, a snake or worm, and a blob carry from step to step */
+  cm_terrain_fn water; void *water_user;
+  double wade;
+  struct { int on; double vy, k, t, sub, work; cm_spring pit; } swim;
+  struct { int on, dead, turn; double vm, dart, vy; cm_spring bend; } fish;
+  struct { int on, dead, struck, n_trail; double trail[CM_MAX_TRAIL][2], ds, d0, u, strike; cm_spring limp; } worm;
+  struct { int on, dead; double x[CM_BLOB_N][3], v[CM_BLOB_N][3], roll, air, vy_top, hop_t, dist; cm_spring flat; } blob;
   int legs;
   cm_leg_state leg[CM_MAX_LEGS];
   int n_events;                                /* read, then set to 0 */
@@ -283,6 +318,10 @@ typedef struct cm_state {
 } cm_state;
 
 void cm_state_init(cm_state *s, const cm_character *ch, cm_terrain_fn terrain, void *user);
+/* Water: a function that gives the height of the surface at a place in the world, or CM_NO_WATER where there is
+   none. Set it once (0 to take it away again); it is asked at every step. */
+#define CM_NO_WATER (-1e9)
+void cm_set_water(cm_state *s, cm_terrain_fn water, void *user);
 void cm_step_ground(cm_state *s, const cm_character *ch, const cm_input *in, const cm_style *st, cm_terrain_fn terrain, void *user, double dt, cm_ground_pose *out);
 
 /* Stage 3: one step of a whole character on the ground: legs and hips, then the upper body, weapons and actions,
@@ -408,10 +447,11 @@ __asm__(".symver exp,exp@GLIBC_2.17"); __asm__(".symver pow,pow@GLIBC_2.17"); __
 __asm__(".symver log,log@GLIBC_2.17");
 #  endif
 #endif
-#define CM_VERSION "0.30.1"
+#define CM_VERSION "0.31.0"
 #define CM_NIN 82                                  /* how many numbers the inputs are */
 #define CM_NIN2 92                                 /* with the ones that came after 0.29 (cm_input_from_numbers_n) */
-#define CM_NEV 27                                  /* how many kinds of event there are (CM_EV_... run from 1) */
+#define CM_NIN3 94                                 /* and with the ones that came with 0.31: 92 dive (metres under the surface)  93 dart */
+#define CM_NEV 29                                  /* how many kinds of event there are (CM_EV_... run from 1) */
 
 /* The inputs from CM_NIN numbers, in the order the recorded runs keep them (tools/golden.js: inputLine, inputLine3):
    0 speed  1 crouch  2 steer  3 a heading is given  4 heading  5 dir  6 jump (1 a full one, 0.3 to 1 that part of one)  7 a blow  8-10 its push  11 a drift
@@ -447,6 +487,11 @@ CM_API int cm_body_step(void *body, const double *in, double dt);
    is: a squat, a lean, a stretch on the toes, a hop. A CM_EV_TAKE or CM_EV_PLACE event says that the hand got there. */
 CM_API void cm_body_take(void *body, const double *at, int hand, int item);
 CM_API void cm_body_put(void *body, const double *at);
+/* Water: a level surface at that height (has 0: none; a fish is then in water everywhere). A swimmer's wish to be so
+   far under it, from now on; a fish's burst of speed at the next step. */
+CM_API void cm_body_water(void *body, int has, double level);
+CM_API void cm_body_dive(void *body, double metres);
+CM_API void cm_body_dart(void *body);
 /* The small thing in a hand: 0 if there is none, else 1 and out = its place (x y z), the hand (0 right, 1 left), its kind. */
 CM_API int cm_body_item(const void *body, double out[5]);
 /* A call that changes what the body is doing, by the numbers the recorded runs use: 1 dive in (swim), 2 out of the

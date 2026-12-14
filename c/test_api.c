@@ -39,7 +39,7 @@ int main(void) {
     }
     cm_body_state(b, st);
     check(fabs(st[0] - S.px) < 1e-12 && fabs(st[1] - S.pz) < 1e-12 && fabs(st[2] - S.h) < 1e-12 && fabs(st[3] - S.v) < 1e-12 && st[5] == S.mode && st[0] > 0.3, "it is where the plain step puts it", ch->id);
-    check(lands > 0, "its feet were put down", ch->id);
+    check(ch->legs == 0 || lands > 0, "its feet were put down", ch->id);
     n = cm_skeleton_step(ch, &P, &sk);
     check(cm_body_joints(b, joints) == n && cm_body_moves(b, moves) == n && n > 1 && !strcmp(cm_body_rig(b), sk.rig->name), "its skeleton is the pose's", ch->id);
     for (i = 0; i < n; i++) { int k; for (k = 0; k < 3; k++) { double d = fabs(joints[12 * i + k] - sk.joint[i].o[k]); if (d > worst) worst = d; d = fabs(joints[12 * i + 6 + k] - sk.joint[i].y[k]); if (d > worst) worst = d; } }
@@ -56,7 +56,7 @@ int main(void) {
     cm_body_step(b, v, 1.0 / 60); v[78] = 0; cm_body_step(b, v, 1.0 / 60);
     for (i = 0; i < 600; i++) cm_body_step(b, NULL, 1.0 / 60);
     cm_body_state(b, st);
-    check(st[5] == 2 && st[6] == 1, "knocked down it lies still", ch->id);
+    check(ch->legs == 0 ? fabs(st[3]) < 0.05 : st[5] == 2 && st[6] == 1, "knocked down it lies still", ch->id);
     check(cm_body_call(b, 9, NULL) == 1 && (cm_body_step(b, NULL, 1.0 / 60), cm_body_state(b, st), st[5] == 0), "and stands again", ch->id);
     /* what came with 0.30: the old count of events writes its 22 kinds and no more; the new one gives them all */
     {
@@ -116,6 +116,30 @@ int main(void) {
     check(st[5] == 6, "and rides", "riding");
     check(cm_body_call(r, 11, NULL) == 1 && (cm_body_step(r, NULL, 1.0 / 60), cm_body_state(r, st), st[5] == 0), "and gets down", "riding");
     free(r); free(h);
+  }
+  {
+    /* what came with 0.31: water. A person walks in and swims; goes under when asked; a fish darts */
+    void *p = malloc((size_t)cm_body_size()), *f = malloc((size_t)cm_body_size());
+    double st[8], v[CM_NIN] = { 0 }, y0;
+    int ev[CM_NEV], i, darts = 0;
+    cm_body_init(p, "person", NULL);
+    cm_body_ground_waves(p, 0, NULL, 1, -1e9, -3.0); cm_body_water(p, 1, 0.0); cm_body_reset(p);
+    v[0] = 1.0;
+    for (i = 0; i < 360; i++) cm_body_step(p, i == 0 ? v : NULL, 1.0 / 60);
+    cm_body_state(p, st); y0 = st[4];
+    check(st[5] == 3 && st[4] > -1.2 && st[4] < 0 && st[3] > 0.3, "in deep water a person swims at the surface", "water");
+    cm_body_dive(p, 1.5);
+    for (i = 0; i < 300; i++) cm_body_step(p, NULL, 1.0 / 60);
+    cm_body_state(p, st);
+    check(st[5] == 3 && st[4] < y0 - 0.5, "and goes under when asked", "water");
+    cm_body_water(p, 0, 0.0); cm_body_step(p, NULL, 1.0 / 60); cm_body_state(p, st);
+    check(st[5] != 3, "with the water gone it is on its feet", "water");
+    cm_body_init(f, "fish", NULL);
+    v[0] = 1.0; cm_body_step(f, v, 1.0 / 60); cm_body_dart(f);
+    for (i = 0; i < 120; i++) { cm_body_step(f, NULL, 1.0 / 60); cm_body_events_n(f, ev, CM_NEV); darts += ev[CM_EV_DART - 1]; }
+    cm_body_state(f, st);
+    check(darts == 1 && st[5] == 3 && st[0] > 1.0, "a fish with no water given swims, and darts once when told", "water");
+    free(p); free(f);
   }
   printf("C interface for other languages (%s): %d characters, %d wrong\n", cm_version(), bodies, bad);
   return bad ? 1 : 0;

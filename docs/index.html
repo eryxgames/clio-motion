@@ -151,6 +151,12 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
       <button class="tab" data-ch="raptor" aria-pressed="false">Raptor<small>two legs, balanced by its tail</small></button>
       <button class="tab" data-ch="scorpion" aria-pressed="false">Scorpion<small>eight legs, claws, a sting</small></button>
       <button class="tab" data-ch="octopus" aria-pressed="false">Octopus<small>crawls on eight arms, swims by jets</small></button>
+      <button class="tab" data-ch="fish" aria-pressed="false">Fish<small>a wave down the body, a tail beat a stride</small></button>
+      <button class="tab" data-ch="shark" aria-pressed="false">Shark<small>the same, six times the length</small></button>
+      <button class="tab" data-ch="eel" aria-pressed="false">Eel<small>the whole body in the wave</small></button>
+      <button class="tab" data-ch="snake" aria-pressed="false">Snake<small>bends that stay on the ground</small></button>
+      <button class="tab" data-ch="worm" aria-pressed="false">Worm<small>goes by squeezing</small></button>
+      <button class="tab" data-ch="blob" aria-pressed="false">Blob<small>soft: rolls, sags, hops</small></button>
       <button class="tab" data-ch="mantis" aria-pressed="false">Mantis<small>four legs, two striking forelegs</small></button>
       <button class="tab" data-ch="wasp" aria-pressed="false">Giant wasp<small>walks, hovers, stings</small></button>
       <button class="tab" data-ch="dragon" aria-pressed="false">Dragon<small>walks, flies, glides</small></button>
@@ -189,6 +195,37 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
           <div><dt>Step rate</dt><dd><span id="rSteps">0</span> <small>/min</small></dd></div>
           <div><dt>Foot on ground</dt><dd><span id="rDuty">0</span> <small>% of stride</small></dd></div>
         </dl>
+      </div>
+      <div class="box" id="crowdBox">
+        <h2>Many at once</h2>
+        <div class="seg" id="crowdN" role="group" aria-label="How many more">
+          <button data-n="0" aria-pressed="true">One</button><button data-n="25" aria-pressed="false">+25</button><button data-n="100" aria-pressed="false">+100</button><button data-n="400" aria-pressed="false">+400</button>
+        </div>
+        <div class="seg" id="crowdMode" role="group" aria-label="How they are moved">
+          <button data-m="whole" aria-pressed="true">Each stepped whole</button><button data-m="shared" aria-pressed="false">One stride shared</button>
+        </div>
+        <dl class="readouts">
+          <div><dt>Bodies</dt><dd id="kN">1</dd></div>
+          <div><dt>Stepping, each</dt><dd id="kStep">&ndash;</dd></div>
+          <div><dt>Pose to parts, each</dt><dd id="kPose">&ndash;</dd></div>
+          <div><dt>Drawing, a frame</dt><dd id="kDraw">&ndash;</dd></div>
+          <div><dt>Bodies a core could move</dt><dd id="kCap">&ndash;</dd></div>
+          <div><dt>Kept</dt><dd id="kKept">&ndash;</dd></div>
+        </dl>
+        <p class="note">The body on stage, many times over. Stepped whole, each has its own state and answers to the ground under it. Sharing, one body is stepped through a stride once; the others are drawn from 24 kept moments of it, each at the place in the stride that the ground it has covered gives, so planted feet stay put, at its own pace, size and start. Times are for this browser on this machine; the count is how many bodies one core could move 60 times a second at that cost, before any drawing.</p>
+      </div>
+      <div class="box" id="waterBox" hidden>
+        <h2>In the water</h2>
+        <dl class="readouts">
+          <div><dt>Water here</dt><dd id="wDepth">&ndash;</dd></div>
+          <div><dt>The body</dt><dd id="wState">&ndash;</dd></div>
+          <div><dt>Under water</dt><dd id="wUnder">&ndash;</dd></div>
+          <div><dt>Pace, in lengths</dt><dd id="wPace">&ndash;</dd></div>
+          <div><dt>Strokes, beats</dt><dd id="wBeat">&ndash;</dd></div>
+          <div><dt id="wSweepLabel">Tail sweep</dt><dd id="wSweep">&ndash;</dd></div>
+          <div><dt>Strouhal number</dt><dd id="wSt">&ndash;</dd></div>
+        </dl>
+        <p class="note">A pond with banks. Wading costs speed, most of it by the chest; where the water reaches the collarbone a body that swims comes off its feet and is held up by the water it pushes aside. The crouch slider takes a swimmer under and sets a fish's depth; for a fish, Space is a dart and a click a bite. The Strouhal number is tail beats times the tail's sweep over the speed.</p>
       </div>
       <div class="box" id="courseBox" hidden>
         <h2>On the course</h2>
@@ -232,7 +269,7 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
       <div class="row"><label for="speed">Speed</label><input type="range" id="speed" min="0" max="6.5" step="0.05" value="1.4"><output id="speedOut" for="speed">1.40 m/s</output></div>
       <div class="row"><label for="crouch">Crouch</label><input type="range" id="crouch" min="0" max="1" step="0.01" value="0"><output id="crouchOut" for="crouch">0%</output></div>
       <div class="seg" id="terrain" role="group" aria-label="Ground">
-        <button data-t="flat" aria-pressed="false">Flat</button><button data-t="rough" aria-pressed="true">Rough</button><button data-t="steps" aria-pressed="false">Steps</button><button data-t="course" aria-pressed="false">Course</button>
+        <button data-t="flat" aria-pressed="false">Flat</button><button data-t="rough" aria-pressed="true">Rough</button><button data-t="steps" aria-pressed="false">Steps</button><button data-t="course" aria-pressed="false">Course</button><button data-t="water" aria-pressed="false">Water</button>
       </div>
       <div class="pair">
         <button class="btn" id="pilot" aria-pressed="true" hidden>Run the course by itself</button>
@@ -433,6 +470,8 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
       gait: { walk: { phases: [0, 0.5], duty: [0.66, 0.58] }, run: { phases: [0, 0.5], duty: [0.40, 0.27] }, frRun: 0.5, frMax: 5 },
       torso: { len: 0.50, neck: 0.13, headR: 0.115, shoulderW: 0.19 },
       arms: { upper: 0.29, lower: 0.27 },
+      // in water: how fast it swims, and its weight for its size against water's (with kit, a little more: it has to work to stay up)
+      swim: { v: 1.2, density: 1.01 },
       mount: { type: 'held', kit: 'rifle', omega: 38, aimOmega: 16, min: -0.9, max: 1.1, yaw: 1.0 },
       fight: { stance: [[-0.17, 0.05], [0.16, -0.03]] }       // on guard: right foot back, left foot forward
     },
@@ -475,7 +514,7 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
       gait: { walk: { phases: [0, 0.75, 0.5, 0.25], duty: [0.72, 0.60] }, run: { phases: [0, 0.5, 0.5, 0], duty: [0.46, 0.36] }, frRun: 0.5, frMax: 2.2,
         gallop: { phases: [0.88, 0.43, 0, 0.55], duty: [0.34, 0.24], fr: 2.2, frMax: 14 } },
       beast: { half: 0.36, neck: 0.27, neckUp: 0.55, skull: 0.21, jaw: 0.17, flex: 0.20, rock: 0.08 },
-      tail: { at: [-0.40, 0.01], n: 4, seg: 0.085, rest: 1.05, curl: 0.10, omega: 12, zeta: 0.35, soft: 0.5, sag: 0.15, lift: 0.9, wag: 0.35, alert: 1.0, sway: 0.3 },
+      tail: { at: [-0.40, 0.01], keep: 0.095, fore: 0.1, n: 4, seg: 0.085, rest: 1.05, curl: 0.10, omega: 12, zeta: 0.35, soft: 0.5, sag: 0.15, lift: 0.9, wag: 0.35, alert: 1.0, sway: 0.3 },
       mount: { type: 'jaw', n: 1, rate: 2, kick: 0, rise: 0, omega: 30, aimOmega: 11, min: -0.7, max: 0.7, yaw: 1.0, bodyKick: 0 }
     },
     horse: {
@@ -491,7 +530,7 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
       gait: { walk: { phases: [0, 0.75, 0.5, 0.25], duty: [0.70, 0.60] }, run: { phases: [0, 0.5, 0.5, 0], duty: [0.45, 0.36] }, frRun: 0.5, frMax: 2.4,
         gallop: { phases: [0.88, 0.43, 0, 0.55], duty: [0.32, 0.22], fr: 2.4, frMax: 16 } },
       beast: { half: 0.55, neck: 0.62, neckUp: 0.78, skull: 0.44, jaw: 0.30, flex: 0.06, rock: 0.05, look: 'horse' },
-      tail: { at: [-0.60, 0.12], n: 5, seg: 0.15, rest: 1.25, curl: 0.05, omega: 9, zeta: 0.4, soft: 0.6, sag: 0.2, lift: 0.75, wag: 0.25, alert: 0.25, sway: 0.25 },
+      tail: { at: [-0.75, 0.17], keep: 0.145, fore: -0.15, n: 5, seg: 0.15, rest: 0.9, curl: 0.16, omega: 9, zeta: 0.4, soft: 0.6, sag: 0.2, lift: 0.75, wag: 0.25, alert: 0.25, sway: 0.25 },
       mount: { type: 'jaw', n: 1, rate: 2, kick: 0, rise: 0, omega: 30, aimOmega: 8, min: -0.7, max: 0.5, yaw: 0.9, bodyKick: 0 },
       // where a rider sits: the seat from the body's root (along, up); stirrups and hands from the seat (along, up, to the side)
       saddle: { at: [0.02, 0.33], stirrup: [0.10, -0.50, 0.33], hands: [0.34, 0.20, 0.10], reins: 'bit' }
@@ -534,10 +573,10 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
     [1, -1].forEach(function (sd) { for (var k = 0; k < 4; k++) legs.push(leg((sd > 0 ? 'R' : 'L') + nm[k], sd, [ax[k], 0.02, sd * 0.15], [rx[k], sd * rz[k]], 0.40, 0.52, [0.15 * (1.5 - k), 1, sd * 0.3])); });
     return {
       id: 'scorpion', label: 'Scorpion', kind: 'hex', L: 0.55, rootHeight: 0.30, crouchDrop: 0.35, runDrop: 0,
-      vmax: 3.4, viewH: 2.3, jumpH: 0, bob: 0.3, sway: 0.25, liftWalk: 0.16, liftRun: 0.16, runStride: 1,
+      vmax: 2.4, viewH: 2.3, jumpH: 0, bob: 0.3, sway: 0.25, liftWalk: 0.16, liftRun: 0.16, runStride: 1,
       legs: legs,
       gait: { walk: { phases: [0, 0.5, 0, 0.5, 0.5, 0, 0.5, 0], duty: [0.70, 0.55] }, run: null, frRun: 0.7, frMax: 1.2 },
-      arthro: { half: 0.38, claw: { at: [0.40, 0.02, 0.16], upper: 0.32, lower: 0.34, hand: 0.24, rest: [0.92, 0.10, 0.34] } },
+      arthro: { half: 0.38, claw: { at: [0.45, 0.03, 0.09], upper: 0.30, lower: 0.32, hand: 0.24, rest: [0.95, 0.10, 0.30], pole: [0.5, 1, 0.15] } },      // the claws leave the front of the shell, clear of the first legs
       tail: { at: [-0.42, 0.05], n: 6, seg: 0.22, rest: -1.0, curl: -0.44, omega: 12, zeta: 0.5, soft: 0.3, sag: 0.08, lift: 0, wag: 0.10, alert: 0, sway: 0.08 },
       mount: { type: 'jaw', n: 1, rate: 2, kick: 0, rise: 0, omega: 30, aimOmega: 9, min: -0.3, max: 0.5, yaw: 0.6, bodyKick: 0 }
     };
@@ -546,6 +585,24 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
   // Dynamic similarity: animals of different sizes move alike at the same
   // Froude number v^2 / (g L). This is what makes the mech stride slowly
   // and the soldier quickly without tuning either by hand.
+  // how close two feet of one body may come: ch.clear, or twice the leg's thickness at the foot (ch.thick) and a little, or a ninth of the leg
+  function footClear(ch) { return ch.clear != null ? ch.clear : ch.thick ? 2 * ch.thick + 0.02 * ch.L : 0.11 * ch.L; }
+  /* The room a foot has, for a body with three or more legs on a side: the least distance between the places of two
+     neighbouring feet of one side, less the feet themselves; and how far the furthest foot is from the middle. */
+  function legRoom(ch) {
+    if (ch.room !== undefined) return ch.room;
+    var n = ch.legs.length, i, j, gap = 1e9, far = 0, side = [0, 0];
+    for (i = 0; i < n; i++) side[ch.legs[i].side > 0 ? 0 : 1]++;
+    if (Math.max(side[0], side[1]) < 3) return (ch.room = null);
+    for (i = 0; i < n; i++) {
+      var a = ch.legs[i].rest; far = Math.max(far, Math.sqrt(a[0] * a[0] + a[1] * a[1]));
+      for (j = i + 1; j < n; j++) if (ch.legs[j].side === ch.legs[i].side) { var b = ch.legs[j].rest, d = Math.sqrt((a[0] - b[0]) * (a[0] - b[0]) + (a[1] - b[1]) * (a[1] - b[1])); if (d < gap) gap = d; }
+    }
+    // feet that step together when the body turns on the spot make one set; the sets step one after another
+    var ph = (ch.gait.run || ch.gait.walk).phases, sets = 0;
+    for (i = 0; i < n; i++) { for (j = 0; j < i; j++) if (Math.abs(wrapPi(TAU * (ph[i] - ph[j]))) <= 0.1) break; if (j === i) sets++; }
+    return (ch.room = { gap: gap, far: far, travel: Math.max(gap - footClear(ch), 0.3 * gap), sets: sets });
+  }
   function gaitParams(ch, S, st, dt) {
     var Leff = ch.L * (1 - 0.5 * ch.crouchDrop * S.crouch);
     var Tn = TAU * Math.sqrt(Leff / G);              // natural swing period of the leg
@@ -583,6 +640,30 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
     var Ts = period / 2;
     var Ar = Math.min(G * Ts * Ts / (TAU * TAU) * (1 + 2 * Math.max(0, 0.5 - duty)), 0.09 * Leff);
     return { Leff: Leff, Tn: Tn, Fr: Fr, run: run, stride: stride, period: period, duty: duty, phases: phases, moving: moving, Aw: Aw, Ar: Ar, gal: gal };
+  }
+
+  /* Room for the feet. The gait above gives the stride a body of that leg length takes at that speed; three things
+     can make it take shorter, quicker ones instead, so that no leg has to cross another.
+     Going sideways, a foot has only the room between the other foot and as far out as its leg reaches.
+     Turning tightly, the body comes round over a planted foot: no more than a quarter of a right angle or so a step.
+     With three or more legs on a side, a foot is never carried back as far as the next foot behind it comes forward:
+     the ground a foot covers while planted is no more than the room between it and its neighbour (a turn moves the
+     outer feet further than the body: that counts too), and the body goes faster by stepping more often. */
+  function gaitRoom(ch, S, gp, dzA) {
+    var period = gp.period, duty = gp.duty, zi;
+    if (dzA > 1e-6) {
+      var zr = 1e9;
+      for (zi = 0; zi < ch.legs.length; zi++) zr = Math.min(zr, Math.abs(ch.legs[zi].attach[2]) + 0.4 * (ch.legs[zi].upper + ch.legs[zi].lower) - 0.5 * footClear(ch));
+      period = Math.min(period, zr / (duty * S.v * dzA + 1e-9));
+    }
+    if (Math.abs(S.om) > 1e-6) period = Math.min(period, 0.45 / (duty * Math.abs(S.om)));
+    var room = legRoom(ch);
+    if (room) period = Math.min(period, room.travel / (duty * (S.v + Math.abs(S.om) * room.far) + 1e-9));
+    if (period >= gp.period) return;
+    gp.period = period; gp.stride = S.v * period;
+    var q4 = Math.min(gp.stride / 4, 0.8 * gp.Leff), Ts = period / 2;
+    gp.Aw = 0.3 * (gp.Leff - Math.sqrt(gp.Leff * gp.Leff - q4 * q4));
+    gp.Ar = Math.min(G * Ts * Ts / (TAU * TAU) * (1 + 2 * Math.max(0, 0.5 - duty)), 0.09 * gp.Leff);
   }
 
   // Idle motion is built from three harmonics of one period, so an idle clip loops exactly.
@@ -631,11 +712,12 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
       twist: sp(0), kit: ch.mount.kit || null, ammo: ch.mount.kit ? fullAmmo(ch.mount.kit) : null, act: null,
       jaw: sp(0), gal: 0, galWant: false, chains: {}, vl: null, tv: [1, 0],
       guard: sp(0), block: sp(0), stance: sp(0), carry: null, mv: [0, 0], actCrouch: 0, actBack: 0, acTw: 0, hoRel: [null, null],
-      item: null, actRise: 0, hopWant: 0, brace: sp(0), braceH: 0, stun: 0, faced: false
+      item: null, actRise: 0, hopWant: 0, brace: sp(0), braceH: 0, stun: 0, faced: false, wade: 0, swim: null
     };
     S.legs = ch.legs.map(function (l) {
       return { ball: [l.rest[0], env.terrain(l.rest[0]), l.rest[1]], swing: null, alpha: 0, strike: 0, slope: 0, fwd: 0, drop: 0, refY: g0, w: null, hd: 0 };
     });
+    if (ch.fish) { S.mode = 'swim'; S.y = S.lastY = g0 + 1.5 * ch.L; }
     return S;
   }
 
@@ -652,6 +734,8 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
     // on the move: no tighter than about one leg length of radius, no more than a third of g sideways.
     // on the spot: as fast as the feet can shuffle, easing off whenever a foot falls behind
     var omSpot = 5 / Tn0 * clamp(1.8 - (S.lag || 0) / 0.2, 0.2, 1) * clamp(1 - S.v / (0.5 * Math.sqrt(G * L)), 0, 1);
+    var roomT = legRoom(ch);
+    if (roomT) omSpot = Math.min(omSpot, roomT.travel / (roomT.far * roomT.sets * 0.17 * Tn0));      // many feet: no faster than they can all be brought round without crossing
     var omMax = Math.max(omSpot, S.v > 0.01 ? Math.min(0.35 * G / S.v, S.v / (1.1 * L)) : 0) * clamp(1 - S.reachDrop / (0.05 * L), 0.1, 1);   // and never faster than the legs can reach
     var omT = inp.heading != null ? clamp(he * 6, -omMax, omMax) : clamp(inp.steer || 0, -1, 1) * omMax;
     if (S.jump && S.jump.stage === 'air') omT = S.om;
@@ -662,6 +746,16 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
     function toL(p) { var x = p[0] - S.px, z = (p[2] || 0) - S.pz; return [S.x + x * hc + z * hs, p[1], -x * hs + z * hc]; }
     // ground height under a point given in the body's frame
     var terrain = function (lx, lz) { return env.terrain(S.px + (lx - S.x) * hc - (lz || 0) * hs, S.pz + (lx - S.x) * hs + (lz || 0) * hc); };
+    /* Water. env.water(x, z), when the game gives it, is the height of the surface there (null where there is none).
+       Wading costs speed - a little to the ankles, most of it to the chest - and takes the weight off the legs, so
+       the bounce goes out of the step and a jump out of the legs. A body that swims (ch.swim) floats off its feet
+       where the water is deep enough; one that does not walks on the bottom. */
+    var wy = waterAt(env, S.px, S.pz), wd = Math.max(0, wy - terrain(S.x, 0)), wade = clamp(wd / (1.2 * ch.rootHeight), 0, 1), wk = Math.sqrt(wade);
+    S.wade += (wade - S.wade) * decay(8, dt);
+    if (ch.swim && S.mode === 'ground' && wd > floatDepth(ch) && (!S.jump || S.jump.stage !== 'air' || S.jump.y - 0.5 * ch.rootHeight < wy)) {
+      toSwim(S, ch, env, S.jump && S.jump.stage === 'air' ? S.jump.vy : 0, S.jump && S.jump.stage === 'air' ? S.jump.y : S.y);
+      S.t -= dt; return stepSwimBody(S, ch, inp, st, env, dt);
+    }
     // a blow that does not floor the body: it slides, the torso snaps away, the knees give, the aim is thrown
     if (inp.hit) {
       var hi = inp.hit.impulse, kq = Math.sqrt(L / 0.92), hf = hi[0] * hc + (hi[2] || 0) * hs, hlat = -hi[0] * hs + (hi[2] || 0) * hc, hm = Math.sqrt(hf * hf + hlat * hlat);
@@ -673,6 +767,7 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
     S.crouch += (Math.max(clamp(inp.crouch || 0, 0, 1), S.actCrouch || 0) - S.crouch) * decay(14 / Tn0, dt);
     var vT = clamp(inp.speed || 0, 0, ch.vmax * (1 - 0.65 * Math.min(S.crouch, 1)));
     if (S.stun > 0) { S.stun -= dt; vT = 0; }                  // getting up out of a hard landing
+    if (wade > 0) vT = Math.min(vT, ch.vmax * (1 - 0.88 * wk));
     if (S.carry) vT = S.act ? 0 : Math.min(vT, 0.62 * Math.sqrt(G * L));       // a load is walked, not run; lifting and setting down are done standing
     var kitNow = heldKit(S, ch);
     if (kitNow && kitNow.pace && S.armed.x > 0.5) vT = Math.min(vT, kitNow.pace * Math.sqrt(G * L));       // nor is a case on wheels run with
@@ -680,6 +775,7 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
     var aMax = (vT > S.v ? 0.4 : 0.65) * G;
     if (S.jump && S.jump.pounce && S.jump.stage === 'land') aMax = 1.3 * G;      // dig in after a pounce
     if (S.stun > 0) aMax = (0.65 + 0.9 * S.braceH) * G;        // and after coming down hard
+    if (wade > 0) aMax *= vT > S.v ? 1 - 0.55 * wade : 1 + 1.5 * wade;      // water holds a body back, and stops it sooner
     var dv = clamp(vT - S.v, -aMax * dt, aMax * dt), dx = 1, dz = 0;
     if (S.jump && S.jump.stage === 'air') dv = 0;              // no steering in the air
     if (inp.dir || S.vl) {
@@ -699,11 +795,11 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
     }
     S.a += (dv / dt - S.a) * decay(30 / Tn0, dt);
     S.v += dv;
-    var gp = gaitParams(ch, S, st, dt);
+    var gp = gaitParams(ch, S, st, dt); gaitRoom(ch, S, gp, Math.abs(dz));
     // jump: crouch (prep), leave the ground on a ballistic arc (air), absorb the landing with a spring (land)
     var J = S.jump, n = S.legs.length;
     // inp.jump: true for a full jump, or a number (0.3 to 1) for that part of the full height
-    if (inp.jump && !J && ch.jumpH && !S.carry && !(S.act && S.act.name !== 'reload')) J = S.jump = { stage: 'prep', t: 0, vy: 0, y: 0, v0: Math.sqrt(2 * G * ch.jumpH * L * (inp.jump === true ? 1 : clamp(inp.jump, 0.3, 1))), phi: 0, landed: false };
+    if (inp.jump && !J && ch.jumpH && !S.carry && !(S.act && S.act.name !== 'reload')) J = S.jump = { stage: 'prep', t: 0, vy: 0, y: 0, v0: Math.sqrt(2 * G * ch.jumpH * L * (inp.jump === true ? 1 : clamp(inp.jump, 0.3, 1)) * (1 - 0.85 * wade)), phi: 0, landed: false };
     if (S.hopWant) {                                           // a hop, to reach something overhead: no higher than it has to be
       if (!J && ch.jumpH) J = S.jump = { stage: 'prep', t: 0, vy: 0, y: 0, v0: Math.sqrt(2 * G * S.hopWant), phi: 0, landed: false };
       S.hopWant = 0;
@@ -775,7 +871,8 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
            A hard landing is taken deep, with the hands going out to the ground, and the feet dig in until it is over. What it does to
            the body beyond that (a roll, a knock-down, damage) is the game's to say: the 'impact' event carries the
            speed, the height fallen and this number. */
-        var vi = -J.vy, vs = Math.sqrt(2 * G * 1.5 * ch.jumpH * L), vh = Math.sqrt(2 * G * 3 * L), hard = clamp((vi - vs) / (vh - vs), 0, 1.5);
+        var vi = -J.vy, vs = Math.sqrt(2 * G * 1.5 * ch.jumpH * L), vh = Math.sqrt(2 * G * 3 * L), hard = clamp((vi - vs) / (vh - vs), 0, 1.5) * (1 - 0.8 * wade);      // water takes most of a landing
+        if (wd > 0.05 * L) S.events.push({ type: 'splash', pos: toW([S.x, wy, 0]), v: vi, depth: wd });
         S.braceH = Math.min(hard, 1); S.stun = hard > 0 ? (0.10 + 0.22 * S.braceH) * Tn0 : 0;
         S.events.push({ type: 'impact', v: vi, drop: J.top - J.y, hard: hard });
         for (i = 0; i < n; i++) {
@@ -829,6 +926,18 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
     S.idleT = standing && !J && Math.abs(S.om) < 0.2 ? S.idleT + dt : 0;
 
     var stanceTravel = gp.duty * gp.stride;
+    /* Two legs on a side, one behind the other: once the steps are long enough for the hind foot to come forward
+       past where the fore foot goes back, they cannot share a track. The hind feet then go down outside the fore
+       feet, and the fore feet a little inside, as a trotting or galloping animal's do. */
+    var lane = [], Rl = footClear(ch);
+    for (i = 0; i < n; i++) {
+      lane.push(0);
+      if (n < 4 || legRoom(ch)) continue;
+      for (var jl = 0; jl < n; jl++) if (jl !== i && ch.legs[jl].side === ch.legs[i].side) {
+        var gx = ch.legs[i].rest[0] - ch.legs[jl].rest[0], wl = clamp((stanceTravel + 3 * Rl - Math.abs(gx)) / (2 * Rl), 0, 1);
+        lane[i] = (ch.legs[i].side > 0 ? 1 : -1) * wl * Rl * (gx < 0 ? 1.2 : -0.3) * dx * dx;      // (not in a side step)
+      }
+    }
     for (i = 0; i < S.legs.length; i++) {
       lg = S.legs[i]; ld = ch.legs[i];
       if (air) {
@@ -875,10 +984,36 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
         }
         // where the foot's place under the body will be when it lands: the body will have moved on and turned
         var fwd = S.v * tRem + 0.5 * S.a * tRem * tRem * (standing ? 0 : 1), ang = S.om * tRem, ca = Math.cos(ang), sa = Math.sin(ang);
-        var rr = restOf(i), rx = rr[0] + lead * dx, rz = rr[1] + lead * dz, ch2 = Math.cos(ang / 2), sh2 = Math.sin(ang / 2);
-        if (dz) rz = ld.side > 0 ? Math.max(rz, 0.02 * L) : Math.min(rz, -0.02 * L);        // going sideways, a foot closes up to the other but does not cross it
+        var rr = restOf(i), rx = rr[0] + lead * dx, rz = rr[1] + lead * dz + lane[i], ch2 = Math.cos(ang / 2), sh2 = Math.sin(ang / 2);
+        if (dz) {
+          // going sideways, a foot closes up to the other but does not cross it, nor come nearer than the legs are thick:
+          // the feet are set that much wider apart, as a side step is taken
+          var zmin = 0.5 * footClear(ch), sgz = ld.side > 0 ? 1 : -1;
+          rz += sgz * Math.max(0, zmin + Math.abs(lead * dz) - Math.abs(rr[1]));
+          rz = sgz > 0 ? Math.max(rz, zmin) : Math.min(rz, -zmin);
+        }
         var tx = S.x + fwd * (dx * ch2 - dz * sh2) + rx * ca - rz * sa, tz = fwd * (dx * sh2 + dz * ch2) + rx * sa + rz * ca;
         if (standing && mvs > 1e-4) { var ahead = tRem + 0.09 * gp.Tn; tx += mvl[0] * ahead; tz += mvl[1] * ahead; }   // drifting: step to where the body is going
+        /* Not onto another foot, nor across it. Any foot that will be on the ground when this one comes down - one
+           planted now that stays, or one in the air, at the place it is going to - keeps its clearance: a target inside
+           it is drawn back toward this leg's own place until it is outside. */
+        if (n > 1) {
+          var Rc = footClear(ch), ox = S.x + rr[0], oz = rr[1], j2;
+          for (j2 = 0; j2 < n; j2++) {
+            if (j2 === i) continue;
+            var lj = S.legs[j2], qx, qz;
+            if (lj.swing) { if (lj.swing.air || lj.swing.tz == null) continue; qx = lj.swing.tx; qz = lj.swing.tz; }
+            else { if (!standing && frac(S.phase + gp.phases[j2]) + tRem / gp.period >= gp.duty + 0.35 * (1 - gp.duty)) continue; qx = lj.ball[0]; qz = lj.ball[2]; }      // (one that will have lifted, and be well on its way, is not in the way)
+            var ex = tx - qx, ez = tz - qz, e2 = ex * ex + ez * ez;
+            if (e2 >= Rc * Rc) continue;
+            var ux2 = ox - tx, uz2 = oz - tz, ul = Math.sqrt(ux2 * ux2 + uz2 * uz2);
+            if (ul < 1e-9) { ux2 = 0; uz2 = ld.side > 0 ? 1 : -1; ul = 1; }
+            ux2 /= ul; uz2 /= ul;
+            var eb = ex * ux2 + ez * uz2, sq = -eb + Math.sqrt(Math.max(eb * eb - (e2 - Rc * Rc), 0));      // how far back along that line the clearance ends
+            sq = Math.min(sq, ul);
+            tx += sq * ux2; tz += sq * uz2;
+          }
+        }
         var ty = terrain(tx, tz), over = !!ch.jumpH && ty < S.gRef.x - FALL * L;
         if (ch.jumpH && ty > S.gRef.x + FALL * L) {
           // nor onto what is too high to step up onto in one: the foot comes down this side of the rise, as far on as it can
@@ -890,6 +1025,22 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
         sw.tx = tx; sw.ty = ty; sw.tz = tz;
         var e = ease(sw.s, st.snap);
         var bx = lerp(sw.start[0], tx, e), bz = lerp(sw.start[2], tz, e);
+        // on its way the foot keeps as far out to its side as where it left the ground or where it is going, whichever
+        // is nearer the middle (the body turning over it would otherwise draw it in under the body and through the
+        // other leg), and it goes round a planted foot of the other side, on its own side of it
+        if (sw.z0 == null) sw.z0 = sw.start[2];
+        if (n > 1 && !sw.air) { var sgq = ld.side > 0 ? 1 : -1, zf = sgq * Math.min(sgq * sw.z0, sgq * tz); if (sgq * (zf - bz) > 0) bz = zf; }
+        if (n > 1) {
+          var Rp = footClear(ch), sgp = ld.side > 0 ? 1 : -1, jp;
+          Rp += Math.min(0.4 * Math.abs(S.om) * S.v / G * ch.rootHeight, 0.6 * Rp);      // leaning into a turn brings the knees over: more room
+          for (jp = 0; jp < n; jp++) {
+            if (jp === i || S.legs[jp].swing || ch.legs[jp].side === ld.side) continue;
+            var px2 = bx - S.legs[jp].ball[0], pr = Rp * Rp - px2 * px2;
+            if (pr <= 0) continue;
+            var zl = S.legs[jp].ball[2] + sgp * Math.sqrt(pr);
+            if (sgp * (zl - bz) > 0) bz = zl;
+          }
+        }
         var dist = Math.sqrt(Math.pow(tx - sw.start[0], 2) + Math.pow(tz - sw.start[2], 2));
         var lift = L * lerp(ch.liftWalk, ch.liftRun, S.run) * st.step * clamp(dist / (0.3 * L), 0.2, 1) * (sw.manual ? 0.7 : 1);
         var up = ty > sw.start[1];
@@ -958,7 +1109,7 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
     var phiMid = gp.duty / 2 - gp.phases[0];
     var c = Math.cos(2 * TAU * (S.phase - phiMid));
     c = (c < 0 ? -1 : 1) * Math.pow(Math.abs(c), 1 - 0.6 * st.snap);
-    var bob = st.bounce * ch.bob * gp.moving * ((1 - gp.run) * gp.Aw - gp.run * gp.Ar) * c;
+    var bob = st.bounce * ch.bob * gp.moving * ((1 - gp.run) * gp.Aw - gp.run * gp.Ar) * c * (1 - 0.6 * S.wade);
     if (gp.gal > 1e-3) bob = lerp(bob, st.bounce * ch.bob * 0.075 * L * Math.cos(TAU * (S.phase - 0.95)), gp.gal);   // one rise and fall a stride, highest in flight
     var sway = 0.02 * L * ch.sway * (1 - gp.run) * gp.moving * Math.cos(TAU * (S.phase - phiMid)) * ch.legs[0].side;
     // idle: slow weight shifts; the planted feet stay put, so the knees and hips do the work
@@ -1014,6 +1165,8 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
         var top = ankle[1] + Math.sqrt(Math.max(Lmax * Lmax - dh2, 0));
         lg.over = hip[1] - top; lg.behind = hip[0] - ankle[0];
         need = Math.max(need, lg.over);
+        // a planted foot that the body has been carried across in a side step has run out of room as surely as one out of reach
+        if (dz && (ld.side > 0 ? 1 : -1) * lg.ball[2] < 0.25 * footClear(ch)) { lg.over = Math.max(lg.over, 0.04 * L); lg.behind = Math.max(lg.behind, 1e-3); }
       } else {
         lg.over = 0;
         /* A foot on its way down: what its leg will want when it lands is let in as the landing nears, so that the
@@ -1070,7 +1223,7 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
 
     S.stats = {
       Fr: gp.Fr, stride: gp.stride, period: gp.period, duty: gp.duty, run: gp.run, phases: gp.phases, v: S.v,
-      gait: air ? 'Jump' : standing || S.v < 0.02 ? 'Standing' : gp.gal > 0.5 ? 'Gallop' : gp.run > 0.5 ? (ch.kind === 'quad' && S.legs.length > 2 ? 'Trot' : 'Run') : 'Walk',
+      gait: air ? (J.fell ? 'Fall' : 'Jump') : standing || S.v < 0.02 ? 'Standing' : S.wade > 0.3 ? 'Wading' : gp.gal > 0.5 ? 'Gallop' : gp.run > 0.5 ? (ch.kind === 'quad' && S.legs.length > 2 ? 'Trot' : 'Run') : 'Walk',
       idlePeriod: P,
       steps: S.v > 0.02 ? 60 * S.legs.length / gp.period : 0,
       air: ch.gait.run ? Math.max(0, 1 - 2 * gp.duty) : 0
@@ -1417,6 +1570,8 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
         th += wrapPi(Math.atan2(dy, dx) - th) * ctl.pull.k; ps += (Math.asin(clamp(dz / dl, -1, 1)) - ps) * ctl.pull.k;
         C.vth[k] *= 1 - ctl.pull.k; C.vps[k] *= 1 - ctl.pull.k;
       }
+      // a tail that hangs (T.fore: the most it may point forwards) does not swing through the body it hangs from
+      if (T.fore != null && Math.cos(th) > T.fore) { th = (Math.sin(th) < 0 ? -1 : 1) * Math.acos(T.fore); if (C.vth[k] * Math.sin(th) < 0) C.vth[k] = 0; }
       // a link bends only so far from the one before, and does not go through the ground
       var bmax = ctl.pull && ctl.pull.k > 0 ? 2.5 : T.bend || 1.3, off = wrapPi(th - tt); if (Math.abs(off) > bmax) { th = tt + clamp(off, -bmax, bmax); C.vth[k] = 0; }
       var smax = k === 0 ? 1.35 : Math.abs(pps) + (T.bend || 1.3); if (Math.abs(ps) > smax) { ps = clamp(ps, -smax, smax); C.vps[k] = 0; }
@@ -1427,6 +1582,21 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
         var sv = clamp((gy - prev[1]) / (T.seg * Math.max(cps, 0.2)), -1, 1), a1 = Math.asin(sv), a2 = Math.PI - a1;
         th = Math.abs(wrapPi(a1 - th)) < Math.abs(wrapPi(a2 - th)) ? a1 : a2; if (C.vth[k] * Math.cos(th) < 0) C.vth[k] = 0;
         q = [prev[0] + T.seg * Math.cos(th) * cps, prev[1] + T.seg * Math.sin(th) * cps, prev[2] + T.seg * Math.sin(ps)];
+      }
+      if (ctl.keep) {
+        // nor through a leg: beside one (ctl.keep: its ends and how near the chain may come) the link is turned
+        // back to the middle side of it, though never across the middle
+        for (var kk = 0; kk < ctl.keep.length; kk++) {
+          var ka = ctl.keep[kk][0], kb = ctl.keep[kk][1], kx = kb[0] - ka[0], ky = kb[1] - ka[1], kz = kb[2] - ka[2];
+          var kh = clamp(((q[0] - ka[0]) * kx + (q[1] - ka[1]) * ky + (q[2] - ka[2]) * kz) / (kx * kx + ky * ky + kz * kz || 1), 0, 1);
+          var cx = ka[0] + kx * kh, cy = ka[1] + ky * kh, cz = ka[2] + kz * kh, d2 = (q[0] - cx) * (q[0] - cx) + (q[1] - cy) * (q[1] - cy), R2 = ctl.keep[kk][2] * ctl.keep[kk][2];
+          if (d2 >= R2) continue;
+          var zt = cz >= base[2] ? Math.max(cz - Math.sqrt(R2 - d2), base[2]) : Math.min(cz + Math.sqrt(R2 - d2), base[2]);
+          if (cz >= base[2] ? q[2] <= zt : q[2] >= zt) continue;
+          ps = Math.asin(clamp((zt - prev[2]) / T.seg, -1, 1)); cps = Math.cos(ps);
+          if ((cz >= base[2]) === (C.vps[k] > 0)) C.vps[k] = 0;
+          q = [prev[0] + T.seg * Math.cos(th) * cps, prev[1] + T.seg * Math.sin(th) * cps, prev[2] + T.seg * Math.sin(ps)];
+        }
       }
       C.th[k] = th; C.ps[k] = ps; pts.push(q);
       pth = th; pps = ps; pvt = C.vth[k]; pvp = C.vps[k];
@@ -1591,6 +1761,7 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
         if (kind === 'rifle' || kind === 'shotgun' || kind === 'launcher') Wi -= 0.45 * tk;
         if ((kind === 'chaingun' || kind === 'sidegun' || kind === 'flamer') && rel >= 0) Wi -= 0.5 * smooth(0, 0.15, rel) * (1 - smooth(0.8, 1, rel));          // a new belt: the muzzle goes down while it is fed in
         place = readyPlace(kind, i, chest, u, f, Wi, S.kick[i].x);
+        if (kind === 'case' || kind === 'trolley') place.z = Math.max(place.z, legs[0].hip[2] + 2 * ch.thick + 0.05);      // what hangs from the hand hangs outside the hip, however the body leans
         if (kind === 'pistol' && rel >= 0) {
           // one-handed: the pistol comes down to the belt, the magazine drops into the holder and a fresh one is pushed home
           place = mixPlace(place, beltPlace(i, root, u, f), smooth(0, 0.3, rel) * (1 - smooth(0.66, 1, rel)));
@@ -1736,6 +1907,9 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
 
       // out of a hard landing: free hands go to the ground ahead of the feet
       if (br > 0.01) for (i = 0; i < 2; i++) if (!hold[i] && !HO[i]) { sd2 = i === 0 ? 1 : -1; HO[i] = { p: unturn([root[0] + 0.42 * ch.L, B.terrain(root[0] + 0.42 * ch.L) + 0.04, root[2] + sd2 * 0.20]), k: br, pole: [-0.5, -0.6, sd2 * 0.8] }; }
+      // wading waist-deep and deeper: free hands are carried above the water, swinging a little with the stride
+      var wu = smooth(0.55, 0.85, S.wade);
+      if (wu > 0.01) for (i = 0; i < 2; i++) if (!hold[i] && !HO[i]) { sd2 = i === 0 ? 1 : -1; HO[i] = { p: fromChest(0.16 + 0.06 * Math.sin(TAU * S.phase + i * Math.PI), -0.04, sd2 * 0.30), k: wu, pole: [-0.4, -0.5, sd2 * 0.9] }; }
       if (B.hands) for (i = 0; i < 2; i++) if (!HO[i] || !(HO[i].k > 0)) HO[i] = { p: unturn(B.hands[i]), k: 1 - eH[i], pole: [-0.2, -1, i === 0 ? 0.5 : -0.5] };      // reins or handles, unless the hand is busy
       var swing = st.arm * 0.2 * gp.moving * legs[0].side * S.legs[0].fwd * (1 - 0.7 * e);
       var arms = [];
@@ -1747,6 +1921,11 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
         var el = 0.22 + 1.25 * gp.run + 0.35 * Math.max(0, th) + 0.3 * S.crouch + 0.4 * S.airB + 0.6 * Math.abs(FL);
         var eb = [sh[0] + Math.sin(th) * A.upper, sh[1] - Math.cos(th) * A.upper, sh[2] + side * 0.03];
         var free = [eb[0] + Math.sin(th + el) * A.lower, eb[1] - Math.cos(th + el) * A.lower, eb[2]];
+        // a hand that hangs beside the hip stays outside it, however the body leans over it
+        var zh = side > 0 ? Math.max(legs[s].hip[2], 0.5 * (legs[s].hip[2] + legs[s].knee[2])) : Math.min(legs[s].hip[2], 0.5 * (legs[s].hip[2] + legs[s].knee[2]));      // (the thigh goes out to the side in a side step)
+        var zo = zh + side * (2 * (ch.thick || 0.06) + 0.03), wo = 1 - smooth(legs[s].hip[1] + 0.05, legs[s].hip[1] + 0.30, free[1]);
+        if (side * (zo - free[2]) > 0) free[2] += wo * (zo - free[2]);
+        if (side * (zo - 0.02 * side - eb[2]) > 0) eb[2] += wo * (zo - 0.02 * side - eb[2]);
         var hk = hold[s] ? eH[s] : 0;
         var hand = hold[s] ? lerp3(free, hold[s], hk) : free;
         var pole = lerp3([-1, -0.25, side * 0.2], [-0.5, -0.9, side * 0.6], hk);
@@ -1867,7 +2046,8 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
           // (the root of the tail also swings with the hips at every stride, and that swing runs down the chain)
           var Tl = ch.tail, wag = Tl.wag * B.idle * Math.sin(4 * TAU * S.t / B.P) + 0.6 * Tl.wag * AC.alert * Math.sin(19 * S.t) + Tl.sway * gq.moving * Math.sin(TAU * S.phase);
           pose.tailPts = tailStep(S, ch, B, locB(Tl.at[0], Tl.at[1]), pa + flex,
-            { lift: Tl.lift * (0.45 * gq.run + 0.75 * (gq.gal || 0)) + Tl.alert * AC.alert - 0.7 * Math.abs(FL), yaw: wag }, dt);
+            { lift: Tl.lift * (0.45 * gq.run + 0.75 * (gq.gal || 0)) + Tl.alert * AC.alert - 0.7 * Math.abs(FL), yaw: wag,
+              keep: Tl.keep ? legs.filter(function (l, k) { return ch.legs[k].attach[0] < 0; }).map(function (l) { return [l.hip, l.knee, Tl.keep]; }) : null }, dt);
           pose.tail = pose.tailPts[Tl.n];
         } else pose.tail = locB(-Bz.half - 0.2, 0.05);
       } else if (ch.kind === 'quad') {
@@ -1884,8 +2064,7 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
         // crawling: the mantle sits behind the head and wobbles after it; each arm is a curve through its leg
         var Oq = ch.octo, actO = S.act && S.act.name === 'grab' ? S.act : null, breathe = 1 + 0.05 * Math.sin(TAU * S.t / 1.9) - 0.2 * clamp(S.jaw.x, 0, 1);
         aimFrom(loc(0.15, 0.1), 1);
-        pose.back = loc(-0.2, 0); pose.front = loc(0.2, 0); pose.eye = loc(0.10, 0.12);
-        octoMantle(pose, loc(-0.10, 0.13), loc(-0.40, 0.20 + pose.pack * 2.5, 0.05 * B.idle * Math.sin(2 * TAU * S.t / B.P)), Oq.mantle * breathe);
+        pose.back = loc(-0.2, 0); pose.front = loc(0.2, 0); pose.eye = loc(0.05, 0.17);
         pose.arms = legs.map(function (l) { return armCurve(l.hip, l.knee, l.ankle, Oq.arm.seg); });
         if (actO) {
           // the arm nearest the target leaves the ground and reaches for it, link by link
@@ -1900,6 +2079,8 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
             var gw7 = B.toW(pose.arms[actO.arm][6]); S.events.push({ type: 'grab', pos: gw7, arm: actO.arm, miss: actO.target ? len(sub(gw7, actO.target)) : 0 });
           }
         }
+        octoMantle(pose, loc(-0.18, 0.30), loc(-0.46, 0.38 + pose.pack * 2.5, 0.05 * B.idle * Math.sin(2 * TAU * S.t / B.P)), Oq.mantle * breathe);      // carried behind the head and above the arms
+        mantleClear(pose, Oq);
         if (AC.ink) S.events.push({ type: 'ink', pos: B.toW(loc(-0.3, 0.1)), dir: [-Math.cos(S.h), 0.2, -Math.sin(S.h)] });
         pose.tail = pose.arms[0][6];
         pose.mounts = [{ joint: root, base: root, tip: pose.eye, dir: [cp, sn, 0], flash: 0, side: 0 }];
@@ -1923,7 +2104,7 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
           // the hand points mostly forwards, turning towards what it reaches for
           var rd = sub(tipT, shc), rl = len(rd) || 1, hdv = [0.5 * cp + 0.5 * rd[0] / rl, 0.5 * sn + 0.5 * rd[1] / rl, 0.5 * rd[2] / rl], hl = len(hdv) || 1;
           hdv = mul(hdv, 1 / hl);
-          var kc = ik2(shc, sub(tipT, mul(hdv, Cw.hand)), Cw.upper, Cw.lower, [0, 1, sg * 0.8]), wr = kc.end, tipC = add(wr, mul(hdv, Cw.hand));
+          var kc = ik2(shc, sub(tipT, mul(hdv, Cw.hand)), Cw.upper, Cw.lower, Cw.pole ? [Cw.pole[0], Cw.pole[1], sg * Cw.pole[2]] : [0, 1, sg * 0.8]), wr = kc.end, tipC = add(wr, mul(hdv, Cw.hand));
           var inw = [0, 0, -sg], io = dot(inw, hdv); inw = sub(inw, mul(hdv, io)); inw = mul(inw, 1 / (len(inw) || 1));
           var fa3 = add(wr, mul(hdv, 0.30 * Cw.hand)), fd3 = add(mul(hdv, Math.cos(open)), mul(inw, Math.sin(open)));
           pose.claws.push({ shoulder: shc, elbow: kc.mid, wrist: wr, tip: tipC, fingerA: fa3, fingerB: add(fa3, mul(fd3, 0.72 * Cw.hand)), side: sg, open: open });
@@ -2022,15 +2203,15 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
      glide while the mantle refills. There the arms are eight of the same chains as a tail, trailing behind,
      drawn together by each stroke and spreading in the glide. */
   CHARACTERS.octopus = (function () {
-    var legs = [], ang = [0.45, 1.15, 1.95, 2.7], nm = ['1', '2', '3', '4'];
-    [1, -1].forEach(function (sd) { for (var k = 0; k < 4; k++) legs.push(leg((sd > 0 ? 'R' : 'L') + nm[k], sd, [0.12 * Math.cos(ang[k]), -0.04, sd * 0.12 * Math.sin(ang[k])], [0.60 * Math.cos(ang[k]), sd * 0.60 * Math.sin(ang[k])], 0.40, 0.44, [0.2 * Math.cos(ang[k]), 1, sd * 0.3 * Math.sin(ang[k])])); });
+    var legs = [], ang = [0.45, 1.15, 1.80, 2.35], nm = ['1', '2', '3', '4'];      // the last pair goes out beside the mantle, not under it
+    [1, -1].forEach(function (sd) { for (var k = 0; k < 4; k++) legs.push(leg((sd > 0 ? 'R' : 'L') + nm[k], sd, [0.15 * Math.cos(ang[k]), -0.04, sd * 0.15 * Math.sin(ang[k])], [0.60 * Math.cos(ang[k]), sd * 0.60 * Math.sin(ang[k])], 0.40, 0.44, [0.2 * Math.cos(ang[k]), 1, sd * 0.3 * Math.sin(ang[k])])); });
     return {
       id: 'octopus', label: 'Octopus', kind: 'hex', L: 0.5, rootHeight: 0.24, crouchDrop: 0.4, runDrop: 0,
-      vmax: 1.4, viewH: 2.3, jumpH: 0, bob: 0.5, sway: 0.5, liftWalk: 0.14, liftRun: 0.14, runStride: 1,
+      vmax: 1.0, viewH: 2.3, jumpH: 0, bob: 0.5, sway: 0.5, liftWalk: 0.14, liftRun: 0.14, runStride: 1,
       legs: legs,
       // the arms move in a ripple, never more than two at a time
       gait: { walk: { phases: [0, 0.5, 0.25, 0.75, 0.5, 0, 0.75, 0.25], duty: [0.78, 0.70] }, run: null, frRun: 0.7, frMax: 1.2 },
-      octo: { mantle: 0.20, head: 0.13, vswim: 3.0, arm: { n: 6, seg: 0.14, rest: 0, curl: 0, omega: 8, zeta: 0.5, soft: 0.55, sag: 0.02, bend: 0.5, inert: 0.6 } },
+      octo: { mantle: 0.20, head: 0.13, vswim: 3.0, arm: { n: 6, seg: 0.14, thick: [0.058, 0.016], rest: 0, curl: 0, omega: 8, zeta: 0.5, soft: 0.55, sag: 0.02, bend: 0.5, inert: 0.6 } },
       mount: { type: 'jaw', n: 1, rate: 2, kick: 0, rise: 0, omega: 30, aimOmega: 8, min: -0.3, max: 0.5, yaw: 0.6, bodyKick: 0 }
     };
   })();
@@ -2039,7 +2220,7 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
   function civilian(id, label, kit) {
     var so = CHARACTERS.soldier, c = {}, k;
     for (k in so) c[k] = so[k];
-    c.id = id; c.label = label; c.vmax = 5.2;
+    c.id = id; c.label = label; c.vmax = 5.2; c.swim = { v: 1.4, density: 0.98 };
     c.mount = { type: 'held', kit: kit, civil: true, omega: so.mount.omega, aimOmega: so.mount.aimOmega, min: so.mount.min, max: so.mount.max, yaw: so.mount.yaw };
     return c;
   }
@@ -2052,14 +2233,59 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
   function gunner(id, label) {
     var so = CHARACTERS.soldier, c = {}, k;
     for (k in so) c[k] = so[k];
-    c.id = id; c.label = label; c.vmax = 5.4;
+    c.id = id; c.label = label; c.vmax = 5.4; c.swim = { v: 1.0, density: 1.03 };
+    // heavier legs stand a little wider apart
+    c.legs = so.legs.map(function (l) { return leg(l.name, l.side, [l.attach[0], l.attach[1], l.side * 0.115], [l.rest[0], l.side * 0.125], l.upper, l.lower, l.pole, l.foot); });
     c.mount = { type: 'held', kit: 'chaingun', omega: so.mount.omega, aimOmega: so.mount.aimOmega, min: so.mount.min, max: so.mount.max, yaw: so.mount.yaw };
     return c;
   }
   CHARACTERS.woman = civilian('woman', 'Woman', 'hands');
   CHARACTERS.woman.sway = 1.35; CHARACTERS.woman.vmax = 5.0;      // the hips go from side to side a little more
   CHARACTERS.gunner = gunner('gunner', 'Gunner');
+  /* Fish: one body plan in two sizes. L is the length from nose to the root of the tail. n links; amp, the most a
+     link turns from the line of travel (at the tail, at full speed); wave, how many waves are on the body at once;
+     stride, the water covered in one beat of the tail, in body lengths; deep and wide, the body's height and width;
+     tail and fin, the lengths of the tail fin and the back fin; burst, a dart's speed against the top speed; idle,
+     beats a second when hanging still. */
+  function fish(id, label, L, vmax, o) {
+    return { id: id, label: label, kind: 'fish', L: L, rootHeight: 0.5 * o.deep * L, crouchDrop: 0, runDrop: 0, vmax: vmax, viewH: Math.max(0.9, 1.2 * L), jumpH: 0, bob: 0, sway: 0,
+      liftWalk: 0, liftRun: 0, runStride: 1, legs: [], gait: { walk: { phases: [0], duty: [1, 1] }, run: null, frRun: 1, frMax: 2 }, fish: o,
+      mount: { type: 'jaw', n: 1, rate: 2, kick: 0, rise: 0, omega: 30, aimOmega: 8, min: -0.3, max: 0.5, yaw: 0.6, bodyKick: 0 } };
+  }
+  CHARACTERS.fish = fish('fish', 'Fish', 0.42, 2.1, { n: 8, amp: 0.28, wave: 1.0, stride: 0.62, deep: 0.26, wide: 0.12, tail: 0.20, fin: 0.35, burst: 2.2, idle: 1.4 });
+  CHARACTERS.shark = fish('shark', 'Shark', 2.4, 3.4, { n: 10, amp: 0.26, wave: 0.85, stride: 0.60, deep: 0.20, wide: 0.15, tail: 0.24, fin: 0.75, burst: 2.2, idle: 0.5 });
   CHARACTERS.commando = gunner('commando', 'Jungle commando');
+  // an eel: the fish's body drawn out long, where the whole length takes part in the wave
+  CHARACTERS.eel = fish('eel', 'Eel', 1.1, 1.5, { n: 14, amp: 0.36, wave: 1.7, stride: 0.42, deep: 0.075, wide: 0.06, tail: 0.04, fin: 0.25, burst: 2.0, idle: 0.6 });
+  /* Bodies with no legs, on land. Both follow where the head has been: the body lies along the head's own path.
+     A snake (side: 1) lays itself in bends along that path and slides through them, each part following the part
+     ahead, so that the bends stay where they are on the ground. A worm (side: 0) goes by squeezing: a wave of
+     shortening runs back along it; the short, thick parts grip the ground and the long, thin parts move.
+     n links; thick, the body's radius in lengths; waves, how many are on the body at once; amp, a snake's bends to
+     each side in lengths, or how much a worm's link shortens and lengthens; head, how high it is carried. */
+  function crawler(id, label, L, vmax, o) {
+    return { id: id, label: label, kind: 'worm', L: L, rootHeight: o.thick * L, crouchDrop: 0, runDrop: 0, vmax: vmax, viewH: Math.max(0.9, 0.8 * L), jumpH: 0, bob: 0, sway: 0,
+      liftWalk: 0, liftRun: 0, runStride: 1, legs: [], gait: { walk: { phases: [0], duty: [1, 1] }, run: null, frRun: 1, frMax: 2 }, worm: o,
+      mount: { type: 'jaw', n: 1, rate: 2, kick: 0, rise: 0, omega: 30, aimOmega: 8, min: -0.3, max: 0.5, yaw: 0.6, bodyKick: 0 } };
+  }
+  CHARACTERS.snake = crawler('snake', 'Snake', 1.6, 1.8, { n: 16, side: 1, thick: 0.022, waves: 1.8, amp: 0.09, head: 0.10, strike: 0.22 });
+  CHARACTERS.worm = crawler('worm', 'Worm', 0.9, 0.3, { n: 12, side: 0, thick: 0.05, waves: 1.5, amp: 0.3, head: 0.05, strike: 0 });
+  /* A blob: a soft body with no parts. It is a handful of points that are drawn back, as if by springs, to the
+     places they have in its own shape - turned and carried to wherever the body now is, and allowed to be squashed
+     or stretched as a whole, keeping its volume (shape matching). The ground, gravity and its own rolling do the
+     rest: it rolls along on its skin, sags under its weight, flattens when it lands and wobbles after.
+     r, its radius at rest; stiff, how hard the points are drawn back (per second squared); damp, how fast a wobble
+     dies; give, how much of a squash or stretch it lets stand (0: none, 1: all); hop, how high it jumps in radii. */
+  CHARACTERS.blob = { id: 'blob', label: 'Blob', kind: 'blob', L: 0.45, rootHeight: 0.42, crouchDrop: 0, runDrop: 0, vmax: 2.2, viewH: 1.5, jumpH: 0, bob: 0, sway: 0,
+    liftWalk: 0, liftRun: 0, runStride: 1, legs: [], gait: { walk: { phases: [0], duty: [1, 1] }, run: null, frRun: 1, frMax: 2 },
+    blob: { r: 0.45, stiff: 600, damp: 6, give: 0.6, hop: 1.6 },
+    mount: { type: 'jaw', n: 1, rate: 2, kick: 0, rise: 0, omega: 30, aimOmega: 8, min: -0.3, max: 0.5, yaw: 0.6, bodyKick: 0 } };
+  // how thick each body's legs are at the foot (the radius, in metres): feet keep that far from each other
+  (function () {
+    var T = { soldier: 0.066, mech: 0.30, quad: 0.048, hyena: 0.045, horse: 0.05, raptor: 0.05, spider: 0.13, scorpion: 0.036, mantis: 0.027, wasp: 0.027, dragon: 0.09, octopus: 0.04,
+      person: 0.06, technician: 0.064, scientist: 0.06, hazmat: 0.064, woman: 0.058, gunner: 0.081, commando: 0.077 }, k;
+    for (k in T) CHARACTERS[k].thick = T[k];
+  })();
   // an arm on the ground: six links of fixed length from the body to the planted tip, arching up through the bend of its leg
   function armCurve(hip, knee, foot, seg) {
     var c = [2 * knee[0] - 0.5 * (hip[0] + foot[0]), 2 * knee[1] - 0.5 * (hip[1] + foot[1]), 2 * knee[2] - 0.5 * (hip[2] + foot[2])], pts = [], i;
@@ -2082,6 +2308,22 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
     return AC;
   }
   function octoMantle(pose, c, tip, r) { pose.mantle = { c: c, tip: tip, r: r }; pose.dome = c; }
+  // the mantle is soft and rides on the arms: where an arm comes up under it, it is carried that much higher
+  function mantleClear(pose, O) {
+    var m = pose.mantle, r0 = O.arm.thick[0], r1 = O.arm.thick[1], pass, a, k, h;
+    for (pass = 0; pass < 2; pass++) {
+      var pen = 0, ab = sub(m.tip, m.c), ab2 = dot(ab, ab) || 1;
+      for (a = 0; a < pose.arms.length; a++) for (k = 2; k <= 7; k++) {
+        // the points of the arm's second to fourth links, and half way between them
+        var A = pose.arms[a], q = k % 2 ? lerp3(A[(k - 1) >> 1], A[(k + 1) >> 1], 0.5) : A[k >> 1], u = (k / 2 - 0.5) / 5;
+        h = clamp(dot(sub(q, m.c), ab) / ab2, 0, 1);
+        pen = Math.max(pen, m.r + lerp(r0, r1, clamp(u, 0, 1)) - len(sub(q, add(m.c, mul(ab, h)))));
+      }
+      if (pen <= 0) break;
+      m.c = [m.c[0], m.c[1] + 1.15 * pen, m.c[2]]; m.tip = [m.tip[0], m.tip[1] + 1.15 * pen, m.tip[2]];
+    }
+    pose.dome = m.c;
+  }
 
   function enterSwim(S, ch, env) {
     if (!ch.octo || S.mode !== 'ground') return false;
@@ -2263,7 +2505,10 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
     }
   }
   // stand a character somewhere in the world, facing a given way, feet on the ground there
-  function place(S, ch, env, x, z, heading) { S.px = x; S.pz = z || 0; S.h = heading || 0; S.act = null; S.carry = null; leaveLadder(S, ch, env); }
+  function place(S, ch, env, x, z, heading) {
+    S.px = x; S.pz = z || 0; S.h = heading || 0; S.act = null; S.carry = null; S.swim = null; S.worm = null; S.blob = null; leaveLadder(S, ch, env);
+    if (ch.fish) { S.mode = 'swim'; S.y = S.lastY = S.gRef.x + 1.5 * ch.L; }
+  }
   function stepLadder(S, ch, inp, st, env, dt) {
     var lad = env.ladder, Ld = S.lad, i;
     S.t += dt;
@@ -2413,6 +2658,366 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
     S.pose = poseToWorld(S.local, S.ladFrame);
     S.stats = { Fr: 0, stride: 0, period: dur, duty: 1, run: 0, phases: [0, 0.5], v: 0, gait: Lg.stage === 'hang' ? 'Hanging' : 'Climbing up', steps: 0, air: 0 };
     if (q >= 1) { S.ledge = null; leaveLadder(S, ch, env); S.events.push({ type: 'top' }); }      // on its feet on the top: the ground code takes over
+  }
+
+
+  /* ------------------------------------------------------------------------------------------------ water
+     Swimming for bodies with arms and legs. What holds a swimmer up is the water it pushes aside: the part of the
+     body under the surface, over its density, against its weight - so a body lighter than water floats with a
+     little of itself out, and how much it keeps out beyond that it has to work for. Coming in from a height it goes
+     under by its own speed and comes back up. Under way it lies along the surface and pulls with one arm after the
+     other, the legs beating; standing still it treads water upright; where the bottom comes up it stands.
+     Inputs: speed, steer or heading, dive (metres under the surface to swim at; 0 or nothing: at the surface). */
+  function waterAt(env, x, z) { var w = env.water ? env.water(x, z) : null; return w == null ? -1e9 : w; }
+  // how deep the water has to be for a swimmer to come off its feet: up to the collarbone
+  function floatDepth(ch) { return ch.rootHeight + 0.72 * ch.torso.len; }
+  function toSwim(S, ch, env, vy, y) {
+    var v = S.v, wy = waterAt(env, S.px, S.pz);
+    letGo(S); S.act = null;
+    S.mode = 'swim'; S.swim = { vy: vy || 0, pit: sp(0.10), k: 0, t: 0 }; S.jump = null; S.hop.x = S.hop.v = 0; S.reachDrop = 0; S.airB = 0;
+    S.y = S.lastY = y; S.v = v; S.standing = false; S.vl = null; S.stun = 0; S.wade = 1;
+    if (vy < -1) S.events.push({ type: 'splash', pos: [S.px, wy, S.pz], v: -vy, depth: wy - env.terrain(S.px, S.pz) });
+  }
+  function stepSwimBody(S, ch, inp, st, env, dt) {
+    var W = S.swim, T = ch.torso, A = ch.arms, Q = ch.swim, k = ch.L / 0.92, i;
+    S.t += dt; W.t += dt;
+    var he = inp.heading != null ? wrapPi(inp.heading - S.h) : 0, omT = inp.heading != null ? clamp(he * 2.5, -1.3, 1.3) : clamp(inp.steer || 0, -1, 1) * 1.3;
+    S.om += (omT - S.om) * decay(4, dt); S.h = wrapPi(S.h + S.om * dt);
+    var hc = Math.cos(S.h), hs = Math.sin(S.h);
+    var terrain = function (lx, lz) { return env.terrain(S.px + (lx - S.x) * hc - (lz || 0) * hs, S.pz + (lx - S.x) * hs + (lz || 0) * hc); };
+    var wy = waterAt(env, S.px, S.pz), floor = terrain(S.x, 0), deep = wy - floor, dOut = floatDepth(ch) - 0.22 * T.len;
+    // the bottom has come up (or the water gone): on its feet again, the legs taking what is left of the motion
+    if (deep < dOut && (W.pit.x < 0.45 || deep < 0.6 * dOut)) {
+      var y0 = S.y, v0 = S.v, vy0 = W.vy;
+      S.swim = null; leaveLadder(S, ch, env);
+      S.v = v0; S.standing = false; S.hop.x = clamp(y0 - (S.gRef.x + ch.rootHeight), -0.45 * ch.rootHeight, 0.6 * ch.rootHeight); S.hop.v = clamp(vy0, -2, 2); S.t -= dt;
+      return stepGround(S, ch, inp, st, env, dt);
+    }
+    // how hard it swims, and the stroke: one arm, then the other
+    var shallow = smooth(dOut, floatDepth(ch) + 0.35 * k, deep);
+    W.k += (clamp(inp.speed || 0, 0, Q.v) / Q.v * (0.35 + 0.65 * shallow) - W.k) * decay(2.2, dt);
+    var P = lerp(1.9, 1.15, W.k) * Math.sqrt(k), va = S.v;
+    S.phase = frac(S.phase + dt / P);
+    S.v += 1.6 * (W.k * Q.v * (1 + 0.30 * Math.cos(2 * TAU * S.phase)) - S.v) * dt;
+    S.a += ((S.v - va) / dt - S.a) * decay(30, dt);
+    // up and down: the water pushed aside, the weight, the water's drag, and what the swimmer adds to keep its place
+    var pit = W.pit.x, cp = Math.cos(pit), sn = Math.sin(pit), th = 0.24 * k, up2 = T.len + T.neck + 2 * T.headR;
+    var topOf = cp * up2 + 0.5 * th * Math.abs(sn), top = S.y + topOf, bot = S.y - Math.max(cp, 0) * ch.rootHeight - 0.5 * th * Math.abs(sn);
+    var under = clamp((wy - bot) / (top - bot), 0, 1), dive = clamp(inp.dive || 0, 0, Math.max(0, deep - 0.6 * k));
+    var yT = dive > 0.25 * k ? wy - dive : wy + lerp(0.22, 0.13, Math.abs(sn)) * k - topOf;
+    // what the swimmer adds: what its weight is short of being carried, and a push towards where it wants to be - as far as its strength goes, and only with what of it is in the water
+    var Lm = (0.30 + 0.45 * Math.max(W.k, 0.4)) * G * under, lift = clamp(G * (1 - under / Q.density) + 10 * (yT - S.y) - 5 * W.vy, -Lm, Lm);
+    W.vy += (G * (under / Q.density - 1) + lift - under * (lerp(0.9, 2.4, Math.abs(sn)) * W.vy * Math.abs(W.vy) + 1.2 * W.vy)) * dt;      // (feet first it goes through the water far more easily than flat)
+    W.work = Math.abs(lift) / G;
+    S.y += W.vy * dt;
+    if (S.y < floor + 0.30 * k) { S.y = floor + 0.30 * k; W.vy = Math.max(W.vy, 0); }
+    S.lastY = S.y; S.gRef.x = floor; S.standing = false; W.sub = under;
+    // lying along the surface when under way, upright when not; nose down to go down
+    var go = smooth(0.10, 0.45, S.v / Q.v) * shallow, pT = lerp(0.10, 1.30, go);
+    if (dive > 0.25 * k) pT += clamp((S.y - yT) * 1.2, -0.5, 0.5) * go;
+    spring(W.pit, pT, 4.5, 1, dt);
+    S.x += S.v * dt; S.px += hc * S.v * dt; S.pz += hs * S.v * dt;
+    spring(S.lean, 0, 10, 1, dt); spring(S.flinch, 0, 14, 0.5, dt); spring(S.armed, 0, 14, 1, dt); spring(S.pack, 0, 30, 0.4, dt);
+    fireControl(S, ch, { fire: false }, dt);
+    // the body
+    pit = W.pit.x; cp = Math.cos(pit); sn = Math.sin(pit);
+    var u = [sn, cp, 0], f = [cp, -sn, 0], tread = 1 - go, bobY = 0.02 * k * tread * Math.sin(TAU * 2 * S.phase);
+    var root = [S.x, S.y + bobY, 0], chest = add(root, mul(u, T.len)), ha = pit - 0.62 * sn * go;
+    var head = [chest[0] + Math.sin(ha) * (T.neck + T.headR * 0.7), chest[1] + Math.cos(ha) * (T.neck + T.headR * 0.7), 0];
+    var roll = 0.45 * go * Math.sin(TAU * S.phase), arms = [], legs = [];
+    for (i = 0; i < 2; i++) {
+      var sd = i === 0 ? 1 : -1, q = frac(S.phase + 0.5 * i), al, dp, lat, a2;
+      var sh = add(add(chest, mul(u, -0.04)), add(mul(f, sd * T.shoulderW * Math.sin(roll)), [0, 0, sd * T.shoulderW * Math.cos(roll)]));
+      // the pull under the body, from as far ahead as the arm goes to the hip; then back over the water, elbow high
+      if (q < 0.55) { a2 = q / 0.55; al = lerp(0.60, -0.50, smooth(0, 1, a2)); dp = 0.10 + 0.26 * Math.sin(Math.PI * a2); lat = 0.10; }
+      else { a2 = (q - 0.55) / 0.45; al = lerp(-0.50, 0.60, smooth(0, 1, a2)); dp = 0.02 - 0.16 * Math.sin(Math.PI * a2); lat = 0.22; }
+      var crawl = add(add(sh, mul(u, al * k)), add(mul(f, dp * k), [0, 0, sd * lat * k]));
+      // treading: the hands scull out and in, in front of the chest
+      var sc = Math.sin(TAU * W.t / (1.1 * Math.sqrt(k)) + i * Math.PI), scull = add(add(sh, mul(u, -0.12 * k)), add(mul(f, (0.26 + 0.04 * sc) * k), [0, 0, sd * (0.26 + 0.14 * sc) * k]));
+      var ka = ik2(sh, lerp3(scull, crawl, go), A.upper, A.lower, add(mul(f, -0.5), add(mul(u, -0.3), [0, 0, sd * 0.9])));
+      arms.push({ shoulder: sh, elbow: ka.mid, hand: ka.end, side: sd });
+    }
+    for (i = 0; i < 2; i++) {
+      var ld = ch.legs[i], F = ld.foot, at = ld.attach, hip = add(add(root, mul(f, at[0])), add(mul(u, at[1]), [0, 0, at[2]]));
+      // under way the legs beat, three beats to an arm's stroke; treading they push down by turns, knees coming up
+      var beat = Math.sin(TAU * 3 * S.phase + i * Math.PI), push = Math.sin(TAU * W.t / (0.9 * Math.sqrt(k)) + i * Math.PI);
+      var kk = lerp(0.42 * push + 0.20, 0.26 * beat, go), reach = lerp(0.80 + 0.12 * push, 0.95 - 0.04 * beat, go) * (ld.upper + ld.lower);
+      var dl = add(mul(u, -Math.cos(kk)), mul(f, Math.sin(kk))), ankle = add(hip, mul(dl, reach)), kl = ik2(hip, ankle, ld.upper, ld.lower, add(f, [0, 0, ld.side * 0.2]));
+      var fd = sub(kl.end, kl.mid), fl = len(fd) || 1; fd = mul(fd, 1 / fl);
+      var fd2 = add(mul(fd, lerp(0.75, 1, go)), mul(f, lerp(0.65, 0, go))), fl2 = len(fd2) || 1; fd2 = mul(fd2, 1 / fl2);      // toes pointed when beating, feet flat when treading
+      var ball = add(kl.end, mul(fd2, Math.sqrt(F.fb * F.fb + F.ah * F.ah)));
+      legs.push({ hip: hip, knee: kl.mid, ankle: kl.end, heel: add(kl.end, mul([-fd2[1], fd2[0], 0], -F.hb)), toe: add(ball, mul(fd2, F.toe)), ball: ball, planted: false, target: null, side: ld.side });
+    }
+    var kit = heldKit(S, ch), props = [];
+    if (kit) for (i = 0; i < kit.props.length; i++) {
+      var pl = mixPlace(stowPlace(kit.props[i], i, root, u, f, 0), readyPlace(kit.props[i], i, chest, u, f, 0, 0), S.armed.x);
+      var w = propAt(kit.props[i], pl.o, pl.th, pl.z); w.stow = 1 - S.armed.x; if (!(S.ammo[i] > 0)) unload(w); props.push(w);
+    }
+    S.local = { kind: 'biped', heading: S.h, root: root, pitch: 0, lean: pit, legs: legs, crouch: 0, pack: 0, chest: chest, head: head,
+      gaze: [Math.cos(0.25 * tread), Math.sin(0.25 * tread), 0], arms: arms, u: u, f: f, props: props, swim: true };
+    S.pose = poseToWorld(S.local, { ox: S.x, px: S.px, pz: S.pz, c: hc, s: hs });
+    S.stats = { Fr: 0, stride: S.v * P, period: P, duty: 0.55, run: 0, phases: [0, 0.5], v: S.v, gait: dive > 0.25 * k && under >= 1 ? 'Under water' : go > 0.5 ? 'Swimming' : 'Treading water', steps: 120 / P, air: 0,
+      heading: S.h, turn: S.om, action: null, sub: under, depth: deep, work: W.work };
+  }
+
+  /* A fish. It swims by a wave of bending that runs down its body and grows towards the tail; the tail beats once
+     for every stretch of water of a fixed share of its own length, so a faster fish beats faster, not wider. It
+     weighs what the water does, so it stays at the depth it is at, and goes up or down by pointing there. A turn
+     bends the whole body into it; a dart is a hard bend and a burst. Where the game gives no water (no env.water),
+     it is taken to be in water everywhere; where the water is too shallow to hold it, it lies on its side and flaps.
+     Inputs: speed, steer or heading, depth (metres above the bottom), dart, bite, die. */
+  function stepFish(S, ch, inp, st, env, dt) {
+    var Fp = ch.fish, L = ch.L, n = Fp.n, i;
+    var W = S.swim || (S.swim = { vm: 0, bend: sp(0), dart: 0, vy: 0, dead: false, turn: 1 });
+    S.t += dt;
+    if (inp.die && !W.dead) { W.dead = true; S.events.push({ type: 'die' }); }
+    var w0 = env.water ? env.water(S.px, S.pz) : 1e9, wy = w0 == null ? -1e9 : w0, kv = clamp(S.v / ch.vmax, 0, 1);
+    var omMax = lerp(4.0, 2.2, kv), he = inp.heading != null ? wrapPi(inp.heading - S.h) : 0;
+    var omT = W.dead ? 0 : inp.heading != null ? clamp(he * 4, -omMax, omMax) : clamp(inp.steer || 0, -1, 1) * omMax;
+    S.om += (omT - S.om) * decay(8, dt); S.h = wrapPi(S.h + S.om * dt);
+    var hc = Math.cos(S.h), hs = Math.sin(S.h);
+    function toW(p) { var x = p[0] - S.x, z = p[2] || 0; return [S.px + x * hc - z * hs, p[1], S.pz + x * hs + z * hc]; }
+    var floor = env.terrain(S.px, S.pz), r = 0.5 * Fp.deep * L, room = wy - floor, strand = room < 2.2 * r;
+    W.vm += ((W.dead ? 0 : clamp(inp.speed || 0, 0, strand ? 0.08 * ch.vmax : ch.vmax)) - W.vm) * decay(strand ? 8 : 3, dt);      // aground it can only flap itself along
+    if (inp.dart && !strand && !W.dead && W.dart <= 0) { W.dart = 0.35; W.turn = S.om < 0 ? -1 : 1; S.events.push({ type: 'dart' }); }
+    var darting = W.dart > 0, vt = darting ? Fp.burst * ch.vmax : W.vm, va = S.v;
+    if (darting) W.dart -= dt;
+    // the beat: as often as the speed asks, a fixed stretch of water a beat; hanging still, slow and small
+    var fq = W.dead ? 0 : strand ? 3 : Math.max(Fp.idle, Math.max(vt, S.v) / (Fp.stride * L));
+    S.phase = frac(S.phase + fq * dt);
+    S.v += (darting ? 12 : 3) * (vt * (1 + 0.2 * Math.cos(2 * TAU * S.phase)) - S.v) * dt;
+
+    S.a += ((S.v - va) / dt - S.a) * decay(30, dt);
+    var vy;
+    if (strand) { W.vy -= G * dt; S.y += W.vy * dt; if (S.y < floor + 0.5 * Fp.wide * L) { S.y = floor + 0.5 * Fp.wide * L; W.vy = 0; } vy = 0; }
+    else {
+      var yT = W.dead ? wy - 0.4 * r : clamp(floor + (inp.depth === undefined ? Math.min(0.5 * room, 3 * L) : inp.depth), floor + r, wy - r);
+      var vyM = W.dead ? 0.25 : 0.5 * ch.vmax * (0.3 + 0.7 * Math.min(1, S.v / (0.3 * ch.vmax) + 0.3));
+      vy = clamp((yT - S.y) * 2.5, -vyM, vyM);
+      S.y = clamp(S.y + vy * dt, floor + (W.dead ? 0.5 * Fp.wide * L : r), Math.max(wy - (W.dead ? 0.4 * r : r), floor + r)); W.vy = 0;
+    }
+    S.lastY = S.y; S.gRef.x = floor; S.standing = false;
+    spring(S.pitch, W.dead || strand ? 0 : clamp(Math.atan2(vy, Math.max(S.v, 0.25 * ch.vmax)), -0.9, 0.9), 8, 1, dt);
+    spring(S.bank, W.dead ? Math.PI : strand ? 1.45 : clamp(S.v * S.om / G * 1.2, -0.6, 0.6), W.dead ? 2 : 8, 1, dt);
+    spring(W.bend, clamp(S.om * 0.22, -0.7, 0.7) + (darting ? 1.1 * W.turn * Math.sin(Math.PI * clamp(1 - W.dart / 0.35, 0, 1)) : 0), 14, 0.8, dt);
+    spring(S.jaw, 0, 18, 0.6, dt);
+    if (inp.bite && !W.dead) S.jaw.v += 22;
+    var cpi = Math.cos(S.pitch.x), spi = Math.sin(S.pitch.x), cr = Math.cos(S.bank.x), sr = Math.sin(S.bank.x);
+    S.x += S.v * cpi * dt; S.px += hc * S.v * cpi * dt; S.pz += hs * S.v * cpi * dt;
+    // the body: links of one length, each turned from the line of travel by the wave where it is, and by the turn
+    // (st.still: hanging in the water without a movement, for a pose to draw a model in)
+    var kw = Math.max(kv, clamp(vt / ch.vmax, 0, 1)), live = 1 - (st.still || 0), amp = W.dead ? 0 : Fp.amp * (strand ? 0.5 : lerp(0.22 * live, 0.6 + 0.4 * kw, smooth(0.02, 0.15, kw)) + 0.4 * clamp((vt - S.v) / ch.vmax, 0, 1));
+    var seg = L / n, raw = [[0, 0, 0]], cx = 0, cz = 0, sway = 0, s2, th, en, wr = 0, wi = 0;
+    for (i = 0; i < n; i++) {
+      s2 = (i + 0.5) / n;
+      en = Fp.wave > 1.4 ? 0.45 + 0.55 * s2 : 0.10 + 0.90 * s2 * s2;
+      th = amp * en * Math.sin(TAU * (S.phase - Fp.wave * s2)) + W.bend.x * (s2 - 0.35);
+      raw.push([raw[i][0] - seg * Math.cos(th), 0, raw[i][2] - seg * Math.sin(th)]);
+      // how far the tip of the tail goes to each side: the links' turns added up, each in its own place in the wave (and the fin on the last)
+      en *= i === n - 1 ? 1 + Fp.tail * n : 1; wr += en * Math.cos(TAU * Fp.wave * s2); wi += en * Math.sin(TAU * Fp.wave * s2);
+    }
+    sway = seg * amp * Math.sqrt(wr * wr + wi * wi);
+    // carried at the point a third of the way along, where the body is heaviest
+    var ci = 0.35 * n, c0 = Math.floor(ci), ct = ci - c0; cx = lerp(raw[c0][0], raw[c0 + 1][0], ct); cz = lerp(raw[c0][2], raw[c0 + 1][2], ct);
+    var root = [S.x, S.y, 0], ax = [cpi, spi, 0], up = [-spi * cr, cpi * cr, -sr], lat = [spi * sr, -cpi * sr, cr];
+    var at = function (fw, u2, z) { return [root[0] + ax[0] * fw + up[0] * u2 + lat[0] * z, root[1] + ax[1] * fw + up[1] * u2 + lat[1] * z, root[2] + up[2] * u2 + lat[2] * z]; };
+    var spine = raw.map(function (p) { return at(p[0] - cx, 0, p[2] - cz); });
+    var tl = sub(spine[n], spine[n - 1]), tll = len(tl) || 1, hov = 1 - smooth(0.05, 0.4, kv), brake = clamp((S.v - vt) / ch.vmax, 0, 1);
+    var open = W.dead ? 1.2 : 0.30 + 0.55 * hov * (0.6 + 0.4 * live * Math.sin(TAU * S.t * 1.6)) + 0.9 * brake;
+    var pb = lerp3(spine[Math.floor(0.25 * n)], spine[Math.floor(0.25 * n) + 1], 0.25 * n - Math.floor(0.25 * n)), db = lerp3(spine[Math.floor(0.42 * n)], spine[Math.floor(0.42 * n) + 1], 0.42 * n - Math.floor(0.42 * n));
+    var fin = function (sd) { var b = add(add(pb, mul(lat, sd * 0.45 * Fp.wide * L)), mul(up, -0.25 * Fp.deep * L)); return [b, add(b, add(mul(ax, -0.15 * L * Math.cos(open)), add(mul(lat, sd * 0.15 * L * Math.sin(open)), mul(up, -0.03 * L))))]; };
+    var pose = { kind: 'fish', root: root, pitch: S.pitch.x, roll: S.bank.x, crouch: 0, pack: 0, lean: 0, legs: [], axis: ax, up: up, spine: spine, swim: !strand,
+      fins: { tail: [spine[n], add(spine[n], mul(tl, Fp.tail * L / tll))], dorsal: [add(db, mul(up, 0.5 * Fp.deep * L)), add(db, add(mul(up, (0.5 + Fp.fin) * Fp.deep * L), mul(ax, -0.10 * L)))], right: fin(1), left: fin(-1) },
+      eye: add(lerp3(spine[0], spine[1], 0.8), mul(up, 0.16 * Fp.deep * L)), mouth: spine[0], jaw: clamp(S.jaw.x, 0, 1) };
+    pose.mounts = [{ joint: spine[1], base: spine[1], tip: spine[0], dir: ax, flash: 0, side: 0 }];
+    if (inp.bite && !W.dead) S.events.push({ type: 'bite', pos: toW(spine[0]), dir: [hc * cpi, spi, hs * cpi] });
+    S.local = pose; S.local.heading = S.h;
+    S.stats = { Fr: 0, stride: fq > 0 ? S.v / fq : 0, period: fq > 0 ? 1 / fq : 0, duty: 1, run: 0, phases: [], v: S.v, gait: W.dead ? 'Dead' : strand ? 'Stranded' : darting ? 'Darting' : W.vm > 0.05 * ch.vmax ? 'Swimming' : 'Hovering',
+      steps: 60 * fq, air: 0, heading: S.h, turn: S.om, action: null, beat: fq, sway: 2 * sway, St: S.v > 0.05 ? fq * 2 * sway / S.v : 0, depth: room };
+    S.pose = poseToWorld(S.local, { ox: S.x, px: S.px, pz: S.pz, c: hc, s: hs });
+  }
+
+  // ------------------------------------------------------- snake and worm
+  // the head's path: points a fixed step apart, the newest first; d0 is how far the head is past the newest
+  function trailAt(W, hx, hz, hc, hs, s2) {
+    var T = W.trail, ds = W.ds, d0 = W.d0;
+    if (s2 <= 0) return [hx - s2 * hc, hz - s2 * hs];                 // ahead of the head: straight on
+    if (s2 <= d0) return [lerp(hx, T[0][0], s2 / d0), lerp(hz, T[0][1], s2 / d0)];
+    var q = (s2 - d0) / ds, k = Math.min(Math.floor(q), T.length - 2), t = q - k;
+    return [lerp(T[k][0], T[k + 1][0], t), lerp(T[k][1], T[k + 1][1], t)];
+  }
+  function stepWorm(S, ch, inp, st, env, dt) {
+    var Wp = ch.worm, L = ch.L, n = Wp.n, seg = L / n, i, k;
+    var W = S.worm || (S.worm = { trail: null, ds: 0.5 * seg, d0: 0, u: 0, dead: false, strike: 0, struck: false, limp: sp(0) });
+    S.t += dt;
+    if (inp.die && !W.dead) { W.dead = true; S.events.push({ type: 'die' }); }
+    var kv = clamp(S.v / ch.vmax, 0, 1), omMax = (Wp.side ? lerp(2.2, 1.4, kv) : 0.9) * (S.v < 0.02 * ch.vmax ? 0.6 : 1);
+    var he = inp.heading != null ? wrapPi(inp.heading - S.h) : 0, omT = W.dead ? 0 : inp.heading != null ? clamp(he * 4, -omMax, omMax) : clamp(inp.steer || 0, -1, 1) * omMax;
+    S.om += (omT - S.om) * decay(8, dt); S.h = wrapPi(S.h + S.om * dt);
+    var hc = Math.cos(S.h), hs = Math.sin(S.h), va = S.v, vT = W.dead || W.strike > 0 ? 0 : clamp(inp.speed || 0, 0, ch.vmax), aM = 2.5 * ch.vmax;
+    S.v += clamp(vT - S.v, -aM * dt, aM * dt); S.a += ((S.v - va) / dt - S.a) * decay(30, dt);
+    var adv = S.v * dt; S.x += adv; S.px += hc * adv; S.pz += hs * adv; W.u += adv;
+    // the path the head has taken, laid down a step at a time
+    var T = W.trail, M2 = 4 * n + 6;
+    if (!T) { T = W.trail = []; for (k = 0; k < M2; k++) T.push([S.px - (k + 1) * W.ds * hc, S.pz - (k + 1) * W.ds * hs]); W.d0 = W.ds; }
+    W.d0 = Math.sqrt((S.px - T[0][0]) * (S.px - T[0][0]) + (S.pz - T[0][1]) * (S.pz - T[0][1]));
+    while (W.d0 >= 2 * W.ds) { T.pop(); T.unshift([T[0][0] + (S.px - T[0][0]) * W.ds / W.d0, T[0][1] + (S.pz - T[0][1]) * W.ds / W.d0]); W.d0 -= W.ds; }
+    if (W.d0 < 1e-9) W.d0 = 1e-9;
+    // a strike: the front of the body straightens and the head shoots forward, then draws back
+    if (inp.bite && Wp.strike && !W.dead && W.strike <= 0) { W.strike = 0.42; W.struck = false; }
+    var sq = 0;
+    if (W.strike > 0) { W.strike -= dt; var qs = clamp(1 - W.strike / 0.42, 0, 1); sq = smooth(0.18, 0.36, qs) * (1 - smooth(0.45, 1, qs)); }
+    spring(S.jaw, sq > 0.3 ? 1 : 0, 30, 0.7, dt);
+    spring(W.limp, W.dead ? 1 : 0, 4, 1, dt);
+    var live = (1 - (st.still || 0)) * (1 - clamp(W.limp.x, 0, 1)), idle = (1 - smooth(0.03, 0.2, kv)) * live;
+    var lam = L / Wp.waves, r0 = Wp.thick * L, spine = [], radii = [], P, prev = null, sA = 0, a = Wp.amp, strideNow = 0, fq = 0;
+    function at(sT, off) {
+      // a point on the path, sT behind the head, off to its left-hand side
+      var c = trailAt(W, S.px, S.pz, hc, hs, sT), f = trailAt(W, S.px, S.pz, hc, hs, sT - 0.5 * W.ds), b2 = trailAt(W, S.px, S.pz, hc, hs, sT + 0.5 * W.ds);
+      var tx = f[0] - b2[0], tz = f[1] - b2[1], tl = Math.sqrt(tx * tx + tz * tz) || 1;
+      return [c[0] - off * tz / tl, 0, c[1] + off * tx / tl];
+    }
+    if (Wp.side) {
+      /* Bends that stay where they are on the ground: the offset to the side depends only on how far along the
+         path a point is (W.u - s), not on when. The head swings least. A strike takes the bends out of the front. */
+      var A = Wp.amp * L, kap = 1 / Math.sqrt(1 + 0.5 * Math.pow(TAU * A / lam, 2)), s0 = -Wp.strike * L * sq;
+      var offAt = function (sT, sg) { return A * (0.25 + 0.75 * smooth(0, 0.3, sg)) * (1 - 0.8 * sq * (1 - smooth(0.2, 0.6, sg))) * (1 - 0.5 * clamp(W.limp.x, 0, 1)) * Math.sin(TAU * (W.u - sT) / lam); };
+      for (i = 0; i <= n; i++) {
+        var sg = i / n;
+        if (i === 0) { sA = s0; P = at(sA, offAt(sA, 0)); }
+        else {
+          sA += seg * kap;
+          for (k = 0; k < 2; k++) { P = at(sA, offAt(sA, sg)); sA += seg - Math.sqrt(Math.pow(P[0] - prev[0], 2) + Math.pow(P[2] - prev[2], 2)); }
+          P = at(sA, offAt(sA, sg));
+          var dxp = P[0] - prev[0], dzp = P[2] - prev[2], dl = Math.sqrt(dxp * dxp + dzp * dzp) || 1;
+          P = [prev[0] + dxp * seg / dl, 0, prev[2] + dzp * seg / dl];       // links keep their length exactly
+        }
+        radii.push(r0 * (sg < 0.08 ? lerp(0.85, 1, sg / 0.08) : sg < 0.6 ? 1 : lerp(1, 0.22, (sg - 0.6) / 0.4)));
+        spine.push(P); prev = P;
+      }
+      fq = S.v / lam; strideNow = lam; S.phase = frac(W.u / lam);
+    } else {
+      /* Squeezing along: a link's length is 1 + amp sin(wave), the wave running back along the body; the short,
+         thick links stand still on the ground, so the body's speed is amp x wavelength x waves a second. */
+      fq = S.v / (a * lam); S.phase = frac(S.phase + fq * dt); strideNow = a * lam;
+      var quest = 0.05 * L * idle * Math.sin(TAU * S.t / 2.3);
+      for (i = 0; i <= n; i++) {
+        var xi = i * seg, th = TAU * (xi / lam - S.phase), sg2 = i / n, str = 1 + a * Math.sin(th) * (1 - 0.6 * clamp(W.limp.x, 0, 1));
+        P = at(xi - a * lam / TAU * Math.cos(th) * (1 - 0.6 * clamp(W.limp.x, 0, 1)), quest * Math.pow(1 - smooth(0, 0.3, sg2), 2));
+        radii.push(r0 * (sg2 < 0.1 ? lerp(0.7, 1, sg2 / 0.1) : sg2 > 0.85 ? lerp(1, 0.55, (sg2 - 0.85) / 0.15) : 1) / Math.sqrt(str));
+        spine.push(P);
+      }
+    }
+    // on the ground, the head carried a little above it (higher when it stops to look about, and to strike)
+    var lift = Wp.head * L * (0.5 + 0.5 * idle + 0.8 * sq) * (1 - clamp(W.limp.x, 0, 1));
+    for (i = 0; i <= n; i++) { var sg3 = i / n; spine[i][1] = env.terrain(spine[i][0], spine[i][2]) + radii[i] + lift * Math.pow(1 - smooth(0, Wp.side ? 0.22 : 0.3, sg3), 2); }
+    var hd = sub(spine[0], spine[1]), hl = len(hd) || 1; hd = mul(hd, 1 / hl);
+    var up = [0, 1, 0], latv = [hd[1] * up[2] - hd[2] * up[1], hd[2] * up[0] - hd[0] * up[2], hd[0] * up[1] - hd[1] * up[0]], ll = len(latv) || 1; latv = mul(latv, 1 / ll);
+    var ci = Math.floor(0.4 * n), root = spine[ci].slice(), mouth = add(spine[0], mul(hd, radii[0]));
+    // a snake's tongue comes out now and then, more often when it has stopped
+    var tq = frac(S.t / (1.3 + 1.2 * kv)), tongue = Wp.side && !W.dead && sq < 0.05 && tq < 0.25 ? 0.045 * L * Math.sin(Math.PI * tq / 0.25) * (0.75 + 0.25 * Math.sin(TAU * 9 * S.t)) * (1 - (st.still || 0)) : 0;
+    if (W.strike > 0 && !W.struck && sq > 0.95) { W.struck = true; S.events.push({ type: 'bite', pos: mouth.slice(), dir: [hd[0], hd[1], hd[2]] }); }
+    S.y = S.lastY = root[1]; S.gRef.x = env.terrain(S.px, S.pz); S.standing = S.v < 0.02 * ch.vmax;
+    var pose = { kind: 'worm', root: root, pitch: 0, crouch: 0, pack: 0, lean: 0, legs: [], axis: hd, up: up, side: latv, spine: spine, radii: radii,
+      eye: add(lerp3(spine[0], spine[1], 0.25), mul(up, 0.55 * radii[0])), mouth: mouth, jaw: clamp(S.jaw.x, 0, 1), tongue: tongue, heading: S.h };
+    pose.mounts = [{ joint: spine[1], base: spine[1], tip: spine[0], dir: hd, flash: 0, side: 0 }];
+    S.stats = { Fr: 0, stride: strideNow, period: fq > 0 ? 1 / fq : 0, duty: 1, run: 0, phases: [], v: S.v, gait: W.dead ? 'Dead' : W.strike > 0 ? 'Striking' : S.v < 0.02 * ch.vmax ? 'Still' : Wp.side ? 'Slithering' : 'Squeezing along',
+      steps: 60 * fq, air: 0, heading: S.h, turn: S.om, action: W.strike > 0 ? 'strike' : null, beat: fq, waves: Wp.waves };
+    S.local = pose; S.pose = pose;
+  }
+
+  // ------------------------------------------------------------------ blob
+  // the points of a blob's shape, on a ball of radius 1: the six ends of the axes and the eight corners between them
+  var BLOB_Q = (function () {
+    var q = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]], a, b, c, k = 1 / Math.sqrt(3);
+    for (a = -1; a <= 1; a += 2) for (b = -1; b <= 1; b += 2) for (c = -1; c <= 1; c += 2) q.push([a * k, b * k, c * k]);
+    return q;
+  })();
+  function stepBlob(S, ch, inp, st, env, dt) {
+    var Bp = ch.blob, r = Bp.r, rp = 0.42 * r, N = BLOB_Q.length, i, j, k;
+    var W = S.blob;
+    if (!W) {
+      W = S.blob = { x: [], v: [], roll: 0, air: 0, vyTop: 0, dead: false, squat: 0, hopT: 0, flat: sp(0) };
+      var g0 = env.terrain(S.px, S.pz);
+      for (i = 0; i < N; i++) { W.x.push([S.px + (r - rp) * BLOB_Q[i][0], g0 + r + (r - rp) * BLOB_Q[i][1], S.pz + (r - rp) * BLOB_Q[i][2]]); W.v.push([0, 0, 0]); }
+    }
+    S.t += dt;
+    if (inp.die && !W.dead) { W.dead = true; S.events.push({ type: 'die' }); }
+    var omMax = 2.4, he = inp.heading != null ? wrapPi(inp.heading - S.h) : 0, omT = W.dead ? 0 : inp.heading != null ? clamp(he * 4, -omMax, omMax) : clamp(inp.steer || 0, -1, 1) * omMax;
+    S.om += (omT - S.om) * decay(6, dt); S.h = wrapPi(S.h + S.om * dt);
+    var hc = Math.cos(S.h), hs = Math.sin(S.h), vT = W.dead ? 0 : clamp(inp.speed || 0, 0, ch.vmax);
+    // a hop: it gathers itself flat, then throws itself up and forward
+    if (inp.jump && !W.dead && W.hopT <= 0 && W.air < 0.05) W.hopT = 0.16;
+    var launch = 0;
+    if (W.hopT > 0) { W.hopT -= dt; if (W.hopT <= 0) launch = 1.25 * Math.sqrt(2 * G * Bp.hop * r * (inp.jump === true || !inp.jump ? 1 : clamp(inp.jump, 0.3, 1))); }
+    spring(W.flat, W.dead ? 0.45 : W.hopT > 0 ? 0.4 : 0, 22, 0.8, dt);
+    var nsub = Math.max(1, Math.ceil(dt * 120 - 1e-6)), h = dt / nsub, sub2, c = [0, 0, 0], vc = [0, 0, 0], onG = 0;
+    for (sub2 = 0; sub2 < nsub; sub2++) {
+      c = [0, 0, 0]; vc = [0, 0, 0];
+      for (i = 0; i < N; i++) for (k = 0; k < 3; k++) { c[k] += W.x[i][k] / N; vc[k] += W.v[i][k] / N; }
+      // it rolls on its skin: the shape turns about the axis across the way it is going, as fast as the ground goes by
+      var vf = vc[0] * hc + vc[2] * hs;
+      W.roll = wrapPi(W.roll - vf / r * h);
+      var cr = Math.cos(W.roll), sr = Math.sin(W.roll), fl = 1 - W.flat.x, wd = 1 / Math.sqrt(fl), q = [], Apq = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+      for (i = 0; i < N; i++) {
+        // the shape's own point: rolled, flattened if it is gathering itself (and that much wider), turned to the heading
+        var b = BLOB_Q[i], x1 = (b[0] * cr - b[1] * sr) * wd, y1 = (b[0] * sr + b[1] * cr) * fl, z1 = b[2] * wd;
+        var qi = [(r - rp) * (x1 * hc - z1 * hs), (r - rp) * y1, (r - rp) * (x1 * hs + z1 * hc)]; q.push(qi);
+        for (j = 0; j < 3; j++) for (k = 0; k < 3; k++) Apq[j][k] += (W.x[i][j] - c[j]) * qi[k];
+      }
+      // how the whole body is squashed or stretched just now (the points' places against the shape's), its volume kept
+      var qq = N * (r - rp) * (r - rp) / 3, A = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+      for (j = 0; j < 3; j++) for (k = 0; k < 3; k++) A[j][k] = Apq[j][k] / qq;
+      var det = A[0][0] * (A[1][1] * A[2][2] - A[1][2] * A[2][1]) - A[0][1] * (A[1][0] * A[2][2] - A[1][2] * A[2][0]) + A[0][2] * (A[1][0] * A[2][1] - A[1][1] * A[2][0]);
+      var vs = 1 / Math.cbrt(clamp(det, 0.2, 5)), gv = Bp.give, far = 0;
+      for (j = 0; j < 3; j++) for (k = 0; k < 3; k++) { A[j][k] = A[j][k] * vs - (j === k ? 1 : 0); far += A[j][k] * A[j][k]; }
+      // (only so far out of shape: beyond that it is drawn back in full)
+      far = Math.sqrt(far); gv *= far > 0.9 ? 0.9 / far : 1;
+      for (j = 0; j < 3; j++) for (k = 0; k < 3; k++) A[j][k] = gv * A[j][k] + (j === k ? 1 : 0);
+      // it drives itself along while any of it is on the ground
+      var drive = onG > 0 || sub2 === 0 && W.air < 0.5 ? clamp((vT - vf) * 5, -0.8 * G, 0.8 * G) : 0;
+      onG = 0;
+      for (i = 0; i < N; i++) {
+        var X = W.x[i], V = W.v[i], qg = q[i], g = [c[0] + A[0][0] * qg[0] + A[0][1] * qg[1] + A[0][2] * qg[2], c[1] + A[1][0] * qg[0] + A[1][1] * qg[1] + A[1][2] * qg[2], c[2] + A[2][0] * qg[0] + A[2][1] * qg[1] + A[2][2] * qg[2]];
+        var gy = env.terrain(X[0], X[2]) + rp, low = X[1] <= gy + 0.02 * r;
+        for (k = 0; k < 3; k++) V[k] += (Bp.stiff * (g[k] - X[k]) - Bp.damp * (V[k] - vc[k])) * h;
+        V[1] -= G * h;
+        V[0] += drive * hc * h; V[2] += drive * hs * h; if (low) onG++;
+        if (launch > 0 && sub2 === 0) { V[1] += launch; V[0] += 0.5 * vT * hc; V[2] += 0.5 * vT * hs; }
+        X[0] += V[0] * h; X[1] += V[1] * h; X[2] += V[2] * h;
+        gy = env.terrain(X[0], X[2]) + rp;
+        if (X[1] < gy) {
+          // the ground: no going into it, and a grip on it - sideways across the way it rolls, altogether when it is dead
+          X[1] = gy; if (V[1] < 0) V[1] = 0;
+          var vl = -V[0] * hs + V[2] * hc, grip = decay(W.dead ? 14 : 9, h), vfp = V[0] * hc + V[2] * hs;
+          vl -= vl * grip; if (W.dead || vT < 0.02) vfp -= vfp * decay(W.dead ? 10 : 4, h);
+          V[0] = vfp * hc - vl * hs; V[2] = vfp * hs + vl * hc;
+        }
+      }
+      if (launch > 0 && sub2 === 0) S.events.push({ type: 'jump' });
+    }
+    c = [0, 0, 0]; vc = [0, 0, 0];
+    for (i = 0; i < N; i++) for (k = 0; k < 3; k++) { c[k] += W.x[i][k] / N; vc[k] += W.v[i][k] / N; }
+    // in the air, and coming down
+    var wasAir = W.air > 0.5, floorY = env.terrain(c[0], c[2]);
+    if (onG === 0) { W.air = Math.min(1, W.air + dt / 0.05); W.vyTop = Math.min(W.vyTop, vc[1]); }
+    else { if (wasAir) S.events.push({ type: 'impact', v: -W.vyTop, drop: W.vyTop * W.vyTop / (2 * G), hard: clamp(-W.vyTop / Math.sqrt(2 * G * 6 * r) , 0, 1.5) }); W.air = 0; W.vyTop = 0; }
+    var va = S.v; S.v = vc[0] * hc + vc[2] * hs; S.a += ((S.v - va) / dt - S.a) * decay(30, dt);
+    W.dist = (W.dist || 0) + S.v * dt; S.phase = frac(W.dist / (TAU * r));
+    S.px = c[0]; S.pz = c[2]; S.x += S.v * dt; S.y = S.lastY = c[1]; S.gRef.x = floorY; S.standing = Math.abs(S.v) < 0.03;
+    // how tall, long and wide it is just now, for the drawing and for whoever wants one squashed ball
+    var ext = [0, 0, 0];
+    for (i = 0; i < N; i++) { var dxb = W.x[i][0] - c[0], dzb = W.x[i][2] - c[2]; ext[0] = Math.max(ext[0], Math.abs(dxb * hc + dzb * hs)); ext[1] = Math.max(ext[1], Math.abs(W.x[i][1] - c[1])); ext[2] = Math.max(ext[2], Math.abs(-dxb * hs + dzb * hc)); }
+    var size = [ext[0] + rp, ext[1] + rp, ext[2] + rp], ax = [hc, 0, hs], up = [0, 1, 0], latv = [-hs, 0, hc];
+    spring(S.jaw, 0, 18, 0.6, dt); if (inp.bite && !W.dead) { S.jaw.v += 22; S.events.push({ type: 'bite', pos: [c[0] + hc * size[0], c[1], c[2] + hs * size[0]], dir: [hc, 0, hs] }); }
+    var eyeM = [c[0] + hc * 0.72 * size[0], c[1] + 0.35 * size[1], c[2] + hs * 0.72 * size[0]];
+    var eyeAt = function (sd) { return [eyeM[0] + latv[0] * sd * 0.3 * r, eyeM[1], eyeM[2] + latv[2] * sd * 0.3 * r]; };
+    var pose = { kind: 'blob', root: c.slice(), pitch: 0, crouch: 0, pack: 0, lean: 0, legs: [], axis: ax, up: up, side: latv, pts: W.x.map(function (p2) { return p2.slice(); }), r: rp, size: { long: size[0], tall: size[1], wide: size[2] },
+      eye: eyeM, eyes: [eyeAt(1), eyeAt(-1)], mouth: [eyeM[0] + hc * 0.2 * r, eyeM[1] - 0.4 * r, eyeM[2] + hs * 0.2 * r], jaw: clamp(S.jaw.x, 0, 1), heading: S.h };
+    pose.mounts = [{ joint: c.slice(), base: c.slice(), tip: pose.mouth, dir: ax, flash: 0, side: 0 }];
+    S.stats = { Fr: 0, stride: TAU * r, period: Math.abs(S.v) > 0.02 ? TAU * r / Math.abs(S.v) : 0, duty: 1, run: 0, phases: [], v: S.v, gait: W.dead ? 'Dead' : W.air > 0.5 ? 'In the air' : W.hopT > 0 ? 'Gathering' : Math.abs(S.v) > 0.05 ? 'Rolling' : 'Still',
+      steps: 0, air: W.air, heading: S.h, turn: S.om, action: null, tall: size[1] / r, long: size[0] / r, wide: size[2] / r };
+    S.local = pose; S.pose = pose;
   }
 
   // ---------------------------------------------------------------- ragdoll
@@ -2605,7 +3210,10 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
       for (i = 0; i < P.length; i++) {
         q = P[i]; var vx = (q.p[0] - q.q[0]) * 0.998, vy = (q.p[1] - q.q[1]) * 0.998, vm = 14 * Math.sqrt(L) * dt, vl = Math.sqrt(vx * vx + vy * vy);
         if (vl > vm) { vx *= vm / vl; vy *= vm / vl; }
-        q.q[0] = q.p[0]; q.q[1] = q.p[1]; q.p[0] += vx; q.p[1] += vy - g; q.hit = false;
+        // under water a body weighs next to nothing and the water holds it back: it sinks slowly, or floats up, as it is denser or lighter than water
+        var gq = g, wq = env.water ? waterAt(env, fr.px + (q.p[0] - fr.ox) * fr.c - q.z * fr.s, fr.pz + (q.p[0] - fr.ox) * fr.s + q.z * fr.c) : -1e9;
+        if (q.p[1] < wq) { R.wet = true; var kq = decay(3, dt); vx -= vx * kq; vy -= vy * kq; gq = g * (1 - 1 / (ch.swim ? ch.swim.density : 1.06)); }
+        q.q[0] = q.p[0]; q.q[1] = q.p[1]; q.p[0] += vx; q.p[1] += vy - gq; q.hit = false;
       }
       for (it = 0; it < 12; it++) {
         for (i = 0; i < R.bones.length; i++) { c = R.bones[i]; pull(c[0], c[1], c[2], d2(c[0], c[1], c[3])); }
@@ -2633,7 +3241,7 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
         fastest = Math.max(fastest, Math.abs(q.p[0] - q.q[0]) + Math.abs(q.p[1] - q.q[1]));
       }
       R.still = fastest < 0.06 * Math.sqrt(L) * dt ? R.still + dt : 0;
-      if (R.still > 0.5 || R.t > 6) R.asleep = true;
+      if (R.still > 0.5 || R.t > (R.wet ? 40 : 6)) R.asleep = true;      // (in water it takes its time going down)
     }
     R.aim += (-0.45 - R.aim) * decay(2.5, dt);
     S.local = ragPose(S, ch); S.local.heading = fr.h;
@@ -2722,8 +3330,8 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
         pose.mounts = [{ joint: tj, base: tj, tip: along(tj, td, 1.45), dir: td, flash: 0, side: 0 }];
         if (ch.octo) {
           pose.arms = pose.legs.map(function (l) { return armCurve(l.hip, l.knee, l.ankle, ch.octo.arm.seg); });
-          octoMantle(pose, along(md, ax, -0.10, up, 0.13), along(md, ax, -0.40, up, 0.16), ch.octo.mantle); pose.tail = pose.arms[0][6];
-          pose.eye = along(md, ax, 0.10, up, 0.12); pose.mounts = [{ joint: md, base: md, tip: pose.eye, dir: ax, flash: 0, side: 0 }];
+          octoMantle(pose, along(md, ax, -0.18, up, 0.30), along(md, ax, -0.46, up, 0.34), ch.octo.mantle); pose.tail = pose.arms[0][6];
+          pose.eye = along(md, ax, 0.05, up, 0.17); pose.mounts = [{ joint: md, base: md, tip: pose.eye, dir: ax, flash: 0, side: 0 }];
         }
         if (ch.arthro) {
           // claws and tail are limp chains now: they hang from the body, fall with it and lie where they land
@@ -2757,10 +3365,13 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
   function stand(S, ch, env) { S.rag = null; leaveLadder(S, ch, env); }
 
   function step(S, ch, inp, st, env, dt) {
-    if (inp.die && S.mode === 'swim') leaveSwim(S, ch, env);
+    if (ch.fish) { stepFish(S, ch, inp, st, env, dt); return S.pose; }
+    if (ch.worm) { stepWorm(S, ch, inp, st, env, dt); return S.pose; }
+    if (ch.blob) { stepBlob(S, ch, inp, st, env, dt); return S.pose; }
+    if (inp.die && S.mode === 'swim') { if (ch.octo) leaveSwim(S, ch, env); else if (S.swim) { var ys = S.y; S.swim = null; leaveLadder(S, ch, env); S.y = S.lastY = ys; } }
     if (inp.die && S.mode !== 'ragdoll' && S.local && S.local.legs && S.local.legs.length) { letGo(S); ragdollStart(S, ch, env, inp.die); }
     if (S.mode === 'ragdoll') stepRagdoll(S, ch, inp, st, env, dt);
-    else if (S.mode === 'swim') stepSwim(S, ch, inp, st, env, dt);
+    else if (S.mode === 'swim') (ch.octo ? stepSwim : stepSwimBody)(S, ch, inp, st, env, dt);
     else if (S.mode === 'fly') stepFly(S, ch, inp, st, env, dt);
     else if (S.mode === 'ledge') stepLedge(S, ch, inp, st, env, dt);
     else if (S.mode === 'ride') stepRide(S, ch, inp, st, env, dt);
@@ -2827,6 +3438,12 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
     mantis: { shell: '#6f9f47', shell2: '#8dbd5c', limb: '#5c8a3b', dark: '#2a3a1e', sting: '#c9402b', eye: '#2a1f1a', wing: '#a9cf7b' },
     wasp: { shell: '#2a2421', shell2: '#e0a81c', limb: '#3b2f26', dark: '#17120f', sting: '#17120f', eye: '#6a2014', wing: '#c3d8e8', wingBone: '#8ea8bc' },
     octopus: { skin: '#b9483d', skin2: '#9b3a33', pale: '#ecc7ad', dark: '#2c1513' },
+    fish: { skin: '#6f8f8a', skin2: '#5a7873', belly: '#d9dccb', fin: '#3f5b58', dark: '#1d2625', eye: '#f2e9c9' },
+    shark: { skin: '#5d6b78', skin2: '#4f5c69', belly: '#e3e6e8', fin: '#434f5a', dark: '#161a1f', eye: '#cfd6dc' },
+    eel: { skin: '#59663f', skin2: '#4b5735', belly: '#cfc98f', fin: '#3f4a2c', dark: '#1b2014', eye: '#e9e2b4' },
+    snake: { skin: '#7d8a3a', skin2: '#5d6a2a', belly: '#d8d3a0', dark: '#20240f', eye: '#f2c230', tongue: '#c9402b' },
+    worm: { skin: '#c98a86', skin2: '#b57470', belly: '#e0aaa4', dark: '#4a2a28', eye: '#4a2a28', band: '#d9a39c' },
+    blob: { skin: '#58b368', skin2: '#479a57', belly: '#8fd39a', dark: '#17301c', eye: '#f4f7ee' },
     scorpion: { shell: '#4a3327', shell2: '#6a4630', limb: '#8a5a2c', dark: '#211712', sting: '#c9402b', eye: '#ffd23f' },
     horse: { coat: '#8a5a34', mane: '#2a1d16', spot: '#2a1d16', leg: '#3a2a20', muzzle: '#4a3426', dark: '#1c1512', eye: '#16100c', tack: '#5a3a22' },
     hyena: { coat: '#b3935c', mane: '#6f5636', spot: '#5a4429', leg: '#7a6040', muzzle: '#3a2d22', dark: '#2a211a', eye: '#ffd23f' },
@@ -2836,7 +3453,7 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
   var SPRITE = {
     soldier: { ppm: 24.4, cx: 0.25, dz: 0.3, tall: 1.95 }, person: { ppm: 24.4, cx: 0.0, dz: 0.3, tall: 1.95 }, technician: { ppm: 24.4, cx: 0.0, dz: 0.3, tall: 1.95 },
     scientist: { ppm: 24.4, cx: 0.0, dz: 0.3, tall: 1.95 }, gunner: { ppm: 24.4, cx: 0.25, dz: 0.3, tall: 1.95 }, commando: { ppm: 24.4, cx: 0.25, dz: 0.3, tall: 1.95 }, woman: { ppm: 24.4, cx: 0.0, dz: 0.3, tall: 1.95 }, hazmat: { ppm: 24.4, cx: 0.0, dz: 0.3, tall: 1.95 }, mech: { ppm: 8.9, cx: 0.45, dz: 1.3, tall: 5.1 },
-    quad: { ppm: 31, cx: 0.12, dz: 0.25, tall: 0.95 }, hyena: { ppm: 26, cx: 0.10, dz: 0.25, tall: 1.1 }, horse: { ppm: 14.5, cx: 0.2, dz: 0.35, tall: 2.05 }, raptor: { ppm: 15.5, cx: -0.15, dz: 0.3, tall: 1.85 }, scorpion: { ppm: 22, cx: 0.15, dz: 0.8, tall: 1.4 }, octopus: { ppm: 24, cx: -0.1, dz: 0.7, tall: 1.0 }, mantis: { ppm: 22, cx: 0.0, dz: 0.5, tall: 1.2 }, wasp: { ppm: 34, cx: 0.0, dz: 0.4, tall: 0.75 }, dragon: { ppm: 6.6, cx: -0.4, dz: 0.5, tall: 3.2 }, spider: { ppm: 13.4, cx: 0.25, dz: 1.5, tall: 2.0 }
+    quad: { ppm: 31, cx: 0.12, dz: 0.25, tall: 0.95 }, hyena: { ppm: 26, cx: 0.10, dz: 0.25, tall: 1.1 }, horse: { ppm: 14.5, cx: 0.2, dz: 0.35, tall: 2.05 }, raptor: { ppm: 15.5, cx: -0.15, dz: 0.3, tall: 1.85 }, scorpion: { ppm: 22, cx: 0.15, dz: 0.8, tall: 1.4 }, octopus: { ppm: 24, cx: -0.1, dz: 0.7, tall: 1.0 }, fish: { ppm: 62, cx: -0.02, dz: 0.2, tall: 0.42 }, shark: { ppm: 11, cx: -0.1, dz: 0.9, tall: 2.0 }, eel: { ppm: 26, cx: -0.15, dz: 0.2, tall: 0.5 }, snake: { ppm: 18, cx: -0.5, dz: 0.4, tall: 0.5 }, worm: { ppm: 30, cx: -0.3, dz: 0.3, tall: 0.4 }, blob: { ppm: 28, cx: 0, dz: 0.5, tall: 1.0 }, mantis: { ppm: 22, cx: 0.0, dz: 0.5, tall: 1.2 }, wasp: { ppm: 34, cx: 0.0, dz: 0.4, tall: 0.75 }, dragon: { ppm: 6.6, cx: -0.4, dz: 0.5, tall: 3.2 }, spider: { ppm: 13.4, cx: 0.25, dz: 1.5, tall: 2.0 }
   };
   // Image slots. axis says how a part's picture is laid along its bone:
   // down = top of the picture at the parent joint, up = bottom at the parent joint,
@@ -2895,6 +3512,12 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
     mantis: [['body', 'Abdomen', 'right'], ['head', 'Head', 'ball'], ['claw', 'Foreleg hook', 'right'], ['upperLeg', 'Upper leg', 'down'], ['lowerLeg', 'Lower leg', 'down']],
     wasp: [['body', 'Thorax', 'right'], ['head', 'Head', 'ball'], ['upperLeg', 'Upper leg', 'down'], ['lowerLeg', 'Lower leg', 'down'], ['wing', 'Wing', 'right']],
     octopus: [['mantle', 'Mantle', 'right'], ['head', 'Head', 'ball']],
+    fish: [['body', 'Body', 'right'], ['head', 'Head', 'right'], ['fin', 'Tail fin', 'right']],
+    shark: [['body', 'Body', 'right'], ['head', 'Head', 'right'], ['fin', 'Tail fin', 'right']],
+    eel: [['body', 'Body', 'right'], ['head', 'Head', 'right'], ['fin', 'Tail fin', 'right']],
+    snake: [['body', 'Body', 'right'], ['head', 'Head', 'right']],
+    worm: [['body', 'Body', 'right'], ['head', 'Head', 'right']],
+    blob: [['body', 'Body', 'ball']],
     scorpion: [['body', 'Carapace', 'right'], ['claw', 'Claw', 'right'], ['upperLeg', 'Upper leg', 'down'], ['lowerLeg', 'Lower leg', 'down']],
     hyena: [['body', 'Body', 'right'], ['head', 'Head', 'ball'], ['upperLeg', 'Upper leg', 'down'], ['lowerLeg', 'Lower leg', 'down']],
     horse: [['body', 'Body', 'right'], ['head', 'Head', 'ball'], ['upperLeg', 'Upper leg', 'down'], ['lowerLeg', 'Lower leg', 'down']],
@@ -3333,7 +3956,7 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
       if (K.arms) for (s = -1; s <= 1; s += 2) {
         // small arms, held folded under the chest
         G('arm' + (s > 0 ? 'N' : 'F'), s * 1.5, s > 0 ? 3 : 1); useJ('Chest');
-        var as = aside(add(p.front, add(mul(axF, -0.10), mul(bu, -K.chest * 0.7))), s * (wide * 0.8)), ae = add(as, add(mul(axF, 0.05), mul(bu, -K.arms))), ah = add(ae, add(mul(axF, K.arms * 0.9), mul(bu, 0.03)));
+        var as = aside(add(p.front, add(mul(axF, 0.07), mul(bu, -K.chest * 0.55))), s * (wide * 0.45)), ae = add(as, add(mul(axF, 0.05), mul(bu, -K.arms))), ah = add(ae, add(mul(axF, K.arms * 0.9), mul(bu, 0.03)));
         cap(as, ae, 0.032, C.coat, { of: 'body' }); cap(ae, ah, 0.026, C.leg, { of: 'body' }); ball(ah, 0.03, C.dark, { of: 'body' });
       }
       G('head', 0.5, 2);
@@ -3392,9 +4015,65 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
         G('arm' + k, lyr2, near ? 3 : 1);
         for (i = 0; i < an; i++) {
           J('Arm' + k + '_' + (i + 1), i ? 'Arm' + k + '_' + i : 'Body', arm[i], arm[i + 1]);
-          cap(arm[i], arm[i + 1], lerp(0.075, 0.018, i / (an - 1)), i % 2 ? C.skin : C.skin2, i === 0 ? { part: 'arm' } : { of: 'arm' });
+          cap(arm[i], arm[i + 1], lerp(c.octo.arm.thick[0], c.octo.arm.thick[1], i / (an - 1)), i % 2 ? C.skin : C.skin2, i === 0 ? { part: 'arm' } : { of: 'arm' });
         }
       });
+    } else if (c.fish) {
+      // a fish: links that swell behind the head and taper to the tail, a paler belly, a tail fin of two lobes, a back fin, two side fins
+      var fz = c.fish, fs = p.spine, fn = fs.length - 1, fL = c.L, fup = p.up, fax = p.axis, flt = [fax[1] * fup[2] - fax[2] * fup[1], fax[2] * fup[0] - fax[0] * fup[2], fax[0] * fup[1] - fax[1] * fup[0]];
+      var fr = function (t) { return 0.5 * fz.deep * fL * (t < 0.3 ? lerp(0.42, 1, t / 0.3) : lerp(1, 0.15, (t - 0.3) / 0.7)); }, big = fz.fin > 0.6;
+      G('body', 0, 2);
+      J('Head', null, fs[1], fs[0], flt);
+      for (i = 0; i < fn; i++) {
+        if (i > 0) J('Spine' + i, i > 1 ? 'Spine' + (i - 1) : 'Head', fs[i], fs[i + 1], flt);
+        var ra = 0.5 * (fr(i / fn) + fr((i + 1) / fn));
+        cap(fs[i], fs[i + 1], ra, C.skin, i === 0 ? { part: 'head' } : i === 1 ? { part: 'body' } : { of: 'body' });
+        cap(add(fs[i], mul(fup, -0.32 * ra)), add(fs[i + 1], mul(fup, -0.32 * ra)), 0.78 * ra, C.belly, { of: i === 0 ? 'head' : 'body' });
+      }
+      useJ('Head');
+      for (s = -1; s <= 1; s += 2) { var fe = add(p.eye, mul(flt, s * 0.36 * fz.wide * fL)); ball(fe, Math.max(0.03 * fL, 0.012), C.eye, { of: 'head' }); ball(add(fe, mul(flt, s * 0.012 * fL)), Math.max(0.016 * fL, 0.007), C.dark, { of: 'head', raw: true }); }
+      ball(add(mix(fs[0], fs[1], 0.5 * (1 - p.jaw)), mul(fup, -0.25 * fr(0) * p.jaw)), 0.5 * fr(0) * lerp(0.6, 1, p.jaw), C.dark, { of: 'head' });      // the open mouth; shut, it is inside the head
+      // the side fins, one in front of the body and one behind it
+      for (s = 0; s < 2; s++) { var pf = s === 0 ? p.fins.right : p.fins.left; G('fin' + s, s === 0 ? 3 : -3, s === 0 ? 3 : 1); J(s === 0 ? 'Fin_R' : 'Fin_L', fn > 2 ? 'Spine2' : 'Head', pf[0], pf[1], flt); cap(pf[0], pf[1], 0.022 * fL, C.fin, { of: 'body' }); }
+      G('fins', -0.5, 2);
+      var di = Math.max(1, Math.min(fn - 1, Math.floor(0.42 * fn)));
+      J('Dorsal', 'Spine' + di, p.fins.dorsal[0], p.fins.dorsal[1], flt);
+      cap(add(p.fins.dorsal[0], mul(fax, 0.06 * fL)), p.fins.dorsal[1], 0.02 * fL, C.fin, { of: 'body' }); cap(add(p.fins.dorsal[0], mul(fax, -0.07 * fL)), p.fins.dorsal[1], 0.018 * fL, C.fin, { of: 'body' });
+      var tb = p.fins.tail[0], tt = p.fins.tail[1], tlen = Math.sqrt(Math.pow(tt[0] - tb[0], 2) + Math.pow(tt[1] - tb[1], 2) + Math.pow(tt[2] - tb[2], 2));
+      J('Tail', 'Spine' + (fn - 1), tb, tt, flt);
+      cap(tb, add(tt, mul(fup, (big ? 0.75 : 0.5) * tlen)), 0.022 * fL, C.fin, { part: 'fin' }); cap(tb, add(tt, mul(fup, -(big ? 0.35 : 0.5) * tlen)), 0.022 * fL, C.fin, { of: 'fin' });
+      cap(tb, mix(tb, tt, 0.55), 0.03 * fL, C.fin, { of: 'fin' });
+    } else if (c.worm) {
+      // a snake or a worm: links along the spine, each as thick as the body is there; a head with eyes; a snake's tongue
+      var ws = p.spine, wn = ws.length - 1, wup = p.up, wlt = p.side, wr = p.radii;
+      G('body', 0, 2);
+      if (c.worm.side) J('Head', null, ws[1], ws[0], wlt); else J('Head', null, ws[0], add(ws[0], sub(ws[0], ws[1])), wlt);
+      for (i = 0; i < wn; i++) {
+        if (i > 0) J('Spine' + i, i > 1 ? 'Spine' + (i - 1) : 'Head', ws[i], ws[i + 1], wlt);
+        var wra = 0.5 * (wr[i] + wr[i + 1]), band = c.worm.side ? (i % 3 === 1 ? C.skin2 : C.skin) : (i === 3 || i === 4 ? C.band : i % 2 ? C.skin2 : C.skin);
+        if (c.worm.side) {
+          cap(ws[i], ws[i + 1], wra, band, i === 0 ? { part: 'head' } : i === 1 ? { part: 'body' } : { of: 'body' });
+          cap(add(ws[i], mul(wup, -0.4 * wra)), add(ws[i + 1], mul(wup, -0.4 * wra)), 0.72 * wra, C.belly, { of: i === 0 ? 'head' : 'body' });
+        } else ball(ws[i], wr[i], band, i === 0 ? { part: 'head' } : i === 1 ? { part: 'body' } : { of: 'body' });      // a worm's links change length: each is a ring at its joint, and the joints move apart and together
+      }
+      if (!c.worm.side) { J('Tip', 'Spine' + (wn - 1), ws[wn], add(ws[wn], sub(ws[wn], ws[wn - 1])), wlt); ball(ws[wn], wr[wn], C.skin2, { of: 'body' }); }
+      useJ('Head');
+      if (c.worm.side) {
+        ball(add(ws[0], mul(p.axis, 0.2 * wr[0])), 1.25 * wr[0], C.skin, { of: 'head' });
+        for (s = -1; s <= 1; s += 2) ball(add(p.eye, mul(wlt, s * 0.8 * wr[0])), 0.32 * wr[0], C.eye, { of: 'head', raw: true, on: p.eye });
+        { var tg = add(p.mouth, mul(p.axis, p.tongue)); cap(p.mouth, tg, 0.004, C.tongue, { of: 'head', raw: true, fx: true }); for (s = -1; s <= 1; s += 2) cap(tg, add(tg, add(mul(p.axis, 0.012), mul(wlt, s * 0.008))), 0.003, C.tongue, { of: 'head', raw: true, fx: true }); }
+        ball(add(mix(ws[0], p.mouth, p.jaw), mul(wup, -0.3 * wr[0] * p.jaw)), 0.7 * wr[0] * lerp(0.6, 1, p.jaw), C.dark, { of: 'head' });
+      }
+    } else if (c.blob) {
+      // a blob: a ball at each of its points, and a bigger one in the middle of them; two eyes in front
+      G('body', 0, 2);
+      J('Body', null, p.root, add(p.root, p.axis), p.side);
+      var bmid = Math.min(p.size.long, p.size.tall, p.size.wide);
+      ball(p.root, 0.86 * bmid, C.skin, { part: 'body' });
+      for (i = 0; i < p.pts.length; i++) { J('Blob' + (i + 1), 'Body', p.pts[i], add(p.pts[i], p.axis), p.side); ball(p.pts[i], p.r, i % 2 ? C.skin : C.skin2, { of: 'body' }); }
+      J('Eyes', 'Body', p.eye, add(p.eye, p.axis), p.side);              // the eyes face the way it goes while the skin rolls round them
+      for (s = 0; s < 2; s++) { ball(p.eyes[s], 0.16 * c.blob.r, C.eye, { of: 'body', raw: true, on: p.root }); ball(add(p.eyes[s], mul(p.axis, 0.09 * c.blob.r)), 0.07 * c.blob.r, C.dark, { of: 'body', raw: true, on: p.root }); }
+      ball(p.mouth, 0.2 * c.blob.r * lerp(0.35, 1, p.jaw), C.dark, { of: 'body', raw: true, on: p.root });
     } else if (c.arthro) {
       // arthropods: a scorpion (carapace, beaded tail with a sting, two claws), a mantis (upright front, folded striking forelegs), a wasp (thorax, hanging striped abdomen, wings)
       var az = c.arthro, look = az.look || 'scorpion', sax = unit(sub(p.front, p.back)), sup = perp(sax), sn4 = p.legs.length / 2, st4 = p.tailPts, sn5 = st4 ? st4.length - 1 : 0;
@@ -3664,9 +4343,12 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
     var G = M.G, DT = 1 / 120;
     var DEF_STYLE = { bounce: 1, stride: 1, arm: 1, lean: 1, step: 1, snap: 0.3 };
     function flat() { return 0; }
-    function walkSpeed(c) { return Math.round(Math.sqrt(0.22 * G * c.L) * 20) / 20; }
-    function runSpeed(c) { return c.gait.run ? Math.min(c.vmax, Math.round(Math.sqrt(1.7 * G * c.L) * 20) / 20) : c.vmax; }
-    function clipNames(ch) { var n = clipBase(ch).filter(function (c) { return c !== 'sting' || ch.tail; }), at; n.splice(n.indexOf('walk') + 1, 0, 'back', 'left', 'right'); at = n.indexOf('hit'); if (ch.fly) n.splice(at, 0, 'fly'); if (ch.fly && ch.fly.hover) n.splice(at + 1, 0, 'hover'); return n; }
+    function legless(c) { return !!(c.fish || c.worm || c.blob); }
+    function walkSpeed(c) { return legless(c) ? 0.4 * c.vmax : Math.round(Math.sqrt(0.22 * G * c.L) * 20) / 20; }
+    function runSpeed(c) { return legless(c) ? 0.9 * c.vmax : c.gait.run ? Math.min(c.vmax, Math.round(Math.sqrt(1.7 * G * c.L) * 20) / 20) : c.vmax; }
+    // bodies with no legs: swimming or crawling slowly and fast, the bite, turning about, dying (a blob hops; a worm has one pace and no bite)
+    function clipNames(ch) { if (legless(ch)) return ch.blob ? ['idle', 'walk', 'run', 'jump', 'attack', 'turn', 'die'] : ch.worm && !ch.worm.strike ? ['idle', 'walk', 'turn', 'die'] : ['idle', 'walk', 'run', 'attack', 'turn', 'die']; return clipNamesLegged(ch); }
+    function clipNamesLegged(ch) { var n = clipBase(ch).filter(function (c) { return c !== 'sting' || ch.tail; }), at; n.splice(n.indexOf('walk') + 1, 0, 'back', 'left', 'right'); at = n.indexOf('hit'); if (ch.fly) n.splice(at, 0, 'fly'); if (ch.fly && ch.fly.hover) n.splice(at + 1, 0, 'hover'); return n; }
     function clipBase(ch) { return ch.octo ? ['idle', 'walk', 'sneak', 'attack', 'swim', 'hover', 'hit', 'turn', 'die'] : ch.arthro ? ['idle', 'walk', 'run', 'sneak', 'attack', 'sting', 'hit', 'turn', 'die'] : ch.beast ? ['idle', 'walk', 'run', 'gallop', 'sneak', 'jump', 'attack', 'pounce', 'hit', 'turn', 'die'] : ch.kind === 'biped' ? ['idle', 'walk', 'run', 'sneak', 'jump', 'attack', 'reload', 'chop', 'thrust', 'block', 'throw', 'pickup', 'carry', 'putdown', 'guard', 'jab', 'cross', 'hook', 'hit', 'turn', 'climb', 'hang', 'climbup', 'die'] : ['idle', 'walk', 'run', 'sneak', 'jump', 'attack', 'hit', 'turn', 'die']; }
 
     // ------------------------------------------------------------ recording
@@ -3717,12 +4399,13 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
       } else if (name === 'jump') {
         run(3); inp.jump = true; step(DT); inp.jump = false;
         var fps = o.fps || 12, per = Math.round(1 / fps / DT), tail = 0; frames = [];
-        while (frames.length < 40 && tail < 2) { frames.push(grab()); for (var j = 0; j < per; j++) step(DT); if (!S.jump) tail++; }
+        var flown = false;
+        while (frames.length < 40 && tail < 2) { frames.push(grab()); for (var j = 0; j < per; j++) step(DT); if (ch.blob) { if (S.blob.air > 0.5) flown = true; if (flown && S.blob.air < 0.5) tail += 0.34; } else if (!S.jump) tail++; }
         dur = frames.length / fps; loop = false;
       } else if (name === 'attack') {
         if (ch.mount.civil) return null;                                     // people in plain clothes have no weapon to attack with (they have fists: guard, jab, cross, hook)
         inp.aim = [1e4, 0]; run(2); inp.aim = [1e4, S.y + 0.3 * ch.L]; run(1);
-        if (ch.beast) { inp.bite = {}; step(DT); inp.bite = null; }          // an animal's attack is its bite
+        if (ch.beast || legless(ch)) { inp.bite = {}; step(DT); inp.bite = null; }          // an animal's attack is its bite
         else if (ch.arthro && ch.arthro.claw) { inp.pinch = {}; step(DT); inp.pinch = null; }  // a scorpion's is its claw, a mantis's both forelegs
         else if (ch.arthro) { inp.sting = {}; step(DT); inp.sting = null; }  // a wasp's is its sting
         else if (ch.octo) { inp.grab = {}; step(DT); inp.grab = null; }      // an octopus's is an arm shot out to grab
@@ -5116,7 +5799,7 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
   var ch, env, S, yOff = 0, pose = null, footprints = [], trail = [], xf = null, held = null, keep = {};
   var cam = { y: 0, z: 0, look: 1, yaw: 0, pit: 0, fx: 0 }, aimScreen = null, firing = false, fireOnce = false, jumpOnce = false, dieOnce = null, hitOnce = null, reloadOnce = false, ladFrame = null, lastK = -1, simTick = 0;
   var rider = null, riderArmed = false;                          // a soldier on the back of the character on stage
-  var IMG = { soldier: {}, mech: {}, quad: {}, hyena: {}, horse: {}, raptor: {}, scorpion: {}, octopus: {}, mantis: {}, wasp: {}, dragon: {}, spider: {}, person: {}, technician: {}, scientist: {}, hazmat: {}, woman: {}, gunner: {}, commando: {} };
+  var IMG = { soldier: {}, mech: {}, quad: {}, hyena: {}, horse: {}, raptor: {}, scorpion: {}, octopus: {}, fish: {}, shark: {}, eel: {}, snake: {}, worm: {}, blob: {}, mantis: {}, wasp: {}, dragon: {}, spider: {}, person: {}, technician: {}, scientist: {}, hazmat: {}, woman: {}, gunner: {}, commando: {} };
   // Who a person is: what is worn other than the character's own, colours by name other than its own, build and height.
   var gen = { wear: {}, colors: {}, build: 1, height: null };
   if (boot.gen && typeof boot.gen === 'object') { gen.wear = boot.gen.wear || {}; gen.colors = boot.gen.colors || {}; gen.build = +boot.gen.build || 1; gen.height = +boot.gen.height || null; }
@@ -5139,6 +5822,11 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
     if (kind === 'flat') base = function () { return 0; };
     else if (kind === 'rough') base = function (x) { return L * (0.10 * Math.sin(x / (1.9 * L)) + 0.05 * Math.sin(x / (0.73 * L) + 1.3)); };
     else if (kind === 'course') base = function (x) { return course ? courseY(x) : 0; };
+    else if (kind === 'water') {
+      // a pond, sized by the leg: a bank, a slope down to water over the head, a bottom, a slope up, a bank; then again. The water stands at 0
+      var pk = Math.max(L / 0.92, 0.6), pd = Math.max(2.7 * pk, 2.6);
+      base = function (x) { var xm = x / pk; xm = xm - Math.floor(xm / 44) * 44; var q = xm < 5 ? 0 : xm < 14 ? (xm - 5) / 9 : xm < 30 ? 1 : xm < 39 ? (39 - xm) / 9 : 0; return 0.28 * pk - (pd + 0.28 * pk) * q * q * (3 - 2 * q) + 0.06 * pk * q * Math.sin(1.7 * xm); };
+    }
     else base = function (x) { var k = ((Math.floor(x / (1.3 * L)) % 8) + 8) % 8; return L * 0.17 * [0, 1, 2, 3, 3, 2, 1, 0][k]; };
     return function (x) { return base(x) + yOff; };
   }
@@ -5148,6 +5836,7 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
      a gap, a drop, a wall to catch the edge of, a long drop, and stairs back up. Everything is sized by the body's
      own leg. A runner can be left to do it alone; the panel measures what the body does on the way. */
   var course = null, pilotOn = true, takeOnce = false;
+  var wasFish = false;
   function buildCourse() {
     if (!ch.jumpH) return null;
     var k = ch.L / 0.92, bip = ch.kind === 'biped', vrun = Math.min(0.72 * ch.vmax, 2.3 * Math.sqrt(G * ch.L)), air = 2 * Math.sqrt(2 * ch.jumpH * ch.L / G);
@@ -5265,14 +5954,20 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
     if (ch.mount.type === 'held' && !M.kitFits(ch, set.kit)) set.kit = ch.mount.kit;       // a soldier's kits are not a person's
     wall = null; baseTerrain = makeTerrain(set.terrain, ch.L);
     if (set.terrain === 'course' && !ch.jumpH) set.terrain = 'steps';      // only for bodies that can leave the ground
+    if (ch.fish) set.terrain = 'water';                                    // and a fish is nowhere else
     course = set.terrain === 'course' ? buildCourse() : null; if (course) courseLap(0);
     baseTerrain = makeTerrain(set.terrain, ch.L);
     blocks = [];
-    env = { terrain: function (x, z) { var y = baseTerrain(x, z), i; for (i = 0; i < blocks.length; i++) if (x > blocks[i].x && x <= blocks[i].x1) y += blocks[i].h; return y; }, ladder: null };
+    env = { terrain: function (x, z) { var y = baseTerrain(x, z), i; for (i = 0; i < blocks.length; i++) if (x > blocks[i].x && x <= blocks[i].x1) y += blocks[i].h; return y; }, ladder: null,
+      water: set.terrain === 'water' ? function () { return yOff; } : null };
     S = M.createState(ch, env); rider = null; riderArmed = false;
+    if (ch.fish) { M.place(S, ch, env, 22 * Math.max(ch.L / 0.92, 0.6), 0, 0); set.crouch = 0.45; }      // in the middle of the pond, half-way down
+    else if (wasFish) set.crouch = 0;
+    wasFish = !!ch.fish;
     footprints = []; trail = []; xf = null; held = null; lastK = -1; set.ladder = false; set.down = false; set.steer = 0; set.heading = null; set.dir = 0; ladFrame = null; keep = {};
     grenades = []; sparks = []; inks = []; swimDown = false; crateObj = null; cratePending = null; wantPick = false; wantPut = false; throwOnce = null; guardOn = false; punchOnce = null; F = null;
     cam.y = S.gRef.x; cam.z = 0; cam.look = 1;
+    crowdBuild();
     if (!keepSpeed) set.speed = B.walkSpeed(ch);
     set.speed = clamp(set.speed, 0, ch.vmax);
     pose = null; clearStrip();
@@ -5348,22 +6043,119 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
     worldStep(dt);
   }
 
+  // ------------------------------------------------------------------ many at once
+  /* The same body many times over, moved in one of two ways. "Each stepped whole": every one has its own state and
+     is stepped like the one on stage. "One stride shared": one body is stepped through a stride once and its parts
+     kept as plain numbers at 24 moments; every other body is drawn from those, at the moment its own distance
+     covered puts it in the stride - so its feet stay where they were put down - at its own pace, size and start.
+     The readings time the two: the stepping, the making of drawable parts from a pose, and the drawing. */
+  var crowd = null, crowdSet = { n: 0, mode: 'whole' }, crowdT = { step: 0, pose: 0, draw: 0 };
+  function hash(k, j) { var x = Math.sin(k * 127.1 + j * 311.7) * 43758.5453; return x - Math.floor(x); }
+  function crowdSpeed() { return Math.max(set.speed, 0.15 * ch.vmax); }
+  function crowdCycle(v) {
+    // one body walked on level ground until it is in its stride, then one stride of it kept
+    var e2 = { terrain: function () { return 0; }, ladder: null, water: null }, Sl = M.createState(ch, e2), i, frames = [], last = 0, x0 = 0, on = false, tpl = null, pz;
+    var inp = { speed: v, heading: 0 };
+    for (i = 0; i < 120 * 4; i++) { M.step(Sl, ch, inp, set.style, e2, DT); Sl.events.length = 0; }
+    last = Sl.phase;
+    for (i = 0; i < 1500 && frames.length < 600; i++) {
+      var po = M.step(Sl, ch, inp, set.style, e2, DT), wrapped = Sl.phase < last - 0.5; Sl.events.length = 0; last = Sl.phase;
+      if (wrapped && on) break;
+      if (wrapped) { on = true; x0 = Sl.px; }
+      if (!on && i < 700) continue;
+      if (!on) { on = true; x0 = Sl.px; }      // (a body with no stride to speak of: any stretch will do)
+      var pr = R.buildPrims(po, ch, look({ flash: false })), fl = new Float32Array(pr.length * 6), k;
+      if (!tpl) tpl = pr; else if (pr.length !== tpl.length) continue;
+      for (k = 0; k < pr.length; k++) { var qa = pr[k].a, qb = pr[k].b || pr[k].a; fl[6 * k] = qa[0] - Sl.px; fl[6 * k + 1] = qa[1]; fl[6 * k + 2] = qa[2] - Sl.pz; fl[6 * k + 3] = qb[0] - Sl.px; fl[6 * k + 4] = qb[1]; fl[6 * k + 5] = qb[2] - Sl.pz; }
+      frames.push(fl);
+    }
+    var K = Math.min(24, frames.length), keys = [];
+    for (i = 0; i < K; i++) keys.push(frames[Math.floor(i * frames.length / K)]);
+    return { keys: keys, tpl: tpl, stride: Math.max(Sl.px - x0, 1e-3), v: v, bytes: K * tpl.length * 24 };
+  }
+  function crowdBuild() {
+    crowd = null;
+    if (!crowdSet.n || F) return;
+    var n = crowdSet.n, hw = 0.3 * ch.L, i, k;
+    for (i = 0; i < ch.legs.length; i++) hw = Math.max(hw, Math.abs(ch.legs[i].rest[1]));
+    var sz = 2 * hw + 0.6 * Math.max(ch.L, 0.5), sx = Math.max(1.3, 2.6 * ch.L), rows = Math.max(2, 2 * Math.round(Math.sqrt(n * sx / (3 * sz)) / 2)), cols = Math.ceil(n / rows);
+    crowd = { n: n, mode: crowdSet.mode, bodies: [], Lx: cols * sx, v: crowdSpeed(), cyc: null, ch: ch.id };
+    if (crowd.mode === 'shared') crowd.cyc = crowdCycle(crowd.v);
+    for (k = 0; k < n; k++) {
+      var r = k % rows, c = Math.floor(k / rows), b = { x: S.px + (c - (cols - 1) / 2) * sx + (hash(k, 1) - 0.5) * 0.5 * sx, z: (r - rows / 2 + 0.5) * sz + (hash(k, 2) - 0.5) * 0.3 * sz, pace: 0.88 + 0.24 * hash(k, 3), size: 0.93 + 0.14 * hash(k, 4), off: hash(k, 5), dist: 0, S: null, prims: null };
+      if (crowd.mode === 'whole') { b.S = M.createState(ch, env); M.place(b.S, ch, env, b.x, b.z, 0); }
+      else b.prims = crowd.cyc.tpl.map(function (q) { var o = {}, key; for (key in q) o[key] = q[key]; o.a = [0, 0, 0]; if (q.b) o.b = [0, 0, 0]; o.r0 = q.r; return o; });
+      crowd.bodies.push(b);
+    }
+  }
+  function crowdStep(dt) {
+    if (crowd.ch !== ch.id) { crowdBuild(); if (!crowd) return; }
+    var t0 = performance.now(), i, b, v = crowdSpeed(), half = 0.5 * crowd.Lx;
+    for (i = 0; i < crowd.n; i++) {
+      b = crowd.bodies[i];
+      if (b.S) { M.step(b.S, ch, { speed: v * b.pace, heading: 0 }, set.style, env, dt); b.S.events.length = 0; b.x = b.S.px; }
+      else { b.x += crowd.cyc.v * b.pace * dt; b.dist += crowd.cyc.v * b.pace * dt; }
+    }
+    crowdT.step += ((performance.now() - t0) * 1000 / crowd.n - crowdT.step) * 0.05;
+    // one that has fallen out of the field comes in again at the other end
+    for (i = 0; i < crowd.n; i++) {
+      b = crowd.bodies[i];
+      if (Math.abs(b.x - S.px) <= half) continue;
+      b.x += b.x < S.px ? crowd.Lx : -crowd.Lx;
+      if (b.S) M.place(b.S, ch, env, b.x, b.z, 0);
+    }
+  }
+  function crowdLists(proj) {
+    var t0 = performance.now(), out = [], i, k, b, pr, cyc = crowd.cyc;
+    for (i = 0; i < crowd.n; i++) {
+      b = crowd.bodies[i];
+      if (b.S) { if (!b.S.pose) continue; pr = R.buildPrims(b.S.pose, ch, look({ flash: false })); pr.depth = proj(b.S.pose.root)[2]; }
+      else {
+        // where it is in the stride, by the ground it has covered; the two kept moments either side of that, mixed
+        var K = cyc.keys.length, ph = (b.off + b.dist / (cyc.stride * b.size)) % 1 * K, i0 = Math.floor(ph) % K, i1 = (i0 + 1) % K, t = ph - Math.floor(ph), A = cyc.keys[i0], B2 = cyc.keys[i1], f = b.size, gy = env.terrain(b.x, b.z);
+        pr = b.prims;
+        for (k = 0; k < pr.length; k++) {
+          var q = pr[k], o = 6 * k;
+          q.a[0] = b.x + f * (A[o] + (B2[o] - A[o]) * t); q.a[1] = gy + f * (A[o + 1] + (B2[o + 1] - A[o + 1]) * t); q.a[2] = b.z + f * (A[o + 2] + (B2[o + 2] - A[o + 2]) * t);
+          if (q.b) { q.b[0] = b.x + f * (A[o + 3] + (B2[o + 3] - A[o + 3]) * t); q.b[1] = gy + f * (A[o + 4] + (B2[o + 4] - A[o + 4]) * t); q.b[2] = b.z + f * (A[o + 5] + (B2[o + 5] - A[o + 5]) * t); }
+          q.r = q.r0 * f; if (q.on) q.on = q.a;
+        }
+        pr.depth = proj([b.x, gy + ch.rootHeight, b.z])[2];
+      }
+      out.push(pr);
+    }
+    crowdT.pose += ((performance.now() - t0) * 1000 / crowd.n - crowdT.pose) * 0.1;
+    return out;
+  }
+  function crowdReadings() {
+    $('kN').textContent = crowd ? crowd.n + 1 : 1;
+    if (!crowd) { ['kStep', 'kPose', 'kDraw', 'kCap', 'kKept'].forEach(function (id2) { $(id2).textContent = '–'; }); return; }
+    var us = function (x) { return x >= 10 ? x.toFixed(0) + ' µs' : x.toFixed(2) + ' µs'; };
+    $('kStep').textContent = crowdT.step < 0.01 ? 'under 0.01 \u00b5s' : us(crowdT.step); $('kPose').textContent = us(crowdT.pose); $('kDraw').textContent = crowdT.draw.toFixed(1) + ' ms';
+    $('kCap').textContent = Math.round(1e6 / 60 / Math.max(crowdT.step + crowdT.pose, 1e-3)).toLocaleString('en-US');
+    $('kKept').textContent = crowd.cyc ? crowd.cyc.keys.length + ' moments, ' + (crowd.cyc.bytes / 1024).toFixed(0) + ' kB' : 'a state each';
+  }
+
   function simStep(dt) {
     if (F) { fightStep(dt); return; }
     var busy = wantPick || wantPut;
     var inp = { speed: busy ? 0 : set.speed, crouch: set.crouch, aim: aimWorld(), fire: firing || fireOnce, armed: set.armed, kit: set.kit, reload: reloadOnce, jump: jumpOnce, die: dieOnce, hit: hitOnce,
       steer: set.steer, heading: set.steer ? null : set.heading, dir: set.dir * Math.PI / 180, climb: climbOnce || (S.mode === 'ledge' && jumpOnce), drop: dropOnce, guard: guardOn, punch: punchOnce, throw: throwOnce,
       swing: swingOnce || (S.kit === 'sword' && (firing || fireOnce) ? { kind: 'slash' } : null), block: S.kit === 'sword' && blockHeld,
-      bite: ch.beast && (firing || fireOnce) && !(rider && riderArmed) ? { target: aimWorld() } : null, pounce: pounceOnce,
+      bite: (ch.beast || ((ch.fish || ch.worm || ch.blob) && fireOnce)) && (firing || fireOnce) && !(rider && riderArmed) ? { target: aimWorld() } : null, pounce: pounceOnce,
       pinch: ch.arthro && ch.arthro.claw && (firing || fireOnce) ? { target: aimWorld() } : null,
       sting: stingOnce || (ch.arthro && !ch.arthro.claw && (firing || fireOnce) ? { target: aimWorld() } : null),
-      grab: ch.octo && (firing || fireOnce) ? { target: aimWorld() } : null, ink: inkOnce, depth: swimDown ? 0.3 : 0.4 + 1.6 * (1 - set.crouch),
+      grab: ch.octo && (firing || fireOnce) ? { target: aimWorld() } : null, ink: inkOnce, depth: ch.fish ? (env.water ? Math.max(0, env.water(S.px, S.pz) - env.terrain(S.px, S.pz)) : 6 * ch.L) * (0.08 + 0.84 * (1 - set.crouch)) : swimDown ? 0.3 : 0.4 + 1.6 * (1 - set.crouch),
+      dive: 2.2 * set.crouch * ch.L / 0.92, dart: !!ch.fish && (jumpOnce || !!pounceOnce),
       height: ch.fly ? (swimDown ? ch.fly.low : ch.fly.low + (1 - set.crouch) * (1.6 * ch.fly.height - ch.fly.low)) : undefined };
     var quiet = S.mode === 'ground' && S.standing && !S.act && !S.jump;
     if (wantPick && quiet && !S.carry && crateObj && !crateObj.fall) inp.pickup = { at: crateObj.pos, heading: crateObj.heading };
     if (wantPut && quiet && S.carry) inp.putdown = true;
     if (course) coursePilot(inp, dt);
+    // a fish left to itself turns back before the bank
+    if (ch.fish && env.water && !set.steer) { var fa = 3.5 * ch.L + 0.8 * S.v, fd = env.water(S.px, S.pz) - env.terrain(S.px + Math.cos(S.h) * fa, S.pz + Math.sin(S.h) * fa); if (fd < 4 * ch.fish.deep * ch.L && S.stats && S.stats.gait !== 'Stranded') { set.heading = Math.abs(S.h) < 1.57 ? Math.PI : 0; inp.heading = set.heading; } }
     pose = M.step(S, ch, inp, set.style, env, dt);
+    if (crowd) crowdStep(dt);
     if (rider) {
       // the rider is stepped after its mount, with the mount handed to it
       var rin = { aim: aimWorld(), armed: riderArmed, fire: riderArmed && (firing || fireOnce), kit: 'rifle', die: inp.die, hit: inp.hit };
@@ -5398,7 +6190,7 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
     worldStep(dt);
     if ((simTick++ & 1) === 0) { trail.push([S.px, S.y, S.pz]); if (trail.length > 170) trail.shift(); }
     if (xf) { xf.t += dt / xf.dur; if (xf.t >= 1) xf = null; }
-    var target = S.mode === 'ladder' || S.mode === 'ledge' ? S.y - ch.rootHeight : S.mode === 'ragdoll' ? env.terrain(S.px) : S.gRef.x, ck = 1 - Math.exp(-dt * 5);
+    var target = S.mode === 'ladder' || S.mode === 'ledge' ? S.y - ch.rootHeight : S.mode === 'ragdoll' ? env.terrain(S.px) : S.mode === 'swim' && !ch.octo ? S.y - (ch.fish ? 0.9 * ch.viewH * 0.4 : 0.9 * ch.rootHeight) : S.gRef.x, ck = 1 - Math.exp(-dt * 5);
     cam.y += (target - cam.y) * ck; cam.z += (S.pz - cam.z) * ck; cam.look += (Math.cos(S.h) - cam.look) * (1 - Math.exp(-dt * 2.5));
     var k = Math.floor(S.phase * 8) % 8;
     if (k !== lastK && S.stats.v > 0.02) { lastK = k; bake(k); }
@@ -5527,7 +6319,7 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
   // --------------------------------------------------------- projection
   var stage = $('stage'), ctx = stage.getContext('2d'), W = 800, H = 400, dpr = 1;
   function projParams() {
-    var vh = ch.viewH * (S.mode === 'fly' ? ch.fly.view : 1); camView += (vh - camView) * 0.06; if (Math.abs(camView - vh) > 3 * ch.viewH) camView = vh;
+    var vh = ch.viewH * (S.mode === 'fly' ? ch.fly.view : 1) * (crowd ? 2.4 : 1); camView += (vh - camView) * 0.06; if (Math.abs(camView - vh) > 3 * ch.viewH) camView = vh;
     var ppm = Math.min(H * 0.70 / camView, W / (camView * 1.75)) * heightNow() / MAN;      // a shorter person: the same body, seen smaller
     return { cx: F ? cam.fx : S.px + cam.look * (W * 0.09) / ppm, cy: cam.y, cz: cam.z, ppm: ppm, yaw: cam.yaw, pit: cam.pit, ox: W * 0.5, oy: H * 0.80 };
   }
@@ -5681,7 +6473,10 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
         R.cratePrims(lists[0], { c: crateObj.pos, f: [hc, 0, hs], u: [0, 1, 0], side: [-hs, 0, hc], size: M.CRATE });
       }
     }
-    lists.sort(function (m, n) { return m.depth - n.depth; }).forEach(function (pr) { drawPrims(ctx, proj, P.ppm, pr, R.SPRITE[ch.id].dz, 1.5, TOK.outline, keep, rider ? null : partsOf(ch.id)); });
+    if (crowd && !F && crowd.ch === ch.id) lists = lists.concat(crowdLists(proj));
+    var tDraw = performance.now();
+    lists.sort(function (m, n) { return m.depth - n.depth; }).forEach(function (pr) { drawPrims(ctx, proj, P.ppm, pr, R.SPRITE[ch.id].dz, 1.5, TOK.outline, keep, rider || crowd ? null : partsOf(ch.id)); });
+    crowdT.draw += (performance.now() - tDraw - crowdT.draw) * 0.1;
 
     for (i = 0; i < inks.length; i++) {
       var nk2 = inks[i], np = proj(nk2.p); ctx.globalAlpha = 0.5 * (1 - nk2.t / 3); ctx.fillStyle = '#1d1a22';
@@ -5726,6 +6521,7 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
     }
 
     if (course) drawThings(P, proj, shown);
+    if (env.water) drawWater(P, proj);
     var am = set.view !== 'side' && set.overlays && !set.down && !F ? aimWorld() : null;
     if (am && am.length === 3 && P.pit > 0.12) {
       // where the aim point is over the ground: a mark on the ground and a line up to it
@@ -5746,6 +6542,25 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
     }
   }
 
+  // water: seen through, from its surface down to the ground, wherever the ground is below it
+  function drawWater(P, proj) {
+    var half = W / P.ppm / Math.max(Math.cos(P.yaw), 0.5) * 0.5 + ch.viewH, pad = (W * 0.09) / P.ppm, x0 = P.cx - half - pad, x1 = P.cx + half + pad, dx = ch.L * 0.07;
+    var zH = (ch.kind === 'hex' ? 2.0 : 1.5) * ch.L, zc = P.cz, wl = env.water(P.cx, zc), x, run = null, runs = [], i, r, a, b;
+    if (wl == null) return;
+    for (x = x0; x <= x1 + dx; x += dx) { var g = env.terrain(x); if (g < wl && x <= x1) { if (!run) runs.push(run = []); run.push([x, g]); } else run = null; }
+    for (i = 0; i < runs.length; i++) {
+      r = runs[i]; if (r.length < 2) continue;
+      ctx.fillStyle = 'rgba(58, 124, 150, 0.30)';
+      ctx.beginPath(); a = proj([r[0][0], wl, zc + zH]); ctx.moveTo(a[0], a[1]); b = proj([r[r.length - 1][0], wl, zc + zH]); ctx.lineTo(b[0], b[1]);
+      for (x = r.length - 1; x >= 0; x--) { a = proj([r[x][0], r[x][1], zc + zH]); ctx.lineTo(a[0], a[1]); }
+      ctx.closePath(); ctx.fill();
+      if (Math.abs(P.yaw) > 0.01) {
+        ctx.fillStyle = 'rgba(120, 180, 200, 0.26)';
+        ctx.beginPath(); a = proj([r[0][0], wl, zc - zH]); ctx.moveTo(a[0], a[1]); a = proj([r[r.length - 1][0], wl, zc - zH]); ctx.lineTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); a = proj([r[0][0], wl, zc + zH]); ctx.lineTo(a[0], a[1]); ctx.closePath(); ctx.fill();
+      }
+      ctx.strokeStyle = 'rgba(40, 100, 128, 0.75)'; ctx.lineWidth = 1.5; ctx.beginPath(); a = proj([r[0][0], wl, zc + zH]); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+    }
+  }
   // the course's furniture (behind the body) and the things on it (in front)
   function drawCourse(P, proj) {
     var C = course, k = C.k, line = function (a, b, w) { var p = proj(a), q = proj(b); ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); ctx.stroke(); };
@@ -6001,6 +6816,17 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
   }
 
   // ----------------------------------------------------------------- UI
+  function waterReadings(st) {
+    var wl = env.water(S.px, S.pz), d = wl - env.terrain(S.px, S.pz), sw = S.mode === 'swim', stat = ch.torso ? ch.rootHeight + ch.torso.len + ch.torso.neck + 2 * ch.torso.headR : 2 * ch.rootHeight;
+    $('wDepth').textContent = d > 0 ? d.toFixed(2) + ' m' : 'none';
+    $('wState').textContent = ch.fish ? st.gait : sw ? st.gait : d > 0.02 ? 'On its feet' : 'Dry';
+    $('wUnder').textContent = ch.fish ? (st.gait === 'Stranded' ? 'aground' : 'all') : Math.round(100 * (sw ? st.sub || 0 : clamp(d / stat, 0, 1))) + ' %';
+    $('wPace').textContent = (S.v / ch.L).toFixed(2) + ' L/s';
+    $('wBeat').textContent = ch.fish ? (st.beat || 0).toFixed(1) + ' /s' : sw ? (60 / st.period).toFixed(0) + ' /min' : '\u2013';
+    $('wSweep').textContent = ch.fish ? (100 * (st.sway || 0) / ch.L).toFixed(0) + ' % L' : sw && st.work != null ? Math.round(100 * st.work) + ' % of weight' : '\u2013';
+    $('wSt').textContent = ch.fish && st.St ? st.St.toFixed(2) : '\u2013';
+    $('wSweepLabel').textContent = ch.fish ? 'Tail sweep' : 'Works to stay up';
+  }
   function courseReadings() {
     var C = course, a = C.air || C.lastAir, im = C.impact, r = C.reach, mm = function (x) { return (1000 * x).toFixed(x < 0.0005 ? 3 : 1); };
     $('cAir').textContent = a ? (a.fell ? 'a fall' : 'a jump') + (a.len != null ? ' of ' + a.len.toFixed(2) + ' m' + (a.fell ? '' : ', ' + a.rise.toFixed(2) + ' m high') : '') : '\u2013';
@@ -6016,9 +6842,11 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
   var STYLE_IDS = { bounce: 'sBounce', stride: 'sStride', arm: 'sArm', lean: 'sLean', step: 'sStep', snap: 'sSnap' };
   function press(el, on) { el.setAttribute('aria-pressed', on ? 'true' : 'false'); }
   function syncUI() {
+    [].forEach.call($('crowdN').children, function (b) { press(b, +b.dataset.n === crowdSet.n); }); [].forEach.call($('crowdMode').children, function (b) { press(b, b.dataset.m === crowdSet.mode); });
     var biped = ch.kind === 'biped', civil = !!ch.mount.civil, k;
     [].forEach.call($('chars').children, function (b) { press(b, b.dataset.ch === set.ch); });
-    [].forEach.call($('terrain').children, function (b) { press(b, b.dataset.t === set.terrain); b.disabled = set.ladder || (b.dataset.t === 'course' && !ch.jumpH); });
+    [].forEach.call($('terrain').children, function (b) { press(b, b.dataset.t === set.terrain); b.disabled = set.ladder || (b.dataset.t === 'course' && !ch.jumpH) || (!!ch.fish && b.dataset.t !== 'water'); });
+    $('waterBox').hidden = set.terrain !== 'water';
     $('courseBox').hidden = !course; $('pilot').hidden = !course; press($('pilot'), pilotOn); $('takeBtn').hidden = !course || pilotOn || !course.bip;
     [].forEach.call($('presets').children, function (b) { press(b, b.dataset.p === set.preset); });
     [].forEach.call($('fps').children, function (b) { press(b, +b.dataset.f === set.fps); });
@@ -6043,15 +6871,15 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
     $('ledge').hidden = !biped; $('ledge').disabled = set.down || set.ladder || !!F || (!!wall && S.mode !== 'ledge'); press($('ledge'), !!wall);
     $('ledge').textContent = S && S.mode === 'ledge' ? 'Climb up' : wall ? 'Walking to the wall' : 'Wall ahead';
     $('pounce').hidden = !ch.beast; $('pounce').disabled = set.down; $('gGallop').hidden = !ch.gait.gallop;
-    $('sting').hidden = !(ch.arthro && ch.tail && ch.arthro.claw); $('sting').disabled = set.down; if (!ch.jumpH) $('jump').disabled = true;
+    $('sting').hidden = !(ch.arthro && ch.tail && ch.arthro.claw); $('sting').disabled = set.down; if (!ch.jumpH && !ch.fish && !ch.blob) $('jump').disabled = true; $('jump').textContent = ch.fish ? 'Dart' : ch.blob ? 'Hop' : 'Jump';
     var swimming = !!(S && S.mode === 'swim'), flying = !!(S && S.mode === 'fly');
     $('swim').hidden = !ch.octo && !ch.fly; $('ink').hidden = !ch.octo; $('swim').disabled = set.down; $('ink').disabled = set.down; press($('swim'), (swimming || flying) && !swimDown);
     $('swim').textContent = ch.fly ? (!flying ? 'Take off' : swimDown ? 'Coming down' : 'Land') : !swimming ? 'Swim' : swimDown ? 'Sinking to the bottom' : 'Back to crawling';
-    $('speed').max = swimming ? ch.octo.vswim : flying ? ch.fly.vmax : ch.vmax; $('speed').value = set.speed;
+    $('speed').max = swimming ? (ch.octo ? ch.octo.vswim : ch.fish ? ch.vmax : ch.swim.v) : flying ? ch.fly.vmax : ch.vmax; $('speed').value = set.speed;
     if (flying) ['hit', 'jump', 'turnRound', 'pounce'].forEach(function (id2) { $(id2).disabled = true; });
     if (swimming) { ['hit', 'knock', 'fire', 'turnRound'].forEach(function (id2) { $(id2).disabled = true; }); }
     if (biped && set.kit === 'sword') $('reload').disabled = true;
-    $('fire').textContent = biped && set.kit === 'sword' ? 'Slash' : ch.beast ? 'Bite' : ch.arthro ? (!ch.arthro.claw ? 'Sting' : ch.arthro.both ? 'Strike' : 'Pinch') : ch.octo ? 'Grab' : 'Hold to fire';
+    $('fire').textContent = biped && set.kit === 'sword' ? 'Slash' : ch.beast ? 'Bite' : ch.arthro ? (!ch.arthro.claw ? 'Sting' : ch.arthro.both ? 'Strike' : 'Pinch') : ch.octo ? 'Grab' : ch.fish || ch.blob ? 'Bite' : ch.worm ? (ch.worm.strike ? 'Strike' : 'Nothing to do') : 'Hold to fire';
     $('weaponNote').textContent = civil ? 'A person in plain clothes is the soldier\u2019s body dressed otherwise. A case hangs from the right hand and swings a little with the arm; a case on wheels is pulled by its handle, its axle on the ground behind wherever the ground is, and is not run with.' : ch.fly ? (ch.arthro ? 'The abdomen is a chain that hangs behind and curls round from below to sting. In the air the wings beat faster the harder they work, the body banks into turns, and the legs hang and trail. The crouch slider sets the height.'
         : 'The head follows the pointer and bites. In the air the dragon cannot hang still: it keeps at least 5 m/s, beats harder when slow or climbing, and glides when fast or coming down. Neck and tail are the same chains as on the ground. The crouch slider sets the height.')
       : ch.arthro && ch.arthro.look === 'mantis' ? 'The forelegs are held folded, drift towards the pointer, and strike together. Standing, it rocks like a leaf.' : ch.octo ? 'On the bottom each arm is planted, lifted and planted again like a leg, and drawn as one curve. Grab lifts the nearest arm and reaches for the pointer. Swimming is by jets, mantle first, with the arms trailing as eight sprung chains. The crouch slider sets the swimming depth.' : ch.arthro ? 'The claws drift towards the pointer, and the nearer one shoots out to pinch. The sting whips the tail over the head onto the pointer, as far as it reaches. The tail is a chain of sprung links with a rest shape that curls forward.' : ch.beast ? 'The head follows the pointer. A bite shoots the neck out and snaps the jaws. A pounce is a leap along the way it faces that lands jaws first. The tail is a chain of sprung links.' : biped ? 'Weapons are separate objects with grip points. Stowed, the rifle goes across the back and pistols into hip holsters. Firing an empty weapon reloads it.'
@@ -6087,7 +6915,7 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
       : ch.kind === 'biped' ? 'Point to aim, press to fire. Space jumps, arrow keys steer. G throws a grenade at the pointer, C lifts a crate, F puts the fists up.'
       : 'Move the pointer over the stage to aim. Press to fire. Space to jump, arrow keys to steer.';
   }
-  function setSpeed(v) { set.speed = clamp(v, 0, S.mode === 'swim' ? ch.octo.vswim : S.mode === 'fly' ? ch.fly.vmax : ch.vmax); syncUI(); }
+  function setSpeed(v) { set.speed = clamp(v, 0, S.mode === 'swim' ? (ch.octo ? ch.octo.vswim : ch.fish ? ch.vmax : ch.swim.v) : S.mode === 'fly' ? ch.fly.vmax : ch.vmax); syncUI(); }
 
   $('chars').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; set.ch = b.dataset.ch; gen = { wear: {}, colors: {}, build: 1, height: null }; reset(false); });
 
@@ -6156,6 +6984,9 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
     gen = { wear: JSON.parse(JSON.stringify(g[1])), colors: JSON.parse(JSON.stringify(g[2])), build: g[3], height: g[4] };
     set.ch = g[0]; if (was !== set.ch) reset(false); else syncUI();
   });
+  $('crowdN').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; crowdSet.n = +b.dataset.n; if (crowdSet.n && set.view === 'side') { set.view = '34'; } crowdBuild(); syncUI(); });
+  $('crowdMode').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; crowdSet.mode = b.dataset.m; crowdBuild(); syncUI(); });
+  $('speed').addEventListener('change', function () { if (crowd && crowd.mode === 'shared') crowdBuild(); });
   $('terrain').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b || b.disabled) return; set.terrain = b.dataset.t; reset(true); });
   $('presets').addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return;
@@ -6327,6 +7158,8 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
       $('rGait').textContent = st.gait === 'Standing' ? 'Idle' : st.gait; $('rSpeed').textContent = st.v.toFixed(2);
       $('rFr').textContent = S.mode === 'ladder' ? 'n/a' : st.Fr.toFixed(2);
       if (course) courseReadings();
+      crowdReadings();
+      if (set.terrain === 'water') waterReadings(st);
       $('rStride').textContent = st.stride.toFixed(2); $('rSteps').textContent = Math.round(st.steps);
       $('rDuty').textContent = Math.round(st.duty * 100);
       var cNow = !!S.carry;

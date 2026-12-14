@@ -46,7 +46,7 @@ static void add_wings(decl *D, const cm_pose *p) {
 static void declare(const cm_character *c, const cm_pose *p, const cm_rig *rig, decl *D) {
   double hd = p->base.heading, rt[3], u3[3], t[3], a[3];
   const double *rtu;
-  int i, k, n = p->base.legs, sided = (p->body == CM_BODY_BIPED || p->body == CM_BODY_MECH || p->body == CM_BODY_BEAST || p->body == CM_BODY_QUAD) && !p->climbing;
+  int i, k, n = p->base.legs, sided = (p->body == CM_BODY_BIPED || p->body == CM_BODY_MECH || p->body == CM_BODY_BEAST || p->body == CM_BODY_QUAD) && !p->climbing && !(p->body == CM_BODY_BIPED && p->swimming);
   const cm_leg_pose *L = p->base.leg;
   set3(rt, -sin(hd), 0, cos(hd));
   rtu = sided ? p->side : rt;
@@ -77,7 +77,7 @@ static void declare(const cm_character *c, const cm_pose *p, const cm_rig *rig, 
         add(D, w->o, w->muzzle, sv);
         if (w->kind != CM_PROP_SWORD && w->kind != CM_PROP_SHIELD && w->kind != CM_PROP_CASE && w->kind != CM_PROP_TROLLEY) add(D, w->mag_a, w->mag_b, sv);      /* a firearm's magazine */
       }
-      if (!p->climbing && !p->down) copy3(gp, p->grenade);
+      if (!p->climbing && !p->down && !p->swimming) copy3(gp, p->grenade);
       else set3(gp, root[0] + (u[0] * 0.09 + f[0] * 0.07) + rt[0] * 0.185, root[1] + (u[1] * 0.09 + f[1] * 0.07) + rt[1] * 0.185, root[2] + (u[2] * 0.09 + f[2] * 0.07) + rt[2] * 0.185);
       add_dir(D, gp, u, 0);
       if (p->has_carry && !p->climbing) add_dir(D, p->carry.c, p->carry.u, p->carry.side);
@@ -126,6 +126,27 @@ static void declare(const cm_character *c, const cm_pose *p, const cm_rig *rig, 
     }
     for (i = 0; i < n; i++) { add(D, L[i].hip, L[i].knee, 0); add(D, L[i].knee, L[i].ankle, 0); }
     add_wings(D, p);
+  } else if (p->body == CM_BODY_FISH) {
+    /* Head, Spine1.., Fin_R, Fin_L, Dorsal, Tail: each with the body's own side */
+    double flt[3];
+    int fn = p->n_spine;
+    set3(flt, p->axis[1] * p->up[2] - p->axis[2] * p->up[1], p->axis[2] * p->up[0] - p->axis[0] * p->up[2], p->axis[0] * p->up[1] - p->axis[1] * p->up[0]);
+    add(D, p->spine[1], p->spine[0], flt);
+    for (i = 1; i < fn; i++) add(D, p->spine[i], p->spine[i + 1], flt);
+    add(D, p->fins[2][0], p->fins[2][1], flt); add(D, p->fins[3][0], p->fins[3][1], flt);
+    add(D, p->fins[1][0], p->fins[1][1], flt); add(D, p->fins[0][0], p->fins[0][1], flt);
+  } else if (p->body == CM_BODY_WORM) {
+    /* Head, Spine1.., and a worm's Tip: a worm's joints sit at its rings, a snake's bones run link to link */
+    int wn = p->n_spine;
+    if (c->worm_side) add(D, p->spine[1], p->spine[0], p->side);
+    else { set3(a, 2 * p->spine[0][0] - p->spine[1][0], 2 * p->spine[0][1] - p->spine[1][1], 2 * p->spine[0][2] - p->spine[1][2]); add(D, p->spine[0], a, p->side); }
+    for (i = 1; i < wn; i++) add(D, p->spine[i], p->spine[i + 1], p->side);
+    if (!c->worm_side) { set3(a, 2 * p->spine[wn][0] - p->spine[wn - 1][0], 2 * p->spine[wn][1] - p->spine[wn - 1][1], 2 * p->spine[wn][2] - p->spine[wn - 1][2]); add(D, p->spine[wn], a, p->side); }
+  } else if (p->body == CM_BODY_BLOB) {
+    /* Body, Blob1..14, Eyes */
+    add_dir(D, p->base.root, p->axis, p->side);
+    for (i = 0; i < CM_BLOB_N; i++) add_dir(D, p->blob_pts[i], p->axis, p->side);
+    add_dir(D, p->eye, p->axis, p->side);
   } else if (p->body == CM_BODY_QUAD) {
     add(D, p->back, p->front, 0); add(D, p->back, p->tail, 0);
     set3(a, p->front[0] + p->up[0] * 0.03, p->front[1] + p->up[1] * 0.03, p->front[2] + p->up[2] * 0.03);
@@ -179,7 +200,7 @@ int cm_skeleton_step(const cm_character *ch, const cm_pose *pose, cm_skeleton *s
     else if (w->kind == CM_PROP_TROLLEY) { sk->held[k].layer = -2.4; sk->held[k].shade = 1; }
     else { sk->held[k].layer = st ? -0.5 : 0.5; sk->held[k].shade = 2; }
   }
-  if (pose->body == CM_BODY_BIPED) { sk->held[2].on = 1; sk->held[2].layer = !pose->climbing && !pose->down && pose->grenade_held ? 3.05 : 2.2; sk->held[2].shade = 3; }
+  if (pose->body == CM_BODY_BIPED) { sk->held[2].on = 1; sk->held[2].layer = !pose->climbing && !pose->down && !pose->swimming && pose->grenade_held ? 3.05 : 2.2; sk->held[2].shade = 3; }
   return D.n;
 }
 

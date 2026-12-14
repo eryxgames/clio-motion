@@ -34,6 +34,12 @@
     mantis: { shell: '#6f9f47', shell2: '#8dbd5c', limb: '#5c8a3b', dark: '#2a3a1e', sting: '#c9402b', eye: '#2a1f1a', wing: '#a9cf7b' },
     wasp: { shell: '#2a2421', shell2: '#e0a81c', limb: '#3b2f26', dark: '#17120f', sting: '#17120f', eye: '#6a2014', wing: '#c3d8e8', wingBone: '#8ea8bc' },
     octopus: { skin: '#b9483d', skin2: '#9b3a33', pale: '#ecc7ad', dark: '#2c1513' },
+    fish: { skin: '#6f8f8a', skin2: '#5a7873', belly: '#d9dccb', fin: '#3f5b58', dark: '#1d2625', eye: '#f2e9c9' },
+    shark: { skin: '#5d6b78', skin2: '#4f5c69', belly: '#e3e6e8', fin: '#434f5a', dark: '#161a1f', eye: '#cfd6dc' },
+    eel: { skin: '#59663f', skin2: '#4b5735', belly: '#cfc98f', fin: '#3f4a2c', dark: '#1b2014', eye: '#e9e2b4' },
+    snake: { skin: '#7d8a3a', skin2: '#5d6a2a', belly: '#d8d3a0', dark: '#20240f', eye: '#f2c230', tongue: '#c9402b' },
+    worm: { skin: '#c98a86', skin2: '#b57470', belly: '#e0aaa4', dark: '#4a2a28', eye: '#4a2a28', band: '#d9a39c' },
+    blob: { skin: '#58b368', skin2: '#479a57', belly: '#8fd39a', dark: '#17301c', eye: '#f4f7ee' },
     scorpion: { shell: '#4a3327', shell2: '#6a4630', limb: '#8a5a2c', dark: '#211712', sting: '#c9402b', eye: '#ffd23f' },
     horse: { coat: '#8a5a34', mane: '#2a1d16', spot: '#2a1d16', leg: '#3a2a20', muzzle: '#4a3426', dark: '#1c1512', eye: '#16100c', tack: '#5a3a22' },
     hyena: { coat: '#b3935c', mane: '#6f5636', spot: '#5a4429', leg: '#7a6040', muzzle: '#3a2d22', dark: '#2a211a', eye: '#ffd23f' },
@@ -43,7 +49,7 @@
   var SPRITE = {
     soldier: { ppm: 24.4, cx: 0.25, dz: 0.3, tall: 1.95 }, person: { ppm: 24.4, cx: 0.0, dz: 0.3, tall: 1.95 }, technician: { ppm: 24.4, cx: 0.0, dz: 0.3, tall: 1.95 },
     scientist: { ppm: 24.4, cx: 0.0, dz: 0.3, tall: 1.95 }, gunner: { ppm: 24.4, cx: 0.25, dz: 0.3, tall: 1.95 }, commando: { ppm: 24.4, cx: 0.25, dz: 0.3, tall: 1.95 }, woman: { ppm: 24.4, cx: 0.0, dz: 0.3, tall: 1.95 }, hazmat: { ppm: 24.4, cx: 0.0, dz: 0.3, tall: 1.95 }, mech: { ppm: 8.9, cx: 0.45, dz: 1.3, tall: 5.1 },
-    quad: { ppm: 31, cx: 0.12, dz: 0.25, tall: 0.95 }, hyena: { ppm: 26, cx: 0.10, dz: 0.25, tall: 1.1 }, horse: { ppm: 14.5, cx: 0.2, dz: 0.35, tall: 2.05 }, raptor: { ppm: 15.5, cx: -0.15, dz: 0.3, tall: 1.85 }, scorpion: { ppm: 22, cx: 0.15, dz: 0.8, tall: 1.4 }, octopus: { ppm: 24, cx: -0.1, dz: 0.7, tall: 1.0 }, mantis: { ppm: 22, cx: 0.0, dz: 0.5, tall: 1.2 }, wasp: { ppm: 34, cx: 0.0, dz: 0.4, tall: 0.75 }, dragon: { ppm: 6.6, cx: -0.4, dz: 0.5, tall: 3.2 }, spider: { ppm: 13.4, cx: 0.25, dz: 1.5, tall: 2.0 }
+    quad: { ppm: 31, cx: 0.12, dz: 0.25, tall: 0.95 }, hyena: { ppm: 26, cx: 0.10, dz: 0.25, tall: 1.1 }, horse: { ppm: 14.5, cx: 0.2, dz: 0.35, tall: 2.05 }, raptor: { ppm: 15.5, cx: -0.15, dz: 0.3, tall: 1.85 }, scorpion: { ppm: 22, cx: 0.15, dz: 0.8, tall: 1.4 }, octopus: { ppm: 24, cx: -0.1, dz: 0.7, tall: 1.0 }, fish: { ppm: 62, cx: -0.02, dz: 0.2, tall: 0.42 }, shark: { ppm: 11, cx: -0.1, dz: 0.9, tall: 2.0 }, eel: { ppm: 26, cx: -0.15, dz: 0.2, tall: 0.5 }, snake: { ppm: 18, cx: -0.5, dz: 0.4, tall: 0.5 }, worm: { ppm: 30, cx: -0.3, dz: 0.3, tall: 0.4 }, blob: { ppm: 28, cx: 0, dz: 0.5, tall: 1.0 }, mantis: { ppm: 22, cx: 0.0, dz: 0.5, tall: 1.2 }, wasp: { ppm: 34, cx: 0.0, dz: 0.4, tall: 0.75 }, dragon: { ppm: 6.6, cx: -0.4, dz: 0.5, tall: 3.2 }, spider: { ppm: 13.4, cx: 0.25, dz: 1.5, tall: 2.0 }
   };
   // Image slots. axis says how a part's picture is laid along its bone:
   // down = top of the picture at the parent joint, up = bottom at the parent joint,
@@ -102,6 +108,12 @@
     mantis: [['body', 'Abdomen', 'right'], ['head', 'Head', 'ball'], ['claw', 'Foreleg hook', 'right'], ['upperLeg', 'Upper leg', 'down'], ['lowerLeg', 'Lower leg', 'down']],
     wasp: [['body', 'Thorax', 'right'], ['head', 'Head', 'ball'], ['upperLeg', 'Upper leg', 'down'], ['lowerLeg', 'Lower leg', 'down'], ['wing', 'Wing', 'right']],
     octopus: [['mantle', 'Mantle', 'right'], ['head', 'Head', 'ball']],
+    fish: [['body', 'Body', 'right'], ['head', 'Head', 'right'], ['fin', 'Tail fin', 'right']],
+    shark: [['body', 'Body', 'right'], ['head', 'Head', 'right'], ['fin', 'Tail fin', 'right']],
+    eel: [['body', 'Body', 'right'], ['head', 'Head', 'right'], ['fin', 'Tail fin', 'right']],
+    snake: [['body', 'Body', 'right'], ['head', 'Head', 'right']],
+    worm: [['body', 'Body', 'right'], ['head', 'Head', 'right']],
+    blob: [['body', 'Body', 'ball']],
     scorpion: [['body', 'Carapace', 'right'], ['claw', 'Claw', 'right'], ['upperLeg', 'Upper leg', 'down'], ['lowerLeg', 'Lower leg', 'down']],
     hyena: [['body', 'Body', 'right'], ['head', 'Head', 'ball'], ['upperLeg', 'Upper leg', 'down'], ['lowerLeg', 'Lower leg', 'down']],
     horse: [['body', 'Body', 'right'], ['head', 'Head', 'ball'], ['upperLeg', 'Upper leg', 'down'], ['lowerLeg', 'Lower leg', 'down']],
@@ -540,7 +552,7 @@
       if (K.arms) for (s = -1; s <= 1; s += 2) {
         // small arms, held folded under the chest
         G('arm' + (s > 0 ? 'N' : 'F'), s * 1.5, s > 0 ? 3 : 1); useJ('Chest');
-        var as = aside(add(p.front, add(mul(axF, -0.10), mul(bu, -K.chest * 0.7))), s * (wide * 0.8)), ae = add(as, add(mul(axF, 0.05), mul(bu, -K.arms))), ah = add(ae, add(mul(axF, K.arms * 0.9), mul(bu, 0.03)));
+        var as = aside(add(p.front, add(mul(axF, 0.07), mul(bu, -K.chest * 0.55))), s * (wide * 0.45)), ae = add(as, add(mul(axF, 0.05), mul(bu, -K.arms))), ah = add(ae, add(mul(axF, K.arms * 0.9), mul(bu, 0.03)));
         cap(as, ae, 0.032, C.coat, { of: 'body' }); cap(ae, ah, 0.026, C.leg, { of: 'body' }); ball(ah, 0.03, C.dark, { of: 'body' });
       }
       G('head', 0.5, 2);
@@ -599,9 +611,65 @@
         G('arm' + k, lyr2, near ? 3 : 1);
         for (i = 0; i < an; i++) {
           J('Arm' + k + '_' + (i + 1), i ? 'Arm' + k + '_' + i : 'Body', arm[i], arm[i + 1]);
-          cap(arm[i], arm[i + 1], lerp(0.075, 0.018, i / (an - 1)), i % 2 ? C.skin : C.skin2, i === 0 ? { part: 'arm' } : { of: 'arm' });
+          cap(arm[i], arm[i + 1], lerp(c.octo.arm.thick[0], c.octo.arm.thick[1], i / (an - 1)), i % 2 ? C.skin : C.skin2, i === 0 ? { part: 'arm' } : { of: 'arm' });
         }
       });
+    } else if (c.fish) {
+      // a fish: links that swell behind the head and taper to the tail, a paler belly, a tail fin of two lobes, a back fin, two side fins
+      var fz = c.fish, fs = p.spine, fn = fs.length - 1, fL = c.L, fup = p.up, fax = p.axis, flt = [fax[1] * fup[2] - fax[2] * fup[1], fax[2] * fup[0] - fax[0] * fup[2], fax[0] * fup[1] - fax[1] * fup[0]];
+      var fr = function (t) { return 0.5 * fz.deep * fL * (t < 0.3 ? lerp(0.42, 1, t / 0.3) : lerp(1, 0.15, (t - 0.3) / 0.7)); }, big = fz.fin > 0.6;
+      G('body', 0, 2);
+      J('Head', null, fs[1], fs[0], flt);
+      for (i = 0; i < fn; i++) {
+        if (i > 0) J('Spine' + i, i > 1 ? 'Spine' + (i - 1) : 'Head', fs[i], fs[i + 1], flt);
+        var ra = 0.5 * (fr(i / fn) + fr((i + 1) / fn));
+        cap(fs[i], fs[i + 1], ra, C.skin, i === 0 ? { part: 'head' } : i === 1 ? { part: 'body' } : { of: 'body' });
+        cap(add(fs[i], mul(fup, -0.32 * ra)), add(fs[i + 1], mul(fup, -0.32 * ra)), 0.78 * ra, C.belly, { of: i === 0 ? 'head' : 'body' });
+      }
+      useJ('Head');
+      for (s = -1; s <= 1; s += 2) { var fe = add(p.eye, mul(flt, s * 0.36 * fz.wide * fL)); ball(fe, Math.max(0.03 * fL, 0.012), C.eye, { of: 'head' }); ball(add(fe, mul(flt, s * 0.012 * fL)), Math.max(0.016 * fL, 0.007), C.dark, { of: 'head', raw: true }); }
+      ball(add(mix(fs[0], fs[1], 0.5 * (1 - p.jaw)), mul(fup, -0.25 * fr(0) * p.jaw)), 0.5 * fr(0) * lerp(0.6, 1, p.jaw), C.dark, { of: 'head' });      // the open mouth; shut, it is inside the head
+      // the side fins, one in front of the body and one behind it
+      for (s = 0; s < 2; s++) { var pf = s === 0 ? p.fins.right : p.fins.left; G('fin' + s, s === 0 ? 3 : -3, s === 0 ? 3 : 1); J(s === 0 ? 'Fin_R' : 'Fin_L', fn > 2 ? 'Spine2' : 'Head', pf[0], pf[1], flt); cap(pf[0], pf[1], 0.022 * fL, C.fin, { of: 'body' }); }
+      G('fins', -0.5, 2);
+      var di = Math.max(1, Math.min(fn - 1, Math.floor(0.42 * fn)));
+      J('Dorsal', 'Spine' + di, p.fins.dorsal[0], p.fins.dorsal[1], flt);
+      cap(add(p.fins.dorsal[0], mul(fax, 0.06 * fL)), p.fins.dorsal[1], 0.02 * fL, C.fin, { of: 'body' }); cap(add(p.fins.dorsal[0], mul(fax, -0.07 * fL)), p.fins.dorsal[1], 0.018 * fL, C.fin, { of: 'body' });
+      var tb = p.fins.tail[0], tt = p.fins.tail[1], tlen = Math.sqrt(Math.pow(tt[0] - tb[0], 2) + Math.pow(tt[1] - tb[1], 2) + Math.pow(tt[2] - tb[2], 2));
+      J('Tail', 'Spine' + (fn - 1), tb, tt, flt);
+      cap(tb, add(tt, mul(fup, (big ? 0.75 : 0.5) * tlen)), 0.022 * fL, C.fin, { part: 'fin' }); cap(tb, add(tt, mul(fup, -(big ? 0.35 : 0.5) * tlen)), 0.022 * fL, C.fin, { of: 'fin' });
+      cap(tb, mix(tb, tt, 0.55), 0.03 * fL, C.fin, { of: 'fin' });
+    } else if (c.worm) {
+      // a snake or a worm: links along the spine, each as thick as the body is there; a head with eyes; a snake's tongue
+      var ws = p.spine, wn = ws.length - 1, wup = p.up, wlt = p.side, wr = p.radii;
+      G('body', 0, 2);
+      if (c.worm.side) J('Head', null, ws[1], ws[0], wlt); else J('Head', null, ws[0], add(ws[0], sub(ws[0], ws[1])), wlt);
+      for (i = 0; i < wn; i++) {
+        if (i > 0) J('Spine' + i, i > 1 ? 'Spine' + (i - 1) : 'Head', ws[i], ws[i + 1], wlt);
+        var wra = 0.5 * (wr[i] + wr[i + 1]), band = c.worm.side ? (i % 3 === 1 ? C.skin2 : C.skin) : (i === 3 || i === 4 ? C.band : i % 2 ? C.skin2 : C.skin);
+        if (c.worm.side) {
+          cap(ws[i], ws[i + 1], wra, band, i === 0 ? { part: 'head' } : i === 1 ? { part: 'body' } : { of: 'body' });
+          cap(add(ws[i], mul(wup, -0.4 * wra)), add(ws[i + 1], mul(wup, -0.4 * wra)), 0.72 * wra, C.belly, { of: i === 0 ? 'head' : 'body' });
+        } else ball(ws[i], wr[i], band, i === 0 ? { part: 'head' } : i === 1 ? { part: 'body' } : { of: 'body' });      // a worm's links change length: each is a ring at its joint, and the joints move apart and together
+      }
+      if (!c.worm.side) { J('Tip', 'Spine' + (wn - 1), ws[wn], add(ws[wn], sub(ws[wn], ws[wn - 1])), wlt); ball(ws[wn], wr[wn], C.skin2, { of: 'body' }); }
+      useJ('Head');
+      if (c.worm.side) {
+        ball(add(ws[0], mul(p.axis, 0.2 * wr[0])), 1.25 * wr[0], C.skin, { of: 'head' });
+        for (s = -1; s <= 1; s += 2) ball(add(p.eye, mul(wlt, s * 0.8 * wr[0])), 0.32 * wr[0], C.eye, { of: 'head', raw: true, on: p.eye });
+        { var tg = add(p.mouth, mul(p.axis, p.tongue)); cap(p.mouth, tg, 0.004, C.tongue, { of: 'head', raw: true, fx: true }); for (s = -1; s <= 1; s += 2) cap(tg, add(tg, add(mul(p.axis, 0.012), mul(wlt, s * 0.008))), 0.003, C.tongue, { of: 'head', raw: true, fx: true }); }
+        ball(add(mix(ws[0], p.mouth, p.jaw), mul(wup, -0.3 * wr[0] * p.jaw)), 0.7 * wr[0] * lerp(0.6, 1, p.jaw), C.dark, { of: 'head' });
+      }
+    } else if (c.blob) {
+      // a blob: a ball at each of its points, and a bigger one in the middle of them; two eyes in front
+      G('body', 0, 2);
+      J('Body', null, p.root, add(p.root, p.axis), p.side);
+      var bmid = Math.min(p.size.long, p.size.tall, p.size.wide);
+      ball(p.root, 0.86 * bmid, C.skin, { part: 'body' });
+      for (i = 0; i < p.pts.length; i++) { J('Blob' + (i + 1), 'Body', p.pts[i], add(p.pts[i], p.axis), p.side); ball(p.pts[i], p.r, i % 2 ? C.skin : C.skin2, { of: 'body' }); }
+      J('Eyes', 'Body', p.eye, add(p.eye, p.axis), p.side);              // the eyes face the way it goes while the skin rolls round them
+      for (s = 0; s < 2; s++) { ball(p.eyes[s], 0.16 * c.blob.r, C.eye, { of: 'body', raw: true, on: p.root }); ball(add(p.eyes[s], mul(p.axis, 0.09 * c.blob.r)), 0.07 * c.blob.r, C.dark, { of: 'body', raw: true, on: p.root }); }
+      ball(p.mouth, 0.2 * c.blob.r * lerp(0.35, 1, p.jaw), C.dark, { of: 'body', raw: true, on: p.root });
     } else if (c.arthro) {
       // arthropods: a scorpion (carapace, beaded tail with a sting, two claws), a mantis (upright front, folded striking forelegs), a wasp (thorax, hanging striped abdomen, wings)
       var az = c.arthro, look = az.look || 'scorpion', sax = unit(sub(p.front, p.back)), sup = perp(sax), sn4 = p.legs.length / 2, st4 = p.tailPts, sn5 = st4 ? st4.length - 1 : 0;

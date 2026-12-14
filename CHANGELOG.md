@@ -1,5 +1,80 @@
 # Changelog
 
+## 0.31.0
+
+Limbs that keep clear of one another; water; bodies with no legs; many bodies at once.
+
+- **No limb through another.** The octopus and the scorpion passed legs through legs, and a check of
+  every body in three dimensions found the same, less plainly, in most of them. Now every legged
+  body is walked, run, turned both ways, side-stepped, backed, stopped and started, spun on the
+  spot and taken over rough ground, and at every pose the rig's own solid parts are tested pair by
+  pair (`js/test/cross_test.js`): no limb passes through another in any of it. The scorpion, the
+  spider, the mantis, the wasp and the mech touch nowhere; the octopus by 8 mm at most. What made
+  the difference:
+  - a body with three or more legs on a side takes steps no longer than the room between a foot
+    and its neighbour, and goes faster by stepping more often (the scorpion's top speed is now
+    2.4 m/s, the octopus's crawl 1.0); it turns on the spot no faster than all its feet can be
+    brought round;
+  - side steps are as short as the room between the feet and the reach of the leg, with the feet
+    set wider; a tight turn is taken in short quick steps;
+  - a foot is not put down inside another foot's clearance, keeps to its own side on its way
+    through a turn, and goes round a planted foot of the other side;
+  - an animal with fore and hind legs puts its hind feet down outside its fore feet once the
+    steps are long enough to overlap, as a trotting or galloping animal does;
+  - a hanging hand, and a case carried in it, stays outside the hip however the body leans; the
+    heavy builds stand a little wider;
+  - a tail does not pass through a hind leg nor swing forward through the body; the horse's tail
+    hangs from the back of the rump, not inside it;
+  - the scorpion's claws leave the front of its shell, clear of the first legs; the octopus's
+    mantle is carried behind the head, rides on the arms, and its last arms go out beside it.
+  What still touches is printed by the test: thigh against the other leg's shin in a tight turn
+  (up to 44 mm on the heavy builds), a galloping horse's hind thigh against its fore shin (57 mm),
+  a raptor's knee against its chest, a lab coat against the legs under it.
+  Each body's leg thickness is in its character (`thick`); `clear` overrides how near two feet
+  may come.
+- **Water.** `env.water(x, z)` gives the height of the surface (C: `cm_set_water`; Python:
+  `step(..., water=f)`). Wading costs speed, most of it by the chest, takes the bounce out of
+  the step and the height out of a jump, and free hands are carried above the water. A body that
+  swims (`swim: { v, density }`: the soldier, the people, the gunners) comes off its feet where
+  the water reaches the collarbone: it is held up by the share of it under water over its
+  density, adds what it must to keep its head out, treads water upright when still, crawls along
+  the surface when moving, goes under with `dive` (metres), and stands again where the bottom
+  rises. A plunge from a bank takes it under by its own speed (`splash`). Knocked down in the
+  water it does not fall as through air: a lighter body floats up, a heavier one sinks slowly.
+  A body that does not swim walks on the bottom.
+- **A fish, a shark and an eel**: one body plan. A wave of bending runs down the body and grows
+  towards the tail (in the eel the whole length takes part); one beat covers a fixed share of the
+  body's length, so a faster fish beats faster, not wider. It holds its depth, turns by bending,
+  darts (`dart`), bites, lies on its side where the water is too shallow, and floats belly up
+  when dead. With no water given it is in water everywhere.
+- **A snake and a worm**, which lie along the path their head has taken. The snake's bends stay
+  where they are on the ground and the body slides through them, its links keeping their length;
+  it carries its head up when it stops, flicks its tongue, and strikes (`bite`). The worm goes by
+  a wave of shortening that runs back along it: its short, thick links stand still on the ground,
+  the long thin ones move, and a link keeps its volume.
+- **A blob**: fourteen points drawn back to their places in its own shape, which is turned as it
+  rolls and may be squashed or stretched as a whole, its volume kept (shape matching). It sags
+  under its weight, rolls on its skin, hops (`jump`), flattens when it lands and wobbles after.
+  The same at 30, 60 and 120 steps a second.
+- **Many at once**, in the bench: 25, 100 or 400 more of the body on stage, either each stepped
+  whole or all drawn from one stride kept as plain numbers at 24 moments, each at the place in
+  the stride that the ground it has covered gives. The panel times the stepping, the making of
+  drawable parts and the drawing.
+- Clips for the bodies with no legs: idle, walk, run, attack, turn, die (a blob also jump; a worm
+  has one pace and no bite).
+- Events `splash` (`pos`, `v`, `depth`) and `dart`. C: `CM_NEV` is 29; `cm_body_water`,
+  `cm_body_dive`, `cm_body_dart`; `cm_input_from_numbers_n` reads 94 numbers (`CM_NIN3`: dive,
+  dart). `cm_body_step` still reads 82 and `cm_body_events` still writes 22 counts, so a program
+  built against 0.29 or 0.30 runs unchanged. Python: `native.Body.water`, `.dive`, `.dart`.
+- The recorded runs were all recorded again (the gaits changed): 149 whole-body runs, 6,828
+  poses, 2,276 skeletons, 732 clips. A game that keeps clips baked with an earlier version keeps
+  them; baked again they differ slightly, and the scorpion and octopus plainly.
+- `CITATION.cff`: how to cite the library (DOI for all versions: 10.5281/zenodo.25193046).
+
+Not done: four-legged animals do not paddle (they wade on the bottom); the fish are drawn
+roughly; a worm's thickening is in the pose (`radii`) but a rigid bone cannot carry it, so a
+model has to scale its bones or let its skin stretch between them.
+
 ## 0.30.1
 
 - The bench's "Wall ahead" is a block with a far end, and it stays in the ground. Before, the wall was taken away

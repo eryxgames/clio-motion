@@ -3,8 +3,11 @@
 Notes towards a write-up. The library makes motion by rule: no clip is recorded from a person or an animal, and
 none is learnt. That is a claim that can be examined in three ways, and this note keeps what each needs: what the
 library measures about itself (and what that has found), the relations from biomechanics its rules lean on, and the
-recorded data a comparison could use. Then two things asked for next: how many bodies can be stepped at once, and
-what a worm and a blob would be made of.
+recorded data a comparison could use. Then: how many bodies can be stepped at once, what the snake, the worm and the blob are made of, and what it took
+to keep limbs from passing through limbs.
+
+The library itself is cited by the DOI for all its versions, [10.5281/zenodo.25193046](https://doi.org/10.5281/zenodo.25193046)
+(Daniel Sandner, ORCID [0000-0002-1041-814X](https://orcid.org/0000-0002-1041-814X)).
 
 Papers are linked by DOI; every DOI below was resolved and its title, first author and year compared with the
 paper meant. None of them has been read in full for this note - they are marked so - and what is said of each is
@@ -68,7 +71,7 @@ its use: it found three defects that had passed every test that looked at positi
   scene in [Starke 2019](https://doi.org/10.1145/3355089.3356505) (not read in full).
 
 "Movement evolution" as a thread for the paper: the same few relations (Froude number, duty factor, phase between
-legs, cost of transport) hold from an insect to a horse, and the library already runs nineteen bodies on one set of
+legs, cost of transport) hold from an insect to a horse, and the library already runs twenty-five bodies on one set of
 rules with their numbers changed. A table of where each body's gait changes and what its stride is at equal Froude
 number, set beside the published curves, would be the plainest evidence that the rules are the right kind.
 
@@ -136,26 +139,92 @@ What there is to try, cheapest first, and what each costs in fidelity:
    [Helbing 1995](https://doi.org/10.1103/physreve.51.4282) (not read in full),
    [van den Berg 2008](https://doi.org/10.1109/robot.2008.4543489) (not read in full).
 
+A first measurement of the second (JavaScript reference, one core, 400 bodies at 0.9 to 1.1 of a walking pace, one
+run, so the order of magnitude and no more): a shared stride is one body stepped whole, its poses over a stride kept
+(32 of them), and every other body drawn from those at its own place in the stride - a place that moves on by the
+ground it covers over the stride's length, not by the clock, so that its planted feet stay put whatever its speed.
+
+| | whole step | shared, poses as objects, blended | shared, not blended | shared, poses as plain numbers, blended |
+|---|---|---|---|---|
+| person | 15 us | 13 us | 3 us | 0.34 us (45 times) |
+| soldier | 27 us | 20 us | 4 us | 0.29 us (95 times) |
+| hyena | 28 us | 25 us | 7 us | 0.43 us (65 times) |
+| spider | 27 us | 22 us | 6 us | 0.37 us (73 times) |
+
+Two things it shows. Sharing a stride pays only when a pose is a flat row of numbers: blending two nested poses
+costs as much as stepping the body. And without blending the planted feet jump by some 20 mm a step of time;
+blended, they move 1 mm on average and up to 31 mm at the moments a foot is set down or lifted (the kept poses do
+not say exactly when). A kept stride is 20 to 27 kB; a body drawn from it needs a place, a heading, a speed and
+where it is in the stride.
+
+Since 0.31 the bench has this as a screen ("Many at once"): 25, 100 or 400 more of the body on stage, stepped
+whole or drawn from one shared stride kept as plain numbers at 24 moments, with the stepping, the making of
+drawable parts and the drawing timed live. In headless Chrome on a two-core machine, a hundred people: stepped whole,
+12 to 14 µs a body for the step and about 9.5 µs for its parts; from the shared stride, under 0.1 µs and 2.5 to
+4.3 µs. Drawing them takes 3 to 4 ms a frame either way, and about 12 ms for four hundred. So in the browser the
+drawing, not the motion, is what limits a crowd, and sharing the stride removes the stepping and halves the
+rest. (One run each; a browser's clock is coarse.)
+
 The study: for each of 1 to 4, bodies per millisecond against an error that can be stated - foot slide, the hips'
 jolt, and how often a viewer-facing rule is broken (a foot in the ground, two bodies in one place) - on the same
 crowd walking the same course.
 
-## 5. A worm and a blob
+## 5. A snake, a worm and a blob (in the library since 0.31)
 
-Neither is in the library. Both fit the way it is built: a body kind with its own step, checked by recorded runs.
+What section 4 of the plan asked for is built; this is what each is made of and what was measured (all in
+`js/test/soft_test.js`, a single run each).
 
-- A worm moves by a wave of shortening and thickening that travels along it, each segment holding the ground
-  while it is short and wide and sliding forward while it is long and thin, its volume kept
-  ([Quillin 1999](https://doi.org/10.1242/jeb.202.6.661) (not read in full)). As state: a chain of segments
-  (the tail chains are this already) with a length each, a phase that runs down the chain, and friction that
-  depends on the segment's width. A snake's sideways wave is the same chain with the wave turned through a right
-  angle and friction that differs along and across the body
-  ([Hu 2009](https://doi.org/10.1073/pnas.0812533106) (not read in full)).
-- A blob is a soft outline that keeps its area. Shape matching pulls a cloud of points towards the best-fitting
-  rotated copy of its rest shape ([Müller 2005](https://doi.org/10.1145/1073204.1073216) (not read in full));
-  position-based constraints hold area and distance ([Müller 2007](https://doi.org/10.1016/j.jvcir.2007.01.005)
-  (not read in full)). Twelve to twenty points in the forward-up plane, as the ragdoll has; it moves by leaning
-  its rest shape and letting the points catch up, and hops by squashing and letting go. Both solvers are
-  iterative, so the step count and the order of the points have to be fixed for the three languages to agree.
-- A fish that swims by its body's wave, for the water: [Tu 1994](https://doi.org/10.1145/192161.192170) (not read
-  in full).
+- **A snake** lies along the path its head has taken, in bends whose offset to the side depends only on how far
+  along the path a point is, not on when. So the bends stay where they are on the ground and every part follows
+  the part ahead, which is how a snake's sideways wave is described
+  ([Gray 1946](https://doi.org/10.1242/jeb.23.2.101) (not read in full);
+  [Hu 2009](https://doi.org/10.1073/pnas.0812533106) (not read in full)). Measured over 7.5 s, straight and
+  through a turn: the body slides along its own length at 1.21 m/s and sideways at 0.07 m/s (6 %); its links keep
+  their length to the last digit. It is a path follower, not a friction model: nothing in it says why a snake
+  goes forward, only that it does so without slipping sideways.
+- **A worm** goes by a wave of shortening that runs back along it. A link's length is 1 + a sin(wave); the links
+  that are shortest stand still on the ground, so the speed is a x wavelength x waves a second, and a link's
+  radius goes with one over the root of its length, keeping its volume
+  ([Quillin 1999](https://doi.org/10.1242/jeb.202.6.661) (not read in full)). Measured at 0.3 m/s: 1.67 waves a
+  second each carrying it 18 cm; the thickest link moves at 8 mm/s while the thin ones reach 0.60 m/s; a link's
+  volume stays within 3.3 %.
+- **A blob** is fourteen points (the six ends of the axes and the eight corners between them), each drawn by a
+  spring to its place in the body's own shape. The shape is turned by what the body is doing (it rolls as fast as
+  the ground goes by), not found by fitting, and it may be squashed or stretched as a whole by the best linear fit
+  to where the points are, scaled to keep its volume and limited in how far it may go
+  ([Müller 2005](https://doi.org/10.1145/1073204.1073216) (not read in full), whose method this takes the linear
+  part of; the rotation is given, not extracted, so no decomposition is needed and the three languages agree).
+  Measured: at rest it sags to 87 % of its height and 106 % of its width; asked for 1.5 m/s it rolls at 1.50; a hop
+  asked to be 0.72 m is 0.73, 0.72 and 0.72 m at 30, 60 and 120 steps a second; a landing flattens it to 62 %.
+- **A fish** swims by its body's wave ([Tu 1994](https://doi.org/10.1145/192161.192170) (not read in full), for
+  the idea of a simulated fish; the beat and the Strouhal number are in section 2).
+
+Position-based constraints ([Müller 2007](https://doi.org/10.1016/j.jvcir.2007.01.005) (not read in full)) were
+not needed for any of these.
+
+## 6. Limbs that pass through limbs
+
+A rule-made gait puts each foot where its own leg wants it. Nothing in that keeps two legs apart, and in a side
+view nobody sees it. Checked in three dimensions (0.31; `js/test/cross_test.js`: every legged body, eleven kinds
+of run, the rig's own capsules tested pair by pair), limbs passed through limbs in most bodies: neighbouring legs
+of the scorpion and the octopus at every stride, hind through fore legs of the four-legged animals at a trot and
+a gallop, a person's legs in a side step and a tight turn, hands through hips.
+
+What removed it is in the changelog. Two of the rules are known from animals:
+
+- a body with many legs steps no further than the room between neighbouring feet, and goes faster by stepping
+  more often. Rules of this kind - a leg's step is placed with regard to the leg in front, and neighbours are
+  kept from swinging together - are how the coordination of insect legs is described
+  ([Cruse 1990](https://doi.org/10.1016/0166-2236(90)90057-H) (not read in full)). The library's rule is cruder:
+  a limit on the stride and a clearance at the target, not coupling between the legs' rhythms;
+- an animal on four legs puts its hind feet down outside its fore feet when the stride is long enough for them
+  to overlap.
+
+After the change no limb passes through another in any run (centre lines nearer than a quarter of the two
+radii). What still touches: a thigh and the other leg's shin in a tight turn (44 mm on the heaviest build), a
+galloping horse's hind thigh and fore shin (57 mm), and soft or attached parts (a tail against the rump, a knee
+against a raptor's chest). The cost: the scorpion and the octopus take shorter steps than the rule from leg length alone
+gave, and their top speeds were lowered (to 2.4 and 1.0 m/s) to keep the step rate believable.
+
+A paper could state this as a property and measure it across bodies: depth and frequency of self-contact per
+gait, before and after each rule.

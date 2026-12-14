@@ -122,6 +122,28 @@ def full_ammo(kit_name):
     return [PROPS[k]["rounds"] for k in KITS[kit_name]["props"]]
 
 
+def mantle_clear(pose, O):
+    """The mantle is soft and rides on the arms: where an arm comes up under it, it is carried that much higher."""
+    m = pose["mantle"]
+    r0, r1 = O["arm"]["thick"]
+    for _ in range(2):
+        pen = 0.0
+        ab = _sub(m["tip"], m["c"])
+        ab2 = _dot(ab, ab) or 1
+        for A in pose["arms"]:
+            for k in range(2, 8):
+                # the points of the arm's second to fourth links, and half way between them
+                q = _lerp3(A[(k - 1) >> 1], A[(k + 1) >> 1], 0.5) if k % 2 else A[k >> 1]
+                u = (k / 2 - 0.5) / 5
+                h = clamp(_dot(_sub(q, m["c"]), ab) / ab2, 0, 1)
+                pen = max(pen, m["r"] + lerp(r0, r1, clamp(u, 0, 1)) - _len(_sub(q, _add(m["c"], _mul(ab, h)))))
+        if pen <= 0:
+            break
+        m["c"] = [m["c"][0], m["c"][1] + 1.15 * pen, m["c"][2]]
+        m["tip"] = [m["tip"][0], m["tip"][1] + 1.15 * pen, m["tip"][2]]
+    pose["dome"] = m["c"]
+
+
 def held_kit(S, ch):
     return KITS[S.kit] if ch["mount"]["type"] == "held" and S.kit else None
 
@@ -621,6 +643,8 @@ def upper_body(S, ch, inp, st, dt, legs, B):
             if kind in ("chaingun", "sidegun", "flamer") and rel >= 0:     # a new belt: the muzzle goes down while it is fed in
                 Wi -= 0.5 * smooth(0, 0.15, rel) * (1 - smooth(0.8, 1, rel))
             place = _ready_place(kind, i, chest, u, f, Wi, S.kick[i].x)
+            if kind in ("case", "trolley"):                 # what hangs from the hand hangs outside the hip, however the body leans
+                place["z"] = max(place["z"], legs[0]["hip"][2] + 2 * ch["thick"] + 0.05)
             if kind == "pistol" and rel >= 0:
                 # one-handed: the pistol comes down to the belt, the magazine drops into the holder and a fresh one is pushed home
                 place = _mix_place(place, _belt_place(i, root, u, f), smooth(0, 0.3, rel) * (1 - smooth(0.66, 1, rel)))
@@ -834,6 +858,14 @@ def upper_body(S, ch, inp, st, dt, legs, B):
                 HO[i] = {"p": unturn([root[0] + 0.42 * ch["L"], B["terrain"](root[0] + 0.42 * ch["L"]) + 0.04, root[2] + sd2 * 0.20]), "k": br,
                          "pole": [-0.5, -0.6, sd2 * 0.8]}
 
+    # wading waist-deep and deeper: free hands are carried above the water, swinging a little with the stride
+    wu = smooth(0.55, 0.85, S.wade)
+    if wu > 0.01:
+        for i in range(2):
+            if not hold[i] and not HO[i]:
+                sd2 = 1 if i == 0 else -1
+                HO[i] = {"p": from_chest(0.16 + 0.06 * math.sin(TAU * S.phase + i * math.pi), -0.04, sd2 * 0.30), "k": wu, "pole": [-0.4, -0.5, sd2 * 0.9]}
+
     if B.get("hands"):                                       # reins or handles, unless the hand is busy
         for i in range(2):
             if not HO[i] or not HO[i]["k"] > 0:
@@ -850,6 +882,15 @@ def upper_body(S, ch, inp, st, dt, legs, B):
         el = 0.22 + 1.25 * gp["run"] + 0.35 * max(0, th) + 0.3 * S.crouch + 0.4 * S.air_b + 0.6 * abs(FL)
         eb = [sh[0] + math.sin(th) * A["upper"], sh[1] - math.cos(th) * A["upper"], sh[2] + side * 0.03]
         free = [eb[0] + math.sin(th + el) * A["lower"], eb[1] - math.cos(th + el) * A["lower"], eb[2]]
+        # a hand that hangs beside the hip stays outside it, however the body leans over it
+        hz2, kz2 = legs[s]["hip"][2], 0.5 * (legs[s]["hip"][2] + legs[s]["knee"][2])
+        zh = max(hz2, kz2) if side > 0 else min(hz2, kz2)   # (the thigh goes out to the side in a side step)
+        zo = zh + side * (2 * (ch.get("thick") or 0.06) + 0.03)
+        wo = 1 - smooth(legs[s]["hip"][1] + 0.05, legs[s]["hip"][1] + 0.30, free[1])
+        if side * (zo - free[2]) > 0:
+            free[2] += wo * (zo - free[2])
+        if side * (zo - 0.02 * side - eb[2]) > 0:
+            eb[2] += wo * (zo - 0.02 * side - eb[2])
         hk = eH[s] if hold[s] else 0
         hand = _lerp3(free, hold[s], hk) if hold[s] else free
         pole = _lerp3([-1, -0.25, side * 0.2], [-0.5, -0.9, side * 0.6], hk)
@@ -1094,6 +1135,11 @@ def chain_step(S, key, T, l_size, B, base, body_ang, ctl, dt):
                 ps += (math.asin(clamp(dz / dl, -1, 1)) - ps) * pull["k"]
                 C["vth"][k] *= 1 - pull["k"]
                 C["vps"][k] *= 1 - pull["k"]
+            # a tail that hangs (T.fore: the most it may point forwards) does not swing through the body it hangs from
+            if T.get("fore") is not None and math.cos(th) > T["fore"]:
+                th = (-1 if math.sin(th) < 0 else 1) * math.acos(T["fore"])
+                if C["vth"][k] * math.sin(th) < 0:
+                    C["vth"][k] = 0.0
             # a link bends only so far from the one before, and does not go through the ground
             bmax = 2.5 if pulling else bend
             off = wrap_pi(th - tt)
@@ -1116,6 +1162,24 @@ def chain_step(S, key, T, l_size, B, base, body_ang, ctl, dt):
                 if C["vth"][k] * math.cos(th) < 0:
                     C["vth"][k] = 0.0
                 q = [prev[0] + seg * math.cos(th) * cps, prev[1] + seg * math.sin(th) * cps, prev[2] + seg * math.sin(ps)]
+            if ctl.get("keep"):
+                # nor through a leg: beside one the link is turned back to the middle side of it, though never across the middle
+                for ka, kb, kr in ctl["keep"]:
+                    kx, ky, kz = kb[0] - ka[0], kb[1] - ka[1], kb[2] - ka[2]
+                    kh = clamp(((q[0] - ka[0]) * kx + (q[1] - ka[1]) * ky + (q[2] - ka[2]) * kz) / ((kx * kx + ky * ky + kz * kz) or 1), 0, 1)
+                    cx, cy, cz = ka[0] + kx * kh, ka[1] + ky * kh, ka[2] + kz * kh
+                    d2 = (q[0] - cx) * (q[0] - cx) + (q[1] - cy) * (q[1] - cy)
+                    R2 = kr * kr
+                    if d2 >= R2:
+                        continue
+                    zt = max(cz - math.sqrt(R2 - d2), base[2]) if cz >= base[2] else min(cz + math.sqrt(R2 - d2), base[2])
+                    if (q[2] <= zt) if cz >= base[2] else (q[2] >= zt):
+                        continue
+                    ps = math.asin(clamp((zt - prev[2]) / seg, -1, 1))
+                    cps = math.cos(ps)
+                    if (cz >= base[2]) == (C["vps"][k] > 0):
+                        C["vps"][k] = 0.0
+                    q = [prev[0] + seg * math.cos(th) * cps, prev[1] + seg * math.sin(th) * cps, prev[2] + seg * math.sin(ps)]
             C["th"][k] = th
             C["ps"][k] = ps
             pts.append(q)
@@ -1241,7 +1305,8 @@ def _horizontal(S, ch, inp, dt, legs, B, pose, AC, lean, FL, aim_from):
             # the tail streams out at speed, goes up when the animal is roused, tucks under after a blow, and wags at rest
             wag = Tl["wag"] * idle * math.sin(4 * TAU * S.t / P) + 0.6 * Tl["wag"] * AC["alert"] * math.sin(19 * S.t) + Tl["sway"] * gq["moving"] * math.sin(TAU * S.phase)
             pose["tailPts"] = chain_step(S, "tail", Tl, ch["L"], B, loc_b(Tl["at"][0], Tl["at"][1]), pa + flex,
-                                         {"lift": Tl["lift"] * (0.45 * gq["run"] + 0.75 * (gq["gal"] or 0)) + Tl["alert"] * AC["alert"] - 0.7 * abs(FL), "yaw": wag}, dt)
+                                         {"lift": Tl["lift"] * (0.45 * gq["run"] + 0.75 * (gq["gal"] or 0)) + Tl["alert"] * AC["alert"] - 0.7 * abs(FL), "yaw": wag,
+                                          "keep": [[l["hip"], l["knee"], Tl["keep"]] for k2, l in enumerate(legs) if ch["legs"][k2]["attach"][0] < 0] if Tl.get("keep") else None}, dt)
             pose["tail"] = pose["tailPts"][Tl["n"]]
         else:
             pose["tail"] = loc_b(-Bz["half"] - 0.2, 0.05)
@@ -1270,10 +1335,7 @@ def _horizontal(S, ch, inp, dt, legs, B, pose, AC, lean, FL, aim_from):
         aim_from(loc(0.15, 0.1), 1)
         pose["back"] = loc(-0.2, 0)
         pose["front"] = loc(0.2, 0)
-        pose["eye"] = loc(0.10, 0.12)
-        mc = loc(-0.10, 0.13)
-        pose["mantle"] = {"c": mc, "tip": loc(-0.40, 0.20 + pose["pack"] * 2.5, 0.05 * idle * math.sin(2 * TAU * S.t / P)), "r": Oq["mantle"] * breathe}
-        pose["dome"] = mc
+        pose["eye"] = loc(0.05, 0.17)
         seg7 = Oq["arm"]["seg"]
         pose["arms"] = [_arm_curve(l["hip"], l["knee"], l["ankle"], seg7) for l in legs]
         if act_o:
@@ -1298,6 +1360,10 @@ def _horizontal(S, ch, inp, dt, legs, B, pose, AC, lean, FL, aim_from):
                 act_o["done"] = True
                 gw7 = B["to_w"](aq[6])
                 S.events.append({"type": "grab", "pos": gw7, "arm": act_o["arm"], "miss": _len(_sub(gw7, act_o["target"])) if act_o["target"] else 0})
+        mc = loc(-0.18, 0.30)                               # carried behind the head and above the arms
+        pose["mantle"] = {"c": mc, "tip": loc(-0.46, 0.38 + pose["pack"] * 2.5, 0.05 * idle * math.sin(2 * TAU * S.t / P)), "r": Oq["mantle"] * breathe}
+        pose["dome"] = mc
+        mantle_clear(pose, Oq)
         if AC.get("ink"):
             S.events.append({"type": "ink", "pos": B["to_w"](loc(-0.3, 0.1)), "dir": [-math.cos(S.h), 0.2, -math.sin(S.h)]})
         pose["tail"] = pose["arms"][0][6]
@@ -1347,7 +1413,7 @@ def _horizontal(S, ch, inp, dt, legs, B, pose, AC, lean, FL, aim_from):
             rl = _len(rd) or 1
             hdv = [0.5 * cp + 0.5 * rd[0] / rl, 0.5 * sn + 0.5 * rd[1] / rl, 0.5 * rd[2] / rl]
             hdv = _mul(hdv, 1 / (_len(hdv) or 1))
-            mid, wr = ik2(shc, _sub(tip_t, _mul(hdv, Cw["hand"])), Cw["upper"], Cw["lower"], [0, 1, sg * 0.8])
+            mid, wr = ik2(shc, _sub(tip_t, _mul(hdv, Cw["hand"])), Cw["upper"], Cw["lower"], [Cw["pole"][0], Cw["pole"][1], sg * Cw["pole"][2]] if Cw.get("pole") else [0, 1, sg * 0.8])
             tip_c = _add(wr, _mul(hdv, Cw["hand"]))
             inw = [0, 0, -sg]
             inw = _sub(inw, _mul(hdv, _dot(inw, hdv)))

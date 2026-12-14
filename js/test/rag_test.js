@@ -3,7 +3,7 @@ const M=require('../core.js'); const st={bounce:1,stride:1,arm:1,lean:1,step:1,s
 function bad(o,p=''){ if(typeof o==='number') return isFinite(o)?null:p; if(o&&typeof o==='object') for(const k in o){const r=bad(o[k],p+'.'+k); if(r) return r;} return null; }
 const rough=L=>x=>L*(0.10*Math.sin(x/(1.9*L))+0.05*Math.sin(x/(0.73*L)+1.3));
 for(const id of Object.keys(M.CHARACTERS)) for(const sc of ['stand','run','jump','ladder']){
-  const ch=M.CHARACTERS[id]; if(sc==='ladder'&&ch.kind!=='biped') continue;
+  const ch=M.CHARACTERS[id]; if(sc==='ladder'&&ch.kind!=='biped') continue; if(ch.fish||ch.worm||ch.blob) continue;      // a fish does not fall down: it floats belly up (water_test); a snake, a worm and a blob go limp where they are (soft_test)
   const env={terrain:rough(ch.L)}; const S=M.createState(ch,env); const inp={speed:sc==='run'?ch.vmax*0.7:0,crouch:0,aim:null,fire:false,armed:true,jump:false};
   for(let i=0;i<360;i++) M.step(S,ch,inp,st,env,1/120);
   if(sc==='jump'){ inp.jump=true; M.step(S,ch,inp,st,env,1/120); inp.jump=false; for(let i=0;i<50;i++) M.step(S,ch,inp,st,env,1/120); }

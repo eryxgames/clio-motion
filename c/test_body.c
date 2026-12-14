@@ -13,9 +13,10 @@
 #define MAXW 8
 #define MAXV 900
 #define MAXLINE 20000
-#define NIN 92
+#define NIN 94
 
-typedef struct { int n; double w[MAXW][4]; int wall; double wx, wh; } ground;
+typedef struct { int n; double w[MAXW][4]; int wall; double wx, wh; int water; double level; } ground;
+static double surface(double x, double z, void *user) { (void)x; (void)z; return ((const ground *)user)->level; }
 
 static double height(double x, double z, void *user) {
   const ground *g = (const ground *)user;
@@ -53,12 +54,35 @@ static void inputs(const double *v, cm_input *in) {
   in->die = (int)w[59]; c3(in->die_impulse, w + 60);
   in->take = w[63] != 0; c3(in->take_at, w + 64); in->take_hand = (int)w[67]; in->take_item = (int)w[68];
   in->place = w[69] != 0; c3(in->place_at, w + 70);
+  in->dive = w[73]; in->dart = w[74] != 0;
 }
 static void put3(double *v, int *n, const double *p) { v[(*n)++] = p[0]; v[(*n)++] = p[1]; v[(*n)++] = p[2]; }
 
 /* every number of the pose in the order the reference writes them: keys in alphabetical order at every level */
 static int flatten(const cm_pose *P, double *v) {
   int n = 0, i, j, b = P->body, up = b == CM_BODY_BIPED || b == CM_BODY_MECH, hd = b == CM_BODY_BIPED || b == CM_BODY_BEAST || b == CM_BODY_QUAD;
+  if (b == CM_BODY_FISH || b == CM_BODY_WORM || b == CM_BODY_BLOB) {
+    /* the bodies with no legs: axis crouch eye [eyes] [fins: dorsal left right tail] heading jaw lean mounts mouth pack pitch
+       [pts r] [radii] [roll] root [side] [size: long tall wide] [spine] [swim] [tongue] up */
+    const cm_mount_pose *m = &P->mount[0];
+    put3(v, &n, P->axis); v[n++] = P->base.crouch; put3(v, &n, P->eye);
+    if (b == CM_BODY_BLOB) { put3(v, &n, P->eyes[0]); put3(v, &n, P->eyes[1]); }
+    if (b == CM_BODY_FISH) { static const int order[4] = { 1, 3, 2, 0 }; for (i = 0; i < 4; i++) { put3(v, &n, P->fins[order[i]][0]); put3(v, &n, P->fins[order[i]][1]); } }
+    v[n++] = P->base.heading; v[n++] = P->jaw; v[n++] = P->lean;
+    put3(v, &n, m->base); put3(v, &n, m->dir); v[n++] = m->flash; put3(v, &n, m->joint); v[n++] = m->side; put3(v, &n, m->tip);
+    put3(v, &n, P->mouth); v[n++] = P->pack; v[n++] = P->base.pitch;
+    if (b == CM_BODY_BLOB) { for (i = 0; i < CM_BLOB_N; i++) put3(v, &n, P->blob_pts[i]); v[n++] = P->blob_r; }
+    if (b == CM_BODY_WORM) for (i = 0; i <= P->n_spine; i++) v[n++] = P->radii[i];
+    if (b == CM_BODY_FISH) v[n++] = P->roll;
+    put3(v, &n, P->base.root);
+    if (b != CM_BODY_FISH) put3(v, &n, P->side);
+    if (b == CM_BODY_BLOB) put3(v, &n, P->blob_size);
+    else for (i = 0; i <= P->n_spine; i++) put3(v, &n, P->spine[i]);
+    if (b == CM_BODY_FISH) v[n++] = P->swimming;
+    if (b == CM_BODY_WORM) v[n++] = P->tongue;
+    put3(v, &n, P->up);
+    return n;
+  }
   if (b == CM_BODY_BEAST) v[n++] = P->alert;
   if (b == CM_BODY_BIPED) for (i = 0; i < 2; i++) { put3(v, &n, P->arm[i].elbow); put3(v, &n, P->arm[i].hand); put3(v, &n, P->arm[i].shoulder); v[n++] = P->arm[i].side; }
   for (i = 0; i < P->n_arms; i++) for (j = 0; j < 7; j++) put3(v, &n, P->arms[i][j]);
@@ -76,7 +100,7 @@ static int flatten(const cm_pose *P, double *v) {
   if (P->flying) v[n++] = 1;
   if (!up) put3(v, &n, P->front);
   if (hd) put3(v, &n, P->gaze);
-  if (b == CM_BODY_BIPED && !P->climbing && !P->down) { v[n++] = P->grenade_held; put3(v, &n, P->grenade); }
+  if (b == CM_BODY_BIPED && !P->climbing && !P->down && !P->swimming) { v[n++] = P->grenade_held; put3(v, &n, P->grenade); }
   if (hd) put3(v, &n, P->head);
   v[n++] = P->base.heading;
   if (P->has_item) { put3(v, &n, P->item.c); v[n++] = P->item.hand; v[n++] = P->item.kind; }
@@ -100,7 +124,7 @@ static int flatten(const cm_pose *P, double *v) {
   }
   for (i = 0; i < P->n_reins; i++) { put3(v, &n, P->reins[i][0]); put3(v, &n, P->reins[i][1]); }
   put3(v, &n, P->base.root);
-  if ((up || hd) && !P->climbing) put3(v, &n, P->side);
+  if ((up || hd) && !P->climbing && !(b == CM_BODY_BIPED && P->swimming)) put3(v, &n, P->side);
   if (P->swimming) v[n++] = 1;
   if (!up && b != CM_BODY_SPIDER && !P->no_tail) put3(v, &n, P->tail);
   for (i = 0; i < P->n_tail_pts; i++) put3(v, &n, P->tail_pts[i]);
@@ -116,6 +140,7 @@ static int tally_slot(int type) {
     case CM_EV_BITE: return 12; case CM_EV_POUNCE: return 13; case CM_EV_PINCH: return 14; case CM_EV_STING: return 15; case CM_EV_INK: return 16;
     case CM_EV_GRIP: return 17; case CM_EV_TOP: return 18; case CM_EV_DIE: return 19; case CM_EV_MOUNT: return 20; case CM_EV_DISMOUNT: return 21;
     case CM_EV_TAKE: return 22; case CM_EV_PLACE: return 23; case CM_EV_FALL: return 24; case CM_EV_BUMP: return 25; case CM_EV_IMPACT: return 26;
+    case CM_EV_SPLASH: return 27; case CM_EV_DART: return 28;
   }
   return -1;
 }
@@ -140,6 +165,7 @@ static double carried(const cm_event *e) {
     case CM_EV_TAKE: case CM_EV_PLACE: return e->pos[0] + e->pos[1] + e->pos[2] + e->hand + e->kind;
     case CM_EV_BUMP: return e->x + e->y + e->z + e->over + e->speed;
     case CM_EV_IMPACT: return e->speed + e->drop + e->hard;
+    case CM_EV_SPLASH: return e->pos[0] + e->pos[1] + e->pos[2] + e->speed + e->drop;
   }
   return s3;
 }
@@ -181,7 +207,7 @@ static int play(const char *path, int *samples, double *worst) {
   char krig[64];
   FILE *f = fopen(path, "r");
   char id[64], name[64];
-  int hz, steps, every, i = 0, k, n, bad = 0, shown = 0, tally[27], pend = 0;
+  int hz, steps, every, i = 0, k, n, bad = 0, shown = 0, tally[29], pend = 0;
   rungs lr;
   cm_ladder ladder;
   ground g;
@@ -200,7 +226,9 @@ static int play(const char *path, int *samples, double *worst) {
   if (g.n > MAXW || n < 4 + 4 * g.n) { fclose(f); return -1; }
   for (k = 0; k < g.n; k++) memcpy(g.w[k], v + 1 + 4 * k, 4 * sizeof(double));
   g.wall = v[1 + 4 * g.n] != 0; g.wx = v[2 + 4 * g.n]; g.wh = v[3 + 4 * g.n];
+  g.water = v[4 + 4 * g.n] != 0; g.level = v[5 + 4 * g.n];
   cm_state_init(&S, ch, height, &g);
+  if (g.water) cm_set_water(&S, surface, &g);
   /* what the live skeleton must make of every third sample: ../skeleton/<the same name> */
   memset(&SK, 0, sizeof SK);
   {
@@ -248,7 +276,7 @@ static int play(const char *path, int *samples, double *worst) {
       if (line[0] != 'p') { fclose(f); return -1; }
       nw = numbers(line + 1, v, MAXV) - 1;
       ng = flatten(&P, got);
-      for (k = 0; k < 27; k++) got[ng++] = tally[k];
+      for (k = 0; k < 29; k++) got[ng++] = tally[k];
       got[ng++] = evsum; got[ng++] = S.mode;
       (*samples)++;
       if (ng != nw || ng != (int)v[0]) { bad++; if (!shown++) printf("%s: sample at step %d has %d values, expected %d\n", id, i + 1, ng, nw); }

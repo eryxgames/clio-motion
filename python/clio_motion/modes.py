@@ -106,6 +106,9 @@ def place(S, ch, terrain, x, z=0.0, heading=0.0):
     S.px, S.pz, S.h = x, z or 0.0, heading or 0.0
     S.act = None
     S.carry = None
+    S.swim = None
+    S.worm = None
+    S.blob = None
     leave_ladder(S, ch, terrain)
 
 
@@ -743,15 +746,30 @@ def step_ride(S, ch, inp, st, terrain, dt, mount):
     return S.pose
 
 
-def step(S, ch, inp, st, terrain, dt, mount=None):
+def step(S, ch, inp, st, terrain, dt, mount=None, water=None):
     """One step of a whole character in whatever mode it is in: on the ground, swimming, flying, on a ladder,
     hanging from a ledge, lying as a ragdoll, or riding (then mount is (the mount's state, its character), and
-    the mount has been stepped already).  Returns the pose in world coordinates (the same keys as the
-    JavaScript reference).  Read ``S.events``, then clear it."""
+    the mount has been stepped already).  ``water``, when given, is the water's surface: a function of the place
+    in the world (x, z) that gives its height there, or None where there is none.  Returns the pose in world
+    coordinates (the same keys as the JavaScript reference).  Read ``S.events``, then clear it."""
+    from . import soft as _soft, water as _water
+    S.water = water
+    if ch.get("fish"):
+        return _water.step_fish(S, ch, inp, st, terrain, dt)
+    if ch.get("worm"):
+        return _soft.step_worm(S, ch, inp, st, terrain, dt)
+    if ch.get("blob"):
+        return _soft.step_blob(S, ch, inp, st, terrain, dt)
     die = inp.get("die")
     if die is not None and die is not False:
         if S.mode == "swim":
-            leave_swim(S, ch, terrain)
+            if ch.get("octo"):
+                leave_swim(S, ch, terrain)
+            elif S.swim:
+                ys = S.y
+                S.swim = None
+                leave_ladder(S, ch, terrain)
+                S.y = S.last_y = ys
         if S.mode != "ragdoll" and S.local and S.local.get("legs"):
             let_go(S)
             _rag.ragdoll_start(S, ch, S.lad_frame if S.mode in ("ladder", "ledge") else _frame_now(S), S.h, die)
@@ -760,7 +778,7 @@ def step(S, ch, inp, st, terrain, dt, mount=None):
     if S.mode == "ride":
         return step_ride(S, ch, inp, st, terrain, dt, mount)
     if S.mode == "swim":
-        return step_swim(S, ch, inp, st, terrain, dt)
+        return step_swim(S, ch, inp, st, terrain, dt) if ch.get("octo") else _water.step_swim_body(S, ch, inp, st, terrain, dt)
     if S.mode == "fly":
         return step_fly(S, ch, inp, st, terrain, dt)
     if S.mode == "ledge":

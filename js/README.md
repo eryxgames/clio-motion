@@ -319,6 +319,8 @@ Hands and fists (soldier):
 | `move: [vx, vz]` | Drift: slow movement in any direction (up to about 1 m/s) without turning to face it. Used while `speed` is 0; the feet shuffle to keep up. | |
 | `take: {at: [x, y, z], item, hand}` | Take something small with one hand from that point of the world. What the body does follows from where it is: below the shoulder the back bends or the knees do, whichever costs less (the floor is a squat, a table a lean); above it the body rises on its toes, and higher still it hops, no higher than it has to, and the hand closes in the air. Needs the body standing still with a hand free. `item`: `mushroom`, `teacup`, `book`, `apple`; `hand`: 0 the right, 1 the left, left out the free or the nearer one. Out of reach, the hand comes back empty. `pose.item` is the thing while it is held. | `take` (`pos`, `hand`, `kind`) when the hand got there; `jump` and `impact` if it hopped |
 | `place: {at: [x, y, z]}` | Put what is in the hand down at that point, bending or stretching the same way (no hop). Out of reach, it stays in the hand. | `place` (`pos`, `hand`, `kind`) |
+| `dive: metres` | A body that is swimming: how far under the surface it wants to be (0: at the surface). It goes down nose first and holds that depth. | |
+| `dart: true` | A fish: a hard bend and a burst of speed, once. | `dart` |
 
 While a crate is carried, `pose.carry` gives its centre and axes, speed is held to a walk, and weapons
 stay stowed. A knock-down or a ladder drops it (`drop {pos}`). `pose.grenade` is the grenade's place.
@@ -331,6 +333,37 @@ Props and kits are data in `core.js` (`PROPS`, `KITS`): each prop has grip point
 place when held and a place when stowed. `pose.props` lists them with their points. Rounds left
 are in `S.ammo`; firing an empty weapon starts a reload. `S.events` reports `fire`, `reload`,
 `loaded`, `land`, `jump`, `hit` and `die`; clear it after reading.
+
+
+## Water, and bodies with no legs
+
+`env.water = function (x, z) { return height; }` (or `null` where there is none) is the water's surface. With it,
+a legged body wades: its top speed falls with the depth (most of it by the chest), the bounce goes out of its step
+and the height out of its jump, a landing in water is softer (`splash`: `pos`, `v`, `depth`), and from the waist
+up free hands are carried above the water. A character with `swim: { v, density }` comes off its feet where the
+water reaches its collarbone and is stepped as a swimmer (mode `swim`) until the bottom comes up again: it treads
+water when still, crawls when moving, and goes under with `dive`. `density` is its weight for its size against
+water's: under 1 it floats with little work, over 1 it has to work to stay up (`S.stats.work`), and knocked down
+it sinks. A character without `swim` walks on the bottom.
+
+`CHARACTERS.fish`, `shark` and `eel` are made by `fish(id, label, L, vmax, {...})`: `n` links, `amp` the most a
+link turns, `wave` how many waves are on the body (over 1.4 the whole body takes part, as an eel's does),
+`stride` the water covered in a beat in body lengths, `deep` and `wide`, `tail` and `fin`, `burst`, `idle`.
+Inputs: `speed`, `steer` or `heading`, `depth` (metres above the bottom), `dart`, `bite`, `die`. The pose has
+`spine` (n + 1 points from the nose), `fins` (`tail`, `dorsal`, `right`, `left`: each a root and a tip), `roll`,
+`swim` (false when it is aground). `S.stats` gives `beat`, `sway`, `St` (the Strouhal number) and `stride`.
+
+`CHARACTERS.snake` and `worm` are made by `crawler(id, label, L, vmax, {...})`: `n` links, `side` (1: a snake's
+bends; 0: a worm's squeezing), `thick`, `waves`, `amp`, `head`, `strike`. Both lie along the path the head has
+taken. Inputs: `speed`, `steer` or `heading`, `bite` (a snake), `die`. The pose has `spine`, `radii` (how thick
+the body is at each point: a worm's changes as it squeezes), `tongue`.
+
+`CHARACTERS.blob` has `blob: { r, stiff, damp, give, hop }`. Inputs: `speed`, `steer` or `heading`, `jump`,
+`bite`, `die`. The pose has `pts` (its fourteen points), `r` (their radius), `size` (`long`, `tall`, `wide`),
+`eyes`. Events `jump` and `impact`.
+
+Room for the feet: `thick` in a character is its leg's radius at the foot, from which follows how near two feet
+may come (`clear` says it outright). `js/test/cross_test.js` checks every body for limbs passing through limbs.
 
 ## Animals
 

@@ -35,9 +35,9 @@ except ImportError:                     # pragma: no cover
 HERE = os.path.dirname(os.path.abspath(__file__))
 NAMES = {"win32": "clio_motion.dll", "darwin": "libclio_motion.dylib"}
 DIRS = []                               # more folders to look in (a program that fetches the library adds its own)
-NIN, NEV = 82, 27
+NIN, NEV = 82, 29
 EVENTS = ("hit", "jump", "land", "fire", "reload", "loaded", "throw", "grab", "putdown", "punch", "strike", "drop", "bite",
-          "pounce", "pinch", "sting", "ink", "grip", "top", "die", "mount", "dismount", "take", "place", "fall", "bump", "impact")
+          "pounce", "pinch", "sting", "ink", "grip", "top", "die", "mount", "dismount", "take", "place", "fall", "bump", "impact", "splash", "dart")
 ITEMS = {"mushroom": 1, "teacup": 2, "book": 3, "apple": 4}
 MODES = ("ground", "ladder", "ragdoll", "swim", "fly", "ledge", "ride")
 CALLS = {"enter_swim": 1, "leave_swim": 2, "enter_fly": 3, "leave_fly": 4, "enter_ladder": 5, "leave_ladder": 6, "grab_ledge": 7,
@@ -78,6 +78,7 @@ def _declare(lib):
             ("cm_body_step", c.c_int, [P, D, c.c_double]), ("cm_body_call", c.c_int, [P, c.c_int, D]),
             ("cm_body_mount", c.c_int, [P, P]), ("cm_body_state", None, [P, D]), ("cm_body_events", None, [P, I]),
             ("cm_body_events_n", c.c_int, [P, I, c.c_int]), ("cm_body_take", None, [P, D, c.c_int, c.c_int]), ("cm_body_put", None, [P, D]),
+            ("cm_body_water", None, [P, c.c_int, c.c_double]), ("cm_body_dive", None, [P, c.c_double]), ("cm_body_dart", None, [P]),
             ("cm_body_item", c.c_int, [P, D]),
             ("cm_body_rig", c.c_char_p, [P]), ("cm_body_joints", c.c_int, [P, D]), ("cm_body_moves", c.c_int, [P, D]),
             ("cm_body_points", c.c_int, [P, c.c_int, I, D, D, D]), ("cm_body_skin", c.c_int, [P, c.c_int, D, I, I, D, D, D])):
@@ -368,6 +369,19 @@ class Body:
         """At the next step: put what is in the hand down at the point ``at`` of the world."""
         self._at[0], self._at[1], self._at[2] = at[0], at[1], at[2] if len(at) > 2 else 0.0
         self.lib.cm_body_put(self.ptr, self._at)
+
+    def water(self, level=None):
+        """Water: a level surface at that height, from now on (it stays through a reset). None: no water (a fish is
+        then in water everywhere)."""
+        self.lib.cm_body_water(self.ptr, 0 if level is None else 1, 0.0 if level is None else level)
+
+    def dive(self, metres):
+        """A swimmer: how far under the surface it wants to be, in metres (0: at the surface), from now on."""
+        self.lib.cm_body_dive(self.ptr, metres)
+
+    def dart(self):
+        """A fish: a burst of speed, at the next step."""
+        self.lib.cm_body_dart(self.ptr)
 
     def item(self):
         """The small thing in a hand: ``{"c": [x, y, z], "hand": 0 or 1, "kind": number}``, or None."""

@@ -16,7 +16,7 @@ fs.writeFileSync(path.join(dir, '..', 'python', 'clio_motion', 'characters.json'
 
 // the same characters as a C table, with what the ported stages read
 (function () {
-  const KIND = { biped: 'CM_BIPED', mech: 'CM_MECH', quad: 'CM_QUAD', hex: 'CM_HEX' };
+  const KIND = { biped: 'CM_BIPED', mech: 'CM_MECH', quad: 'CM_QUAD', hex: 'CM_HEX', fish: 'CM_FISH', worm: 'CM_WORM', blob: 'CM_BLOB' };
   const MOUNT = { held: 'CM_MOUNT_HELD', fixed: 'CM_MOUNT_FIXED', turret: 'CM_MOUNT_TURRET', jaw: 'CM_MOUNT_JAW' }, KITC = { rifle: 'CM_KIT_RIFLE', pistols: 'CM_KIT_PISTOLS', sword: 'CM_KIT_SWORD', hands: 'CM_KIT_HANDS', 'case': 'CM_KIT_CASE', trolley: 'CM_KIT_TROLLEY', chaingun: 'CM_KIT_CHAINGUN', chainguns: 'CM_KIT_CHAINGUNS', shotgun: 'CM_KIT_SHOTGUN', rpg: 'CM_KIT_RPG', flamer: 'CM_KIT_FLAMER' };
   const num = function (x) { const t = String(x); return /[.e]/.test(t) ? t : t + '.0'; };
   const list = function (a) { return '{ ' + a.map(num).join(', ') + ' }'; };
@@ -36,6 +36,7 @@ fs.writeFileSync(path.join(dir, '..', 'python', 'clio_motion', 'characters.json'
       out.push('      { ' + list(l.attach) + ', ' + list(l.rest) + ', ' + num(l.upper) + ', ' + num(l.lower) + ', ' + list(l.pole) + ', ' + l.side + ', ' + (f ? 1 : 0) + ', '
         + (f ? list([f.fb, f.hb, f.toe, f.ah, f.heelLift, f.strike]) : '{ 0.0, 0.0, 0.0, 0.0, 0.0, 0.0 }') + ' },');
     });
+    if (!c.legs.length) out.push('      { { 0.0, 0.0, 0.0 }, { 0.0, 0.0 }, 0.0, 0.0, { 0.0, 0.0, 0.0 }, 0, 0, { 0.0, 0.0, 0.0, 0.0, 0.0, 0.0 } },');      // (C has no empty tables)
     out.push('    },');
     const b = c.beast, fs = c.fight && c.fight.stance;
     out.push('    ' + (b ? 1 : 0) + ', ' + (b && b.mid ? 1 : 0) + ', ' + num(b ? b.flex : 0) + ', ' + num(b ? b.rock : 0) + ', ' + (fs ? 1 : 0) + ', { ' + (fs ? fs.map(list).join(', ') : '{ 0.0, 0.0 }') + ' }, '
@@ -57,7 +58,15 @@ fs.writeFileSync(path.join(dir, '..', 'python', 'clio_motion', 'characters.json'
     out.push('    ' + num(oc ? oc.vswim : 0) + ', { ' + (oa ? oa.n : 0) + ', ' + (oa ? [oa.seg, oa.rest, oa.curl, oa.omega, oa.zeta || 0.45, or(oa.soft, 0.5), or(oa.sag, 0.2), oa.bend || 1.3, or(oa.inert, 1)] : [0, 0, 0, 0, 0, 0, 0, 0, 0]).map(num).join(', ') + ' },');
     out.push('    ' + (F.hover ? 1 : 0) + ', ' + (F.glide ? 1 : 0) + ', ' + [F.beat || 0, F.amp || 0, F.vmin || 0, F.vmax || 0, F.turn || 0, F.acc || 0, F.climb || 0, F.sink || 0, F.height || 0, F.low || 0, F.heave || 0, F.pitch0 || 0, F.slowPitch || 0].map(num).join(', ') + ', ' + list(F.hang || [0, 0]) + ',');
     const sd = c.saddle;
-    out.push('    ' + (sd ? 1 : 0) + ', ' + (sd ? (sd.reins === 'bit' ? 1 : sd.reins === 'neck' ? 2 : 0) : 0) + ', ' + list(sd ? sd.at : [0, 0]) + ', ' + list(sd ? sd.stirrup : [0, 0, 0]) + ', ' + list(sd ? sd.hands : [0, 0, 0]) + ' },');
+    out.push('    ' + (sd ? 1 : 0) + ', ' + (sd ? (sd.reins === 'bit' ? 1 : sd.reins === 'neck' ? 2 : 0) : 0) + ', ' + list(sd ? sd.at : [0, 0]) + ', ' + list(sd ? sd.stirrup : [0, 0, 0]) + ', ' + list(sd ? sd.hands : [0, 0, 0]) + ',');
+    // 0.31: room for the feet, water, and the bodies with no legs
+    const sw = c.swim, fz = c.fish, wz = c.worm, bz2 = c.blob, cp = cw && cw.pole, oat = oc && oc.arm.thick;
+    out.push('    ' + [c.thick || 0, c.clear === undefined || c.clear === null ? -1 : c.clear].map(num).join(', ') + ', ' + (cp ? 1 : 0) + ', ' + list(cp || [0, 0, 0]) + ', '
+      + [tl && tl.keep ? tl.keep : 0].map(num).join(', ') + ', ' + (tl && tl.fore !== undefined && tl.fore !== null ? 1 : 0) + ', ' + num(tl && tl.fore !== undefined && tl.fore !== null ? tl.fore : 0) + ', ' + list(oat || [0, 0]) + ',');
+    out.push('    ' + (sw ? 1 : 0) + ', ' + [sw ? sw.v : 0, sw ? sw.density : 0].map(num).join(', ') + ', ' + (fz ? 1 : 0) + ', ' + (fz ? fz.n : 0) + ', '
+      + (fz ? [fz.amp, fz.wave, fz.stride, fz.deep, fz.wide, fz.tail, fz.fin, fz.burst, fz.idle] : [0, 0, 0, 0, 0, 0, 0, 0, 0]).map(num).join(', ') + ',');
+    out.push('    ' + (wz ? 1 : 0) + ', ' + (wz ? wz.n : 0) + ', ' + (wz ? wz.side : 0) + ', ' + (wz ? [wz.thick, wz.waves, wz.amp, wz.head, wz.strike] : [0, 0, 0, 0, 0]).map(num).join(', ') + ', '
+      + (bz2 ? 1 : 0) + ', ' + (bz2 ? [bz2.r, bz2.stiff, bz2.damp, bz2.give, bz2.hop] : [0, 0, 0, 0, 0]).map(num).join(', ') + ' },');
   });
   out.push('};', '', 'int cm_character_count(void) { return (int)(sizeof CHARACTERS / sizeof CHARACTERS[0]); }',
     'const cm_character *cm_character_at(int i) { return i >= 0 && i < cm_character_count() ? &CHARACTERS[i] : 0; }',

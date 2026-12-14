@@ -42,6 +42,14 @@ Pages serving `/docs` it is at https://eryxgames.github.io/clio-motion/).
   `clio_motion.rig.dressed()` dresses a rig from it in Python.
 - Tails, tentacles and stings as chains with follow-through; bites, pinches and grabs that reach
   a target.
+- Limbs that keep clear of one another in three dimensions: steps as long as the room between
+  neighbouring feet allows, hind feet outside fore feet when the steps overlap, hands outside the
+  hips, tails that do not pass through legs. Tested for every body in every gait.
+- Water: wading that costs speed, bodies that float off their feet and swim (tread, crawl, dive),
+  by their density; a plunge; a body that sinks or floats when it is knocked down.
+- Fish (a fish, a shark, an eel) that swim by a wave along the body, one beat for a fixed share
+  of their length; a snake that slides through bends that stay on the ground, a worm that goes
+  by squeezing, and a blob that rolls, sags, hops and wobbles.
 - Swimming (octopus) and flight (wasp, dragon).
 - Riding: a rider sprung to the saddle, feet in the stirrups, hands on the reins, who can aim and
   fire from the back of a horse, a spider mech or a dragon in the air.
@@ -86,14 +94,15 @@ the bottom, each stage checked against the reference before the next one starts.
 | 5d. The C core under another language: a shared library with a flat interface (bodies as plain numbers), loaded by Python as CLIo loads CLIo Picture | | yes | yes |
 | 5e. In an engine: Unity, Godot, Unreal | | | |
 
-Stage 1 agrees with the reference to the last bit or two on 1,569 recorded cases, in both languages
-(160 of them are stage 5a's rule for placing a part's picture).
+Stage 1 agrees with the reference to the last bit or two on 1,935 recorded cases, in both languages
+(some of them are stage 5a's rule for placing a part's picture).
 Stage 2 reproduces 39 recorded runs (1,374 sampled poses of every character) to the ten digits they are
-recorded with. Stages 3 and 4 reproduce 132 whole-body runs (5,694 poses of all
-nineteen characters: every number of the pose, the count of each event, what the events carry, and
-the mode the body is in). Stage 5a reproduces the skeleton of every third of those poses (1,898:
+recorded with. Stages 3 and 4 reproduce 149 whole-body runs (6,828 poses of all
+twenty-five characters: every number of the pose, the count of each event, what the events carry, and
+the mode the body is in); thirteen of them are in water or of the bodies with no legs. Stage 5a
+reproduces the skeleton of every third of those poses (2,276:
 the joints, the parts they carry, the draw order and shading, the moves). Stage 5b, in Python,
-records every clip of every character as the reference's baker does (697 clips, 9,401 poses),
+records every clip of every character as the reference's baker does (732 clips, 10,092 poses),
 and dresses people from the wardrobe as the reference does (45 looks).
 
 So the C and Python versions now do everything the reference does: every character whole on the
@@ -225,14 +234,14 @@ a pose; the Python recorder has to give the same.
   a floating creature that drifts and bobs with no wings at all (a beholder, a jellyfish of the
   air), steered by small corrections.
 - Next for people: sitting and standing up, pushing and pulling, a roll out of a hard landing, a
-  crawl, swimming, falling free, dancing to a tempo; keeping apart in a crowd (a sidestep, a
+  crawl, falling free, dancing to a tempo; four-legged animals that paddle; keeping apart in a crowd (a sidestep, a
   turned shoulder, a shortened stride); a two-handed sword with its footwork. See
   [notes/motion-study.md](notes/motion-study.md) for what has been measured so far and how many
   bodies a core steps.
-- More kinds of body worth simulating: a snake or worm (travel by a wave along the body), a
-  walking plant (roots as legs, a stalk that sways and a head that snaps), a slime or blob (a
-  soft outline that stretches and recoils), a centipede (a wave of many legs), a fish and an eel
-  (swimming by body wave), a crab (sideways gait, claws), a frog (crouch and leap, tongue as a
+- Many bodies from one stride, in the library and not only in the bench: see
+  [notes/motion-study.md](notes/motion-study.md).
+- More kinds of body worth simulating: a walking plant (roots as legs, a stalk that sways and a
+  head that snaps), a centipede (a wave of many legs), a crab (sideways gait, claws), a frog (crouch and leap, tongue as a
   chain), a kangaroo (hopping with a tail as a third leg), a horse with a rider, a bird on the
   ground (hop and walk, head stabilised), a giant with slow heavy steps, swarms and flocks of small
   simple bodies.
@@ -248,6 +257,16 @@ a pose; the Python recorder has to give the same.
 Every `.glb` the baker writes for the built-in characters passes the Khronos glTF validator with
 no errors or warnings, and CLIo's own importer reads every clip. They have not yet been opened in
 Unity, Godot or Unreal.
+
+## Citing
+
+If you use CLIo Motion in research or in something you publish, please cite it. This DOI is for
+all versions and always resolves to the latest:
+
+> Sandner, D. *CLIo Motion*. Zenodo. https://doi.org/10.5281/zenodo.25193046
+
+Daniel Sandner, ORCID [0000-0002-1041-814X](https://orcid.org/0000-0002-1041-814X). The same is in
+[`CITATION.cff`](CITATION.cff), which GitHub turns into a "Cite this repository" button.
 
 ## Licence
 

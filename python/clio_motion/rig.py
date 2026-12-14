@@ -289,6 +289,35 @@ def joints(ch, pose, rig=None):
             add("UpperLeg_" + nm, "Body", l["hip"], l["knee"])
             add("LowerLeg_" + nm, "UpperLeg_" + nm, l["knee"], l["ankle"])
         wings("Body")
+    elif c.get("fish"):
+        fs, fup, fax = p["spine"], p["up"], p["axis"]
+        fn = len(fs) - 1
+        flt = _cross(fax, fup)
+        add("Head", None, fs[1], fs[0], flt)
+        for i in range(1, fn):
+            add("Spine%d" % i, "Spine%d" % (i - 1) if i > 1 else "Head", fs[i], fs[i + 1], flt)
+        for k, nm in enumerate(("right", "left")):
+            pf = p["fins"][nm]
+            add("Fin_R" if k == 0 else "Fin_L", "Spine2" if fn > 2 else "Head", pf[0], pf[1], flt)
+        di = max(1, min(fn - 1, int(math.floor(0.42 * fn))))
+        add("Dorsal", "Spine%d" % di, p["fins"]["dorsal"][0], p["fins"]["dorsal"][1], flt)
+        add("Tail", "Spine%d" % (fn - 1), p["fins"]["tail"][0], p["fins"]["tail"][1], flt)
+    elif c.get("worm"):
+        ws, wlt = p["spine"], p["side"]
+        wn = len(ws) - 1
+        if c["worm"]["side"]:
+            add("Head", None, ws[1], ws[0], wlt)
+        else:
+            add("Head", None, ws[0], _add(ws[0], _sub(ws[0], ws[1])), wlt)
+        for i in range(1, wn):
+            add("Spine%d" % i, "Spine%d" % (i - 1) if i > 1 else "Head", ws[i], ws[i + 1], wlt)
+        if not c["worm"]["side"]:
+            add("Tip", "Spine%d" % (wn - 1), ws[wn], _add(ws[wn], _sub(ws[wn], ws[wn - 1])), wlt)
+    elif c.get("blob"):
+        add("Body", None, p["root"], _add(p["root"], p["axis"]), p["side"])
+        for i, q in enumerate(p["pts"]):
+            add("Blob%d" % (i + 1), "Body", q, _add(q, p["axis"]), p["side"])
+        add("Eyes", "Body", p["eye"], _add(p["eye"], p["axis"]), p["side"])
     elif kind == "quad":
         add("Body", None, p["back"], p["front"])
         add("Tail", "Body", p["back"], p["tail"])

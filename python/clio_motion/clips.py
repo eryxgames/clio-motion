@@ -32,11 +32,17 @@ def _round(x):
     return math.floor(x + 0.5)
 
 
+def legless(ch):
+    return bool(ch.get("fish") or ch.get("worm") or ch.get("blob"))
+
+
 def walk_speed(ch):
-    return _round(math.sqrt(0.22 * G * ch["L"]) * 20) / 20
+    return 0.4 * ch["vmax"] if legless(ch) else _round(math.sqrt(0.22 * G * ch["L"]) * 20) / 20
 
 
 def run_speed(ch):
+    if legless(ch):
+        return 0.9 * ch["vmax"]
     return min(ch["vmax"], _round(math.sqrt(1.7 * G * ch["L"]) * 20) / 20) if ch["gait"].get("run") else ch["vmax"]
 
 
@@ -56,6 +62,10 @@ def _base(ch):
 def names(ch):
     """The clips a character can be asked for.  A few are still refused by ``record`` (None): gallop for one that
     does not gallop, the sword's swings without the sword, reload with it."""
+    if legless(ch):       # swimming or crawling slowly and fast, the bite, turning about, dying (a blob hops; a worm has one pace and no bite)
+        if ch.get("blob"):
+            return ["idle", "walk", "run", "jump", "attack", "turn", "die"]
+        return ["idle", "walk", "turn", "die"] if ch.get("worm") and not ch["worm"]["strike"] else ["idle", "walk", "run", "attack", "turn", "die"]
     n = [c for c in _base(ch) if c != "sting" or ch.get("tail")]
     n[n.index("walk") + 1:n.index("walk") + 1] = ["back", "left", "right"]
     at = n.index("hit")
@@ -197,19 +207,24 @@ def record(ch, name, frames=8, fps=None, kit=None, style=None, armed=True, impul
         stp(DT)
         inp["jump"] = False
         rate = fps or 12
-        per, tail, out = _round(1 / rate / DT), 0, []
+        per, tail, out, flown = _round(1 / rate / DT), 0, [], False
         while len(out) < 40 and tail < 2:
             out.append(grab())
             for _j in range(per):
                 stp(DT)
-            if not S.jump:
+            if ch.get("blob"):
+                if S.blob["air"] > 0.5:
+                    flown = True
+                if flown and S.blob["air"] < 0.5:
+                    tail += 0.34
+            elif not S.jump:
                 tail += 1
         dur, loop = len(out) / rate, False
     elif name == "attack":
         if ch["mount"].get("civil"):                       # people in plain clothes have no weapon to attack with
             return None
         level_weapons()
-        if ch.get("beast"):                                # an animal's attack is its bite
+        if ch.get("beast") or legless(ch):                 # an animal's attack is its bite
             once("bite", {})
         elif ch.get("arthro") and ch["arthro"].get("claw"):  # a scorpion's is its claw, a mantis's both forelegs
             once("pinch", {})

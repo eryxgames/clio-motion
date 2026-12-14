@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd" id="clio-motion-blob" width="820" height="756" viewBox="0 0 820 756">
+ <title>CLIo Motion drawing template: Blob</title>
+ <sodipodi:namedview pagecolor="#ffffff" bordercolor="#999999" inkscape:document-units="px" showgrid="false"/>
+ <g inkscape:groupmode="layer" id="clio-guides-blob" inkscape:label="Guide: Blob (locked, leave as it is)" sodipodi:insensitive="true">
+  <line x1="28" y1="566.2" x2="792" y2="566.2" stroke="#b9bec6" stroke-width="1"/>
+  <g id="clio-figure" opacity="0.38">
+   <circle cx="654.45" cy="251.44" r="51.34" fill="rgb(244,247,238)"/>
+   <circle cx="683.33" cy="251.44" r="22.46" fill="rgb(23,48,28)"/>
+   <circle cx="409.8" cy="349.14" r="240.06" fill="rgb(70,143,83)"/>
+   <circle cx="614.84" cy="360.8" r="134.76" fill="rgb(57,123,70)"/>
+   <circle cx="204.76" cy="360.8" r="134.76" fill="rgb(70,143,83)"/>
+   <circle cx="409.8" cy="204.76" r="134.76" fill="rgb(57,123,70)"/>
+   <circle cx="409.8" cy="431.44" r="134.76" fill="rgb(70,143,83)"/>
+   <circle cx="409.8" cy="360.8" r="134.76" fill="rgb(57,123,70)"/>
+   <circle cx="409.8" cy="360.8" r="134.76" fill="rgb(70,143,83)"/>
+   <circle cx="291.42" cy="431.44" r="134.76" fill="rgb(57,123,70)"/>
+   <circle cx="291.42" cy="431.44" r="134.76" fill="rgb(70,143,83)"/>
+   <circle cx="291.42" cy="270.71" r="134.76" fill="rgb(57,123,70)"/>
+   <circle cx="291.42" cy="270.71" r="134.76" fill="rgb(70,143,83)"/>
+   <circle cx="528.18" cy="431.44" r="134.76" fill="rgb(57,123,70)"/>
+   <circle cx="528.18" cy="431.44" r="134.76" fill="rgb(70,143,83)"/>
+   <circle cx="528.18" cy="270.71" r="134.76" fill="rgb(57,123,70)"/>
+   <circle cx="528.18" cy="270.71" r="134.76" fill="rgb(70,143,83)"/>
+   <circle cx="654.45" cy="251.44" r="51.34" fill="rgb(244,247,238)"/>
+   <circle cx="683.33" cy="251.44" r="22.46" fill="rgb(23,48,28)"/>
+   <circle cx="718.62" cy="379.78" r="22.46" fill="rgb(23,48,28)"/>
+  </g>
+  <g id="clio-bones" fill="none" stroke="#d6217f" stroke-width="1.4">
+   <circle id="clio-joint-body" cx="409.8" cy="349.14" r="240.06"/>
+  </g>
+  <g id="clio-labels" font-family="sans-serif" font-size="11" fill="#a3175f">
+   <text x="654.86" y="352.14">Body</text>
+  </g>
+  <line id="clio-scale" x1="70" y1="672" x2="426.5" y2="672" stroke="#444a54" stroke-width="2"/>
+  <g font-family="sans-serif" font-size="11" fill="#444a54">
+   <text id="clio-scale-length" x="434.5" y="676">0.5 m</text>
+   <text x="70" y="694">Draw each part in the layer that has its name, over the figure.</text>
+   <text x="70" y="708">The figure faces right. A line is a bone; the circle is its joint.</text>
+   <text x="70" y="722">One drawing serves both sides. An empty layer keeps its plain shape.</text>
+   <text x="70" y="736">Leave this guide layer in the file: it says where the bones are.</text>
+  </g>
+ </g>
+ <g inkscape:groupmode="layer" id="clio-part-body" inkscape:label="Body"/>
+</svg>

@@ -16,7 +16,7 @@ from __future__ import annotations
 import math
 
 from . import body as _b
-from .ground import pose_to_world
+from .ground import pose_to_world, water_at
 from .kernel import G, clamp, decay, idle_period, reach_chain
 
 
@@ -343,11 +343,11 @@ def _rag_pose(S, ch):
     octo, az = ch.get("octo"), ch.get("arthro")
     if octo:
         pose["arms"] = [_b._arm_curve(l["hip"], l["knee"], l["ankle"], octo["arm"]["seg"]) for l in pose["legs"]]
-        mc = along(md, ax, -0.10, up, 0.13)
-        pose["mantle"] = {"c": mc, "tip": along(md, ax, -0.40, up, 0.16), "r": octo["mantle"]}
+        mc = along(md, ax, -0.18, up, 0.30)
+        pose["mantle"] = {"c": mc, "tip": along(md, ax, -0.46, up, 0.34), "r": octo["mantle"]}
         pose["dome"] = mc
         pose["tail"] = pose["arms"][0][6]
-        pose["eye"] = along(md, ax, 0.10, up, 0.12)
+        pose["eye"] = along(md, ax, 0.05, up, 0.17)
         pose["mounts"] = [{"joint": md, "base": md, "tip": pose["eye"], "dir": ax, "flash": 0, "side": 0}]
     if az:
         # claws and tail are limp chains now: they hang from the body, fall with it and lie where they land
@@ -401,9 +401,18 @@ def step_ragdoll(S, ch, terrain_w, dt):
             if vl > vm:
                 vx *= vm / vl
                 vy *= vm / vl
+            # under water a body weighs next to nothing and the water holds it back: it sinks slowly, or floats up
+            gq = g
+            wq = water_at(S, fr[1] + (q.p[0] - fr[0]) * fr[3] - q.z * fr[4], fr[2] + (q.p[0] - fr[0]) * fr[4] + q.z * fr[3]) if S.water else -1e9
+            if q.p[1] < wq:
+                R["wet"] = True
+                kq = decay(3, dt)
+                vx -= vx * kq
+                vy -= vy * kq
+                gq = g * (1 - 1 / (ch["swim"]["density"] if ch.get("swim") else 1.06))
             q.q[0], q.q[1] = q.p[0], q.p[1]
             q.p[0] += vx
-            q.p[1] += vy - g
+            q.p[1] += vy - gq
             q.hit = False
         for _ in range(12):
             for A, B, rest, dz in R["bones"]:
@@ -445,7 +454,7 @@ def step_ragdoll(S, ch, terrain_w, dt):
                     q.q[1] = q.p[1]
             fastest = max(fastest, abs(q.p[0] - q.q[0]) + abs(q.p[1] - q.q[1]))
         R["still"] = R["still"] + dt if fastest < 0.06 * math.sqrt(L) * dt else 0
-        if R["still"] > 0.5 or R["t"] > 6:
+        if R["still"] > 0.5 or R["t"] > (40 if R.get("wet") else 6):      # (in water it takes its time going down)
             R["asleep"] = True
     R["aim"] += (-0.45 - R["aim"]) * decay(2.5, dt)
     S.local = _rag_pose(S, ch)

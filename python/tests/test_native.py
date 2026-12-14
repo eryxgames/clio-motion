@@ -25,7 +25,7 @@ import test_body  # noqa: E402
 
 TOL = 1e-6
 TALLY = ("fire", "reload", "loaded", "throw", "grab", "putdown", "punch", "strike", "land", "jump", "hit", "drop", "bite", "pounce",
-         "pinch", "sting", "ink", "grip", "top", "die", "mount", "dismount", "take", "place", "fall", "bump", "impact")
+         "pinch", "sting", "ink", "grip", "top", "die", "mount", "dismount", "take", "place", "fall", "bump", "impact", "splash", "dart")
 MODES = ("ground", "ladder", "ragdoll", "swim", "fly", "ledge", "ride")
 bad = 0
 
@@ -89,6 +89,8 @@ def replay(path):
     def make(name):
         b = native.Body(name, style)
         b.ground_waves(waves, wall)
+        if len(g) > 5 + 4 * nw and g[4 + 4 * nw]:
+            b.water(g[5 + 4 * nw])
         b.reset()
         return b
     b, m = make(head[2]), (make(mname) if mname else None)
@@ -119,6 +121,10 @@ def replay(path):
             b.take(extra[1:4], int(extra[5]), int(extra[4]) - 1)
         if len(extra) >= 10 and extra[6]:
             b.put(extra[7:10])
+        if len(extra) >= 12:                                 # what came with 0.31: dive, dart
+            b.dive(extra[10])
+            if extra[11]:
+                b.dart()
         if b.step_numbers(1 / hz, inp) != 0:
             return n, wrong + 1, worst, "step %d failed" % i
         for e in b.events():
@@ -126,7 +132,7 @@ def replay(path):
         if i % every == every - 1:
             want = wants[k]
             got = [tally[t] for t in TALLY] + [MODES.index(b.mode)]
-            if got != [int(x) for x in want[-29:-2]] + [int(want[-1])]:
+            if got != [int(x) for x in want[-31:-2]] + [int(want[-1])]:
                 wrong += 1
                 first = first or "sample %d: events and mode %s, expected %s" % (k, got, want[-29:])
             if k in skel:

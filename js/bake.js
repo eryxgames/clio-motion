@@ -13,9 +13,12 @@
     var G = M.G, DT = 1 / 120;
     var DEF_STYLE = { bounce: 1, stride: 1, arm: 1, lean: 1, step: 1, snap: 0.3 };
     function flat() { return 0; }
-    function walkSpeed(c) { return Math.round(Math.sqrt(0.22 * G * c.L) * 20) / 20; }
-    function runSpeed(c) { return c.gait.run ? Math.min(c.vmax, Math.round(Math.sqrt(1.7 * G * c.L) * 20) / 20) : c.vmax; }
-    function clipNames(ch) { var n = clipBase(ch).filter(function (c) { return c !== 'sting' || ch.tail; }), at; n.splice(n.indexOf('walk') + 1, 0, 'back', 'left', 'right'); at = n.indexOf('hit'); if (ch.fly) n.splice(at, 0, 'fly'); if (ch.fly && ch.fly.hover) n.splice(at + 1, 0, 'hover'); return n; }
+    function legless(c) { return !!(c.fish || c.worm || c.blob); }
+    function walkSpeed(c) { return legless(c) ? 0.4 * c.vmax : Math.round(Math.sqrt(0.22 * G * c.L) * 20) / 20; }
+    function runSpeed(c) { return legless(c) ? 0.9 * c.vmax : c.gait.run ? Math.min(c.vmax, Math.round(Math.sqrt(1.7 * G * c.L) * 20) / 20) : c.vmax; }
+    // bodies with no legs: swimming or crawling slowly and fast, the bite, turning about, dying (a blob hops; a worm has one pace and no bite)
+    function clipNames(ch) { if (legless(ch)) return ch.blob ? ['idle', 'walk', 'run', 'jump', 'attack', 'turn', 'die'] : ch.worm && !ch.worm.strike ? ['idle', 'walk', 'turn', 'die'] : ['idle', 'walk', 'run', 'attack', 'turn', 'die']; return clipNamesLegged(ch); }
+    function clipNamesLegged(ch) { var n = clipBase(ch).filter(function (c) { return c !== 'sting' || ch.tail; }), at; n.splice(n.indexOf('walk') + 1, 0, 'back', 'left', 'right'); at = n.indexOf('hit'); if (ch.fly) n.splice(at, 0, 'fly'); if (ch.fly && ch.fly.hover) n.splice(at + 1, 0, 'hover'); return n; }
     function clipBase(ch) { return ch.octo ? ['idle', 'walk', 'sneak', 'attack', 'swim', 'hover', 'hit', 'turn', 'die'] : ch.arthro ? ['idle', 'walk', 'run', 'sneak', 'attack', 'sting', 'hit', 'turn', 'die'] : ch.beast ? ['idle', 'walk', 'run', 'gallop', 'sneak', 'jump', 'attack', 'pounce', 'hit', 'turn', 'die'] : ch.kind === 'biped' ? ['idle', 'walk', 'run', 'sneak', 'jump', 'attack', 'reload', 'chop', 'thrust', 'block', 'throw', 'pickup', 'carry', 'putdown', 'guard', 'jab', 'cross', 'hook', 'hit', 'turn', 'climb', 'hang', 'climbup', 'die'] : ['idle', 'walk', 'run', 'sneak', 'jump', 'attack', 'hit', 'turn', 'die']; }
 
     // ------------------------------------------------------------ recording
@@ -66,12 +69,13 @@
       } else if (name === 'jump') {
         run(3); inp.jump = true; step(DT); inp.jump = false;
         var fps = o.fps || 12, per = Math.round(1 / fps / DT), tail = 0; frames = [];
-        while (frames.length < 40 && tail < 2) { frames.push(grab()); for (var j = 0; j < per; j++) step(DT); if (!S.jump) tail++; }
+        var flown = false;
+        while (frames.length < 40 && tail < 2) { frames.push(grab()); for (var j = 0; j < per; j++) step(DT); if (ch.blob) { if (S.blob.air > 0.5) flown = true; if (flown && S.blob.air < 0.5) tail += 0.34; } else if (!S.jump) tail++; }
         dur = frames.length / fps; loop = false;
       } else if (name === 'attack') {
         if (ch.mount.civil) return null;                                     // people in plain clothes have no weapon to attack with (they have fists: guard, jab, cross, hook)
         inp.aim = [1e4, 0]; run(2); inp.aim = [1e4, S.y + 0.3 * ch.L]; run(1);
-        if (ch.beast) { inp.bite = {}; step(DT); inp.bite = null; }          // an animal's attack is its bite
+        if (ch.beast || legless(ch)) { inp.bite = {}; step(DT); inp.bite = null; }          // an animal's attack is its bite
         else if (ch.arthro && ch.arthro.claw) { inp.pinch = {}; step(DT); inp.pinch = null; }  // a scorpion's is its claw, a mantis's both forelegs
         else if (ch.arthro) { inp.sting = {}; step(DT); inp.sting = null; }  // a wasp's is its sting
         else if (ch.octo) { inp.grab = {}; step(DT); inp.grab = null; }      // an octopus's is an arm shot out to grab

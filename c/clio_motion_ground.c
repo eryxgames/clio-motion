@@ -50,6 +50,7 @@ void cm_state_init(cm_state *s, const cm_character *ch, cm_terrain_fn terrain, v
   memset(s, 0, sizeof *s);
   s->y = g0 + ch->root_height; s->last_y = s->y;
   s->standing = 1;
+  if (ch->has_fish) { s->mode = CM_MODE_SWIM; s->y = s->last_y = g0 + 1.5 * ch->L; }      /* a fish starts in the water, a length and a half above the bottom */
   s->g_ref.x = g0;
   s->flinch_dir = -1;
   s->tv[0] = 1;
@@ -64,6 +65,50 @@ void cm_state_init(cm_state *s, const cm_character *ch, cm_terrain_fn terrain, v
   }
 }
 
+/* how close two feet of one body may come: ch->clear, or twice the leg's thickness at the foot and a little, or a ninth of the leg */
+static double foot_clear(const cm_character *ch) { return ch->clear >= 0 ? ch->clear : ch->thick != 0 ? 2 * ch->thick + 0.02 * ch->L : 0.11 * ch->L; }
+/* The room a foot has, for a body with three or more legs on a side: the least distance between the places of two
+   neighbouring feet of one side, less the feet themselves; how far the furthest foot is from the middle; and how
+   many sets of feet step one after another when it turns on the spot. Returns 0 for the other bodies. */
+typedef struct { double gap, far, travel; int sets; } leg_room_t;
+static int leg_room(const cm_character *ch, leg_room_t *r) {
+  int n = ch->legs, i, j, side[2] = { 0, 0 };
+  const double *ph = ch->gait.has_run ? ch->gait.run.phases : ch->gait.walk.phases;
+  for (i = 0; i < n; i++) side[ch->leg[i].side > 0 ? 0 : 1]++;
+  if ((side[0] > side[1] ? side[0] : side[1]) < 3) return 0;
+  r->gap = 1e9; r->far = 0; r->sets = 0;
+  for (i = 0; i < n; i++) {
+    const double *a = ch->leg[i].rest;
+    r->far = fmax(r->far, sqrt(a[0] * a[0] + a[1] * a[1]));
+    for (j = i + 1; j < n; j++) if (ch->leg[j].side == ch->leg[i].side) { const double *b = ch->leg[j].rest; double d = sqrt((a[0] - b[0]) * (a[0] - b[0]) + (a[1] - b[1]) * (a[1] - b[1])); if (d < r->gap) r->gap = d; }
+  }
+  for (i = 0; i < n; i++) { for (j = 0; j < i; j++) if (fabs(cm_wrap_pi(TAU * (ph[i] - ph[j]))) <= 0.1) break; if (j == i) r->sets++; }
+  r->travel = fmax(r->gap - foot_clear(ch), 0.3 * r->gap);
+  return 1;
+}
+/* Room for the feet: shorter, quicker steps going sideways, turning tightly, and for many-legged bodies, so that no
+   leg has to cross another (gaitRoom in the reference). */
+static void gait_room(const cm_character *ch, const cm_state *S, cm_gait_params *gp, double dz_a) {
+  double period = gp->period, duty = gp->duty, q4, Ts;
+  leg_room_t room;
+  int zi;
+  if (dz_a > 1e-6) {
+    double zr = 1e9;
+    for (zi = 0; zi < ch->legs; zi++) zr = fmin(zr, fabs(ch->leg[zi].attach[2]) + 0.4 * (ch->leg[zi].upper + ch->leg[zi].lower) - 0.5 * foot_clear(ch));
+    period = fmin(period, zr / (duty * S->v * dz_a + 1e-9));
+  }
+  if (fabs(S->om) > 1e-6) period = fmin(period, 0.45 / (duty * fabs(S->om)));
+  if (leg_room(ch, &room)) period = fmin(period, room.travel / (duty * (S->v + fabs(S->om) * room.far) + 1e-9));
+  if (period >= gp->period) return;
+  gp->period = period; gp->stride = S->v * period;
+  q4 = fmin(gp->stride / 4, 0.8 * gp->Leff); Ts = period / 2;
+  gp->Aw = 0.3 * (gp->Leff - sqrt(gp->Leff * gp->Leff - q4 * q4));
+  gp->Ar = fmin(G * Ts * Ts / (TAU * TAU) * (1 + 2 * fmax(0, 0.5 - duty)), 0.09 * gp->Leff);
+}
+double cm_water_at(const cm_state *S, double x, double z) { return S->water ? S->water(x, z, S->water_user) : CM_NO_WATER; }
+double cm_float_depth(const cm_character *ch) { return ch->root_height + 0.72 * ch->torso_len; }
+void cm_set_water(cm_state *s, cm_terrain_fn water, void *user) { s->water = water; s->water_user = user; }
+
 void cm_step_ground(cm_state *S, const cm_character *ch, const cm_input *inp, const cm_style *st, cm_terrain_fn terrain, void *user, double dt, cm_ground_pose *out) {
   cm_ground_core(S, ch, inp, st, terrain, user, dt, out, 0);
   /* The one thing the action layer feeds back into the ground step when nothing is being done:
@@ -77,7 +122,8 @@ void cm_ground_core(cm_state *S, const cm_character *ch, const cm_input *inp, co
   double mean_y = 0, mx = 0, sxx = 0, sxy = 0, pitch_t, pitch, flex = 0, cp, sn, h, phi_mid, c, bob, sway, idle, P, ix, iy, bank_t, sway0, y0, need = 0, vy;
   double hips[CM_MAX_LEGS][3], ankles[CM_MAX_LEGS][3], heels[CM_MAX_LEGS][3], toes[CM_MAX_LEGS][3], balls[CM_MAX_LEGS][3];
   cm_gait_params gp;
-  double gl = 0, mr = 0, g_hi = -1e9, g_lo = 1e9;
+  double gl = 0, mr = 0, g_hi = -1e9, g_lo = 1e9, wy, wd, wade, wk, lane[CM_MAX_LEGS], Rl;
+  leg_room_t room_t;
   cm_jump *J = &S->jump;
   cm_frame fr;
   int n = S->legs, i, hasJ, air, standing;
@@ -87,6 +133,7 @@ void cm_ground_core(cm_state *S, const cm_character *ch, const cm_input *inp, co
   /* steering: a turn rate, limited by sideways grip at speed and by how fast the feet can shuffle on the spot */
   he = inp->has_heading ? cm_wrap_pi(inp->heading - S->h) : 0.0;
   om_spot = 5 / Tn0 * cm_clamp(1.8 - S->lag / 0.2, 0.2, 1) * cm_clamp(1 - S->v / (0.5 * sqrt(G * L)), 0, 1);
+  if (leg_room(ch, &room_t)) om_spot = fmin(om_spot, room_t.travel / (room_t.far * room_t.sets * 0.17 * Tn0));      /* many feet: no faster than they can all be brought round without crossing */
   om_max = fmax(om_spot, S->v > 0.01 ? fmin(0.35 * G / S->v, S->v / (1.1 * L)) : 0) * cm_clamp(1 - S->reach_drop / (0.05 * L), 0.1, 1);
   om_t = inp->has_heading ? cm_clamp(he * 6, -om_max, om_max) : cm_clamp(inp->steer, -1, 1) * om_max;
   if (J->stage == CM_JUMP_AIR) om_t = S->om;
@@ -95,6 +142,15 @@ void cm_ground_core(cm_state *S, const cm_character *ch, const cm_input *inp, co
   hc = cos(S->h); hs = sin(S->h);
   fr.s = S; fr.hc = hc; fr.hs = hs; fr.fn = terrain; fr.user = user; fr.seat = 0;
 
+  /* Water. Wading costs speed - a little to the ankles, most of it to the chest - and takes the weight off the legs.
+     A body that swims floats off its feet where the water is deep enough; one that does not walks on the bottom. */
+  wy = cm_water_at(S, S->px, S->pz); wd = fmax(0, wy - cm_ter(&fr, S->x, 0)); wade = cm_clamp(wd / (1.2 * ch->root_height), 0, 1); wk = sqrt(wade);
+  S->wade += (wade - S->wade) * cm_decay(8, dt);
+  if (ch->has_swim && S->mode == CM_MODE_GROUND && wd > cm_float_depth(ch) && (J->stage != CM_JUMP_AIR || J->y - 0.5 * ch->root_height < wy)) {
+    cm_to_swim(S, ch, terrain, user, J->stage == CM_JUMP_AIR ? J->vy : 0, J->stage == CM_JUMP_AIR ? J->y : S->y);
+    S->t -= dt;
+    return;                                    /* the caller goes on in the water (cm_step) */
+  }
   /* a blow that does not floor the body: it slides, the torso snaps away, the knees give */
   if (inp->has_hit) {
     const double *hi = inp->hit;
@@ -107,12 +163,14 @@ void cm_ground_core(cm_state *S, const cm_character *ch, const cm_input *inp, co
   S->crouch += (fmax(cm_clamp(inp->crouch, 0, 1), S->act_crouch) - S->crouch) * cm_decay(14 / Tn0, dt);
   vT = cm_clamp(inp->speed, 0, ch->vmax * (1 - 0.65 * fmin(S->crouch, 1)));
   if (S->stun > 0) { S->stun -= dt; vT = 0; }                               /* getting up out of a hard landing */
+  if (wade > 0) vT = fmin(vT, ch->vmax * (1 - 0.88 * wk));
   if (S->carry) vT = S->act ? 0 : fmin(vT, 0.62 * sqrt(G * L));
   if (cm_kit_pace(S, ch) > 0) vT = fmin(vT, cm_kit_pace(S, ch) * sqrt(G * L));       /* nor is a case on wheels run with */
   if (inp->has_heading) vT *= cm_clamp(1.5 - fabs(he) / 0.8, 0, 1);       /* brake for a sharp turn, pivot, then go */
   a_max = (vT > S->v ? 0.4 : 0.65) * G;
   if (J->stage == CM_JUMP_LAND && J->pounce) a_max = 1.3 * G;              /* dig in after a pounce */
   if (S->stun > 0) a_max = (0.65 + 0.9 * S->brace_h) * G;                  /* and after coming down hard */
+  if (wade > 0) a_max *= vT > S->v ? 1 - 0.55 * wade : 1 + 1.5 * wade;     /* water holds a body back, and stops it sooner */
   dv = cm_clamp(vT - S->v, -a_max * dt, a_max * dt);
   if (J->stage == CM_JUMP_AIR) dv = 0;                                     /* no steering in the air */
   d_in = inp->dir;
@@ -134,12 +192,13 @@ void cm_ground_core(cm_state *S, const cm_character *ch, const cm_input *inp, co
   S->a += (dv / dt - S->a) * cm_decay(30 / Tn0, dt);
   S->v += dv;
   cm_gait_params_step(&ch->gait, &S->gait, S->v, S->crouch, st->stride, dt, &gp);
+  gait_room(ch, S, &gp, fabs(dz));
   duty = gp.duty; period = gp.period;
 
   /* jump: crouch (prep), leave the ground on a ballistic arc (air), absorb the landing with a spring (land) */
   if (inp->jump != 0 && J->stage == CM_JUMP_NONE && ch->jump_h != 0 && !S->carry && !(S->act > CM_ACT_RELOAD)) {
     memset(J, 0, sizeof *J);
-    J->stage = CM_JUMP_PREP; J->v0 = sqrt(2 * G * ch->jump_h * L * (inp->jump == 1 ? 1 : cm_clamp(inp->jump, 0.3, 1)));
+    J->stage = CM_JUMP_PREP; J->v0 = sqrt(2 * G * ch->jump_h * L * (inp->jump == 1 ? 1 : cm_clamp(inp->jump, 0.3, 1)) * (1 - 0.85 * wade));
   }
   if (S->hop_want != 0) {                                                  /* a hop, to reach something overhead: no higher than it has to be */
     if (J->stage == CM_JUMP_NONE && ch->jump_h != 0) { memset(J, 0, sizeof *J); J->stage = CM_JUMP_PREP; J->v0 = sqrt(2 * G * S->hop_want); }
@@ -218,8 +277,14 @@ void cm_ground_core(cm_state *S, const cm_character *ch, const cm_input *inp, co
       S->g_ref.x = gl; S->g_ref.v = 0; S->phase = J->phi;
       {
         /* how hard it lands: 0 up to the speed of coming down from one and a half jumps, 1 from three body lengths */
-        double vi = -J->vy, vs = sqrt(2 * G * 1.5 * ch->jump_h * L), vh = sqrt(2 * G * 3 * L), hard = cm_clamp((vi - vs) / (vh - vs), 0, 1.5);
+        double vi = -J->vy, vs = sqrt(2 * G * 1.5 * ch->jump_h * L), vh = sqrt(2 * G * 3 * L), hard = cm_clamp((vi - vs) / (vh - vs), 0, 1.5) * (1 - 0.8 * wade);      /* water takes most of a landing */
         cm_event e;
+        if (wd > 0.05 * L) {
+          double ls[3], ws[3];
+          ls[0] = S->x; ls[1] = wy; ls[2] = 0; cm_to_w(&fr, ls, ws);
+          memset(&e, 0, sizeof e); e.type = CM_EV_SPLASH; e.leg = -1; e.pos[0] = ws[0]; e.pos[1] = ws[1]; e.pos[2] = ws[2]; e.speed = vi; e.drop = wd;
+          cm_event_push(S, &e);
+        }
         S->brace_h = fmin(hard, 1); S->stun = hard > 0 ? (0.10 + 0.22 * S->brace_h) * Tn0 : 0;
         memset(&e, 0, sizeof e); e.type = CM_EV_IMPACT; e.leg = -1; e.speed = vi; e.drop = J->top - J->y; e.hard = hard;
         cm_event_push(S, &e);
@@ -275,6 +340,18 @@ void cm_ground_core(cm_state *S, const cm_character *ch, const cm_input *inp, co
   S->idle_t = standing && !hasJ && fabs(S->om) < 0.2 ? S->idle_t + dt : 0;
 
   stance_travel = duty * gp.stride;
+  /* two legs on a side, one behind the other: once the steps are long enough for the hind foot to come forward past
+     where the fore foot goes back, the hind feet go down outside the fore feet, and the fore feet a little inside */
+  Rl = foot_clear(ch);
+  for (i = 0; i < n; i++) {
+    int jl;
+    lane[i] = 0;
+    if (n < 4 || leg_room(ch, &room_t)) continue;
+    for (jl = 0; jl < n; jl++) if (jl != i && ch->leg[jl].side == ch->leg[i].side) {
+      double gx = ch->leg[i].rest[0] - ch->leg[jl].rest[0], wl2 = cm_clamp((stance_travel + 3 * Rl - fabs(gx)) / (2 * Rl), 0, 1);
+      lane[i] = (ch->leg[i].side > 0 ? 1 : -1) * wl2 * Rl * (gx < 0 ? 1.2 : -0.3) * dx * dx;
+    }
+  }
   for (i = 0; i < n; i++) {
     cm_leg_state *lg = &S->leg[i];
     const cm_leg_def *ld = &ch->leg[i];
@@ -323,10 +400,36 @@ void cm_ground_core(cm_state *S, const cm_character *ch, const cm_input *inp, co
       }
       /* where the foot's place under the body will be when it lands: the body will have moved on and turned */
       fwd = S->v * t_rem + 0.5 * S->a * t_rem * t_rem * (standing ? 0 : 1); ang = S->om * t_rem; ca = cos(ang); sa = sin(ang);
-      rest_of(ch, i, stK, rr); rx = rr[0] + lead * dx; rz = rr[1] + lead * dz; ch2 = cos(ang / 2); sh2 = sin(ang / 2);
-      if (dz != 0) rz = ld->side > 0 ? fmax(rz, 0.02 * L) : fmin(rz, -0.02 * L);     /* going sideways, a foot closes up to the other but does not cross it */
+      rest_of(ch, i, stK, rr); rx = rr[0] + lead * dx; rz = rr[1] + lead * dz + lane[i]; ch2 = cos(ang / 2); sh2 = sin(ang / 2);
+      if (dz != 0) {
+        /* going sideways, a foot closes up to the other but does not cross it, nor come nearer than the legs are thick:
+           the feet are set that much wider apart, as a side step is taken */
+        double zmin = 0.5 * foot_clear(ch), sgz = ld->side > 0 ? 1 : -1;
+        rz += sgz * fmax(0, zmin + fabs(lead * dz) - fabs(rr[1]));
+        rz = sgz > 0 ? fmax(rz, zmin) : fmin(rz, -zmin);
+      }
       tx = S->x + fwd * (dx * ch2 - dz * sh2) + rx * ca - rz * sa; tz = fwd * (dx * sh2 + dz * ch2) + rx * sa + rz * ca;
       if (standing && mvs > 1e-4) { double ahead = t_rem + 0.09 * gp.Tn; tx += mvl[0] * ahead; tz += mvl[1] * ahead; }   /* drifting: step to where the body is going */
+      /* not onto another foot, nor across it: a target inside another foot's clearance is drawn back toward this leg's
+         own place until it is outside */
+      if (n > 1) {
+        double Rc = foot_clear(ch), ox = S->x + rr[0], oz = rr[1];
+        int j2;
+        for (j2 = 0; j2 < n; j2++) {
+          const cm_leg_state *lj = &S->leg[j2];
+          double qx, qz, ex, ez, e2, ux2, uz2, ul, eb, sq;
+          if (j2 == i) continue;
+          if (lj->swing.active) { if (lj->swing.air || !lj->swing.has_tz) continue; qx = lj->swing.tx; qz = lj->swing.tz; }
+          else { if (!standing && cm_frac(S->phase + gp.phases[j2]) + t_rem / period >= duty + 0.35 * (1 - duty)) continue; qx = lj->ball[0]; qz = lj->ball[2]; }
+          ex = tx - qx; ez = tz - qz; e2 = ex * ex + ez * ez;
+          if (e2 >= Rc * Rc) continue;
+          ux2 = ox - tx; uz2 = oz - tz; ul = sqrt(ux2 * ux2 + uz2 * uz2);
+          if (ul < 1e-9) { ux2 = 0; uz2 = ld->side > 0 ? 1 : -1; ul = 1; }
+          ux2 /= ul; uz2 /= ul;
+          eb = ex * ux2 + ez * uz2; sq = fmin(-eb + sqrt(fmax(eb * eb - (e2 - Rc * Rc), 0)), ul);
+          tx += sq * ux2; tz += sq * uz2;
+        }
+      }
       ty = cm_ter(&fr, tx, tz);
       over = ch->jump_h != 0 && ty < S->g_ref.x - FALL * L;
       if (ch->jump_h != 0 && ty > S->g_ref.x + FALL * L) {
@@ -340,6 +443,23 @@ void cm_ground_core(cm_state *S, const cm_character *ch, const cm_input *inp, co
       sw->tx = tx; sw->ty = ty; sw->tz = tz; sw->has_tz = 1;
       e = cm_ease(sw->s, st->snap);
       bx = cm_lerp(sw->start[0], tx, e); bz = cm_lerp(sw->start[2], tz, e);
+      /* on its way the foot keeps as far out to its side as where it left the ground or where it is going, and goes
+         round a planted foot of the other side, on its own side of it */
+      if (!sw->has_z0) { sw->has_z0 = 1; sw->z0 = sw->start[2]; }
+      if (n > 1 && !sw->air) { double sgq = ld->side > 0 ? 1 : -1, zf = sgq * fmin(sgq * sw->z0, sgq * tz); if (sgq * (zf - bz) > 0) bz = zf; }
+      if (n > 1) {
+        double Rp = foot_clear(ch), sgp = ld->side > 0 ? 1 : -1;
+        int jp;
+        Rp += fmin(0.4 * fabs(S->om) * S->v / G * ch->root_height, 0.6 * Rp);      /* leaning into a turn brings the knees over: more room */
+        for (jp = 0; jp < n; jp++) {
+          double px2, pr, zl;
+          if (jp == i || S->leg[jp].swing.active || ch->leg[jp].side == ld->side) continue;
+          px2 = bx - S->leg[jp].ball[0]; pr = Rp * Rp - px2 * px2;
+          if (pr <= 0) continue;
+          zl = S->leg[jp].ball[2] + sgp * sqrt(pr);
+          if (sgp * (zl - bz) > 0) bz = zl;
+        }
+      }
       dist = sqrt(pow(tx - sw->start[0], 2) + pow(tz - sw->start[2], 2));
       lift = L * cm_lerp(ch->lift_walk, ch->lift_run, S->gait.run) * st->step * cm_clamp(dist / (0.3 * L), 0.2, 1) * (sw->manual ? 0.7 : 1);
       up = ty > sw->start[1];
@@ -406,7 +526,7 @@ void cm_ground_core(cm_state *S, const cm_character *ch, const cm_input *inp, co
   phi_mid = duty / 2 - gp.phases[0];
   c = cos(2 * TAU * (S->phase - phi_mid));
   c = (c < 0 ? -1 : 1) * pow(fabs(c), 1 - 0.6 * st->snap);
-  bob = st->bounce * ch->bob * gp.moving * ((1 - gp.run) * gp.Aw - gp.run * gp.Ar) * c;
+  bob = st->bounce * ch->bob * gp.moving * ((1 - gp.run) * gp.Aw - gp.run * gp.Ar) * c * (1 - 0.6 * S->wade);
   if (gp.gal > 1e-3) bob = cm_lerp(bob, st->bounce * ch->bob * 0.075 * L * cos(TAU * (S->phase - 0.95)), gp.gal);   /* one rise and fall a stride */
   sway = 0.02 * L * ch->sway * (1 - gp.run) * gp.moving * cos(TAU * (S->phase - phi_mid)) * ch->leg[0].side;
   /* idle: slow weight shifts; the planted feet stay put, so the knees and hips do the work */
@@ -463,6 +583,8 @@ void cm_ground_core(cm_state *S, const cm_character *ch, const cm_input *inp, co
       double top = ankle[1] + sqrt(fmax(l_max * l_max - dh2, 0));
       lg->over = hip[1] - top; lg->behind = hip[0] - ankle[0];
       need = fmax(need, lg->over);
+      /* a planted foot that the body has been carried across in a side step has run out of room as surely as one out of reach */
+      if (dz != 0 && (ch->leg[i].side > 0 ? 1 : -1) * lg->ball[2] < 0.25 * foot_clear(ch)) { lg->over = fmax(lg->over, 0.04 * L); lg->behind = fmax(lg->behind, 1e-3); }
     } else {
       /* a foot on its way down: what its leg will want when it lands is let in as the landing nears */
       const cm_swing *sw3 = &lg->swing;

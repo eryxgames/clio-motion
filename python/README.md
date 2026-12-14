@@ -3,7 +3,7 @@
 Pure Python, standard library only, so CLIo can carry it without a compiler.
 
 Everything the JavaScript reference does is here: the numeric kernel (stage 1), the ground step
-(stage 2), whole bodies on the ground (stage 3) for all nineteen characters, and off the ground
+(stage 2), whole bodies on the ground (stage 3) for all twenty-five characters, and off the ground
 (stage 4): swimming, flight, the ladder, the ledge, the ragdoll and riding; the skeleton of a
 pose for showing it (stage 5a); and, for a game that does not run the core every frame, clips
 recorded from it and a stand-in model in triangles (stage 5b, both below). CLIo uses exactly
@@ -38,6 +38,12 @@ a woman, a technician, a scientist and one in a hazmat suit, who have it in the 
 `guard`, `block`, `punch: {"kind": "jab" | "cross" | "hook", "target": [x, y, z]}`, `track`,
 `swing: {"kind": "slash" | "chop" | "thrust"}`. Animals: `bite`, `pinch`, `sting`, `grab` (each
 `{"target": [x, y, z]}` or `{}`), `ink`. They mean what they mean in `js/README.md`.
+
+Since 0.31: `step(S, ch, inp, style, terrain, dt, mount=None, water=None)` takes the water's surface as a function
+of the place (`water(x, z)` gives its height, or None where there is none). Inputs `dive` (a swimmer: metres under
+the surface) and `dart` (a fish). The characters `fish`, `shark`, `eel`, `snake`, `worm` and `blob` are stepped by the
+same `step`; their poses have `spine` (and `radii` for a snake or worm, `fins` and `roll` for a fish) or `pts`,
+`r` and `size` (a blob). Events `splash` and `dart`.
 
 Events (`S.events`, to be emptied by the caller) now include `take`, `place`, `fall`, `bump` (`x`, `y`, `z` of a
 face's top edge, `over`, `v`: `grab_ledge` with that point catches it) and `impact` (`v`, `drop`, `hard`).
@@ -98,7 +104,7 @@ the box `dx`, `dy`, `dw`, `dh`.
 
 `examples/live2d_svg.py` is a complete program: `python python/examples/live2d_svg.py horse`
 writes a strip of a horse walking over rolling ground and knocked down. It writes the same file
-as `c/examples/live2d_svg.c`, byte for byte, for all nineteen characters.
+as `c/examples/live2d_svg.c`, byte for byte, for all twenty-five characters.
 
 ## Clips, and a model in triangles
 
@@ -155,6 +161,7 @@ forty times as fast as the Python, the same to nine digits.
         b.step(1 / 60, {"speed": 1.4, "heading": 0.5})    # the same inputs as cm.step; b.step(1 / 60): the same again
         b.x, b.z, b.heading, b.speed, b.mode, b.events()
         b.take([0.5, 0.76, -0.1], "teacup"); b.put([0.45, 1.3, 0.2]); b.item()    # for the next step; what is in the hand
+        b.water(0.0); b.dive(1.5); b.dart()                                       # a level water surface; a swimmer under it; a fish's burst
         b.joints(), b.moves()                       # 12 and 16 numbers a joint
         m = native.bind(cm.mesh.build(rig))         # once; b.points(m): the model's corners, an array('d')
 

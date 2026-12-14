@@ -29,7 +29,7 @@ STYLE = {"bounce": 1.0, "stride": 1.0, "arm": 1.0, "lean": 1.0, "step": 1.0, "sn
 
 class Swing:
     """A foot in the air on its way to its next place."""
-    __slots__ = ("air", "s", "manual", "rate", "start", "alpha0", "tx", "ty", "tz", "psi0", "early", "start_w", "t_rem")
+    __slots__ = ("air", "s", "manual", "rate", "start", "alpha0", "tx", "ty", "tz", "psi0", "early", "start_w", "t_rem", "z0")
 
     def __init__(self, start, alpha0, manual=False, rate=0.0, psi0=0.0, air=False, early=False, tx=None, ty=None, tz=None):
         self.air = air
@@ -41,6 +41,7 @@ class Swing:
         self.tx = tx
         self.ty = ty
         self.tz = tz
+        self.z0 = None
         self.psi0 = psi0
         self.early = early
         self.start_w = None
@@ -147,6 +148,11 @@ class State:
         self.brace_h = 0.0
         self.stun = 0.0
         self.faced = False
+        self.wade = 0.0
+        self.swim = None
+        self.worm = None
+        self.blob = None
+        self.water = None                                   # the water's surface, for this step: f(x, z) in the world -> height or None
         # the upper body: aim, weapons, actions (stage 3)
         mount = ch.get("mount") or {}
         self.aim = Spring()
@@ -178,7 +184,92 @@ class State:
 
 
 def create_state(ch, terrain):
-    return State(ch, terrain)
+    S = State(ch, terrain)
+    if ch.get("fish"):                                      # a fish starts in the water, a length and a half above the bottom
+        S.mode = "swim"
+        S.y = S.last_y = terrain(0.0, 0.0) + 1.5 * ch["L"]
+    return S
+
+
+def foot_clear(ch):
+    """How close two feet of one body may come: ch.clear, or twice the leg's thickness at the foot and a little."""
+    if ch.get("clear") is not None:
+        return ch["clear"]
+    return 2 * ch["thick"] + 0.02 * ch["L"] if ch.get("thick") else 0.11 * ch["L"]
+
+
+_ROOM = {}
+
+
+def leg_room(ch):
+    """The room a foot has, for a body with three or more legs on a side (None for the others): the least distance
+    between the places of two neighbouring feet of one side, less the feet themselves; how far the furthest foot is
+    from the middle; and how many sets of feet step one after another when it turns on the spot."""
+    key = id(ch)
+    if key in _ROOM:
+        return _ROOM[key][1]
+    cl = ch["legs"]
+    n = len(cl)
+    side = [0, 0]
+    for l in cl:
+        side[0 if l["side"] > 0 else 1] += 1
+    room = None
+    if max(side) >= 3:
+        gap, far = 1e9, 0.0
+        for i in range(n):
+            a = cl[i]["rest"]
+            far = max(far, math.sqrt(a[0] * a[0] + a[1] * a[1]))
+            for j in range(i + 1, n):
+                if cl[j]["side"] == cl[i]["side"]:
+                    b = cl[j]["rest"]
+                    d = math.sqrt((a[0] - b[0]) * (a[0] - b[0]) + (a[1] - b[1]) * (a[1] - b[1]))
+                    if d < gap:
+                        gap = d
+        ph = (ch["gait"].get("run") or ch["gait"]["walk"])["phases"]
+        sets = 0
+        for i in range(n):
+            for j in range(i):
+                if abs(wrap_pi(TAU * (ph[i] - ph[j]))) <= 0.1:
+                    break
+            else:
+                sets += 1
+        room = {"gap": gap, "far": far, "travel": max(gap - foot_clear(ch), 0.3 * gap), "sets": sets}
+    _ROOM[key] = (ch, room)
+    return room
+
+
+def gait_room(ch, S, gp, dz_a):
+    """Room for the feet: shorter, quicker steps going sideways, turning tightly, and for many-legged bodies, so
+    that no leg has to cross another (see the reference)."""
+    period, duty = gp["period"], gp["duty"]
+    if dz_a > 1e-6:
+        zr = 1e9
+        for l in ch["legs"]:
+            zr = min(zr, abs(l["attach"][2]) + 0.4 * (l["upper"] + l["lower"]) - 0.5 * foot_clear(ch))
+        period = min(period, zr / (duty * S.v * dz_a + 1e-9))
+    if abs(S.om) > 1e-6:
+        period = min(period, 0.45 / (duty * abs(S.om)))
+    room = leg_room(ch)
+    if room:
+        period = min(period, room["travel"] / (duty * (S.v + abs(S.om) * room["far"]) + 1e-9))
+    if period >= gp["period"]:
+        return
+    gp["period"] = period
+    gp["stride"] = S.v * period
+    q4 = min(gp["stride"] / 4, 0.8 * gp["Leff"])
+    Ts = period / 2
+    gp["Aw"] = 0.3 * (gp["Leff"] - math.sqrt(gp["Leff"] * gp["Leff"] - q4 * q4))
+    gp["Ar"] = min(G * Ts * Ts / (TAU * TAU) * (1 + 2 * max(0, 0.5 - duty)), 0.09 * gp["Leff"])
+
+
+def float_depth(ch):
+    """How deep the water has to be for a swimmer to come off its feet: up to the collarbone."""
+    return ch["rootHeight"] + 0.72 * ch["torso"]["len"]
+
+
+def water_at(S, x, z):
+    w = S.water(x, z) if S.water else None
+    return -1e9 if w is None else w
 
 
 DIR_KEYS = frozenset(("gaze", "u", "f", "dir", "axis", "up", "side", "t1", "t2"))
@@ -214,6 +305,9 @@ def step_ground(S, ch, inp, st, terrain_w, dt, upper=None):
     heading = inp.get("heading")
     he = wrap_pi(heading - S.h) if heading is not None else 0.0
     om_spot = 5 / Tn0 * clamp(1.8 - (S.lag or 0) / 0.2, 0.2, 1) * clamp(1 - S.v / (0.5 * math.sqrt(G * L)), 0, 1)
+    room_t = leg_room(ch)
+    if room_t:                                              # many feet: no faster than they can all be brought round without crossing
+        om_spot = min(om_spot, room_t["travel"] / (room_t["far"] * room_t["sets"] * 0.17 * Tn0))
     om_max = max(om_spot, min(0.35 * G / S.v, S.v / (1.1 * L)) if S.v > 0.01 else 0) * clamp(1 - S.reach_drop / (0.05 * L), 0.1, 1)
     om_t = clamp(he * 6, -om_max, om_max) if heading is not None else clamp(inp.get("steer") or 0, -1, 1) * om_max
     if S.jump and S.jump.stage == "air":
@@ -233,6 +327,20 @@ def step_ground(S, ch, inp, st, terrain_w, dt, upper=None):
     def terrain(lx, lz=0.0):        # ground height under a point given in the body's frame
         return terrain_w(S.px + (lx - S.x) * hc - lz * hs, S.pz + (lx - S.x) * hs + lz * hc)
 
+    # Water. Wading costs speed - a little to the ankles, most of it to the chest - and takes the weight off the
+    # legs. A body that swims (ch.swim) floats off its feet where the water is deep enough; one that does not walks
+    # on the bottom.
+    wy = water_at(S, S.px, S.pz)
+    wd = max(0, wy - terrain(S.x, 0))
+    wade = clamp(wd / (1.2 * ch["rootHeight"]), 0, 1)
+    wk = math.sqrt(wade)
+    S.wade += (wade - S.wade) * decay(8, dt)
+    if ch.get("swim") and S.mode == "ground" and wd > float_depth(ch) and (not S.jump or S.jump.stage != "air" or S.jump.y - 0.5 * ch["rootHeight"] < wy):
+        from .water import step_swim_body, to_swim
+        in_air = bool(S.jump and S.jump.stage == "air")
+        to_swim(S, ch, terrain_w, S.jump.vy if in_air else 0, S.jump.y if in_air else S.y)
+        S.t -= dt
+        return step_swim_body(S, ch, inp, st, terrain_w, dt)
     # a blow that does not floor the body: it slides, the torso snaps away, the knees give
     hit = inp.get("hit")
     if hit:
@@ -256,6 +364,8 @@ def step_ground(S, ch, inp, st, terrain_w, dt, upper=None):
     if S.stun > 0:                                          # getting up out of a hard landing
         S.stun -= dt
         vT = 0.0
+    if wade > 0:
+        vT = min(vT, ch["vmax"] * (1 - 0.88 * wk))
     if S.carry:
         vT = 0 if S.act else min(vT, 0.62 * math.sqrt(G * L))
     from .body import held_kit                         # (the body module is built on this one)
@@ -269,6 +379,8 @@ def step_ground(S, ch, inp, st, terrain_w, dt, upper=None):
         a_max = 1.3 * G                                     # dig in after a pounce
     if S.stun > 0:
         a_max = (0.65 + 0.9 * S.brace_h) * G                # and after coming down hard
+    if wade > 0:                                            # water holds a body back, and stops it sooner
+        a_max *= 1 - 0.55 * wade if vT > S.v else 1 + 1.5 * wade
     dv = clamp(vT - S.v, -a_max * dt, a_max * dt)
     dx, dz = 1.0, 0.0
     if S.jump and S.jump.stage == "air":
@@ -301,6 +413,7 @@ def step_ground(S, ch, inp, st, terrain_w, dt, upper=None):
     S.a += (dv / dt - S.a) * decay(30 / Tn0, dt)
     S.v += dv
     gp = gait_params(ch, S, S.v, S.crouch, st["stride"], dt)
+    gait_room(ch, S, gp, abs(dz))
     duty, period, phases = gp["duty"], gp["period"], gp["phases"]
     # jump: crouch (prep), leave the ground on a ballistic arc (air), absorb the landing with a spring (land)
     J = S.jump
@@ -308,7 +421,7 @@ def step_ground(S, ch, inp, st, terrain_w, dt, upper=None):
     # jump: True for a full jump, or a number (0.3 to 1) for that part of the full height
     jmp = inp.get("jump")
     if jmp and not J and ch.get("jumpH") and not S.carry and not (S.act and S.act.get("name") != "reload"):
-        J = S.jump = Jump(math.sqrt(2 * G * ch["jumpH"] * L * (1 if jmp is True or jmp == 1 else clamp(jmp, 0.3, 1))))
+        J = S.jump = Jump(math.sqrt(2 * G * ch["jumpH"] * L * (1 if jmp is True or jmp == 1 else clamp(jmp, 0.3, 1)) * (1 - 0.85 * wade)))
     if S.hop_want:                                          # a hop, to reach something overhead: no higher than it has to be
         if not J and ch.get("jumpH"):
             J = S.jump = Jump(math.sqrt(2 * G * S.hop_want))
@@ -427,7 +540,9 @@ def step_ground(S, ch, inp, st, terrain_w, dt, upper=None):
             vi = -J.vy
             vs = math.sqrt(2 * G * 1.5 * ch["jumpH"] * L)
             vh = math.sqrt(2 * G * 3 * L)
-            hard = clamp((vi - vs) / (vh - vs), 0, 1.5)
+            hard = clamp((vi - vs) / (vh - vs), 0, 1.5) * (1 - 0.8 * wade)      # water takes most of a landing
+            if wd > 0.05 * L:
+                S.events.append({"type": "splash", "pos": to_w([S.x, wy, 0]), "v": vi, "depth": wd})
             S.brace_h = min(hard, 1)
             S.stun = (0.10 + 0.22 * S.brace_h) * Tn0 if hard > 0 else 0.0
             S.events.append({"type": "impact", "v": vi, "drop": J.top - J.y, "hard": hard})
@@ -510,6 +625,17 @@ def step_ground(S, ch, inp, st, terrain_w, dt, upper=None):
     S.idle_t = S.idle_t + dt if standing and not J and abs(S.om) < 0.2 else 0.0
 
     stance_travel = duty * gp["stride"]
+    # two legs on a side, one behind the other: once the steps are long enough for the hind foot to come forward past
+    # where the fore foot goes back, the hind feet go down outside the fore feet, and the fore feet a little inside
+    lane = [0.0] * n
+    Rl = foot_clear(ch)
+    if n >= 4 and not leg_room(ch):
+        for i in range(n):
+            for jl in range(n):
+                if jl != i and cl[jl]["side"] == cl[i]["side"]:
+                    gx = cl[i]["rest"][0] - cl[jl]["rest"][0]
+                    wl2 = clamp((stance_travel + 3 * Rl - abs(gx)) / (2 * Rl), 0, 1)
+                    lane[i] = (1 if cl[i]["side"] > 0 else -1) * wl2 * Rl * (1.2 if gx < 0 else -0.3) * dx * dx
     for i in range(n):
         lg = S.legs[i]
         ld = cl[i]
@@ -579,16 +705,52 @@ def step_ground(S, ch, inp, st, terrain_w, dt, upper=None):
             ca, sa = math.cos(ang), math.sin(ang)
             rr = rest_of(i)
             rx = rr[0] + lead * dx
-            rz = rr[1] + lead * dz
+            rz = rr[1] + lead * dz + lane[i]
             ch2, sh2 = math.cos(ang / 2), math.sin(ang / 2)
-            if dz:                                          # going sideways, a foot closes up to the other but does not cross it
-                rz = max(rz, 0.02 * L) if ld["side"] > 0 else min(rz, -0.02 * L)
+            if dz:
+                # going sideways, a foot closes up to the other but does not cross it, nor come nearer than the legs
+                # are thick: the feet are set that much wider apart, as a side step is taken
+                zmin = 0.5 * foot_clear(ch)
+                sgz = 1 if ld["side"] > 0 else -1
+                rz += sgz * max(0, zmin + abs(lead * dz) - abs(rr[1]))
+                rz = max(rz, zmin) if sgz > 0 else min(rz, -zmin)
             tx = S.x + fwd * (dx * ch2 - dz * sh2) + rx * ca - rz * sa
             tz = fwd * (dx * sh2 + dz * ch2) + rx * sa + rz * ca
             if standing and mvs > 1e-4:                     # drifting: step to where the body is going
                 ahead = t_rem + 0.09 * gp["Tn"]
                 tx += mvl[0] * ahead
                 tz += mvl[1] * ahead
+            # not onto another foot, nor across it: a target inside another foot's clearance is drawn back toward this
+            # leg's own place until it is outside
+            if n > 1:
+                Rc = foot_clear(ch)
+                ox, oz = S.x + rr[0], rr[1]
+                for j2 in range(n):
+                    if j2 == i:
+                        continue
+                    lj = S.legs[j2]
+                    if lj.swing:
+                        if lj.swing.air or lj.swing.tz is None:
+                            continue
+                        qx, qz = lj.swing.tx, lj.swing.tz
+                    else:
+                        if not standing and frac(S.phase + phases[j2]) + t_rem / period >= duty + 0.35 * (1 - duty):
+                            continue                        # (one that will have lifted, and be well on its way, is not in the way)
+                        qx, qz = lj.ball[0], lj.ball[2]
+                    ex, ez = tx - qx, tz - qz
+                    e2 = ex * ex + ez * ez
+                    if e2 >= Rc * Rc:
+                        continue
+                    ux2, uz2 = ox - tx, oz - tz
+                    ul = math.sqrt(ux2 * ux2 + uz2 * uz2)
+                    if ul < 1e-9:
+                        ux2, uz2, ul = 0.0, (1.0 if ld["side"] > 0 else -1.0), 1.0
+                    ux2 /= ul
+                    uz2 /= ul
+                    eb = ex * ux2 + ez * uz2
+                    sq = min(-eb + math.sqrt(max(eb * eb - (e2 - Rc * Rc), 0)), ul)
+                    tx += sq * ux2
+                    tz += sq * uz2
             ty = terrain(tx, tz)
             over = bool(ch.get("jumpH")) and ty < S.g_ref.x - FALL * L
             if ch.get("jumpH") and ty > S.g_ref.x + FALL * L:
@@ -608,6 +770,29 @@ def step_ground(S, ch, inp, st, terrain_w, dt, upper=None):
             e = ease(sw.s, st["snap"])
             bx = lerp(sw.start[0], tx, e)
             bz = lerp(sw.start[2], tz, e)
+            # on its way the foot keeps as far out to its side as where it left the ground or where it is going, and
+            # goes round a planted foot of the other side, on its own side of it
+            if sw.z0 is None:
+                sw.z0 = sw.start[2]
+            if n > 1 and not sw.air:
+                sgq = 1 if ld["side"] > 0 else -1
+                zf = sgq * min(sgq * sw.z0, sgq * tz)
+                if sgq * (zf - bz) > 0:
+                    bz = zf
+            if n > 1:
+                Rp = foot_clear(ch)
+                sgp = 1 if ld["side"] > 0 else -1
+                Rp += min(0.4 * abs(S.om) * S.v / G * ch["rootHeight"], 0.6 * Rp)      # leaning into a turn brings the knees over: more room
+                for jp in range(n):
+                    if jp == i or S.legs[jp].swing or cl[jp]["side"] == ld["side"]:
+                        continue
+                    px2 = bx - S.legs[jp].ball[0]
+                    pr = Rp * Rp - px2 * px2
+                    if pr <= 0:
+                        continue
+                    zl = S.legs[jp].ball[2] + sgp * math.sqrt(pr)
+                    if sgp * (zl - bz) > 0:
+                        bz = zl
             dist = math.sqrt(math.pow(tx - sw.start[0], 2) + math.pow(tz - sw.start[2], 2))
             lift = L * lerp(ch["liftWalk"], ch["liftRun"], S.run) * st["step"] * clamp(dist / (0.3 * L), 0.2, 1) * (0.7 if sw.manual else 1)
             up = ty > sw.start[1]
@@ -692,7 +877,7 @@ def step_ground(S, ch, inp, st, terrain_w, dt, upper=None):
     phi_mid = duty / 2 - phases[0]
     c = math.cos(2 * TAU * (S.phase - phi_mid))
     c = (-1 if c < 0 else 1) * math.pow(abs(c), 1 - 0.6 * st["snap"])
-    bob = st["bounce"] * ch["bob"] * gp["moving"] * ((1 - gp["run"]) * gp["Aw"] - gp["run"] * gp["Ar"]) * c
+    bob = st["bounce"] * ch["bob"] * gp["moving"] * ((1 - gp["run"]) * gp["Aw"] - gp["run"] * gp["Ar"]) * c * (1 - 0.6 * S.wade)
     if gp["gal"] > 1e-3:                                   # one rise and fall a stride, highest in flight
         bob = lerp(bob, st["bounce"] * ch["bob"] * 0.075 * L * math.cos(TAU * (S.phase - 0.95)), gp["gal"])
     sway = 0.02 * L * ch["sway"] * (1 - gp["run"]) * gp["moving"] * math.cos(TAU * (S.phase - phi_mid)) * cl[0]["side"]
@@ -766,6 +951,10 @@ def step_ground(S, ch, inp, st, terrain_w, dt, upper=None):
             lg.over = hip[1] - top
             lg.behind = hip[0] - ankle[0]
             need = max(need, lg.over)
+            # a planted foot that the body has been carried across in a side step has run out of room as surely as one out of reach
+            if dz and (1 if ld["side"] > 0 else -1) * lg.ball[2] < 0.25 * foot_clear(ch):
+                lg.over = max(lg.over, 0.04 * L)
+                lg.behind = max(lg.behind, 1e-3)
         else:
             lg.over = 0.0
             # a foot on its way down: what its leg will want when it lands is let in as the landing nears

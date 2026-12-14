@@ -1,0 +1,390 @@
+{
+ "format": "clio-motion-rig",
+ "version": 1,
+ "id": "worm",
+ "name": "worm",
+ "kit": null,
+ "kind": "worm",
+ "units": "metres",
+ "axes": {
+  "up": "+Y",
+  "forward": "+Z",
+  "right": "-X"
+ },
+ "height": 0.1076,
+ "leg": 0.9,
+ "pose": "template",
+ "joints": [
+  {
+   "name": "Head",
+   "parent": null,
+   "head": [
+    0,
+    0.054,
+    0.028648
+   ],
+   "tail": [
+    0,
+    0.054135,
+    0.060148
+   ]
+  },
+  {
+   "name": "Spine1",
+   "parent": "Head",
+   "head": [
+    0,
+    0.053642,
+    -0.054743
+   ],
+   "tail": [
+    0,
+    0.04338,
+    -0.15
+   ]
+  },
+  {
+   "name": "Spine2",
+   "parent": "Spine1",
+   "head": [
+    0,
+    0.04338,
+    -0.15
+   ],
+   "tail": [
+    0,
+    0.040997,
+    -0.245257
+   ]
+  },
+  {
+   "name": "Spine3",
+   "parent": "Spine2",
+   "head": [
+    0,
+    0.040997,
+    -0.245257
+   ],
+   "tail": [
+    0,
+    0.045,
+    -0.328648
+   ]
+  },
+  {
+   "name": "Spine4",
+   "parent": "Spine3",
+   "head": [
+    0,
+    0.045,
+    -0.328648
+   ],
+   "tail": [
+    0,
+    0.050697,
+    -0.395257
+   ]
+  },
+  {
+   "name": "Spine5",
+   "parent": "Spine4",
+   "head": [
+    0,
+    0.050697,
+    -0.395257
+   ],
+   "tail": [
+    0,
+    0.053785,
+    -0.45
+   ]
+  },
+  {
+   "name": "Spine6",
+   "parent": "Spine5",
+   "head": [
+    0,
+    0.053785,
+    -0.45
+   ],
+   "tail": [
+    0,
+    0.050697,
+    -0.504743
+   ]
+  },
+  {
+   "name": "Spine7",
+   "parent": "Spine6",
+   "head": [
+    0,
+    0.050697,
+    -0.504743
+   ],
+   "tail": [
+    0,
+    0.045,
+    -0.571352
+   ]
+  },
+  {
+   "name": "Spine8",
+   "parent": "Spine7",
+   "head": [
+    0,
+    0.045,
+    -0.571352
+   ],
+   "tail": [
+    0,
+    0.040873,
+    -0.654743
+   ]
+  },
+  {
+   "name": "Spine9",
+   "parent": "Spine8",
+   "head": [
+    0,
+    0.040873,
+    -0.654743
+   ],
+   "tail": [
+    0,
+    0.039468,
+    -0.75
+   ]
+  },
+  {
+   "name": "Spine10",
+   "parent": "Spine9",
+   "head": [
+    0,
+    0.039468,
+    -0.75
+   ],
+   "tail": [
+    0,
+    0.032698,
+    -0.845257
+   ]
+  },
+  {
+   "name": "Spine11",
+   "parent": "Spine10",
+   "head": [
+    0,
+    0.032698,
+    -0.845257
+   ],
+   "tail": [
+    0,
+    0.02475,
+    -0.928648
+   ]
+  },
+  {
+   "name": "Tip",
+   "parent": "Spine11",
+   "head": [
+    0,
+    0.02475,
+    -0.928648
+   ],
+   "tail": [
+    0,
+    0.022402,
+    -0.953286
+   ]
+  }
+ ],
+ "parts": [
+  {
+   "joint": "Head",
+   "group": "body",
+   "slot": "head",
+   "a": [
+    0,
+    0.054,
+    0.028648
+   ],
+   "b": null,
+   "r": 0.0315,
+   "color": "#c98a86"
+  },
+  {
+   "joint": "Spine1",
+   "group": "body",
+   "slot": "body",
+   "a": [
+    0,
+    0.053642,
+    -0.054743
+   ],
+   "b": null,
+   "r": 0.038829442450383875,
+   "color": "#b57470"
+  },
+  {
+   "joint": "Spine2",
+   "group": "body",
+   "slot": "body",
+   "a": [
+    0,
+    0.04338,
+    -0.15
+   ],
+   "b": null,
+   "r": 0.03946761086881632,
+   "color": "#c98a86"
+  },
+  {
+   "joint": "Spine3",
+   "group": "body",
+   "slot": "body",
+   "a": [
+    0,
+    0.040997,
+    -0.245257
+   ],
+   "b": null,
+   "r": 0.040873097316193555,
+   "color": "#d9a39c"
+  },
+  {
+   "joint": "Spine4",
+   "group": "body",
+   "slot": "body",
+   "a": [
+    0,
+    0.045,
+    -0.328648
+   ],
+   "b": null,
+   "r": 0.045000000000000005,
+   "color": "#d9a39c"
+  },
+  {
+   "joint": "Spine5",
+   "group": "body",
+   "slot": "body",
+   "a": [
+    0,
+    0.050697,
+    -0.395257
+   ],
+   "b": null,
+   "r": 0.05069741228224623,
+   "color": "#b57470"
+  },
+  {
+   "joint": "Spine6",
+   "group": "body",
+   "slot": "body",
+   "a": [
+    0,
+    0.053785,
+    -0.45
+   ],
+   "b": null,
+   "r": 0.05378528742004772,
+   "color": "#c98a86"
+  },
+  {
+   "joint": "Spine7",
+   "group": "body",
+   "slot": "body",
+   "a": [
+    0,
+    0.050697,
+    -0.504743
+   ],
+   "b": null,
+   "r": 0.050697412282246224,
+   "color": "#b57470"
+  },
+  {
+   "joint": "Spine8",
+   "group": "body",
+   "slot": "body",
+   "a": [
+    0,
+    0.045,
+    -0.571352
+   ],
+   "b": null,
+   "r": 0.04500000000000001,
+   "color": "#c98a86"
+  },
+  {
+   "joint": "Spine9",
+   "group": "body",
+   "slot": "body",
+   "a": [
+    0,
+    0.040873,
+    -0.654743
+   ],
+   "b": null,
+   "r": 0.040873097316193555,
+   "color": "#b57470"
+  },
+  {
+   "joint": "Spine10",
+   "group": "body",
+   "slot": "body",
+   "a": [
+    0,
+    0.039468,
+    -0.75
+   ],
+   "b": null,
+   "r": 0.03946761086881632,
+   "color": "#c98a86"
+  },
+  {
+   "joint": "Spine11",
+   "group": "body",
+   "slot": "body",
+   "a": [
+    0,
+    0.032698,
+    -0.845257
+   ],
+   "b": null,
+   "r": 0.03269847785295485,
+   "color": "#b57470"
+  },
+  {
+   "joint": "Tip",
+   "group": "body",
+   "slot": "body",
+   "a": [
+    0,
+    0.02475,
+    -0.928648
+   ],
+   "b": null,
+   "r": 0.02475,
+   "color": "#b57470"
+  }
+ ],
+ "slots": [
+  {
+   "id": "body",
+   "label": "Body",
+   "axis": "right"
+  },
+  {
+   "id": "head",
+   "label": "Head",
+   "axis": "right"
+  }
+ ],
+ "clips": [
+  "idle",
+  "walk",
+  "turn",
+  "die"
+ ]
+}

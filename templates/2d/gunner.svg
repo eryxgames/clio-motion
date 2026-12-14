@@ -8,10 +8,10 @@
    <line x1="287.32" y1="213.63" x2="283.9" y2="327.55" stroke="rgb(42,48,46)" stroke-width="49.86" stroke-linecap="round"/>
    <line x1="283.9" y1="327.55" x2="280.72" y2="433.61" stroke="rgb(65,74,71)" stroke-width="46.03" stroke-linecap="round"/>
    <circle cx="280.72" cy="433.61" r="22.06" fill="rgb(22,25,25)"/>
-   <line x1="281.9" y1="394.33" x2="312.22" y2="564.57" stroke="rgb(42,48,46)" stroke-width="74.8" stroke-linecap="round"/>
-   <line x1="312.22" y1="564.57" x2="230.81" y2="712.66" stroke="rgb(42,48,46)" stroke-width="55.62" stroke-linecap="round"/>
-   <line x1="271.51" y1="638.61" x2="230.81" y2="712.66" stroke="rgb(65,74,71)" stroke-width="63.29" stroke-linecap="round"/>
-   <circle cx="312.22" cy="564.57" r="31.64" fill="rgb(65,74,71)"/>
+   <line x1="281.9" y1="394.33" x2="312.18" y2="564.56" stroke="rgb(42,48,46)" stroke-width="74.8" stroke-linecap="round"/>
+   <line x1="312.18" y1="564.56" x2="230.81" y2="712.66" stroke="rgb(42,48,46)" stroke-width="55.62" stroke-linecap="round"/>
+   <line x1="271.5" y1="638.61" x2="230.81" y2="712.66" stroke="rgb(65,74,71)" stroke-width="63.29" stroke-linecap="round"/>
+   <circle cx="312.18" cy="564.56" r="31.64" fill="rgb(65,74,71)"/>
    <line x1="207.23" y1="728.38" x2="289.76" y2="728.38" stroke="rgb(65,74,71)" stroke-width="44.11" stroke-linecap="round"/>
    <line x1="289.76" y1="730.34" x2="317.27" y2="730.34" stroke="rgb(65,74,71)" stroke-width="38.36" stroke-linecap="round"/>
    <line x1="192.18" y1="108.55" x2="186.29" y2="304.96" stroke="rgb(59,63,69)" stroke-width="48.73" stroke-linecap="round"/>
@@ -34,10 +34,10 @@
    <circle cx="288.66" cy="115.2" r="45.2" fill="rgb(74,85,82)"/>
    <circle cx="310.28" cy="123.84" r="29.87" fill="rgb(25,29,28)"/>
    <circle cx="329.93" cy="110.48" r="9.43" fill="rgb(255,106,60)"/>
-   <line x1="281.9" y1="394.33" x2="312.22" y2="564.57" stroke="rgb(54,62,59)" stroke-width="74.8" stroke-linecap="round"/>
-   <line x1="312.22" y1="564.57" x2="230.81" y2="712.66" stroke="rgb(54,62,59)" stroke-width="55.62" stroke-linecap="round"/>
-   <line x1="271.51" y1="638.61" x2="230.81" y2="712.66" stroke="rgb(84,95,92)" stroke-width="63.29" stroke-linecap="round"/>
-   <circle cx="312.22" cy="564.57" r="31.64" fill="rgb(84,95,92)"/>
+   <line x1="281.9" y1="394.33" x2="312.18" y2="564.56" stroke="rgb(54,62,59)" stroke-width="74.8" stroke-linecap="round"/>
+   <line x1="312.18" y1="564.56" x2="230.81" y2="712.66" stroke="rgb(54,62,59)" stroke-width="55.62" stroke-linecap="round"/>
+   <line x1="271.5" y1="638.61" x2="230.81" y2="712.66" stroke="rgb(84,95,92)" stroke-width="63.29" stroke-linecap="round"/>
+   <circle cx="312.18" cy="564.56" r="31.64" fill="rgb(84,95,92)"/>
    <line x1="207.23" y1="728.38" x2="289.76" y2="728.38" stroke="rgb(84,95,92)" stroke-width="44.11" stroke-linecap="round"/>
    <line x1="289.76" y1="730.34" x2="317.27" y2="730.34" stroke="rgb(84,95,92)" stroke-width="38.36" stroke-linecap="round"/>
    <circle cx="310.46" cy="359.8" r="14.15" fill="rgb(77,88,50)"/>
@@ -66,10 +66,10 @@
    <circle id="clio-joint-upperArm" cx="287.32" cy="213.63" r="24.93"/>
    <line id="clio-bone-forearm" x1="283.9" y1="327.55" x2="280.72" y2="433.61"/>
    <circle id="clio-joint-forearm" cx="283.9" cy="327.55" r="23.01"/>
-   <line id="clio-bone-thigh" x1="281.9" y1="394.33" x2="312.22" y2="564.57"/>
+   <line id="clio-bone-thigh" x1="281.9" y1="394.33" x2="312.18" y2="564.56"/>
    <circle id="clio-joint-thigh" cx="281.9" cy="394.33" r="37.4"/>
-   <line id="clio-bone-shin" x1="312.22" y1="564.57" x2="230.81" y2="712.66"/>
-   <circle id="clio-joint-shin" cx="312.22" cy="564.57" r="27.81"/>
+   <line id="clio-bone-shin" x1="312.18" y1="564.56" x2="230.81" y2="712.66"/>
+   <circle id="clio-joint-shin" cx="312.18" cy="564.56" r="27.81"/>
    <line id="clio-bone-foot" x1="207.23" y1="728.38" x2="317.27" y2="728.38"/>
    <circle id="clio-joint-foot" cx="207.23" cy="728.38" r="22.06"/>
    <line id="clio-bone-weapon" x1="110" y1="836.43" x2="522.65" y2="836.43"/>
@@ -81,8 +81,8 @@
    <text x="275.28" y="255.46">Backpack</text>
    <text x="315.54" y="273.59">Upper arm</text>
    <text x="310.32" y="383.58">Forearm and hand</text>
-   <text x="339.46" y="482.45">Thigh</text>
-   <text x="304.32" y="641.61">Shin</text>
+   <text x="339.44" y="482.45">Thigh</text>
+   <text x="304.3" y="641.61">Shin</text>
    <text x="289.3" y="731.38">Foot</text>
    <text x="345.69" y="839.43">Weapon</text>
   </g>
