@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.30.1
+
+- The bench's "Wall ahead" is a block with a far end, and it stays in the ground. Before, the wall was taken away
+  from under the body a few steps after the climb - which since 0.30 is a fall, onto ground that showed no edge.
+  Now the top is walked along and its far edge stepped (or fallen) off like any other.
+
 ## 0.30.0
 
 Things taken by hand from wherever they are; edges, drops and faces; and a course to run.

@@ -44,7 +44,7 @@
     return o;
   }      // image parts per character and slot
   // things in the world that the actions deal with, and the two-character fight
-  var wall = null, baseTerrain = null, climbOnce = false, dropOnce = false, swingOnce = null, blockHeld = false, camView = 2, pounceOnce = null, stingOnce = null, inkOnce = false, swimDown = false, inks = [], grenades = [], sparks = [], crateObj = null, cratePending = null, wantPick = false, wantPut = false, throwOnce = null, guardOn = false, punchOnce = null;
+  var wall = null, blocks = [], baseTerrain = null, climbOnce = false, dropOnce = false, swingOnce = null, blockHeld = false, camView = 2, pounceOnce = null, stingOnce = null, inkOnce = false, swimDown = false, inks = [], grenades = [], sparks = [], crateObj = null, cratePending = null, wantPick = false, wantPut = false, throwOnce = null, guardOn = false, punchOnce = null;
   var FT = typeof GaitFight !== 'undefined' ? GaitFight : null, F = null, say = { text: '', t: 9 }, lastAim = null;
   var TEAM = [{ name: 'Orange', col: '#e2711d', pal: null }, { name: 'Blue', col: '#3d7cc0', pal: R.PAL.soldier2 }];
   function partsOf(id) { var o = IMG[id], k; for (k in o) return o; return null; }
@@ -182,7 +182,8 @@
     if (set.terrain === 'course' && !ch.jumpH) set.terrain = 'steps';      // only for bodies that can leave the ground
     course = set.terrain === 'course' ? buildCourse() : null; if (course) courseLap(0);
     baseTerrain = makeTerrain(set.terrain, ch.L);
-    env = { terrain: function (x, z) { return baseTerrain(x, z) + (wall && x > wall.x ? wall.h : 0); }, ladder: null };
+    blocks = [];
+    env = { terrain: function (x, z) { var y = baseTerrain(x, z), i; for (i = 0; i < blocks.length; i++) if (x > blocks[i].x && x <= blocks[i].x1) y += blocks[i].h; return y; }, ladder: null };
     S = M.createState(ch, env); rider = null; riderArmed = false;
     footprints = []; trail = []; xf = null; held = null; lastK = -1; set.ladder = false; set.down = false; set.steer = 0; set.heading = null; set.dir = 0; ladFrame = null; keep = {};
     grenades = []; sparks = []; inks = []; swimDown = false; crateObj = null; cratePending = null; wantPick = false; wantPut = false; throwOnce = null; guardOn = false; punchOnce = null; F = null;
@@ -287,7 +288,8 @@
     fireOnce = false; jumpOnce = false; dieOnce = null; hitOnce = null; reloadOnce = false; throwOnce = null; punchOnce = null; pounceOnce = null; stingOnce = null; inkOnce = false; swingOnce = null; climbOnce = false; dropOnce = false;
     // a wall ahead: on reaching it the soldier takes hold of the top and hangs; Space (or the button again) climbs up
     if (wall && !wall.done && S.mode === 'ground' && S.px > wall.x - 0.40 && S.px < wall.x) { xf = { from: pose, t: 0, dur: 0.3 }; M.grabLedge(S, ch, env, [wall.x, baseTerrain(wall.x) + wall.h, S.pz]); wall.done = true; set.speed = 0; syncUI(); }
-    if (wall && wall.done && S.mode === 'ground' && S.px > wall.x + 4) { wall = null; syncUI(); }
+    // the wall is a block with a far end: it stays where it is, and is walked (or fallen) off like any edge
+    if (wall && wall.done && S.mode === 'ground' && S.px > wall.x1 + 0.5) { wall = null; syncUI(); }
     for (var i = 0; i < S.events.length; i++) {
       var e = S.events[i];
       if (e.type === 'land') { footprints.push(e); if (footprints.length > 18) footprints.shift(); }
@@ -415,7 +417,9 @@
     if (S.mode === 'ledge') { climbOnce = true; return; }
     if (wall) return;
     set.heading = 0; set.steer = 0; set.dir = 0; guardOn = false;
-    wall = { x: S.px + 2.6 + S.v * 0.6, h: 2.3, done: false }; if (set.speed < 0.3) set.speed = B.walkSpeed(ch); set.speed = Math.min(set.speed, 2.2); syncUI();
+    wall = { x: S.px + 2.6 + S.v * 0.6, h: 2.3, done: false }; wall.x1 = wall.x + 6; blocks.push(wall);
+    while (blocks.length > 6 && Math.abs(blocks[0].x1 - S.px) > 40) blocks.shift();
+    if (set.speed < 0.3) set.speed = B.walkSpeed(ch); set.speed = Math.min(set.speed, 2.2); syncUI();
   }
   function toggleLadder(on) {
     if (ch.kind !== 'biped' || set.down) return;
