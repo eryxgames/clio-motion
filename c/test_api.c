@@ -58,6 +58,41 @@ int main(void) {
     cm_body_state(b, st);
     check(st[5] == 2 && st[6] == 1, "knocked down it lies still", ch->id);
     check(cm_body_call(b, 9, NULL) == 1 && (cm_body_step(b, NULL, 1.0 / 60), cm_body_state(b, st), st[5] == 0), "and stands again", ch->id);
+    /* what came with 0.30: the old count of events writes its 22 kinds and no more; the new one gives them all */
+    {
+      int ev2[CM_NEV + 1], k, all;
+      for (k = 0; k <= CM_NEV; k++) ev2[k] = -7;
+      cm_body_events(b, ev2);
+      check(ev2[21] >= 0 && ev2[22] == -7, "the old count of events stops at its 22 kinds", ch->id);
+      all = cm_body_events_n(b, ev2, CM_NEV);
+      check(all == CM_NEV && ev2[CM_NEV - 1] >= 0 && ev2[CM_NEV] == -7, "the new one gives every kind", ch->id);
+    }
+    if (ch->kind == CM_BIPED) {
+      /* a cup from a table, by one hand; then put on a shelf */
+      double cup[3] = { 0, 0, 0 }, shelf[3] = { 0, 0, 0 }, it[5], k2 = ch->L / 0.92;
+      int ev2[CM_NEV], took = 0, put = 0, had = 0;
+      cm_body_reset(b); memset(v, 0, sizeof v);
+      for (i = 0; i < 30; i++) cm_body_step(b, i == 0 ? v : NULL, 1.0 / 60);
+      cup[0] = 0.50 * k2; cup[1] = 0.76 * k2; cup[2] = -0.10 * k2; shelf[0] = 0.45 * k2; shelf[1] = 1.30 * k2; shelf[2] = 0.2 * k2;
+      check(cm_body_item(b, it) == 0, "nothing in the hand to begin with", ch->id);
+      cm_body_take(b, cup, 0, CM_ITEM_TEACUP);
+      for (i = 0; i < 150; i++) { cm_body_step(b, NULL, 1.0 / 60); cm_body_events_n(b, ev2, CM_NEV); took += ev2[CM_EV_TAKE - 1]; }
+      had = cm_body_item(b, it);
+      check(took == 1 && had == 1 && it[4] == CM_ITEM_TEACUP && it[3] == 1 && it[1] > 0.5 * k2, "a cup is taken from a table, by the nearer hand", ch->id);
+      cm_body_put(b, shelf);
+      for (i = 0; i < 150; i++) { cm_body_step(b, NULL, 1.0 / 60); cm_body_events_n(b, ev2, CM_NEV); put += ev2[CM_EV_PLACE - 1]; took += ev2[CM_EV_TAKE - 1]; }
+      check(put == 1 && took == 1 && cm_body_item(b, it) == 0, "and put on a shelf", ch->id);
+    }
+    if (ch->jump_h != 0) {
+      /* off a drop of a leg and a half: a fall, and a landing */
+      int ev2[CM_NEV], falls = 0, hits = 0;
+      cm_body_ground_waves(b, 0, NULL, 1, 2.5 * ch->L, -1.5 * ch->L); cm_body_reset(b);
+      memset(v, 0, sizeof v); v[0] = 0.5 * ch->vmax;
+      for (i = 0; i < 600; i++) { cm_body_step(b, i == 0 ? v : NULL, 1.0 / 60); cm_body_events_n(b, ev2, CM_NEV); falls += ev2[CM_EV_FALL - 1]; hits += ev2[CM_EV_IMPACT - 1]; }
+      cm_body_state(b, st);
+      check(falls == 1 && hits == 1 && st[0] > 2.5 * ch->L && fabs(st[4] - (ch->root_height - 1.5 * ch->L)) < 0.4 * ch->L, "off a drop it falls, lands and goes on", ch->id);
+      cm_body_ground_flat(b); cm_body_reset(b);
+    }
     /* a ground as a grid: it stands on it */
     {
       double grid[6] = { 1.0, 1.0, 1.0, 2.0, 2.0, 2.0 };

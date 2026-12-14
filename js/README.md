@@ -251,7 +251,15 @@ that stands is as still as a statue, and its two halves match exactly; the templ
 
 Inputs: `speed` (m/s), `crouch` (0..1), `steer` (-1..1) or `heading` (radians, 0 = +x),
 `aim` (world point `[x, y, z]`), `fire`, `armed` (false stows the weapons), `kit`, `reload`,
-`jump`, `hit: {impulse: [x, y, z]}`, `die: {impulse}`.
+`jump` (`true`, or 0.3 to 1 for that part of the full height), `hit: {impulse: [x, y, z]}`, `die: {impulse}`.
+
+The ground the game gives may end. A body that can jump (`jumpH`) falls off an edge deeper than half its leg
+(`fall`), on the arc its speed gives, and lands with `impact: {v, drop, hard}` - the speed, the height fallen, and
+how hard that was: 0 up to a jump and a half, 1 from three body lengths. A hard landing is taken deep, hands out,
+and stops the body for a moment; what it costs beyond that (a roll, damage, `die`) is the game's to say. A face
+higher than half a leg stops the body, on the ground or in the air, with `bump: {x, y, z, over, v}`: the top edge of
+the face and how far above the feet it is. `M.grabLedge(S, ch, env, [e.x, e.y, e.z])` catches it. Stairs lower than
+that are stepped, down as well as up; at a run two at a time, which going down is a row of short drops.
 
 Sword and shield (`kit: 'sword'`): the sword is held low at the right side with its point up, the
 shield upright on the left forearm; put away, the sword hangs at the left hip and the shield is
@@ -309,6 +317,8 @@ Hands and fists (soldier):
 | `punch: {kind: 'jab' \| 'cross' \| 'hook', target: [x, y, z]}` | One punch. A new one can start before the last has quite finished. | `punch {kind, hand, pos, dir, miss}` at full reach: where the fist is, which way it was going, and how far it is from the target |
 | `track: [x, y, z]` | While a punch is on its way out, steer it to this point. | |
 | `move: [vx, vz]` | Drift: slow movement in any direction (up to about 1 m/s) without turning to face it. Used while `speed` is 0; the feet shuffle to keep up. | |
+| `take: {at: [x, y, z], item, hand}` | Take something small with one hand from that point of the world. What the body does follows from where it is: below the shoulder the back bends or the knees do, whichever costs less (the floor is a squat, a table a lean); above it the body rises on its toes, and higher still it hops, no higher than it has to, and the hand closes in the air. Needs the body standing still with a hand free. `item`: `mushroom`, `teacup`, `book`, `apple`; `hand`: 0 the right, 1 the left, left out the free or the nearer one. Out of reach, the hand comes back empty. `pose.item` is the thing while it is held. | `take` (`pos`, `hand`, `kind`) when the hand got there; `jump` and `impact` if it hopped |
+| `place: {at: [x, y, z]}` | Put what is in the hand down at that point, bending or stretching the same way (no hop). Out of reach, it stays in the hand. | `place` (`pos`, `hand`, `kind`) |
 
 While a crate is carried, `pose.carry` gives its centre and axes, speed is held to a walk, and weapons
 stay stowed. A knock-down or a ladder drops it (`drop {pos}`). `pose.grenade` is the grenade's place.

@@ -23,7 +23,8 @@ KITS = (None, "rifle", "pistols", "sword", "hands", "case", "trolley", "chaingun
 PUNCHES = (None, "jab", "cross", "hook")
 SWINGS = (None, "slash", "chop", "thrust")
 TALLY = ("fire", "reload", "loaded", "throw", "grab", "putdown", "punch", "strike", "land", "jump", "hit", "drop", "bite", "pounce", "pinch", "sting", "ink",
-         "grip", "top", "die", "mount", "dismount")
+         "grip", "top", "die", "mount", "dismount", "take", "place", "fall", "bump", "impact")
+ITEMS = (None, "mushroom", "teacup", "book", "apple")
 MODES = ("ground", "ladder", "ragdoll", "swim", "fly", "ledge", "ride")
 
 
@@ -67,6 +68,16 @@ def inputs(v):
     inp["climb"], inp["drop"] = bool(w[57]), bool(w[58])
     if w[59]:
         inp["die"] = {"impulse": w[60:63]} if w[59] > 1 else {}
+    if len(w) > 72:
+        if w[63]:
+            tk = {"at": w[64:67]}
+            if w[67]:
+                tk["hand"] = int(w[67]) - 1
+            if w[68]:
+                tk["item"] = ITEMS[int(w[68])]
+            inp["take"] = tk
+        if w[69]:
+            inp["place"] = {"at": w[70:73]}
     return inp
 
 

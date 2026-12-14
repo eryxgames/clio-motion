@@ -1,5 +1,56 @@
 # Changelog
 
+## 0.30.0
+
+Things taken by hand from wherever they are; edges, drops and faces; and a course to run.
+
+- `take = { at, item, hand }` takes something small with one hand from a point of the world, and
+  `place = { at }` puts it down. What the body does about it follows from where the point is and
+  how far the arm goes, not from a name: the floor is a squat, a table a lean, a shelf a stretch
+  up on the toes, a branch out of reach a hop no higher than it has to be, with the hand closing
+  in the air. Lower than the shoulder, the back bends or the knees do, whichever costs less
+  (a bent back is the cheaper, and either costs more the further it goes), and the hips go back
+  as the shoulders go forward. Out of reach, the hand goes out and comes back empty. `take` and
+  `place` events when the hand got there; the thing is in `pose.item` while it is held, carried
+  in front of the hip while the other arm swings, and dropped (`drop`) when the body is knocked
+  down. Items: `mushroom`, `teacup`, `book`, `apple`.
+- The ground can end. Walked, run or pushed off an edge deeper than half a leg, a body that can
+  jump falls (`fall`) on the arc its speed gives; a foot that finds nothing to step on goes out
+  over the drop first. It lands with an `impact` event that carries the speed, the height fallen
+  and how hard that was (0 up to a jump and a half; 1 from three body lengths): a hard landing is
+  taken deep, the body folds forward, free hands go out to the ground, and the feet dig in until
+  it is over. What it costs beyond that - a roll, damage, a knock-down - is the game's to say.
+- A face higher than half a leg stops the body, on the ground and in the air, with a `bump`
+  event that says where the top edge is: `grabLedge` with that point catches it. A foot is not
+  put on top of what is too high to step onto in one: it comes down this side of the rise, so
+  stairs are run up a step at a time or two, and a wall is not walked through.
+- Jumps are the height they should be at any step length. The arc is integrated exactly and the
+  take-off speed is the one that belongs to standing height: a soldier's jump is 0.414 m at 30,
+  60, 120 and 240 steps a second (0.29: 0.28, 0.44, 0.43, 0.43), and the hips keep to the
+  parabola to the last digit. `jump` takes a number too: 0.3 to 1, that part of the full height.
+- Three jolts found by measuring and taken out: the hips no longer drop the moment a foot touches
+  (what the leg will want is let in over the second half of its swing: at a run 22 g becomes 8 g,
+  on a step down 60 g becomes 3 g, as second differences at 120 Hz); the step in which a jump
+  lands is no longer taken twice (40 g becomes less than 16 g). Every recorded run moved by
+  this, so every clip and template was made again.
+- The bench has a course ("Course", beside Flat, Rough and Steps): a lap of a game's level sized
+  by the body's own leg - a mushroom, a cup on a table, a book on a shelf, an apple on a branch,
+  steps, a gap, a drop, a wall to catch the edge of, a long drop, stairs. A runner does it alone
+  or it is played by hand (E takes and puts down); a panel reads off, from the poses as drawn,
+  how far the hips are off the arc in the air, the jolt at the hips, how far planted feet moved,
+  how hard the last landing was, and how the last thing was reached.
+- C: `cm_body_take`, `cm_body_put`, `cm_body_item`, `cm_body_events_n`; `cm_input` has `take`,
+  `place` and a `jump` that is a number; `cm_event` carries `speed`, `drop`, `hard`, `over`.
+  `cm_body_step` still reads 82 numbers and `cm_body_events` still writes 22, so a program built
+  for 0.29 is not read or written past its arrays. Python: `take`, `place` in the inputs;
+  `native.Body.take`, `.put`, `.item`.
+- 132 recorded runs (17 new: the four things by four bodies, misses, 30 steps a second, drops for
+  two legs, four legs and a mech, a face in the air, a step too high, a caught edge), 39 ground
+  replays; C and Python agree with the reference to 7e-10.
+- `notes/motion-study.md`: what is measured and what was found, the data a comparison could use,
+  the relations from biomechanics the rules lean on, how many bodies a core steps, and what a
+  worm and a blob would be made of.
+
 ## 0.29.0
 
 Troopers: a shotgun, a rocket launcher, a flamethrower - each with moves of its own.

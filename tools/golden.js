@@ -70,11 +70,11 @@ function flat(v, acc) {
   return acc;
 }
 function fmt17(x) { return Number(x).toPrecision(17).replace(/\.?0+$/, '').replace(/\.?0+e/, 'e'); }
-/* The inputs the ground step reads, as numbers: speed crouch steer hasHeading heading dir jump hasHit hx hy hz
+/* The inputs the ground step reads, as numbers: speed crouch steer hasHeading heading dir jump (0, 1 a full one, or the part of one) hasHit hx hy hz
    hasMove mx mz hasPounce hasTarget tx ty tz */
 function inputLine(inp) {
   const h = inp.hit && inp.hit.impulse, m = inp.move, pc = inp.pounce, t = pc && pc.target;
-  return [inp.speed || 0, inp.crouch || 0, inp.steer || 0, inp.heading != null ? 1 : 0, inp.heading || 0, inp.dir || 0, inp.jump ? 1 : 0,
+  return [inp.speed || 0, inp.crouch || 0, inp.steer || 0, inp.heading != null ? 1 : 0, inp.heading || 0, inp.dir || 0, inp.jump === true ? 1 : +inp.jump || 0,
     h ? 1 : 0, h ? h[0] : 0, h ? h[1] : 0, h ? h[2] || 0 : 0, m ? 1 : 0, m ? m[0] || 0 : 0, m ? m[1] || 0 : 0, pc ? 1 : 0, t ? 1 : 0, t ? t[0] : 0, t ? t[1] : 0, t ? t[2] || 0 : 0].map(fmt17).join(' ');
 }
 /* Everything a whole biped or mech reads: the 19 numbers of inputLine, then
@@ -83,23 +83,26 @@ function inputLine(inp) {
    punch (0, 1 jab, 2 cross, 3 hook), hasTarget tx ty tz, hasTrack tx ty tz, swing (0, 1 slash, 2 chop, 3 thrust),
    then bite, pinch, sting and grab, each as (0, 1 no target, 2 target) tx ty tz, and ink,
    then hasDepth depth (swimming), hasHeight height (flying), climb, drop (hanging from a ledge),
-   then die (0, 1 knocked down from straight ahead, 2 with the impulse given) ix iy iz */
+   then die (0, 1 knocked down from straight ahead, 2 with the impulse given) ix iy iz,
+   then take, ax ay az, hand (0 unsaid, 1 the right, 2 the left), item (0 unsaid, 1 mushroom, 2 teacup, 3 book, 4 apple), place, ax ay az */
 const KITN = { rifle: 1, pistols: 2, sword: 3, hands: 4, 'case': 5, trolley: 6, chaingun: 7, chainguns: 8, shotgun: 9, rpg: 10, flamer: 11 }, PUNCHN = { jab: 1, cross: 2, hook: 3 }, SWINGN = { slash: 1, chop: 2, thrust: 3 };
-const TALLY = ['fire', 'reload', 'loaded', 'throw', 'grab', 'putdown', 'punch', 'strike', 'land', 'jump', 'hit', 'drop', 'bite', 'pounce', 'pinch', 'sting', 'ink', 'grip', 'top', 'die', 'mount', 'dismount'];
+const TALLY = ['fire', 'reload', 'loaded', 'throw', 'grab', 'putdown', 'punch', 'strike', 'land', 'jump', 'hit', 'drop', 'bite', 'pounce', 'pinch', 'sting', 'ink', 'grip', 'top', 'die', 'mount', 'dismount', 'take', 'place', 'fall', 'bump', 'impact'];
+const ITEMN = { mushroom: 1, teacup: 2, book: 3, apple: 4 };
 const MODES = ['ground', 'ladder', 'ragdoll', 'swim', 'fly', 'ledge', 'ride'], CALLS = ['', 'enterSwim', 'leaveSwim', 'enterFly', 'leaveFly', 'enterLadder', 'leaveLadder', 'grabLedge', 'place', 'stand', 'mountUp', 'dismount'];
 // a ladder as data: rung k is at y0 + k * spacing + amp * sin(freq * k + phase), so the rungs can be uneven
 function ladderOf(l) { return { x: l.x, y0: l.y0, spacing: l.spacing, rung: function (k) { return l.y0 + k * l.spacing + (l.amp || 0) * Math.sin((l.freq || 0) * k + (l.phase || 0)); } }; }
 function inputLine3(inp) {
   const v3 = function (a) { return a ? [a[0], a[1], a[2] || 0] : [0, 0, 0]; };
   const aimed = function (x) { return [x ? (x.target ? 2 : 1) : 0].concat(v3(x && x.target)); };
-  const a = inp.aim, th = inp.throw, pk = inp.pickup, pu = inp.punch, tr = inp.track, sw = inp.swing, sz = pk && pk.size;
+  const a = inp.aim, th = inp.throw, pk = inp.pickup, pu = inp.punch, tr = inp.track, sw = inp.swing, sz = pk && pk.size, tk = inp.take, pl = inp.place;
   const v = [a ? a.length : 0].concat(v3(a), [inp.fire ? 1 : 0, inp.armed ? 1 : 0, KITN[inp.kit] || 0, inp.reload ? 1 : 0,
     th ? (th.target ? 2 : 1) : 0], v3(th && th.target), [pk ? 1 : 0, pk && pk.at ? 1 : 0], v3(pk && pk.at), [pk && pk.heading != null ? 1 : 0, pk && pk.heading || 0,
     sz ? 1 : 0, sz ? sz.d : 0, sz ? sz.h : 0, sz ? sz.w : 0, inp.putdown ? 1 : 0, inp.guard ? 1 : 0, inp.block ? 1 : 0,
     pu ? PUNCHN[pu.kind] || 1 : 0, pu && pu.target ? 1 : 0], v3(pu && pu.target), [tr ? 1 : 0], v3(tr), [sw ? SWINGN[sw.kind] || 1 : 0],
     aimed(inp.bite), aimed(inp.pinch), aimed(inp.sting), aimed(inp.grab), [inp.ink ? 1 : 0],
     [inp.depth === undefined ? 0 : 1, inp.depth || 0, inp.height === undefined ? 0 : 1, inp.height || 0, inp.climb ? 1 : 0, inp.drop ? 1 : 0],
-    [inp.die ? (inp.die.impulse ? 2 : 1) : 0], v3(inp.die && inp.die.impulse));
+    [inp.die ? (inp.die.impulse ? 2 : 1) : 0], v3(inp.die && inp.die.impulse),
+    [tk ? 1 : 0], v3(tk && tk.at), [tk && (tk.hand === 0 || tk.hand === 1) ? tk.hand + 1 : 0, tk ? ITEMN[tk.item] || 0 : 0, pl ? 1 : 0], v3(pl && pl.at));
   return inputLine(inp) + ' ' + v.map(fmt17).join(' ');
 }
 /* What the ground step leaves behind: px pz h x y v a phase om crouch run gal ground pitch-state reach-drop hop bank side,

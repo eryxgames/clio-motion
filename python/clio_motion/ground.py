@@ -20,12 +20,16 @@ import math
 
 from .kernel import G, TAU, Spring, clamp, decay, ease, frac, gait_params, idle_noise, idle_period, ik2, lerp, smooth, wrap_pi
 
+FALL = 0.5        # a drop deeper than this part of a leg is fallen down, not stepped
+CLEAR = 0.15      # a face higher than this part of a leg is not cleared
+TIPTOE = 0.6
+
 STYLE = {"bounce": 1.0, "stride": 1.0, "arm": 1.0, "lean": 1.0, "step": 1.0, "snap": 0.3, "still": 0.0}
 
 
 class Swing:
     """A foot in the air on its way to its next place."""
-    __slots__ = ("air", "s", "manual", "rate", "start", "alpha0", "tx", "ty", "tz", "psi0", "early", "start_w")
+    __slots__ = ("air", "s", "manual", "rate", "start", "alpha0", "tx", "ty", "tz", "psi0", "early", "start_w", "t_rem")
 
     def __init__(self, start, alpha0, manual=False, rate=0.0, psi0=0.0, air=False, early=False, tx=None, ty=None, tz=None):
         self.air = air
@@ -40,6 +44,7 @@ class Swing:
         self.psi0 = psi0
         self.early = early
         self.start_w = None
+        self.t_rem = 0.0
 
 
 class Leg:
@@ -62,7 +67,7 @@ class Leg:
 
 
 class Jump:
-    __slots__ = ("stage", "t", "vy", "y", "v0", "phi", "landed", "pounce", "vx", "struck", "acc")
+    __slots__ = ("stage", "t", "vy", "y", "v0", "phi", "landed", "pounce", "vx", "struck", "acc", "top", "bumped", "fell")
 
     def __init__(self, v0, pounce=False, vx=0.0):
         self.stage = "prep"
@@ -76,6 +81,9 @@ class Jump:
         self.vx = vx
         self.struck = False
         self.acc = 0.0
+        self.top = 0.0
+        self.bumped = False
+        self.fell = False
 
 
 class State:
@@ -131,6 +139,14 @@ class State:
         self.act = None
         self.act_crouch = 0.0
         self.act_back = 0.0
+        # a small thing in one hand; up on the toes and a hop for one out of reach; out of a hard landing; stopped by a face
+        self.item = None
+        self.act_rise = 0.0
+        self.hop_want = 0.0
+        self.brace = Spring()
+        self.brace_h = 0.0
+        self.stun = 0.0
+        self.faced = False
         # the upper body: aim, weapons, actions (stage 3)
         mount = ch.get("mount") or {}
         self.aim = Spring()
@@ -237,6 +253,9 @@ def step_ground(S, ch, inp, st, terrain_w, dt, upper=None):
         S.events.append({"type": "hit"})
     S.crouch += (max(clamp(inp.get("crouch") or 0, 0, 1), S.act_crouch or 0) - S.crouch) * decay(14 / Tn0, dt)
     vT = clamp(inp.get("speed") or 0, 0, ch["vmax"] * (1 - 0.65 * min(S.crouch, 1)))
+    if S.stun > 0:                                          # getting up out of a hard landing
+        S.stun -= dt
+        vT = 0.0
     if S.carry:
         vT = 0 if S.act else min(vT, 0.62 * math.sqrt(G * L))
     from .body import held_kit                         # (the body module is built on this one)
@@ -248,6 +267,8 @@ def step_ground(S, ch, inp, st, terrain_w, dt, upper=None):
     a_max = (0.4 if vT > S.v else 0.65) * G
     if S.jump and S.jump.pounce and S.jump.stage == "land":
         a_max = 1.3 * G                                     # dig in after a pounce
+    if S.stun > 0:
+        a_max = (0.65 + 0.9 * S.brace_h) * G                # and after coming down hard
     dv = clamp(vT - S.v, -a_max * dt, a_max * dt)
     dx, dz = 1.0, 0.0
     if S.jump and S.jump.stage == "air":
@@ -284,8 +305,14 @@ def step_ground(S, ch, inp, st, terrain_w, dt, upper=None):
     # jump: crouch (prep), leave the ground on a ballistic arc (air), absorb the landing with a spring (land)
     J = S.jump
     n = len(S.legs)
-    if inp.get("jump") and not J and ch.get("jumpH") and not S.carry and not (S.act and S.act.get("name") != "reload"):
-        J = S.jump = Jump(math.sqrt(2 * G * ch["jumpH"] * L))
+    # jump: True for a full jump, or a number (0.3 to 1) for that part of the full height
+    jmp = inp.get("jump")
+    if jmp and not J and ch.get("jumpH") and not S.carry and not (S.act and S.act.get("name") != "reload"):
+        J = S.jump = Jump(math.sqrt(2 * G * ch["jumpH"] * L * (1 if jmp is True or jmp == 1 else clamp(jmp, 0.3, 1))))
+    if S.hop_want:                                          # a hop, to reach something overhead: no higher than it has to be
+        if not J and ch.get("jumpH"):
+            J = S.jump = Jump(math.sqrt(2 * G * S.hop_want))
+        S.hop_want = 0.0
     pounce = inp.get("pounce")
     if pounce is not None and pounce is not False and not J and ch.get("beast") and not S.act:
         # a leap onto something: a flat arc along the heading, far enough to bring the jaws down on the target
@@ -305,8 +332,9 @@ def step_ground(S, ch, inp, st, terrain_w, dt, upper=None):
         if J.stage == "push" and S.hop.x >= 0:
             J.stage = "air"
             J.t = 0.0
-            J.vy = min(S.hop.v, 1.1 * J.v0)
-            J.y = S.y
+            # the take-off speed belongs to standing height: what the last step went past it is taken off
+            J.vy = math.sqrt(max(J.v0 * J.v0 - 2 * G * max(S.hop.x, 0), 0.25 * J.v0 * J.v0))
+            J.y = J.top = S.y
             S.reach_drop = 0.0
             if J.pounce:
                 S.v = max(S.v, J.vx)
@@ -315,14 +343,78 @@ def step_ground(S, ch, inp, st, terrain_w, dt, upper=None):
             for lg in S.legs:
                 lg.swing = Swing(list(lg.ball), lg.alpha, manual=True, air=True, tx=lg.ball[0], ty=lg.ball[1])
             S.events.append({"type": "jump"})
+    # the ground under the body: the mean of what is under its feet's places - or, where an edge runs under the
+    # body, the highest of them: it stands on what holds it up
+    gl, mr, g_hi, g_lo = 0.0, 0.0, -1e9, 1e9
+    for i in range(n):
+        gk = terrain(S.x + cl[i]["rest"][0])
+        gl += gk
+        g_hi = max(g_hi, gk)
+        g_lo = min(g_lo, gk)
+        mr += cl[i]["rest"][0]
+    gl /= n
+    mr /= n
+    if g_hi - g_lo > CLEAR * L:
+        gl = g_hi
+    if not (J and J.stage == "air") and ch.get("jumpH") and S.v > 0 and dx > 0 and S.mode == "ground":
+        # a face too high to step up onto stops the body; the 'bump' event says where its top edge is
+        fx0 = S.x + mr
+        fx1 = fx0 + 0.2 * L + S.v * dt
+        gF = terrain(fx1)
+        if gF - S.g_ref.x > FALL * L and gF - gl > FALL * L:
+            for _ in range(12):
+                fm = 0.5 * (fx0 + fx1)
+                if terrain(fm) - S.g_ref.x > FALL * L:
+                    fx1 = fm
+                else:
+                    fx0 = fm
+            if not S.faced:
+                S.faced = True
+                wf = to_w([fx1, gF, 0.0])
+                S.events.append({"type": "bump", "x": wf[0], "y": gF, "z": wf[2], "over": gF - S.g_ref.x, "v": S.v})
+            S.v = 0.0
+            S.a = 0.0
+            if S.vl:
+                S.vl = [0.0, 0.0]
+        elif not (terrain(fx0 + 0.4 * L) - S.g_ref.x > FALL * L):
+            S.faced = False
+    if not (J and J.stage == "air") and ch.get("jumpH") and S.g_ref.x - gl > FALL * L:
+        # the ground has gone from under the body (walked, run or pushed off an edge): it falls, on the arc its speed gives
+        J = S.jump = Jump(math.sqrt(2 * G * ch["jumpH"] * L))
+        J.stage = "air"
+        J.y = J.top = S.y
+        J.phi = frac(0.02 - phases[0] + 1)
+        J.fell = True
+        S.reach_drop = 0.0
+        S.hop.x = S.hop.v = 0.0
+        for lg in S.legs:
+            lg.swing = Swing(list(lg.ball), lg.alpha, manual=True, air=True, tx=lg.ball[0], ty=lg.ball[1])
+        S.events.append({"type": "fall"})
     air = bool(J) and J.stage == "air"
     if air:
+        J.y += J.vy * dt - 0.5 * G * dt * dt                # the arc exactly, whatever the step
         J.vy -= G * dt
-        J.y += J.vy * dt
-        gl = 0.0
-        for i in range(n):
-            gl += terrain(S.x + cl[i]["rest"][0])
-        gl /= n
+        J.top = max(J.top, J.y)
+        # a face in the way: what is just ahead stands higher than the feet can clear. The body stops against it and drops.
+        feet_y = J.y - ch["rootHeight"]
+        bx0 = S.x + mr
+        bx1 = bx0 + 0.2 * L + S.v * dt
+        gA = terrain(bx1)
+        if S.v > 0 and dx > 0 and gA - feet_y > CLEAR * L and gA - gl > CLEAR * L:
+            for _ in range(12):
+                bm = 0.5 * (bx0 + bx1)
+                if terrain(bm) - feet_y > CLEAR * L:
+                    bx1 = bm
+                else:
+                    bx0 = bm
+            if not J.bumped:
+                J.bumped = S.faced = True
+                wb = to_w([bx1, gA, 0.0])
+                S.events.append({"type": "bump", "x": wb[0], "y": gA, "z": wb[2], "over": gA - feet_y, "v": S.v})
+            S.v = 0.0
+            S.a = 0.0
+            if S.vl:
+                S.vl = [0.0, 0.0]
         if J.vy < 0 and J.y <= gl + ch["rootHeight"] * (1 - ch["crouchDrop"] * S.crouch):
             J.stage = "land"
             J.t = 0.0
@@ -331,10 +423,21 @@ def step_ground(S, ch, inp, st, terrain_w, dt, upper=None):
             S.g_ref.x = gl
             S.g_ref.v = 0.0
             S.phase = J.phi
+            # how hard it lands: 0 up to the speed of coming down from one and a half jumps, 1 from three body lengths
+            vi = -J.vy
+            vs = math.sqrt(2 * G * 1.5 * ch["jumpH"] * L)
+            vh = math.sqrt(2 * G * 3 * L)
+            hard = clamp((vi - vs) / (vh - vs), 0, 1.5)
+            S.brace_h = min(hard, 1)
+            S.stun = (0.10 + 0.22 * S.brace_h) * Tn0 if hard > 0 else 0.0
+            S.events.append({"type": "impact", "v": vi, "drop": J.top - J.y, "hard": hard})
             for i in range(n):
                 lg = S.legs[i]
                 lx = lg.ball[0]
                 ly = terrain(lx)
+                if abs(ly - gl) > CLEAR * L:               # not on another level than the body comes down on
+                    lx = S.x + cl[i]["rest"][0]
+                    ly = terrain(lx)
                 lg.ball = [lx, ly, lg.ball[2]]
                 lg.swing = None
                 lg.w = None
@@ -428,9 +531,12 @@ def step_ground(S, ch, inp, st, terrain_w, dt, upper=None):
                 else:
                     offx += -0.30 * L * max(0, J.vy / J.v0)
             txa = S.x + ld["rest"][0] + offx * dx
+            if terrain(txa) - gl > CLEAR * L and terrain(txa) - (J.y - h_stand) > CLEAR * L:
+                txa = S.x + ld["rest"][0]                   # a face ahead: the foot stays this side of it
             tya = max(J.y + ld["attach"][1] - h_stand * ext * (1 - tuck), terrain(txa) + 0.01 * L)
             kA = decay(34 / Tn0, dt)
             lg.ball = [lerp(lg.ball[0] + S.v * dt, txa, kA), lerp(lg.ball[1], tya, kA), ld["rest"][1]]
+            lg.ball[1] = max(lg.ball[1], terrain(lg.ball[0]) + 0.004 * L)
             lg.alpha = 0.12 + 0.6 * max(0, J.vy / J.v0) if foot else 0.0
             t_land = (J.vy + math.sqrt(J.vy * J.vy + 2 * G * max(0, J.y - (S.g_ref.x + ch["rootHeight"])))) / G
             lg.swing.tx = txa + S.v * t_land
@@ -460,6 +566,7 @@ def step_ground(S, ch, inp, st, terrain_w, dt, upper=None):
                 if psi >= duty:
                     sw.early = False
             t_rem = 0.0 if done else (1 - sw.s) / sw.rate if sw.manual else (1 - psi) * period
+            sw.t_rem = t_rem
             # land ahead of the hip so that mid-stance ends up under it; allow for speeding up or slowing down
             vL = clamp(S.v + S.a * t_rem, 0, ch["vmax"])
             lead = 0.5 * duty * gp["stride"] * math.pow(clamp(vL / max(S.v, 0.05 * math.sqrt(G * L)), 0.4, 1.8), 0.6)
@@ -483,6 +590,20 @@ def step_ground(S, ch, inp, st, terrain_w, dt, upper=None):
                 tx += mvl[0] * ahead
                 tz += mvl[1] * ahead
             ty = terrain(tx, tz)
+            over = bool(ch.get("jumpH")) and ty < S.g_ref.x - FALL * L
+            if ch.get("jumpH") and ty > S.g_ref.x + FALL * L:
+                # nor onto what is too high to step up onto in one: the foot comes down this side of the rise, as far on as it can
+                ux, lo, hi = S.x + rr[0], 0.0, 1.0
+                for _ in range(8):
+                    um = 0.5 * (lo + hi)
+                    if terrain(lerp(ux, tx, um), lerp(rr[1], tz, um)) > S.g_ref.x + FALL * L:
+                        hi = um
+                    else:
+                        lo = um
+                tx, tz = lerp(ux, tx, lo), lerp(rr[1], tz, lo)
+                ty = terrain(tx, tz)
+            if over:
+                ty = S.g_ref.x                              # nothing there to step on: the foot goes out over the drop
             sw.tx, sw.ty, sw.tz = tx, ty, tz
             e = ease(sw.s, st["snap"])
             bx = lerp(sw.start[0], tx, e)
@@ -497,6 +618,9 @@ def step_ground(S, ch, inp, st, terrain_w, dt, upper=None):
             if foot:
                 land_a = -foot["strike"] * (1 - 0.8 * S.run) * clamp(dist / (0.3 * L), 0, 1) * (0.3 if sw.manual else 1)
                 lg.alpha = sw.alpha0 * (1 - smooth(0, 0.55, sw.s)) + land_a * smooth(0.5, 0.95, sw.s)
+            if done and over:
+                done = False
+                sw.s = 1.0
             if done:
                 gy = terrain(bx, bz)
                 lg.drop = by - gy
@@ -577,6 +701,8 @@ def step_ground(S, ch, inp, st, terrain_w, dt, upper=None):
     P = idle_period(L)
     ix = 0.012 * L * idle * idle_noise(S.t, P, 1.0) - (S.act_back or 0)
     iy = -0.008 * L * idle * (1 + idle_noise(S.t, P, 3.0))
+    if S.act_rise and cl[0].get("foot"):                   # up on the toes
+        iy += S.act_rise * cl[0]["foot"]["fb"] * math.sin(TIPTOE)
     sway += 0.03 * L * idle * idle_noise(S.t, P, 2.0)
     # lean into a turn, from the feet up, by the angle that balances the sideways pull
     S.bank.step(clamp(math.atan(S.v * S.om / G) * st["lean"], -0.4, 0.4), 30 / Tn0, 1, dt)
@@ -590,11 +716,13 @@ def step_ground(S, ch, inp, st, terrain_w, dt, upper=None):
         S.hop.v += J.acc * dt
         S.hop.x += S.hop.v * dt
     elif not air:
+        # (the step in which it lands has already been moved through the air: the spring takes over from the next)
         if J and J.landed:
             J.landed = False
             S.hop.x = J.y - (S.g_ref.x + h + bob)
             S.hop.v = J.vy
-        S.hop.step(0, 21 / Tn0, 0.75, dt)
+        else:
+            S.hop.step(-0.30 * h * S.brace_h if S.stun > 0 else 0, 21 / Tn0, 0.75, dt)
         if J and J.stage == "land" and J.t > 0.3 * Tn0 and abs(S.hop.x) < 0.01 * L:
             S.jump = None
     else:
@@ -621,7 +749,7 @@ def step_ground(S, ch, inp, st, terrain_w, dt, upper=None):
                 lg.strike *= math.exp(-dt / (0.035 * gp["Tn"]))
                 behind = (hip[0] - ball[0]) / L
                 lg.alpha = lg.strike + F["heelLift"] * smooth(0.2, 0.62, behind) * (0.4 + 0.6 * gp["moving"])
-            al = lg.alpha
+            al = lg.alpha + (0 if lg.swing else TIPTOE * S.act_rise)
             rot = al - (0 if lg.swing else lg.slope)
             ca, sa = math.cos(rot), math.sin(rot)
             b2 = [ball[0], ball[1] + max(0, (F["fb"] + F["hb"]) * math.sin(-al)), ball[2]]   # toes up: pivot on the heel
@@ -640,6 +768,17 @@ def step_ground(S, ch, inp, st, terrain_w, dt, upper=None):
             need = max(need, lg.over)
         else:
             lg.over = 0.0
+            # a foot on its way down: what its leg will want when it lands is let in as the landing nears
+            sw3 = lg.swing
+            ws = 0.0 if sw3.air or sw3.tx is None or sw3.tz is None else smooth(0.45, 1, sw3.s)
+            if ws > 0:
+                lm2 = 0.985 * (ld["upper"] + ld["lower"])
+                hx3 = hip[0] + S.v * dx * sw3.t_rem
+                px3 = ankle[0] + sw3.tx - lg.ball[0]
+                py3 = ankle[1] + sw3.ty - lg.ball[1]
+                pz3 = ankle[2] + sw3.tz - lg.ball[2]
+                d3 = math.pow(px3 - hx3, 2) + math.pow(pz3 - hip[2], 2)
+                need = max(need, ws * (hip[1] - (py3 + math.sqrt(max(lm2 * lm2 - d3, 0)))))
         raw = clamp((lg.ball[0] - hip[0]) / (0.5 * stance_travel + 0.08 * L), -1, 1)
         lg.fwd += (raw - lg.fwd) * decay(40 / Tn0, dt)
     # a trailing foot that has run out of reach steps early, as long as enough other feet are down
@@ -657,7 +796,9 @@ def step_ground(S, ch, inp, st, terrain_w, dt, upper=None):
                 down -= 1
     # if a planted leg still cannot reach, the body sinks instead of the foot sliding
     need = min(need, 0.4 * h)
-    S.reach_drop += (need - S.reach_drop) * (decay(50, dt) if need > S.reach_drop else decay(1 / (0.08 * gp["Tn"]), dt))
+    # (just down from the air the hips are coming down anyway: the reach is taken up gently)
+    rise_k = 10 if J and J.stage == "land" and J.t < 0.06 * Tn0 else 50
+    S.reach_drop += (need - S.reach_drop) * (decay(rise_k, dt) if need > S.reach_drop else decay(1 / (0.08 * gp["Tn"]), dt))
     S.y = y0 - S.reach_drop
 
     def world(p):                                           # a point of the body's frame, in the world

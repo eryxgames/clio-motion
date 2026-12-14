@@ -143,9 +143,18 @@ axes if wanted. The 82 numbers are listed at `cm_input_from_numbers`: they are t
 recorded runs keep the inputs in.
 
 `test_api.c` (part of `make test`) uses every call on every character. `python/tests/test_native.py`
-plays all 88 recorded runs through the library from Python and gets the reference's skeletons,
+plays all 132 recorded runs through the library from Python and gets the reference's skeletons,
 events and modes. On Linux the library asks for the maths functions as the oldest C library
 has them, so one built on a new system loads on an old one.
+
+Since 0.30 a body also takes small things in one hand and falls off edges. `cm_body_take(b, at, hand, item)`
+and `cm_body_put(b, at)` ask for the next step (in `cm_input`: `take`, `take_at`, `take_hand`, `take_item`,
+`place`, `place_at`); `cm_body_item` says what is in the hand. The events `CM_EV_TAKE`, `CM_EV_PLACE`,
+`CM_EV_FALL`, `CM_EV_BUMP` and `CM_EV_IMPACT` are counted by `cm_body_events_n(b, out, CM_NEV)`; in `cm_step`'s
+own events a bump carries the top edge of the face (`x`, `y`, `z`), `over` and `speed`, and an impact `speed`,
+`drop` and `hard`. `cm_body_step` still reads `CM_NIN` (82) numbers and `cm_body_events` still writes 22 counts,
+so a program built against 0.29 runs with this library unchanged; `cm_input_from_numbers_n` reads the 92 the
+recorded runs now keep.
 
 ## Size and speed
 

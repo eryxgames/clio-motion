@@ -265,7 +265,8 @@
       px: 0, pz: 0, h: 0, om: 0, kv: [0, 0], bank: sp(0), side: sp(0), flinch: sp(0), flinchDir: -1, local: null, ladFrame: null,
       twist: sp(0), kit: ch.mount.kit || null, ammo: ch.mount.kit ? fullAmmo(ch.mount.kit) : null, act: null,
       jaw: sp(0), gal: 0, galWant: false, chains: {}, vl: null, tv: [1, 0],
-      guard: sp(0), block: sp(0), stance: sp(0), carry: null, mv: [0, 0], actCrouch: 0, actBack: 0, acTw: 0, hoRel: [null, null]
+      guard: sp(0), block: sp(0), stance: sp(0), carry: null, mv: [0, 0], actCrouch: 0, actBack: 0, acTw: 0, hoRel: [null, null],
+      item: null, actRise: 0, hopWant: 0, brace: sp(0), braceH: 0, stun: 0, faced: false
     };
     S.legs = ch.legs.map(function (l) {
       return { ball: [l.rest[0], env.terrain(l.rest[0]), l.rest[1]], swing: null, alpha: 0, strike: 0, slope: 0, fwd: 0, drop: 0, refY: g0, w: null, hd: 0 };
@@ -306,12 +307,14 @@
     // an action can ask for a deeper crouch than the player does (squatting down to a crate)
     S.crouch += (Math.max(clamp(inp.crouch || 0, 0, 1), S.actCrouch || 0) - S.crouch) * decay(14 / Tn0, dt);
     var vT = clamp(inp.speed || 0, 0, ch.vmax * (1 - 0.65 * Math.min(S.crouch, 1)));
+    if (S.stun > 0) { S.stun -= dt; vT = 0; }                  // getting up out of a hard landing
     if (S.carry) vT = S.act ? 0 : Math.min(vT, 0.62 * Math.sqrt(G * L));       // a load is walked, not run; lifting and setting down are done standing
     var kitNow = heldKit(S, ch);
     if (kitNow && kitNow.pace && S.armed.x > 0.5) vT = Math.min(vT, kitNow.pace * Math.sqrt(G * L));       // nor is a case on wheels run with
     if (inp.heading != null) vT *= clamp(1.5 - Math.abs(he) / 0.8, 0, 1);      // brake for a sharp turn, pivot, then go
     var aMax = (vT > S.v ? 0.4 : 0.65) * G;
     if (S.jump && S.jump.pounce && S.jump.stage === 'land') aMax = 1.3 * G;      // dig in after a pounce
+    if (S.stun > 0) aMax = (0.65 + 0.9 * S.braceH) * G;        // and after coming down hard
     var dv = clamp(vT - S.v, -aMax * dt, aMax * dt), dx = 1, dz = 0;
     if (S.jump && S.jump.stage === 'air') dv = 0;              // no steering in the air
     if (inp.dir || S.vl) {
@@ -334,7 +337,12 @@
     var gp = gaitParams(ch, S, st, dt);
     // jump: crouch (prep), leave the ground on a ballistic arc (air), absorb the landing with a spring (land)
     var J = S.jump, n = S.legs.length;
-    if (inp.jump && !J && ch.jumpH && !S.carry && !(S.act && S.act.name !== 'reload')) J = S.jump = { stage: 'prep', t: 0, vy: 0, y: 0, v0: Math.sqrt(2 * G * ch.jumpH * L), phi: 0, landed: false };
+    // inp.jump: true for a full jump, or a number (0.3 to 1) for that part of the full height
+    if (inp.jump && !J && ch.jumpH && !S.carry && !(S.act && S.act.name !== 'reload')) J = S.jump = { stage: 'prep', t: 0, vy: 0, y: 0, v0: Math.sqrt(2 * G * ch.jumpH * L * (inp.jump === true ? 1 : clamp(inp.jump, 0.3, 1))), phi: 0, landed: false };
+    if (S.hopWant) {                                           // a hop, to reach something overhead: no higher than it has to be
+      if (!J && ch.jumpH) J = S.jump = { stage: 'prep', t: 0, vy: 0, y: 0, v0: Math.sqrt(2 * G * S.hopWant), phi: 0, landed: false };
+      S.hopWant = 0;
+    }
     if (inp.pounce && !J && ch.beast && !S.act) {
       // a leap onto something: a flat arc along the heading, far enough to bring the jaws down on the target
       var pt0 = inp.pounce.target ? toL(inp.pounce.target) : [S.x + 3.4 * L, 0, 0];
@@ -349,7 +357,9 @@
         J.stage = 'push'; J.t = 0; J.acc = J.v0 * J.v0 / (2 * Math.max(-S.hop.x, 0.05 * L)); S.hop.v = 0;
       }
       if (J.stage === 'push' && S.hop.x >= 0) {
-        J.stage = 'air'; J.t = 0; J.vy = Math.min(S.hop.v, 1.1 * J.v0); J.y = S.y; S.reachDrop = 0;
+        // (the take-off speed belongs to standing height: what the last step went past it is taken off, so the top of the
+        // jump is where it should be however long the steps are)
+        J.stage = 'air'; J.t = 0; J.vy = Math.sqrt(Math.max(J.v0 * J.v0 - 2 * G * Math.max(S.hop.x, 0), 0.25 * J.v0 * J.v0)); J.y = J.top = S.y; S.reachDrop = 0;
         if (J.pounce) { S.v = Math.max(S.v, J.vx); S.a = 0; }
         J.phi = frac(0.02 - gp.phases[0] + 1);                 // the stride phase to land in
         for (i = 0; i < n; i++) {
@@ -359,18 +369,54 @@
         S.events.push({ type: 'jump' });
       }
     }
+    /* The ground under the body: the mean of what is under its feet's places - or, where that differs by more
+       than a foot could clear (an edge runs under the body), the highest of them: it stands on what holds it up. */
+    var gl = 0, mr = 0, gHi = -1e9, gLo = 1e9, gk;
+    for (i = 0; i < n; i++) { gk = terrain(S.x + ch.legs[i].rest[0]); gl += gk; gHi = Math.max(gHi, gk); gLo = Math.min(gLo, gk); mr += ch.legs[i].rest[0]; }
+    gl /= n; mr /= n;
+    if (gHi - gLo > CLEAR * L) gl = gHi;
+    if (!(J && J.stage === 'air') && ch.jumpH && S.v > 0 && dx > 0 && S.mode === 'ground') {
+      // a face too high to step up onto stops the body; the 'bump' event says where its top edge is
+      var fx0 = S.x + mr, fx1 = fx0 + 0.2 * L + S.v * dt, gF = terrain(fx1);
+      if (gF - S.gRef.x > FALL * L && gF - gl > FALL * L) {
+        for (i = 0; i < 12; i++) { var fm = 0.5 * (fx0 + fx1); if (terrain(fm) - S.gRef.x > FALL * L) fx1 = fm; else fx0 = fm; }
+        if (!S.faced) { S.faced = true; var wf = toW([fx1, gF, 0]); S.events.push({ type: 'bump', x: wf[0], y: gF, z: wf[2], over: gF - S.gRef.x, v: S.v }); }
+        S.v = 0; S.a = 0; if (S.vl) S.vl = [0, 0];
+      } else if (!(terrain(fx0 + 0.4 * L) - S.gRef.x > FALL * L)) S.faced = false;
+    }
+    if (!(J && J.stage === 'air') && ch.jumpH && S.gRef.x - gl > FALL * L) {
+      // the ground has gone from under the body (walked, run or pushed off an edge): it falls, on the arc its speed gives
+      J = S.jump = { stage: 'air', t: 0, vy: 0, y: S.y, top: S.y, v0: Math.sqrt(2 * G * ch.jumpH * L), phi: frac(0.02 - gp.phases[0] + 1), landed: false, fell: true };
+      S.reachDrop = 0; S.hop.x = S.hop.v = 0;
+      for (i = 0; i < n; i++) { lg = S.legs[i]; lg.swing = { air: true, s: 0, manual: true, rate: 0, start: lg.ball.slice(), alpha0: lg.alpha, tx: lg.ball[0], ty: lg.ball[1] }; }
+      S.events.push({ type: 'fall' });
+    }
     var air = !!J && J.stage === 'air';
     if (air) {
-      J.vy -= G * dt; J.y += J.vy * dt;
-      var gl = 0;
-      for (i = 0; i < n; i++) gl += terrain(S.x + ch.legs[i].rest[0]);
-      gl /= n;
+      J.y += J.vy * dt - 0.5 * G * dt * dt; J.vy -= G * dt; J.top = Math.max(J.top, J.y);       // the arc exactly, whatever the step
+      /* A face in the way: what is just ahead stands higher than the feet can clear. The body stops against it and
+         drops. The 'bump' event gives the edge at the top of the face (in the world) and how far above the feet it
+         is, for a game that wants the hands to catch it (grabLedge). */
+      var feetY = J.y - ch.rootHeight, bx0 = S.x + mr, bx1 = bx0 + 0.2 * L + S.v * dt, gA = terrain(bx1);
+      if (S.v > 0 && dx > 0 && gA - feetY > CLEAR * L && gA - gl > CLEAR * L) {
+        for (i = 0; i < 12; i++) { var bm = 0.5 * (bx0 + bx1); if (terrain(bm) - feetY > CLEAR * L) bx1 = bm; else bx0 = bm; }
+        if (!J.bumped) { J.bumped = S.faced = true; var wb = toW([bx1, gA, 0]); S.events.push({ type: 'bump', x: wb[0], y: gA, z: wb[2], over: gA - feetY, v: S.v }); }
+        S.v = 0; S.a = 0; if (S.vl) S.vl = [0, 0];
+      }
       if (J.vy < 0 && J.y <= gl + ch.rootHeight * (1 - ch.crouchDrop * S.crouch)) {
         J.stage = 'land'; J.t = 0; J.landed = true; air = false;
         S.gRef.x = gl; S.gRef.v = 0; S.phase = J.phi;
+        /* How hard it lands: 0 up to the speed of coming down from one and a half jumps, 1 from three body lengths.
+           A hard landing is taken deep, with the hands going out to the ground, and the feet dig in until it is over. What it does to
+           the body beyond that (a roll, a knock-down, damage) is the game's to say: the 'impact' event carries the
+           speed, the height fallen and this number. */
+        var vi = -J.vy, vs = Math.sqrt(2 * G * 1.5 * ch.jumpH * L), vh = Math.sqrt(2 * G * 3 * L), hard = clamp((vi - vs) / (vh - vs), 0, 1.5);
+        S.braceH = Math.min(hard, 1); S.stun = hard > 0 ? (0.10 + 0.22 * S.braceH) * Tn0 : 0;
+        S.events.push({ type: 'impact', v: vi, drop: J.top - J.y, hard: hard });
         for (i = 0; i < n; i++) {
           lg = S.legs[i];
           var lx = lg.ball[0], ly = terrain(lx);
+          if (Math.abs(ly - gl) > CLEAR * L) { lx = S.x + ch.legs[i].rest[0]; ly = terrain(lx); }      // not on another level than the body comes down on
           lg.ball = [lx, ly, lg.ball[2]]; lg.swing = null; lg.w = null; lg.hd = S.h; lg.strike = 0; lg.alpha = 0; lg.refY = ly; lg.drop = 0;
           lg.slope = ch.legs[i].foot ? slopeAt(terrain, lx, 0.5 * ch.legs[i].foot.fb) : 0;
           var wj = toW(lg.ball); S.events.push({ type: 'land', leg: i, x: wj[0], y: ly, z: wj[2], hd: S.h, side: ch.legs[i].side });
@@ -430,9 +476,11 @@
         var tuck = Math.max(0, 0.3 * (1 - Math.pow(J.vy / J.v0, 2)));
         if (J.pounce) offx += ch.beast.mid && J.vy < 0 ? 0.22 * L : ld.attach[0] > 0 ? (J.vy < 0 ? 0.50 : 0.30) * L : -0.30 * L * Math.max(0, J.vy / J.v0);    // forelegs reach for the landing, hind legs trail
         var txa = S.x + ld.rest[0] + offx * dx;
+        if (terrain(txa) - gl > CLEAR * L && terrain(txa) - (J.y - hStand) > CLEAR * L) txa = S.x + ld.rest[0];      // a face ahead: the foot stays this side of it
         var tya = Math.max(J.y + ld.attach[1] - hStand * ext * (1 - tuck), terrain(txa) + 0.01 * L);
         var kA = decay(34 / Tn0, dt);
         lg.ball = [lerp(lg.ball[0] + S.v * dt, txa, kA), lerp(lg.ball[1], tya, kA), ld.rest[1]];
+        lg.ball[1] = Math.max(lg.ball[1], terrain(lg.ball[0]) + 0.004 * L);      // (over an edge that comes up under it, too)
         lg.alpha = ld.foot ? 0.12 + 0.6 * Math.max(0, J.vy / J.v0) : 0;
         var tl = (J.vy + Math.sqrt(J.vy * J.vy + 2 * G * Math.max(0, J.y - (S.gRef.x + ch.rootHeight)))) / G;
         lg.swing.tx = txa + S.v * tl; lg.swing.ty = terrain(lg.swing.tx);
@@ -452,6 +500,7 @@
         else if (psi < gp.duty && !sw.early) { sw.s = 1; done = true; }
         else { sw.s = Math.max(sw.s, (psi - sw.psi0) / (1 - sw.psi0)); if (psi >= gp.duty) sw.early = false; }
         var tRem = done ? 0 : sw.manual ? (1 - sw.s) / sw.rate : (1 - psi) * gp.period;
+        sw.tRem = tRem;
         // land ahead of the hip so that mid-stance ends up under it; allow for speeding up or slowing down
         var vL = clamp(S.v + S.a * tRem, 0, ch.vmax);
         var lead = 0.5 * gp.duty * gp.stride * Math.pow(clamp(vL / Math.max(S.v, 0.05 * Math.sqrt(G * L)), 0.4, 1.8), 0.6);
@@ -465,7 +514,14 @@
         if (dz) rz = ld.side > 0 ? Math.max(rz, 0.02 * L) : Math.min(rz, -0.02 * L);        // going sideways, a foot closes up to the other but does not cross it
         var tx = S.x + fwd * (dx * ch2 - dz * sh2) + rx * ca - rz * sa, tz = fwd * (dx * sh2 + dz * ch2) + rx * sa + rz * ca;
         if (standing && mvs > 1e-4) { var ahead = tRem + 0.09 * gp.Tn; tx += mvl[0] * ahead; tz += mvl[1] * ahead; }   // drifting: step to where the body is going
-        var ty = terrain(tx, tz);
+        var ty = terrain(tx, tz), over = !!ch.jumpH && ty < S.gRef.x - FALL * L;
+        if (ch.jumpH && ty > S.gRef.x + FALL * L) {
+          // nor onto what is too high to step up onto in one: the foot comes down this side of the rise, as far on as it can
+          var ux = S.x + rr[0], lo = 0, hi = 1, um, it;
+          for (it = 0; it < 8; it++) { um = 0.5 * (lo + hi); if (terrain(lerp(ux, tx, um), lerp(rr[1], tz, um)) > S.gRef.x + FALL * L) hi = um; else lo = um; }
+          tx = lerp(ux, tx, lo); tz = lerp(rr[1], tz, lo); ty = terrain(tx, tz);
+        }
+        if (over) ty = S.gRef.x;                                   // nothing there to step on: the foot goes out over the drop, and the body follows it down
         sw.tx = tx; sw.ty = ty; sw.tz = tz;
         var e = ease(sw.s, st.snap);
         var bx = lerp(sw.start[0], tx, e), bz = lerp(sw.start[2], tz, e);
@@ -480,6 +536,7 @@
           var landA = -ld.foot.strike * (1 - 0.8 * S.run) * clamp(dist / (0.3 * L), 0, 1) * (sw.manual ? 0.3 : 1);
           lg.alpha = sw.alpha0 * (1 - smooth(0, 0.55, sw.s)) + landA * smooth(0.5, 0.95, sw.s);
         }
+        if (done && over) { done = false; sw.s = 1; }
         if (done) {
           var gy = terrain(bx, bz);
           lg.drop = by - gy; lg.ball = [bx, gy, bz]; lg.swing = null; lg.w = null; lg.hd = S.h;
@@ -543,6 +600,7 @@
     // style.still (0..1) takes the life out of a standing body: no shifting of weight, no breathing, no looking about
     var idle = (1 - gp.moving) * (J ? 0 : 1) * (1 - (st.still || 0)), P = idlePeriod(ch);
     var ix = 0.012 * L * idle * idleNoise(S.t, P, 1.0) - (S.actBack || 0), iy = -0.008 * L * idle * (1 + idleNoise(S.t, P, 3.0));
+    if (S.actRise && ch.legs[0].foot) iy += S.actRise * ch.legs[0].foot.fb * Math.sin(TIPTOE);      // up on the toes
     sway += 0.03 * L * idle * idleNoise(S.t, P, 2.0);
     // lean into a turn, from the feet up, by the angle that balances the sideways pull
     spring(S.bank, clamp(Math.atan(S.v * S.om / G) * st.lean, -0.4, 0.4), 30 / Tn0, 1, dt);
@@ -552,8 +610,9 @@
     if (J && J.stage === 'prep') spring(S.hop, -0.22 * h, 30 / Tn0, 1, dt);
     else if (J && J.stage === 'push') { S.hop.v += J.acc * dt; S.hop.x += S.hop.v * dt; }
     else if (!air) {
+      // (the step in which it lands has already been moved through the air: the spring takes over from the next)
       if (J && J.landed) { J.landed = false; S.hop.x = J.y - (S.gRef.x + h + bob); S.hop.v = J.vy; }
-      spring(S.hop, 0, 21 / Tn0, 0.75, dt);
+      else spring(S.hop, S.stun > 0 ? -0.30 * h * S.braceH : 0, 21 / Tn0, 0.75, dt);       // out of a hard landing the body stays down until it has gathered itself
       if (J && J.stage === 'land' && J.t > 0.3 * Tn0 && Math.abs(S.hop.x) < 0.01 * L) S.jump = null;
     } else { S.hop.x = 0; S.hop.v = 0; }
     S.hop.x = Math.max(S.hop.x, -0.45 * h);
@@ -575,7 +634,7 @@
           var behind = (hip[0] - ball[0]) / L;
           lg.alpha = lg.strike + F.heelLift * smooth(0.2, 0.62, behind) * (0.4 + 0.6 * gp.moving);
         }
-        var al = lg.alpha, rot = al - (lg.swing ? 0 : lg.slope);
+        var al = lg.alpha + (lg.swing ? 0 : TIPTOE * (S.actRise || 0)), rot = al - (lg.swing ? 0 : lg.slope);
         var ca = Math.cos(rot), sa = Math.sin(rot);
         var b2 = [ball[0], ball[1] + Math.max(0, (F.fb + F.hb) * Math.sin(-al)), ball[2]];   // toes up: pivot on the heel
         ankle = [b2[0] - F.fb * ca + F.ah * sa, b2[1] + F.fb * sa + F.ah * ca, b2[2]];
@@ -590,7 +649,18 @@
         var top = ankle[1] + Math.sqrt(Math.max(Lmax * Lmax - dh2, 0));
         lg.over = hip[1] - top; lg.behind = hip[0] - ankle[0];
         need = Math.max(need, lg.over);
-      } else lg.over = 0;
+      } else {
+        lg.over = 0;
+        /* A foot on its way down: what its leg will want when it lands is let in as the landing nears, so that the
+           hips are already there and do not drop the moment it touches. */
+        var sw3 = lg.swing, ws = sw3.air || sw3.tx == null || sw3.tz == null ? 0 : smooth(0.45, 1, sw3.s);
+        if (ws > 0) {
+          var Lm2 = 0.985 * (ld.upper + ld.lower), hx3 = hip[0] + S.v * dx * (sw3.tRem || 0);
+          var px3 = ankle[0] + sw3.tx - lg.ball[0], py3 = ankle[1] + sw3.ty - lg.ball[1], pz3 = ankle[2] + sw3.tz - lg.ball[2];
+          var d3 = Math.pow(px3 - hx3, 2) + Math.pow(pz3 - hip[2], 2);
+          need = Math.max(need, ws * (hip[1] - (py3 + Math.sqrt(Math.max(Lm2 * Lm2 - d3, 0)))));
+        }
+      }
       var raw = clamp((lg.ball[0] - hip[0]) / (0.5 * stanceTravel + 0.08 * L), -1, 1);
       lg.fwd += (raw - lg.fwd) * decay(40 / Tn0, dt);
     }
@@ -613,7 +683,8 @@
     }
     // if a planted leg still cannot reach, the body sinks instead of the foot sliding
     need = Math.min(need, 0.4 * h);
-    S.reachDrop += (need - S.reachDrop) * (need > S.reachDrop ? decay(50, dt) : decay(1 / (0.08 * gp.Tn), dt));
+    // (just down from the air the hips are coming down anyway: the reach is taken up gently)
+    S.reachDrop += (need - S.reachDrop) * (need > S.reachDrop ? decay(J && J.stage === 'land' && J.t < 0.06 * Tn0 ? 10 : 50, dt) : decay(1 / (0.08 * gp.Tn), dt));
     S.y = y0 - S.reachDrop;
 
     var legs = [];
@@ -809,20 +880,54 @@
     var c = Math.cos(th), v = Math.min(Math.sqrt(G * d * d / (2 * c * c * den)), vmax || 15);
     return [v * c * dx / d, v * Math.sin(th), v * c * dz / d];
   }
+  /* Something small, taken with one hand from wherever it is: the floor (a squat), a table (a lean), a shelf (a
+     stretch, up on the toes), a branch out of reach (a hop). What the body does follows from where the thing is
+     and how far the arm goes: nothing is chosen by name. */
+  var FALL = 0.5, CLEAR = 0.15;                                 // a drop deeper than this part of a leg is fallen down, not stepped; a face higher than this is not cleared
+  var ITEMS = { mushroom: 1, teacup: 2, book: 3, apple: 4 }, TIPTOE = 0.6, TOUCH = 0.10, KNEE_COST = 1.0, BACK_COST = 0.6, HIPS_BACK = 0.30;
+  function reachFor(S, ch, B, name, o, k) {
+    var at = [o.at[0], o.at[1], o.at[2] || 0], tl = B.toL(at), T = ch.torso, A = ch.arms, ft = ch.legs[0].foot;
+    var dx = tl[0] - S.x, dz = Math.max(Math.abs(tl[2]) - T.shoulderW, 0), d = Math.sqrt(dx * dx + dz * dz);
+    var Ra = 0.94 * (A.upper + A.lower), Ts = T.len - 0.04, g = S.gRef.x, H = ch.rootHeight, shy = g + H + Ts;
+    // how much higher it is than the hand goes from where the shoulder is, standing
+    var need = at[1] - (shy + Math.sqrt(Math.max(Ra * Ra - d * d, 0))), tip = ft ? ft.fb * Math.sin(TIPTOE) : 0;
+    var hop = name === 'take' && need > tip && !!ch.jumpH, c = 0, th = 0, i, j;
+    if (at[1] < shy && dx > -0.12 * ch.L) {                      // (what is behind is not bent down to: the arm goes back as far as it goes)
+      /* Lower than the shoulder: bend the back, bend the knees, or both. Of all the ways that bring the shoulder
+         within an arm's length, the one that costs least is taken - a bent back is cheaper than bent knees, so a
+         cup on a table is a lean and only the floor is a squat. Out of reach altogether: as near as it gets. */
+      var best = 1e9, ci, tj, sx, sy, ex, ey, miss, cost;
+      for (i = 0; i <= 12; i++) for (j = 0; j <= 26; j++) {
+        ci = 0.125 * i; tj = 0.05 * j;
+        if (tj < 0.2 * ci) continue;                              // nobody squats bolt upright
+        sx = Ts * Math.sin(tj) * (1 - HIPS_BACK); sy = g + H * (1 - ch.crouchDrop * ci) + Ts * Math.cos(tj);
+        ex = dx - sx; ey = at[1] - sy; miss = Math.max(Math.sqrt(ex * ex + ey * ey + dz * dz) - Ra, 0);
+        cost = 40 * miss + KNEE_COST * ci * (1 + 0.3 * ci) + BACK_COST * tj * (1 + 0.8 * tj);      // either costs more the further it goes
+        if (cost < best) { best = cost; c = ci; th = tj; }
+      }
+    }
+    return { name: name, t: 0, dur: 1e9, done: false, at: at, hand: name === 'place' ? S.item.hand : o.hand === 0 || o.hand === 1 ? o.hand : -1, kind: ITEMS[o.item] || 0,
+      c: c, th: th, rise: hop ? 0 : clamp(need / (tip || 1), 0, 1), hop: hop ? Math.min(need + 0.05, ch.jumpH * ch.L) : 0,
+      turn: clamp(Math.atan2(tl[2], Math.max(dx, 0.05)), -0.6, 0.6), tc: (0.50 + 0.30 * c + 0.25 * th) * k, back: (0.42 + 0.28 * c + 0.20 * th) * k, got: null, r: 0, aired: false, dmin: 1e9 };
+  }
   function actTick(S, ch, inp, dt, B) {
     var AC = { lean: 0, tw: 0, ext: 0, load: 0 }, a = S.act, k = Math.sqrt(ch.L / 0.92), q, c, sz;
     var ground = S.mode === 'ground' || S.mode === 'ride', idle = !a && ground && !S.jump;
-    spring(S.guard, inp.guard && !S.carry && ground && !(a && a.name === 'throw') ? 1 : 0, 16, 1, dt);
+    spring(S.guard, inp.guard && !S.carry && !S.item && ground && !(a && a.name === 'throw') ? 1 : 0, 16, 1, dt);
     spring(S.block, inp.block && (inp.guard || (S.kit === 'sword' && S.armed.x > 0.5)) ? 1 : 0, 24, 1, dt);
     var g = clamp(S.guard.x, 0, 1);
-    S.actCrouch = 0.12 * g + 0.10 * clamp(S.block.x, 0, 1); S.actBack = 0;
+    S.actCrouch = 0.12 * g + 0.10 * clamp(S.block.x, 0, 1); S.actBack = 0; S.actRise = 0;
     // inp.swing = { kind: 'slash' | 'chop' | 'thrust' }: one swing of the blade. The 'strike' event gives the blade (hilt and point) as it lands.
     if (inp.swing && S.kit === 'sword' && S.armed.x > 0.8 && ground && !S.carry && !S.jump && (!a || (a.name === 'swing' && a.t > 0.8 * a.dur))) {
       var sk0 = SWINGS[inp.swing.kind] ? inp.swing.kind : 'slash';
       a = S.act = { name: 'swing', kind: sk0, t: 0, dur: SWINGS[sk0].dur * k, done: false, live: false };
     }
-    if (inp.throw && idle && !S.carry && g < 0.3) a = S.act = { name: 'throw', t: 0, dur: 1.25 * k, done: false, target: inp.throw.target ? inp.throw.target.slice() : null };
-    if (inp.pickup && idle && !S.carry && S.standing && g < 0.3) {
+    if (inp.throw && idle && !S.carry && !S.item && g < 0.3) a = S.act = { name: 'throw', t: 0, dur: 1.25 * k, done: false, target: inp.throw.target ? inp.throw.target.slice() : null };
+    /* inp.take  = { at: [x, y, z], item: 'apple', hand: 0 | 1 }  take something small with one hand ('take' event, if the hand got there)
+       inp.place = { at: [x, y, z] }                              put it down there ('place' event; out of reach, it stays in the hand) */
+    if (inp.take && idle && !S.carry && !S.item && S.standing && g < 0.3) { a = S.act = reachFor(S, ch, B, 'take', inp.take, k); S.hopWant = a.hop; }
+    if (inp.place && idle && S.item && S.standing) a = S.act = reachFor(S, ch, B, 'place', inp.place, k);
+    if (inp.pickup && idle && !S.carry && !S.item && S.standing && g < 0.3) {
       sz = inp.pickup.size || CRATE;
       S.carry = {
         at: inp.pickup.at ? inp.pickup.at.slice() : B.toW([S.x + 0.20 * k + sz.d / 2, B.terrain(S.x + 0.20 * k + sz.d / 2, 0) + sz.h / 2, 0]),
@@ -862,6 +967,21 @@
         }
         // a proper squat: hips go back as they go down, and the back leans over the load
         S.actCrouch = 1.25 * dk * down; S.actBack = 0.24 * k * dk * down; AC.lean = 0.47 * dk * down;
+      } else if (a.name === 'take' || a.name === 'place') {
+        var gone = a.got == null ? 0 : smooth(0, a.back, a.t - a.got), out, dn;
+        if (a.hop) {
+          // the arm goes up as the legs fold and push; the hand closes on it in the air, or comes down empty
+          a.r = smooth(0, 0.20 * k, a.t); out = a.r * (1 - gone);
+          if (S.jump && S.jump.stage === 'air') a.aired = true;
+          AC.lean = -0.06 * out;
+        } else {
+          a.r = smooth(0.1 * a.tc, a.tc, a.t); out = a.r * (1 - gone);
+          dn = a.got == null ? smooth(0, 0.8 * a.tc, a.t) : 1 - smooth(0.15 * a.back, a.back, a.t - a.got);
+          // the hips go back as the shoulders go forward, so the weight stays over the feet
+          S.actCrouch = a.c * dn; S.actBack = HIPS_BACK * (ch.torso.len - 0.04) * Math.sin(a.th) * dn; S.actRise = a.rise * out;
+          AC.lean = (a.th - 0.42 * a.c) * dn;
+        }
+        AC.tw = 0.5 * a.turn * out;
       } else if (a.name === 'swing') {
         // wind up, land, recover. A slash is carried by the turn of the shoulders, a chop by the arm coming over, a thrust by the reach
         AC.wind = smooth(0, 0.26, q) * (1 - smooth(0.28, 0.42, q)); AC.hit = smooth(0.28, 0.42, q) * (1 - smooth(0.56, 1, q));
@@ -883,7 +1003,7 @@
         }
         if (a.t < 0.1) AC.tw = lerp(a.tw0, AC.tw, smooth(0, 0.1, a.t));
       }
-      if (a.t >= a.dur) { if (a.name === 'putdown') S.carry = null; S.act = null; }
+      if (a.t >= a.dur || (a.got != null && a.t - a.got >= a.back)) { if (a.name === 'putdown') S.carry = null; S.act = null; }
     }
     S.acTw = AC.tw;
     if (S.carry) AC.lean -= 0.08 * S.carry.ca;                 // lean back against the load
@@ -1037,10 +1157,12 @@
     if (!ready && S.act && S.act.name === 'reload') S.act = null;
     if (inp.reload) startReload(S, ch, true);
     fireControl(S, ch, inp, dt);
+    spring(S.brace, S.stun > 0 ? S.braceH : 0, 60 / B.Tn, 1, dt);
+    var br = clamp(S.brace.x, 0, 1);
     spring(S.lean, (B.leanBase + AC.lean) * (ch.kind === 'biped' ? 1 : 0.45), 38 / B.Tn, 0.8, dt);
     spring(S.armed, ready ? 1 : 0, 14, 1, dt);
     spring(S.flinch, 0, 27 / B.Tn, 0.5, dt);
-    var lean = S.lean.x, FL = clamp(S.flinch.x, -0.3, 1.2), bank = B.bank || 0, sway0 = B.sway0 || 0;
+    var lean = S.lean.x + 0.55 * br, FL = clamp(S.flinch.x, -0.3, 1.2), bank = B.bank || 0, sway0 = B.sway0 || 0;       // a hard landing folds the body forward over the knees
     var u = [Math.sin(lean), Math.cos(lean), 0], f = [Math.cos(lean), -Math.sin(lean), 0];
     pose.lean = lean; pose.pack = clamp(S.pack.x, -0.06 * ch.L, 0.06 * ch.L);
     // turn a direction round the body's own long axis (u); a positive angle turns forward towards the right
@@ -1231,7 +1353,24 @@
         }
         pose.carry = { c: cc, f: cf, u: cu, side: cs, size: cz, held: crate.held };
       } else pose.carry = null;
+      // something small in one hand, or that hand on its way to it, or setting it down
+      var tk = act && (an === 'take' || an === 'place') ? act : null, ih = tk ? tk.hand : S.item ? S.item.hand : -1;
+      if (tk && ih < 0) ih = tk.hand = hold[0] ? 1 : hold[1] ? 0 : B.toL(tk.at)[2] >= 0 ? 0 : 1;      // the hand that is free (of two that are full, the one that only steadies); of two free ones the nearer
+      if (ih >= 0) {
+        sd2 = ih === 0 ? 1 : -1;
+        var keep = fromChest(0.20, -0.33, sd2 * 0.15), hp3 = keep, hk3 = 1;       // where it is carried: in front of the hip, level
+        if (tk) {
+          var there = unturn(B.toL(tk.at)), bk3 = tk.got == null ? 0 : smooth(0, tk.back, tk.t - tk.got);
+          if (an === 'take') {
+            if (tk.got == null) { hp3 = there; hk3 = tk.r; } else if (S.item) hp3 = lerp3(there, keep, bk3); else { hp3 = there; hk3 = 1 - bk3; }
+          } else if (tk.got == null) hp3 = lerp3(keep, there, tk.r);
+          else if (S.item) hp3 = lerp3(there, keep, bk3); else { hp3 = there; hk3 = 1 - bk3; }
+        }
+        HO[ih] = { p: hp3, k: hk3, pole: tk && tk.at[1] > chest[1] ? [-0.3, -0.6, sd2 * 0.8] : [-0.5, -0.8, sd2 * 0.6] };
+      }
 
+      // out of a hard landing: free hands go to the ground ahead of the feet
+      if (br > 0.01) for (i = 0; i < 2; i++) if (!hold[i] && !HO[i]) { sd2 = i === 0 ? 1 : -1; HO[i] = { p: unturn([root[0] + 0.42 * ch.L, B.terrain(root[0] + 0.42 * ch.L) + 0.04, root[2] + sd2 * 0.20]), k: br, pole: [-0.5, -0.6, sd2 * 0.8] }; }
       if (B.hands) for (i = 0; i < 2; i++) if (!HO[i] || !(HO[i].k > 0)) HO[i] = { p: unturn(B.hands[i]), k: 1 - eH[i], pole: [-0.2, -1, i === 0 ? 0.5 : -0.5] };      // reins or handles, unless the hand is busy
       var swing = st.arm * 0.2 * gp.moving * legs[0].side * S.legs[0].fwd * (1 - 0.7 * e);
       var arms = [];
@@ -1258,6 +1397,18 @@
         for (var q2 = 0; q2 < PROP_PTS.length; q2++) if (pw[PROP_PTS[q2]]) pw[PROP_PTS[q2]] = twp(pw[PROP_PTS[q2]], chest, ta);
         pw.dir = twd(pw.dir, ta); pw.up = twd(pw.up, ta);
       }
+      if (tk && tk.got == null) {
+        // has the hand got there? At the moment it should have - or, hopping, at any moment in the air
+        var hd3 = len(sub(arms[ih].hand, B.toL(tk.at))), near = hd3 < TOUCH, airNow = !!S.jump && S.jump.stage === 'air';
+        // hopping: the hand closes when it is as near as it is going to get
+        var shut = airNow && near && (hd3 < 0.03 || hd3 > tk.dmin); tk.dmin = Math.min(tk.dmin, hd3);
+        if (tk.hop ? shut || (tk.aired && !airNow) : tk.t >= tk.tc) {
+          tk.got = tk.t;
+          if (near && an === 'take') { S.item = { kind: tk.kind, hand: ih }; S.events.push({ type: 'take', pos: tk.at.slice(), hand: ih, kind: tk.kind }); }
+          else if (near && S.item) { S.events.push({ type: 'place', pos: tk.at.slice(), hand: ih, kind: S.item.kind }); S.item = null; }
+        }
+      }
+      pose.item = S.item ? { c: arms[S.item.hand].hand.slice(), hand: S.item.hand, kind: S.item.kind } : null;
       var gz = W * 0.6 * e * (1 - gA) + 0.3 * B.idle * idleNoise(S.t, B.P, 5.0);
       pose.chest = chest; pose.head = head; pose.gaze = twd([Math.cos(gz), Math.sin(gz), 0], tws);
       pose.arms = arms; pose.props = props; pose.u = u; pose.f = twd(f, tws); pose.side = twd([0, 0, 1], tws);
@@ -2234,7 +2385,8 @@
   // whatever the hands were doing stops; a load being carried is dropped where it is
   function letGo(S) {
     if (S.carry && S.carry.held) S.events.push({ type: 'drop', pos: S.pose && S.pose.carry ? S.pose.carry.c.slice() : S.carry.at.slice(), heading: S.h });
-    S.carry = null; S.actCrouch = 0; S.actBack = 0;
+    if (S.item) S.events.push({ type: 'drop', pos: S.pose && S.pose.item ? S.pose.item.c.slice() : [S.px, S.y, S.pz], heading: S.h });
+    S.carry = null; S.item = null; S.actCrouch = 0; S.actBack = 0; S.actRise = 0; S.hopWant = 0;
     if (S.act && S.act.name !== 'reload') S.act = null;
   }
   function stand(S, ch, env) { S.rag = null; leaveLadder(S, ch, env); }

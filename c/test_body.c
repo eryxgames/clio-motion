@@ -13,7 +13,7 @@
 #define MAXW 8
 #define MAXV 900
 #define MAXLINE 20000
-#define NIN 82
+#define NIN 92
 
 typedef struct { int n; double w[MAXW][4]; int wall; double wx, wh; } ground;
 
@@ -34,7 +34,7 @@ static void c3(double *d, const double *s) { d[0] = s[0]; d[1] = s[1]; d[2] = s[
 static void inputs(const double *v, cm_input *in) {
   const double *w = v + 19;
   memset(in, 0, sizeof *in);
-  in->speed = v[0]; in->crouch = v[1]; in->steer = v[2]; in->has_heading = v[3] != 0; in->heading = v[4]; in->dir = v[5]; in->jump = v[6] != 0;
+  in->speed = v[0]; in->crouch = v[1]; in->steer = v[2]; in->has_heading = v[3] != 0; in->heading = v[4]; in->dir = v[5]; in->jump = v[6];
   in->has_hit = v[7] != 0; c3(in->hit, v + 8);
   in->has_move = v[11] != 0; in->move[0] = v[12]; in->move[1] = v[13];
   in->has_pounce = v[14] != 0; in->has_pounce_target = v[15] != 0; c3(in->pounce_target, v + 16);
@@ -51,6 +51,8 @@ static void inputs(const double *v, cm_input *in) {
   in->sting = (int)w[44]; c3(in->sting_target, w + 45); in->grab = (int)w[48]; c3(in->grab_target, w + 49); in->ink = w[52] != 0;
   in->has_depth = w[53] != 0; in->depth = w[54]; in->has_height = w[55] != 0; in->height = w[56]; in->climb = w[57] != 0; in->drop = w[58] != 0;
   in->die = (int)w[59]; c3(in->die_impulse, w + 60);
+  in->take = w[63] != 0; c3(in->take_at, w + 64); in->take_hand = (int)w[67]; in->take_item = (int)w[68];
+  in->place = w[69] != 0; c3(in->place_at, w + 70);
 }
 static void put3(double *v, int *n, const double *p) { v[(*n)++] = p[0]; v[(*n)++] = p[1]; v[(*n)++] = p[2]; }
 
@@ -77,6 +79,7 @@ static int flatten(const cm_pose *P, double *v) {
   if (b == CM_BODY_BIPED && !P->climbing && !P->down) { v[n++] = P->grenade_held; put3(v, &n, P->grenade); }
   if (hd) put3(v, &n, P->head);
   v[n++] = P->base.heading;
+  if (P->has_item) { put3(v, &n, P->item.c); v[n++] = P->item.hand; v[n++] = P->item.kind; }
   if (b == CM_BODY_BEAST) v[n++] = P->jaw;
   v[n++] = P->lean;
   for (i = 0; i < P->base.legs; i++) {
@@ -112,6 +115,7 @@ static int tally_slot(int type) {
     case CM_EV_PUNCH: return 6; case CM_EV_STRIKE: return 7; case CM_EV_LAND: return 8; case CM_EV_JUMP: return 9; case CM_EV_HIT: return 10; case CM_EV_DROP: return 11;
     case CM_EV_BITE: return 12; case CM_EV_POUNCE: return 13; case CM_EV_PINCH: return 14; case CM_EV_STING: return 15; case CM_EV_INK: return 16;
     case CM_EV_GRIP: return 17; case CM_EV_TOP: return 18; case CM_EV_DIE: return 19; case CM_EV_MOUNT: return 20; case CM_EV_DISMOUNT: return 21;
+    case CM_EV_TAKE: return 22; case CM_EV_PLACE: return 23; case CM_EV_FALL: return 24; case CM_EV_BUMP: return 25; case CM_EV_IMPACT: return 26;
   }
   return -1;
 }
@@ -133,6 +137,9 @@ static double carried(const cm_event *e) {
     case CM_EV_INK: return e->pos[0] + e->pos[1] + e->pos[2] + e->vel[0] + e->vel[1] + e->vel[2];
     case CM_EV_DROP: return e->pos[0] + e->pos[1] + e->pos[2] + e->hd;
     case CM_EV_GRIP: return e->hand;
+    case CM_EV_TAKE: case CM_EV_PLACE: return e->pos[0] + e->pos[1] + e->pos[2] + e->hand + e->kind;
+    case CM_EV_BUMP: return e->x + e->y + e->z + e->over + e->speed;
+    case CM_EV_IMPACT: return e->speed + e->drop + e->hard;
   }
   return s3;
 }
@@ -174,7 +181,7 @@ static int play(const char *path, int *samples, double *worst) {
   char krig[64];
   FILE *f = fopen(path, "r");
   char id[64], name[64];
-  int hz, steps, every, i = 0, k, n, bad = 0, shown = 0, tally[22], pend = 0;
+  int hz, steps, every, i = 0, k, n, bad = 0, shown = 0, tally[27], pend = 0;
   rungs lr;
   cm_ladder ladder;
   ground g;
@@ -241,7 +248,7 @@ static int play(const char *path, int *samples, double *worst) {
       if (line[0] != 'p') { fclose(f); return -1; }
       nw = numbers(line + 1, v, MAXV) - 1;
       ng = flatten(&P, got);
-      for (k = 0; k < 22; k++) got[ng++] = tally[k];
+      for (k = 0; k < 27; k++) got[ng++] = tally[k];
       got[ng++] = evsum; got[ng++] = S.mode;
       (*samples)++;
       if (ng != nw || ng != (int)v[0]) { bad++; if (!shown++) printf("%s: sample at step %d has %d values, expected %d\n", id, i + 1, ng, nw); }

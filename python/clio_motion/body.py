@@ -265,6 +265,54 @@ def _fold_half(a):
     return a - math.pi if a > math.pi / 2 else a + math.pi if a < -math.pi / 2 else a
 
 
+# Something small, taken with one hand from wherever it is: the floor (a squat), a table (a lean), a shelf (a stretch,
+# up on the toes), a branch out of reach (a hop). What the body does follows from where the thing is.
+ITEMS = {"mushroom": 1, "teacup": 2, "book": 3, "apple": 4}
+TIPTOE, TOUCH, KNEE_COST, BACK_COST, HIPS_BACK = 0.6, 0.10, 1.0, 0.6, 0.30
+
+
+def _reach_for(S, ch, B, name, o, k):
+    at = [o["at"][0], o["at"][1], o["at"][2] if len(o["at"]) > 2 else 0.0]
+    tl = B["to_l"](at)
+    T, A = ch["torso"], ch["arms"]
+    ft = ch["legs"][0].get("foot")
+    dx = tl[0] - S.x
+    dz = max(abs(tl[2]) - T["shoulderW"], 0)
+    d = math.sqrt(dx * dx + dz * dz)
+    Ra = 0.94 * (A["upper"] + A["lower"])
+    Ts = T["len"] - 0.04
+    g = S.g_ref.x
+    H = ch["rootHeight"]
+    shy = g + H + Ts
+    # how much higher it is than the hand goes from where the shoulder is, standing
+    need = at[1] - (shy + math.sqrt(max(Ra * Ra - d * d, 0)))
+    tip = ft["fb"] * math.sin(TIPTOE) if ft else 0.0
+    hop = name == "take" and need > tip and bool(ch.get("jumpH"))
+    c = th = 0.0
+    if at[1] < shy and dx > -0.12 * ch["L"]:
+        # lower than the shoulder: bend the back, bend the knees, or both - whichever costs least and brings the
+        # shoulder within an arm's length; out of reach altogether, as near as it gets
+        best = 1e9
+        for i in range(13):
+            for j in range(27):
+                ci, tj = 0.125 * i, 0.05 * j
+                if tj < 0.2 * ci:                           # nobody squats bolt upright
+                    continue
+                sx = Ts * math.sin(tj) * (1 - HIPS_BACK)
+                sy = g + H * (1 - ch["crouchDrop"] * ci) + Ts * math.cos(tj)
+                ex, ey = dx - sx, at[1] - sy
+                miss = max(math.sqrt(ex * ex + ey * ey + dz * dz) - Ra, 0)
+                cost = 40 * miss + KNEE_COST * ci * (1 + 0.3 * ci) + BACK_COST * tj * (1 + 0.8 * tj)
+                if cost < best:
+                    best, c, th = cost, ci, tj
+    hand = o.get("hand")
+    return {"name": name, "t": 0.0, "dur": 1e9, "done": False, "at": at,
+            "hand": S.item["hand"] if name == "place" else hand if hand in (0, 1) else -1, "kind": ITEMS.get(o.get("item"), 0),
+            "c": c, "th": th, "rise": 0.0 if hop else clamp(need / (tip or 1), 0, 1), "hop": min(need + 0.05, ch["jumpH"] * ch["L"]) if hop else 0.0,
+            "turn": clamp(math.atan2(tl[2], max(dx, 0.05)), -0.6, 0.6), "tc": (0.50 + 0.30 * c + 0.25 * th) * k, "back": (0.42 + 0.28 * c + 0.20 * th) * k,
+            "got": None, "r": 0.0, "aired": False, "dmin": 1e9}
+
+
 def _act_tick(S, ch, inp, dt, B):
     """Timed actions for upright characters.  Each one takes over the hands and adds to the lean, the turn of the
     torso and the crouch, while the legs carry on underneath."""
@@ -273,21 +321,30 @@ def _act_tick(S, ch, inp, dt, B):
     k = math.sqrt(ch["L"] / 0.92)
     ground = S.mode in ("ground", "ride")
     idle = not a and ground and not S.jump
-    S.guard.step(1 if inp.get("guard") and not S.carry and ground and not (a and a["name"] == "throw") else 0, 16, 1, dt)
+    S.guard.step(1 if inp.get("guard") and not S.carry and not S.item and ground and not (a and a["name"] == "throw") else 0, 16, 1, dt)
     S.block.step(1 if inp.get("block") and (inp.get("guard") or (S.kit == "sword" and S.armed.x > 0.5)) else 0, 24, 1, dt)
     g = clamp(S.guard.x, 0, 1)
     S.act_crouch = 0.12 * g + 0.10 * clamp(S.block.x, 0, 1)
     S.act_back = 0.0
+    S.act_rise = 0.0
     swing = inp.get("swing")
     if swing and S.kit == "sword" and S.armed.x > 0.8 and ground and not S.carry and not S.jump and (not a or (a["name"] == "swing" and a["t"] > 0.8 * a["dur"])):
         sk0 = swing.get("kind") if swing.get("kind") in SWINGS else "slash"
         a = S.act = {"name": "swing", "kind": sk0, "t": 0.0, "dur": SWINGS[sk0]["dur"] * k, "done": False, "live": False, "prevTip": None}
     throw = inp.get("throw")
-    if throw is not None and throw is not False and idle and not S.carry and g < 0.3:
+    if throw is not None and throw is not False and idle and not S.carry and not S.item and g < 0.3:
         tg = throw.get("target") if isinstance(throw, dict) else None
         a = S.act = {"name": "throw", "t": 0.0, "dur": 1.25 * k, "done": False, "target": list(tg) if tg else None}
+    # take = {"at": [x, y, z], "item": "apple", "hand": 0 | 1}: take something small with one hand ('take' event, if
+    # the hand got there); place = {"at": [x, y, z]}: put it down there ('place' event; out of reach, it stays in the hand)
+    take, place = inp.get("take"), inp.get("place")
+    if take and idle and not S.carry and not S.item and S.standing and g < 0.3:
+        a = S.act = _reach_for(S, ch, B, "take", take, k)
+        S.hop_want = a["hop"]
+    if place and idle and S.item and S.standing:
+        a = S.act = _reach_for(S, ch, B, "place", place, k)
     pickup = inp.get("pickup")
-    if pickup is not None and pickup is not False and idle and not S.carry and S.standing and g < 0.3:
+    if pickup is not None and pickup is not False and idle and not S.carry and not S.item and S.standing and g < 0.3:
         pk = pickup if isinstance(pickup, dict) else {}
         sz = pk.get("size") or CRATE
         at = pk.get("at")
@@ -342,6 +399,25 @@ def _act_tick(S, ch, inp, dt, B):
             S.act_crouch = 1.25 * dk * down
             S.act_back = 0.24 * k * dk * down
             AC["lean"] = 0.47 * dk * down
+        elif name in ("take", "place"):
+            gone = 0.0 if a["got"] is None else smooth(0, a["back"], a["t"] - a["got"])
+            if a["hop"]:
+                # the arm goes up as the legs fold and push; the hand closes on it in the air, or comes down empty
+                a["r"] = smooth(0, 0.20 * k, a["t"])
+                out = a["r"] * (1 - gone)
+                if S.jump and S.jump.stage == "air":
+                    a["aired"] = True
+                AC["lean"] = -0.06 * out
+            else:
+                a["r"] = smooth(0.1 * a["tc"], a["tc"], a["t"])
+                out = a["r"] * (1 - gone)
+                dn = smooth(0, 0.8 * a["tc"], a["t"]) if a["got"] is None else 1 - smooth(0.15 * a["back"], a["back"], a["t"] - a["got"])
+                # the hips go back as the shoulders go forward, so the weight stays over the feet
+                S.act_crouch = a["c"] * dn
+                S.act_back = HIPS_BACK * (ch["torso"]["len"] - 0.04) * math.sin(a["th"]) * dn
+                S.act_rise = a["rise"] * out
+                AC["lean"] = (a["th"] - 0.42 * a["c"]) * dn
+            AC["tw"] = 0.5 * a["turn"] * out
         elif name == "swing":
             # wind up, land, recover
             AC["wind"] = smooth(0, 0.26, q) * (1 - smooth(0.28, 0.42, q))
@@ -379,7 +455,7 @@ def _act_tick(S, ch, inp, dt, B):
                 AC["lean"] = 0.04 * AC["ext"]
             if a["t"] < 0.1:
                 AC["tw"] = lerp(a["tw0"], AC["tw"], smooth(0, 0.1, a["t"]))
-        if a["t"] >= a["dur"]:
+        if a["t"] >= a["dur"] or (a.get("got") is not None and a["t"] - a["got"] >= a["back"]):
             if name == "putdown":
                 S.carry = None
             S.act = None
@@ -421,10 +497,12 @@ def upper_body(S, ch, inp, st, dt, legs, B):
     if inp.get("reload"):
         start_reload(S, ch, True)
     _fire_control(S, ch, inp, dt)
+    S.brace.step(S.brace_h if S.stun > 0 else 0, 60 / B["Tn"], 1, dt)
+    br = clamp(S.brace.x, 0, 1)
     S.lean.step((B["leanBase"] + AC["lean"]) * (1 if kind_ch == "biped" else 0.45), 38 / B["Tn"], 0.8, dt)
     S.armed.step(1 if ready else 0, 14, 1, dt)
     S.flinch.step(0, 27 / B["Tn"], 0.5, dt)
-    lean = S.lean.x
+    lean = S.lean.x + 0.55 * br                             # a hard landing folds the body forward over the knees
     FL = clamp(S.flinch.x, -0.3, 1.2)
     bank = B["bank"] or 0
     sway0 = B["sway0"] or 0
@@ -722,6 +800,39 @@ def upper_body(S, ch, inp, st, dt, legs, B):
         pose["carry"] = {"c": cc, "f": cf, "u": cu, "side": cs, "size": cz, "held": crate["held"]}
     else:
         pose["carry"] = None
+    # something small in one hand, or that hand on its way to it, or setting it down
+    tk = act if act and an in ("take", "place") else None
+    ih = tk["hand"] if tk else S.item["hand"] if S.item else -1
+    if tk and ih < 0:                                       # the hand that is free; of two free ones the nearer
+        ih = tk["hand"] = 1 if hold[0] else 0 if hold[1] else 0 if B["to_l"](tk["at"])[2] >= 0 else 1
+    if ih >= 0:
+        sd2 = 1 if ih == 0 else -1
+        keep = from_chest(0.20, -0.33, sd2 * 0.15)          # where it is carried: in front of the hip
+        hp3, hk3 = keep, 1.0
+        if tk:
+            there = unturn(B["to_l"](tk["at"]))
+            bk3 = 0.0 if tk["got"] is None else smooth(0, tk["back"], tk["t"] - tk["got"])
+            if an == "take":
+                if tk["got"] is None:
+                    hp3, hk3 = there, tk["r"]
+                elif S.item:
+                    hp3 = _lerp3(there, keep, bk3)
+                else:
+                    hp3, hk3 = there, 1 - bk3
+            elif tk["got"] is None:
+                hp3 = _lerp3(keep, there, tk["r"])
+            elif S.item:
+                hp3 = _lerp3(there, keep, bk3)
+            else:
+                hp3, hk3 = there, 1 - bk3
+        HO[ih] = {"p": hp3, "k": hk3, "pole": [-0.3, -0.6, sd2 * 0.8] if tk and tk["at"][1] > chest[1] else [-0.5, -0.8, sd2 * 0.6]}
+    # out of a hard landing: free hands go to the ground ahead of the feet
+    if br > 0.01:
+        for i in range(2):
+            if not hold[i] and not HO[i]:
+                sd2 = 1 if i == 0 else -1
+                HO[i] = {"p": unturn([root[0] + 0.42 * ch["L"], B["terrain"](root[0] + 0.42 * ch["L"]) + 0.04, root[2] + sd2 * 0.20]), "k": br,
+                         "pole": [-0.5, -0.6, sd2 * 0.8]}
 
     if B.get("hands"):                                       # reins or handles, unless the hand is busy
         for i in range(2):
@@ -760,6 +871,22 @@ def upper_body(S, ch, inp, st, dt, legs, B):
                 pw[key] = twp(pw[key], chest, ta)
         pw["dir"] = twd(pw["dir"], ta)
         pw["up"] = twd(pw["up"], ta)
+    if tk and tk["got"] is None:
+        # has the hand got there? At the moment it should have - or, hopping, at any moment in the air
+        hd3 = _len(_sub(arms[ih]["hand"], B["to_l"](tk["at"])))
+        near = hd3 < TOUCH
+        air_now = bool(S.jump) and S.jump.stage == "air"
+        shut = air_now and near and (hd3 < 0.03 or hd3 > tk["dmin"])       # the hand closes when it is as near as it is going to get
+        tk["dmin"] = min(tk["dmin"], hd3)
+        if (shut or (tk["aired"] and not air_now)) if tk["hop"] else tk["t"] >= tk["tc"]:
+            tk["got"] = tk["t"]
+            if near and an == "take":
+                S.item = {"kind": tk["kind"], "hand": ih}
+                S.events.append({"type": "take", "pos": list(tk["at"]), "hand": ih, "kind": tk["kind"]})
+            elif near and S.item:
+                S.events.append({"type": "place", "pos": list(tk["at"]), "hand": ih, "kind": S.item["kind"]})
+                S.item = None
+    pose["item"] = {"c": list(arms[S.item["hand"]]["hand"]), "hand": S.item["hand"], "kind": S.item["kind"]} if S.item else None
     gz = W * 0.6 * e * (1 - gA) + 0.3 * B["idle"] * idle_noise(S.t, B["P"], 5.0)
     pose["chest"] = chest
     pose["head"] = head

@@ -22,6 +22,7 @@ typedef struct cm_body {
   cm_ladder ladder; double rungs[5];     /* y0 spacing amp freq phase */
   struct cm_body *mount;
   int tally[CM_NEV];
+  int take, take_hand, take_item, put; double take_at[3], put_at[3];      /* asked for the next step */
 } cm_body;
 
 static double height(double x, double z, void *user) {
@@ -63,7 +64,7 @@ static void c3(double *d, const double *s) { d[0] = s[0]; d[1] = s[1]; d[2] = s[
 CM_API void cm_input_from_numbers(const double *v, cm_input *in) {
   const double *w = v + 19;
   memset(in, 0, sizeof *in);
-  in->speed = v[0]; in->crouch = v[1]; in->steer = v[2]; in->has_heading = v[3] != 0; in->heading = v[4]; in->dir = v[5]; in->jump = v[6] != 0;
+  in->speed = v[0]; in->crouch = v[1]; in->steer = v[2]; in->has_heading = v[3] != 0; in->heading = v[4]; in->dir = v[5]; in->jump = v[6];
   in->has_hit = v[7] != 0; c3(in->hit, v + 8);
   in->has_move = v[11] != 0; in->move[0] = v[12]; in->move[1] = v[13];
   in->has_pounce = v[14] != 0; in->has_pounce_target = v[15] != 0; c3(in->pounce_target, v + 16);
@@ -80,6 +81,16 @@ CM_API void cm_input_from_numbers(const double *v, cm_input *in) {
   in->sting = (int)w[44]; c3(in->sting_target, w + 45); in->grab = (int)w[48]; c3(in->grab_target, w + 49); in->ink = w[52] != 0;
   in->has_depth = w[53] != 0; in->depth = w[54]; in->has_height = w[55] != 0; in->height = w[56]; in->climb = w[57] != 0; in->drop = w[58] != 0;
   in->die = (int)w[59]; c3(in->die_impulse, w + 60);
+}
+/* The same with the numbers that came after 0.29: n says how many there are. Past CM_NIN come take, its place (3),
+   hand and item, then place and its place (3): CM_NIN2 numbers in all. */
+CM_API void cm_input_from_numbers_n(const double *v, int n, cm_input *in) {
+  cm_input_from_numbers(v, in);
+  if (n >= CM_NIN2) {
+    const double *x = v + CM_NIN;
+    in->take = x[0] != 0; c3(in->take_at, x + 1); in->take_hand = (int)x[4]; in->take_item = (int)x[5];
+    in->place = x[6] != 0; c3(in->place_at, x + 7);
+  }
 }
 
 CM_API const char *cm_version(void) { return CM_VERSION; }
@@ -122,10 +133,23 @@ CM_API void cm_body_place(void *body, double x, double z, double heading) {
   cm_place(&b->S, b->ch, height, b, x, z, heading);
   b->sk_n = 0;
 }
+/* Something small, taken with one hand at the next step: at is a point of the world; hand 0 (the body chooses),
+   1 (the right) or 2 (the left); item one of CM_ITEM_... . And putting it down again. Each is for one step. */
+CM_API void cm_body_take(void *body, const double *at, int hand, int item) {
+  cm_body *b = (cm_body *)body;
+  b->take = 1; c3(b->take_at, at); b->take_hand = hand; b->take_item = item;
+}
+CM_API void cm_body_put(void *body, const double *at) {
+  cm_body *b = (cm_body *)body;
+  b->put = 1; c3(b->put_at, at);
+}
 CM_API int cm_body_step(void *body, const double *in, double dt) {
   cm_body *b = (cm_body *)body;
   int k;
   if (in) cm_input_from_numbers(in, &b->in);
+  b->in.take = b->take; c3(b->in.take_at, b->take_at); b->in.take_hand = b->take_hand; b->in.take_item = b->take_item;
+  b->in.place = b->put; c3(b->in.place_at, b->put_at);
+  b->take = 0; b->put = 0;
   if (cm_step(&b->S, b->ch, &b->in, &b->style, height, b, dt, &b->P) != 0) return -1;
   for (k = 0; k < b->S.n_events; k++) { int t = b->S.events[k].type; if (t >= 1 && t <= CM_NEV) b->tally[t - 1]++; }
   b->S.n_events = 0;
@@ -167,10 +191,26 @@ CM_API void cm_body_state(const void *body, double out[8]) {
   out[0] = b->S.px; out[1] = b->S.pz; out[2] = b->S.h; out[3] = b->S.v; out[4] = b->S.y; out[5] = b->S.mode;
   out[6] = b->has_pose && b->P.down && b->S.rag.asleep ? 1 : 0; out[7] = b->S.kit;
 }
+/* The first 22 kinds, as in every version up to 0.29 (a caller built for those has room for no more). */
 CM_API void cm_body_events(void *body, int *out) {
   cm_body *b = (cm_body *)body;
-  memcpy(out, b->tally, sizeof b->tally);
+  memcpy(out, b->tally, 22 * sizeof b->tally[0]);
   memset(b->tally, 0, sizeof b->tally);
+}
+/* Up to n kinds; the answer is how many kinds there are (CM_NEV). */
+CM_API int cm_body_events_n(void *body, int *out, int n) {
+  cm_body *b = (cm_body *)body;
+  if (n > CM_NEV) n = CM_NEV;
+  if (n > 0) memcpy(out, b->tally, (size_t)n * sizeof b->tally[0]);
+  memset(b->tally, 0, sizeof b->tally);
+  return CM_NEV;
+}
+/* The small thing in a hand: 0 if there is none, else 1 with out = x y z, hand (0 right, 1 left), kind. */
+CM_API int cm_body_item(const void *body, double out[5]) {
+  const cm_body *b = (const cm_body *)body;
+  if (!b->has_pose || !b->P.has_item) return 0;
+  c3(out, b->P.item.c); out[3] = b->P.item.hand; out[4] = b->P.item.kind;
+  return 1;
 }
 static int skeleton(cm_body *b) {
   if (!b->has_pose) return -1;

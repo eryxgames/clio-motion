@@ -53,14 +53,135 @@
     var base;
     if (kind === 'flat') base = function () { return 0; };
     else if (kind === 'rough') base = function (x) { return L * (0.10 * Math.sin(x / (1.9 * L)) + 0.05 * Math.sin(x / (0.73 * L) + 1.3)); };
+    else if (kind === 'course') base = function (x) { return course ? courseY(x) : 0; };
     else base = function (x) { var k = ((Math.floor(x / (1.3 * L)) % 8) + 8) % 8; return L * 0.17 * [0, 1, 2, 3, 3, 2, 1, 0][k]; };
     return function (x) { return base(x) + yOff; };
+  }
+
+  /* ------------------------------------------------------------------------------------------- the course
+     A stretch of a game's level, a lap long: things to take from the ground, a table, a shelf and a branch, steps,
+     a gap, a drop, a wall to catch the edge of, a long drop, and stairs back up. Everything is sized by the body's
+     own leg. A runner can be left to do it alone; the panel measures what the body does on the way. */
+  var course = null, pilotOn = true, takeOnce = false;
+  function buildCourse() {
+    if (!ch.jumpH) return null;
+    var k = ch.L / 0.92, bip = ch.kind === 'biped', vrun = Math.min(0.72 * ch.vmax, 2.3 * Math.sqrt(G * ch.L)), air = 2 * Math.sqrt(2 * ch.jumpH * ch.L / G);
+    var gap = Math.min(2.2 * k, 0.62 * vrun * air), pit = bip ? 1.7 * k : 0.45 * k, wallH = bip ? 1.9 * k : 0.4 * k, deep = bip ? 3.3 * k : 1.8 * k, st = [], i;
+    st.push([11 * k, 0.3 * k], [12.2 * k, 0.3 * k], [15 * k, -pit], [15 * k + gap, pit], [20 * k, -1.6 * k], [24 * k, 0.4 * k], [27 * k, wallH], [31 * k, -deep]);
+    for (i = 0; i < 8; i++) st.push([(34 + i) * k, 0.25 * k]);
+    var C = { k: k, bip: bip, P: 46 * k, steps: st, vrun: vrun, gapAt: 15 * k, gapW: gap, wallAt: 27 * k, lap: 0, lapT: 0, lastLap: 0, laps: 0, i: 0, sent: -1, hang: 0, things: [], acts: [],
+      air: null, lastAir: null, acc: 0, py: null, pv: null, slide: 0, feet: [], impact: null, impactT: 9, reach: null, missed: 0, note: '' };
+    return C;
+  }
+  function courseY(x) {
+    var C = course, xm = x - Math.floor(x / C.P) * C.P, y = 0, i;
+    for (i = 0; i < C.steps.length; i++) if (xm > C.steps[i][0]) y += C.steps[i][1];
+    return y;
+  }
+  // the furniture of one lap, and what the runner does with it
+  function courseLap(lap) {
+    var C = course, k = C.k, X = lap * C.P, T = [], A = [];
+    C.lap = lap; C.i = 0; C.sent = -1; C.things = T; C.acts = A;
+    C.table = { x: X + 5.6 * k, y: 0.72 * k }; C.shelf = { x: X + 7.9 * k, y: 1.76 * k }; C.stool = { x: X + 10.04 * k, y: 0.45 * k }; C.tree = { x: X + 9.9 * k, y: 2.22 * k }; C.ped = { x: X + 44 * k, y: 1.0 * k };
+    if (!C.bip) return;
+    T.push({ item: 'mushroom', at: [X + 3.0 * k, 0.04 * k, 0.12 * k], held: false }, { item: 'teacup', at: [C.table.x, C.table.y + 0.04 * k, -0.10 * k], held: false },
+      { item: 'book', at: [C.shelf.x, C.shelf.y + 0.04 * k, 0.05 * k], held: false }, { item: 'apple', at: [C.tree.x, C.tree.y, 0], held: false });
+    A.push({ take: 0, stand: T[0].at[0] - 0.42 * k },
+      { put: [C.table.x, C.table.y + 0.04 * k, 0.16 * k], stand: C.table.x - 0.50 * k }, { take: 1, stand: C.table.x - 0.50 * k },
+      { put: [C.shelf.x, C.shelf.y + 0.04 * k, -0.14 * k], stand: C.shelf.x - 0.28 * k }, { take: 2, stand: C.shelf.x - 0.28 * k },
+      { put: [C.stool.x, C.stool.y + 0.03 * k, 0.26 * k], stand: C.tree.x - 0.30 * k }, { take: 3, stand: C.tree.x - 0.30 * k },
+      { put: [C.ped.x, C.ped.y + 0.03 * k, 0], stand: C.ped.x - 0.45 * k });
+  }
+  function nearThing(reach) {                                      // the nearest thing lying ahead, within reach
+    var best = null, bd = reach, i, t, d;
+    for (i = 0; i < course.things.length; i++) { t = course.things[i]; d = t.at[0] - S.px; if (!t.held && !t.gone && d > -0.1 * course.k && d < bd) { bd = d; best = t; } }
+    return best;
+  }
+  function coursePilot(inp, dt) {
+    var C = course, k = C.k, lap = Math.floor(S.px / C.P);
+    C.lapT += dt;
+    if (lap !== C.lap) { if (lap > C.lap) { C.lastLap = C.lapT; C.laps++; } C.lapT = 0; courseLap(lap); }
+    var quiet = S.mode === 'ground' && S.standing && !S.act && !S.jump && S.stun <= 0;
+    if (!pilotOn) {
+      // by hand: E takes the nearest thing in reach, or puts down what is held just ahead
+      if (takeOnce && quiet && C.bip) {
+        if (S.item) inp.place = { at: [S.px + 0.42 * k, placeHeight(S.px + 0.42 * k), 0.1 * k] };
+        else { var t = nearThing(0.75 * k); if (t) { inp.take = { at: t.at, item: t.item }; C.want = t; } }
+      }
+      takeOnce = false;
+      return;
+    }
+    takeOnce = false;
+    inp.heading = 0; inp.steer = 0; inp.dir = 0; inp.crouch = 0; inp.aim = null; inp.fire = false; inp.guard = false;
+    var a = C.acts[C.i], speed = C.vrun;
+    while (a && S.px > a.stand + 0.35 * k && C.sent < 0) { C.missed++; a = C.acts[++C.i]; }      // run past: let it be
+    if (a) {
+      var dist = a.stand - S.px;
+      if (dist > 0.02 * k) speed = Math.min(C.vrun, Math.max(0.3 * Math.sqrt(k), Math.sqrt(2 * 0.3 * G * dist)));
+      else {
+        speed = 0;
+        if (quiet && C.sent < 0) {
+          if (a.put) { if (S.item) inp.place = { at: a.put }; else C.i++; }
+          else { var th = C.things[a.take]; inp.take = { at: th.at, item: th.item }; C.want = th; }
+          if (inp.take || inp.place) C.sent = S.t;
+        } else if (C.sent >= 0 && quiet && S.t - C.sent > 0.3) { C.sent = -1; C.missed++; C.i++; }      // it came back with nothing
+      }
+    }
+    inp.speed = speed;
+    // jumps: off the edge of the gap, and at the wall
+    if (S.mode === 'ground' && !S.jump && speed > 0 && S.v > 0.5 * C.vrun) {
+      var X = C.lap * C.P, dg = X + C.gapAt - S.px, dw = X + C.wallAt - S.px, lead = S.v * 0.34;
+      if (dg > 0 && dg < lead + 0.30 * k) inp.jump = true;
+      if (C.bip && dw > 0 && dw < lead + 0.75 * k) inp.jump = true;
+    }
+    if (S.mode === 'ledge') { C.hang += dt; if (C.hang > 0.35) inp.climb = true; } else C.hang = 0;
+  }
+  function placeHeight(x) {                                        // what is there to put a thing on, at x: the table, the shelf, the stool, the stand - or the ground
+    var C = course, k = C.k, spots = [C.table, C.shelf, C.stool, C.ped], i;
+    for (i = 0; i < spots.length; i++) if (Math.abs(spots[i].x - x) < 0.3 * k) return env.terrain(x) + spots[i].y + 0.04 * k;
+    return env.terrain(x) + 0.04 * k;
+  }
+  function courseEvent(e) {
+    var C = course, d3 = function (a, b) { return Math.sqrt(Math.pow(a[0] - b[0], 2) + Math.pow(a[1] - b[1], 2) + Math.pow(a[2] - b[2], 2)); };
+    if (e.type === 'take' || e.type === 'place') {
+      var ac = S.act || {}, hand = pose.arms[e.hand].hand;
+      C.reach = { what: e.type, off: d3(hand, e.pos), c: ac.c || 0, th: ac.th || 0, rise: ac.rise || 0, hop: ac.hop || 0, h: e.pos[1] - S.gRef.x };
+      if (e.type === 'take' && C.want) { C.want.held = true; C.held = C.want; C.want = null; }
+      if (e.type === 'place' && C.held) { C.held.held = false; C.held.at = e.pos.slice(); C.held = null; }
+      if (pilotOn && C.sent >= 0) { C.sent = -1; C.i++; }
+    } else if (e.type === 'drop' && C.held) { C.held.held = false; C.held.at = [e.pos[0], env.terrain(e.pos[0]) + 0.04 * C.k, e.pos[2]]; C.held = null; }
+    else if (e.type === 'impact') { C.impact = { v: e.v, drop: e.drop, hard: e.hard, g: 0 }; C.impactT = 0; }
+    else if (e.type === 'bump' && C.bip && e.over > 0.6 * C.k && e.over < 2.3 * C.k && S.mode === 'ground') {      // an edge within reach of the hands, and too high to step onto: caught
+      xf = { from: pose, t: 0, dur: 0.25 }; M.grabLedge(S, ch, env, [e.x, e.y, e.z]); }
+  }
+  function courseMeasure(dt) {
+    var C = course, J = S.jump, y = pose.root[1], i;
+    if (J && J.stage === 'air') {
+      if (!C.air) C.air = { t0: S.t, y0: J.y, vy0: J.vy, x0: S.px, dev: 0, top: J.y, fell: !!J.fell };
+      else { var tt = S.t - C.air.t0; C.air.dev = Math.max(C.air.dev, Math.abs(J.y - (C.air.y0 + C.air.vy0 * tt - 0.5 * G * tt * tt))); C.air.top = Math.max(C.air.top, J.y); }
+    } else if (C.air) { C.lastAir = { dev: C.air.dev, len: S.px - C.air.x0, time: S.t - C.air.t0, rise: C.air.top - C.air.y0, fell: C.air.fell }; C.air = null; }
+    // the hips' vertical acceleration, as a second difference; the largest of the last couple of seconds
+    C.acc *= Math.exp(-dt / 2);
+    if (C.py != null && S.mode === 'ground') { var v = (y - C.py) / dt; if (C.pv != null) { var g = Math.abs(v - C.pv) / dt / G; C.acc = Math.max(C.acc, g); if (C.impact && C.impactT < 0.35) C.impact.g = Math.max(C.impact.g, g); } C.pv = v; } else C.pv = null;
+    C.py = y; C.impactT += dt;
+    // how far a planted foot moves while it is planted
+    C.slide *= Math.exp(-dt / 2);
+    for (i = 0; i < pose.legs.length; i++) {
+      var l = pose.legs[i], f = C.feet[i];
+      if (l.planted && S.mode === 'ground' && !(J && J.stage === 'air')) {
+        if (f) C.slide = Math.max(C.slide, Math.sqrt(Math.pow(l.ball[0] - f[0], 2) + Math.pow(l.ball[2] - f[2], 2)));
+        else C.feet[i] = [l.ball[0], l.ball[1], l.ball[2]];
+      } else C.feet[i] = null;
+    }
   }
 
   function reset(keepSpeed) {
     ch = M.CHARACTERS[set.ch]; yOff = 0;
     if (ch.mount.type === 'held' && !M.kitFits(ch, set.kit)) set.kit = ch.mount.kit;       // a soldier's kits are not a person's
     wall = null; baseTerrain = makeTerrain(set.terrain, ch.L);
+    if (set.terrain === 'course' && !ch.jumpH) set.terrain = 'steps';      // only for bodies that can leave the ground
+    course = set.terrain === 'course' ? buildCourse() : null; if (course) courseLap(0);
+    baseTerrain = makeTerrain(set.terrain, ch.L);
     env = { terrain: function (x, z) { return baseTerrain(x, z) + (wall && x > wall.x ? wall.h : 0); }, ladder: null };
     S = M.createState(ch, env); rider = null; riderArmed = false;
     footprints = []; trail = []; xf = null; held = null; lastK = -1; set.ladder = false; set.down = false; set.steer = 0; set.heading = null; set.dir = 0; ladFrame = null; keep = {};
@@ -69,7 +190,7 @@
     if (!keepSpeed) set.speed = B.walkSpeed(ch);
     set.speed = clamp(set.speed, 0, ch.vmax);
     pose = null; clearStrip();
-    for (var i = 0; i < 360; i++) simStep(1 / 120);   // start mid-stride, not from a standstill
+    for (var i = 0; i < (course ? 2 : 360); i++) simStep(1 / 120);   // start mid-stride, not from a standstill (the course is begun from its beginning)
     syncUI(); syncSlots();
   }
 
@@ -155,6 +276,7 @@
     var quiet = S.mode === 'ground' && S.standing && !S.act && !S.jump;
     if (wantPick && quiet && !S.carry && crateObj && !crateObj.fall) inp.pickup = { at: crateObj.pos, heading: crateObj.heading };
     if (wantPut && quiet && S.carry) inp.putdown = true;
+    if (course) coursePilot(inp, dt);
     pose = M.step(S, ch, inp, set.style, env, dt);
     if (rider) {
       // the rider is stepped after its mount, with the mount handed to it
@@ -172,9 +294,11 @@
       else if (e.type === 'ink') { for (var ik = 0; ik < 7; ik++) inks.push({ p: [e.pos[0] + 0.1 * Math.sin(ik * 2.4), e.pos[1] + 0.08 * Math.cos(ik * 1.7), e.pos[2] + 0.1 * Math.cos(ik * 2.9)], v: [e.dir[0] * (0.5 + 0.12 * ik), 0.1 * Math.sin(ik * 1.3), e.dir[2] * (0.5 + 0.12 * ik)], t: 0, r: 0.12 + 0.03 * (ik % 3) }); }
       else if (e.type === 'throw') grenades.push({ p: e.pos.slice(), v: e.vel.slice(), t: 0, pop: 0 });
       else if (e.type === 'putdown') cratePending = { pos: e.pos.slice(), heading: e.heading, vy: 0, fall: false };
-      else if (e.type === 'drop') { crateObj = { pos: e.pos.slice(), heading: e.heading, vy: 0, fall: true }; cratePending = null; }
+      else if (e.type === 'drop' && !(course && course.held)) { crateObj = { pos: e.pos.slice(), heading: e.heading, vy: 0, fall: true }; cratePending = null; }
+      if (course) courseEvent(e);
     }
     S.events.length = 0;
+    if (course) courseMeasure(dt);
     // an octopus asked to crawl again first sinks to the bottom, then puts its arms down
     if (swimDown && S.mode === 'fly' && S.y - env.terrain(S.px) < ch.fly.low * 1.12) { xf = { from: pose, t: 0, dur: 0.5 }; M.leaveFly(S, ch, env); swimDown = false; set.speed = Math.min(set.speed, B.walkSpeed(ch)); syncUI(); }
     if (swimDown && S.mode === 'swim' && S.y - env.terrain(S.px) < 0.42) { xf = { from: pose, t: 0, dur: 0.5 }; M.leaveSwim(S, ch, env); swimDown = false; syncUI(); }
@@ -415,6 +539,7 @@
     ctx.fillText(big.toUpperCase(), W - 14, H * 0.66); ctx.restore();
 
     drawGround(P, proj);
+    if (course) drawCourse(P, proj);
 
     var shown = pose;
     if (xf) { var t = xf.t; shown = M.blendPose(xf.from, pose, t * t * (3 - 2 * t)); }
@@ -511,6 +636,7 @@
       }
     }
 
+    if (course) drawThings(P, proj, shown);
     var am = set.view !== 'side' && set.overlays && !set.down && !F ? aimWorld() : null;
     if (am && am.length === 3 && P.pit > 0.12) {
       // where the aim point is over the ground: a mark on the ground and a line up to it
@@ -528,6 +654,41 @@
           if (tg) { var tp = proj(tg); ctx.beginPath(); ctx.arc(tp[0], tp[1], 5, 0, 6.2832); ctx.stroke(); }
         }
       });
+    }
+  }
+
+  // the course's furniture (behind the body) and the things on it (in front)
+  function drawCourse(P, proj) {
+    var C = course, k = C.k, line = function (a, b, w) { var p = proj(a), q = proj(b); ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); ctx.stroke(); };
+    var lap, X, g;
+    ctx.strokeStyle = TOK.muted; ctx.lineCap = 'round'; ctx.globalAlpha = 0.9;
+    for (lap = C.lap - 1; lap <= C.lap + 1; lap++) {
+      X = (lap - C.lap) * C.P;
+      if (C.bip) {
+        var t = C.table.x + X, sh = C.shelf.x + X, so = C.stool.x + X, tr = C.tree.x + X;
+        line([t - 0.28 * k, C.table.y, 0], [t + 0.28 * k, C.table.y, 0], 4); line([t, C.table.y, 0], [t, 0, 0], 3); line([t - 0.16 * k, 0, 0], [t + 0.16 * k, 0, 0], 3);
+        line([sh + 0.20 * k, 0, 0], [sh + 0.20 * k, C.shelf.y + 0.25 * k, 0], 4); line([sh - 0.20 * k, C.shelf.y, 0], [sh + 0.20 * k, C.shelf.y, 0], 4);
+        line([so - 0.14 * k, C.stool.y, 0.26 * k], [so + 0.14 * k, C.stool.y, 0.26 * k], 4); line([so, C.stool.y, 0.26 * k], [so, 0, 0.26 * k], 3);
+        line([tr + 0.45 * k, 0, 0], [tr + 0.40 * k, C.tree.y + 0.30 * k, 0], 7); line([tr + 0.40 * k, C.tree.y + 0.22 * k, 0], [tr - 0.12 * k, C.tree.y + 0.10 * k, 0], 4); line([tr, C.tree.y + 0.11 * k, 0], [tr, C.tree.y + 0.05 * k, 0], 1.5);
+        g = env.terrain(C.ped.x + X);
+        line([C.ped.x + X, g, 0], [C.ped.x + X, g + C.ped.y, 0], 9); line([C.ped.x + X - 0.16 * k, g + C.ped.y, 0], [C.ped.x + X + 0.16 * k, g + C.ped.y, 0], 4);
+      }
+    }
+    ctx.globalAlpha = 1; ctx.lineCap = 'butt';
+  }
+  var THING_COL = { mushroom: '#c8473a', teacup: '#e9e4d6', book: '#3f6ea5', apple: '#7fae3a' };
+  function drawThings(P, proj, shown) {
+    var C = course, k = C.k, r = Math.max(3, 0.05 * k * P.ppm), i;
+    for (i = 0; i < C.things.length; i++) {
+      var t = C.things[i], at = t.held && shown && shown.item ? shown.item.c : t.at, p = proj(at);
+      ctx.fillStyle = THING_COL[t.item]; ctx.strokeStyle = TOK.outline; ctx.lineWidth = 1.25;
+      ctx.beginPath();
+      if (t.item === 'book') ctx.rect(p[0] - 0.7 * r, p[1] - 1.2 * r, 1.4 * r, 2.4 * r);
+      else if (t.item === 'teacup') ctx.rect(p[0] - r, p[1] - 0.8 * r, 2 * r, 1.6 * r);
+      else if (t.item === 'mushroom') ctx.arc(p[0], p[1], 1.2 * r, Math.PI, 0);
+      else ctx.arc(p[0], p[1], 1.15 * r, 0, 6.2832);
+      ctx.fill(); ctx.stroke();
+      if (t.item === 'mushroom') { ctx.fillStyle = THING_COL.teacup; ctx.fillRect(p[0] - 0.3 * r, p[1], 0.6 * r, 0.9 * r); }
     }
   }
 
@@ -751,12 +912,25 @@
   }
 
   // ----------------------------------------------------------------- UI
+  function courseReadings() {
+    var C = course, a = C.air || C.lastAir, im = C.impact, r = C.reach, mm = function (x) { return (1000 * x).toFixed(x < 0.0005 ? 3 : 1); };
+    $('cAir').textContent = a ? (a.fell ? 'a fall' : 'a jump') + (a.len != null ? ' of ' + a.len.toFixed(2) + ' m' + (a.fell ? '' : ', ' + a.rise.toFixed(2) + ' m high') : '') : '\u2013';
+    $('cArc').textContent = a ? mm(a.dev) + ' mm' : '\u2013';
+    $('cLand').textContent = im ? im.v.toFixed(1) + ' m/s from ' + im.drop.toFixed(2) + ' m' : '\u2013';
+    $('cHard').textContent = im ? im.hard.toFixed(2) + (im.hard >= 1 ? ' (as hard as it gets)' : im.hard > 0 ? ' (taken deep)' : ' (nothing)') : '\u2013';
+    $('cAcc').textContent = C.acc.toFixed(1) + ' g';
+    $('cSlide').textContent = mm(C.slide) + ' mm';
+    $('cReach').textContent = r ? (r.what === 'take' ? 'taken' : 'put') + ' at ' + r.h.toFixed(2) + ' m: ' + (r.hop ? 'a hop of ' + r.hop.toFixed(2) + ' m' : r.rise > 0.05 ? 'on the toes' : r.c > 0.6 ? 'a squat' : r.th > 0.15 ? (r.c > 0.1 ? 'a lean, knees bent' : 'a lean') : 'a reach') : '\u2013';
+    $('cHand').textContent = r ? mm(r.off) + ' mm' : '\u2013';
+    $('cLap').textContent = C.laps ? C.lastLap.toFixed(1) + ' s' + (C.missed ? ', ' + C.missed + ' missed' : '') : (C.lapT.toFixed(1) + ' s so far');
+  }
   var STYLE_IDS = { bounce: 'sBounce', stride: 'sStride', arm: 'sArm', lean: 'sLean', step: 'sStep', snap: 'sSnap' };
   function press(el, on) { el.setAttribute('aria-pressed', on ? 'true' : 'false'); }
   function syncUI() {
     var biped = ch.kind === 'biped', civil = !!ch.mount.civil, k;
     [].forEach.call($('chars').children, function (b) { press(b, b.dataset.ch === set.ch); });
-    [].forEach.call($('terrain').children, function (b) { press(b, b.dataset.t === set.terrain); b.disabled = set.ladder; });
+    [].forEach.call($('terrain').children, function (b) { press(b, b.dataset.t === set.terrain); b.disabled = set.ladder || (b.dataset.t === 'course' && !ch.jumpH); });
+    $('courseBox').hidden = !course; $('pilot').hidden = !course; press($('pilot'), pilotOn); $('takeBtn').hidden = !course || pilotOn || !course.bip;
     [].forEach.call($('presets').children, function (b) { press(b, b.dataset.p === set.preset); });
     [].forEach.call($('fps').children, function (b) { press(b, +b.dataset.f === set.fps); });
     $('speed').max = ch.vmax; $('speed').value = set.speed;
@@ -920,6 +1094,8 @@
   $('ink').addEventListener('click', function () { if (ch.octo) inkOnce = true; });
   $('ladder').addEventListener('click', function () { if (F) return; guardOn = false; toggleLadder(!set.ladder); });
   $('jump').addEventListener('click', function () { if (!F) jumpOnce = true; });
+  $('pilot').addEventListener('click', function () { pilotOn = !pilotOn; if (course) { course.sent = -1; } syncUI(); });
+  $('takeBtn').addEventListener('click', function () { takeOnce = true; });
   $('knock').addEventListener('click', function () { if (F) return; if (set.down) getUp(); else { guardOn = false; knockDown(); } });
   $('hit').addEventListener('click', function () { if (!set.down && !set.ladder && !F) hitOnceNow(); });
   $('turnRound').addEventListener('click', function () { if (set.down || set.ladder || F) return; set.heading = M.wrapPi((set.heading != null ? set.heading : S.h) + Math.PI); });
@@ -1006,6 +1182,7 @@
     if (e.code === 'KeyI') { if (ch.octo) inkOnce = true; return; }
     if (e.code === 'KeyG') { throwNow(); return; }
     if (e.code === 'KeyC') { crateNow(); return; }
+    if (e.code === 'KeyE') { if (course) takeOnce = true; return; }
     if (e.code === 'KeyF') { guardNow(!guardOn); return; }
     if (e.code === 'Digit1' || e.code === 'Digit2' || e.code === 'Digit3') { punchNow(e.code === 'Digit1' ? 'jab' : e.code === 'Digit2' ? 'cross' : 'hook'); return; }
     if (typing(e)) return;
@@ -1060,6 +1237,7 @@
       uiClock = 0; var st = S.stats;
       $('rGait').textContent = st.gait === 'Standing' ? 'Idle' : st.gait; $('rSpeed').textContent = st.v.toFixed(2);
       $('rFr').textContent = S.mode === 'ladder' ? 'n/a' : st.Fr.toFixed(2);
+      if (course) courseReadings();
       $('rStride').textContent = st.stride.toFixed(2); $('rSteps').textContent = Math.round(st.steps);
       $('rDuty').textContent = Math.round(st.duty * 100);
       var cNow = !!S.carry;

@@ -190,6 +190,21 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
           <div><dt>Foot on ground</dt><dd><span id="rDuty">0</span> <small>% of stride</small></dd></div>
         </dl>
       </div>
+      <div class="box" id="courseBox" hidden>
+        <h2>On the course</h2>
+        <dl class="readouts">
+          <div><dt>In the air</dt><dd id="cAir">&ndash;</dd></div>
+          <div><dt>Hips off the arc by</dt><dd id="cArc">&ndash;</dd></div>
+          <div><dt>Came down at</dt><dd id="cLand">&ndash;</dd></div>
+          <div><dt>How hard</dt><dd id="cHard">&ndash;</dd></div>
+          <div><dt>Hips jolted by at most</dt><dd id="cAcc">&ndash;</dd></div>
+          <div><dt>Planted feet moved</dt><dd id="cSlide">&ndash;</dd></div>
+          <div><dt>Last thing</dt><dd id="cReach">&ndash;</dd></div>
+          <div><dt>Hand off it by</dt><dd id="cHand">&ndash;</dd></div>
+          <div><dt>Lap</dt><dd id="cLap">&ndash;</dd></div>
+        </dl>
+        <p class="note">A lap of a game's level, sized by the body's own leg: a mushroom on the ground, a cup on a table, a book on a shelf, an apple on a branch; steps, a gap, a drop, a wall to catch the edge of, a long drop, stairs. What the body does about each follows from where things are. The readings are measured from the poses as they are drawn.</p>
+      </div>
       <div class="box">
         <h2>Footfall pattern</h2>
         <canvas id="footfall" aria-label="Which feet are on the ground through one stride"></canvas>
@@ -217,7 +232,11 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
       <div class="row"><label for="speed">Speed</label><input type="range" id="speed" min="0" max="6.5" step="0.05" value="1.4"><output id="speedOut" for="speed">1.40 m/s</output></div>
       <div class="row"><label for="crouch">Crouch</label><input type="range" id="crouch" min="0" max="1" step="0.01" value="0"><output id="crouchOut" for="crouch">0%</output></div>
       <div class="seg" id="terrain" role="group" aria-label="Ground">
-        <button data-t="flat" aria-pressed="false">Flat</button><button data-t="rough" aria-pressed="true">Rough</button><button data-t="steps" aria-pressed="false">Steps</button>
+        <button data-t="flat" aria-pressed="false">Flat</button><button data-t="rough" aria-pressed="true">Rough</button><button data-t="steps" aria-pressed="false">Steps</button><button data-t="course" aria-pressed="false">Course</button>
+      </div>
+      <div class="pair">
+        <button class="btn" id="pilot" aria-pressed="true" hidden>Run the course by itself</button>
+        <button class="btn" id="takeBtn" hidden>Take or put down (E)</button>
       </div>
       <div class="pair">
         <button class="btn" id="turnRound">Turn round</button>

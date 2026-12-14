@@ -30,7 +30,7 @@ static int numbers(char *p, double *v, int most) {
 }
 static void inputs(const double *v, cm_input *in) {
   memset(in, 0, sizeof *in);
-  in->speed = v[0]; in->crouch = v[1]; in->steer = v[2]; in->has_heading = v[3] != 0; in->heading = v[4]; in->dir = v[5]; in->jump = v[6] != 0;
+  in->speed = v[0]; in->crouch = v[1]; in->steer = v[2]; in->has_heading = v[3] != 0; in->heading = v[4]; in->dir = v[5]; in->jump = v[6];
   in->has_hit = v[7] != 0; in->hit[0] = v[8]; in->hit[1] = v[9]; in->hit[2] = v[10];
   in->has_move = v[11] != 0; in->move[0] = v[12]; in->move[1] = v[13];
   in->has_pounce = v[14] != 0; in->has_pounce_target = v[15] != 0; in->pounce_target[0] = v[16]; in->pounce_target[1] = v[17]; in->pounce_target[2] = v[18];

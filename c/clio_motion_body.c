@@ -212,6 +212,47 @@ static void fire_control(cm_state *S, const cm_character *ch, const cm_input *in
 
 static double fold_half(double a) { a = cm_wrap_pi(a); return a > PI / 2 ? a - PI : a < -PI / 2 ? a + PI : a; }
 
+/* Something small, taken with one hand from wherever it is: the floor (a squat), a table (a lean), a shelf (a
+   stretch, up on the toes), a branch out of reach (a hop). What the body does follows from where the thing is and
+   how far the arm goes. */
+#define TIPTOE 0.6
+#define TOUCH 0.10
+#define KNEE_COST 1.0
+#define BACK_COST 0.6
+#define HIPS_BACK 0.30
+static cm_action *new_action(cm_state *S, int name, double dur);
+static cm_action *reach_for(cm_state *S, const cm_character *ch, const cm_bctx *B, int name, const double at_in[3], int hand, int item, double k) {
+  cm_action *a;
+  double at[3], tl[3], dx, dz, d, Ra, Ts, g, H, shy, need, tip, c = 0, th = 0;
+  int hop, i, j;
+  at[0] = at_in[0]; at[1] = at_in[1]; at[2] = at_in[2];
+  cm_to_l(&B->fr, at, tl);
+  dx = tl[0] - S->x; dz = fmax(fabs(tl[2]) - ch->torso_shoulder_w, 0); d = sqrt(dx * dx + dz * dz);
+  Ra = 0.94 * (ch->arm_upper + ch->arm_lower); Ts = ch->torso_len - 0.04; g = S->g_ref.x; H = ch->root_height; shy = g + H + Ts;
+  /* how much higher it is than the hand goes from where the shoulder is, standing */
+  need = at[1] - (shy + sqrt(fmax(Ra * Ra - d * d, 0))); tip = ch->leg[0].has_foot ? ch->leg[0].foot.fb * sin(TIPTOE) : 0;
+  hop = name == CM_ACT_TAKE && need > tip && ch->jump_h != 0;
+  if (at[1] < shy && dx > -0.12 * ch->L) {
+    /* lower than the shoulder: bend the back, bend the knees, or both - whichever costs least and brings the
+       shoulder within an arm's length; out of reach altogether, as near as it gets */
+    double best = 1e9;
+    for (i = 0; i <= 12; i++) for (j = 0; j <= 26; j++) {
+      double ci = 0.125 * i, tj = 0.05 * j, sx, sy, ex, ey, miss, cost;
+      if (tj < 0.2 * ci) continue;                             /* nobody squats bolt upright */
+      sx = Ts * sin(tj) * (1 - HIPS_BACK); sy = g + H * (1 - ch->crouch_drop * ci) + Ts * cos(tj);
+      ex = dx - sx; ey = at[1] - sy; miss = fmax(sqrt(ex * ex + ey * ey + dz * dz) - Ra, 0);
+      cost = 40 * miss + KNEE_COST * ci * (1 + 0.3 * ci) + BACK_COST * tj * (1 + 0.8 * tj);
+      if (cost < best) { best = cost; c = ci; th = tj; }
+    }
+  }
+  a = new_action(S, name, 1e9);
+  copy3(a->target, at); a->hand = name == CM_ACT_PLACE ? S->item_hand : hand; a->item = item;
+  a->c = c; a->th = th; a->rise = hop ? 0 : cm_clamp(need / (tip != 0 ? tip : 1), 0, 1); a->hop = hop ? fmin(need + 0.05, ch->jump_h * ch->L) : 0;
+  a->turn = cm_clamp(atan2(tl[2], fmax(dx, 0.05)), -0.6, 0.6); a->tc = (0.50 + 0.30 * c + 0.25 * th) * k; a->back = (0.42 + 0.28 * c + 0.20 * th) * k;
+  a->has_got = 0; a->got = 0; a->r = 0; a->aired = 0; a->dmin = 1e9;
+  return a;
+}
+
 /* Timed actions for upright characters. Each one takes over the hands and adds to the lean, the turn of the
    torso and the crouch, while the legs carry on underneath. */
 static void act_tick(cm_state *S, const cm_character *ch, const cm_input *inp, double dt, const cm_bctx *B, act_out *AC) {
@@ -219,19 +260,24 @@ static void act_tick(cm_state *S, const cm_character *ch, const cm_input *inp, d
   int has = S->act != CM_ACT_NONE, idle = !has && S->jump.stage == CM_JUMP_NONE;
   double k = sqrt(ch->L / 0.92), g, q;
   memset(AC, 0, sizeof *AC);
-  cm_spring_step(&S->guard, inp->guard && !S->carry && !(has && S->act == CM_ACT_THROW) ? 1 : 0, 16, 1, dt);
+  cm_spring_step(&S->guard, inp->guard && !S->carry && !S->has_item && !(has && S->act == CM_ACT_THROW) ? 1 : 0, 16, 1, dt);
   cm_spring_step(&S->block, inp->block && (inp->guard || (S->kit == CM_KIT_SWORD && S->armed.x > 0.5)) ? 1 : 0, 24, 1, dt);
   g = cm_clamp(S->guard.x, 0, 1);
-  S->act_crouch = 0.12 * g + 0.10 * cm_clamp(S->block.x, 0, 1); S->act_back = 0;
+  S->act_crouch = 0.12 * g + 0.10 * cm_clamp(S->block.x, 0, 1); S->act_back = 0; S->act_rise = 0;
   if (inp->swing && S->kit == CM_KIT_SWORD && S->armed.x > 0.8 && !S->carry && S->jump.stage == CM_JUMP_NONE && (!has || (S->act == CM_ACT_SWING && a->t > 0.8 * a->dur))) {
     int sk0 = inp->swing >= CM_SWING_SLASH && inp->swing <= CM_SWING_THRUST ? inp->swing : CM_SWING_SLASH;
     a = new_action(S, CM_ACT_SWING, SWING_DUR[sk0] * k); a->kind = sk0; has = 1;
   }
-  if (inp->has_throw && idle && !S->carry && g < 0.3) {
+  if (inp->has_throw && idle && !S->carry && !S->has_item && g < 0.3) {
     a = new_action(S, CM_ACT_THROW, 1.25 * k); has = 1;
     if (inp->has_throw > 1) { a->has_target = 1; copy3(a->target, inp->throw_target); }
   }
-  if (inp->has_pickup && idle && !S->carry && S->standing && g < 0.3) {
+  if (inp->take && idle && !S->carry && !S->has_item && S->standing && g < 0.3) {
+    a = reach_for(S, ch, B, CM_ACT_TAKE, inp->take_at, inp->take_hand == 1 ? 0 : inp->take_hand == 2 ? 1 : -1, inp->take_item, k); has = 1;
+    S->hop_want = a->hop;
+  }
+  if (inp->place && idle && S->has_item && S->standing) { a = reach_for(S, ch, B, CM_ACT_PLACE, inp->place_at, -1, 0, k); has = 1; }
+  if (inp->has_pickup && idle && !S->carry && !S->has_item && S->standing && g < 0.3) {
     cm_carry *c = &S->crate;
     memset(c, 0, sizeof *c);
     copy3(c->size, inp->pickup_has_size ? inp->pickup_size : CRATE);
@@ -283,6 +329,21 @@ static void act_tick(cm_state *S, const cm_character *ch, const cm_input *inp, d
       }
       /* a proper squat: hips go back as they go down, and the back leans over the load */
       S->act_crouch = 1.25 * dk * down; S->act_back = 0.24 * k * dk * down; AC->lean = 0.47 * dk * down;
+    } else if (name == CM_ACT_TAKE || name == CM_ACT_PLACE) {
+      double gone = !a->has_got ? 0 : cm_smooth(0, a->back, a->t - a->got), out, dn;
+      if (a->hop != 0) {
+        /* the arm goes up as the legs fold and push; the hand closes on it in the air, or comes down empty */
+        a->r = cm_smooth(0, 0.20 * k, a->t); out = a->r * (1 - gone);
+        if (S->jump.stage == CM_JUMP_AIR) a->aired = 1;
+        AC->lean = -0.06 * out;
+      } else {
+        a->r = cm_smooth(0.1 * a->tc, a->tc, a->t); out = a->r * (1 - gone);
+        dn = !a->has_got ? cm_smooth(0, 0.8 * a->tc, a->t) : 1 - cm_smooth(0.15 * a->back, a->back, a->t - a->got);
+        /* the hips go back as the shoulders go forward, so the weight stays over the feet */
+        S->act_crouch = a->c * dn; S->act_back = HIPS_BACK * (ch->torso_len - 0.04) * sin(a->th) * dn; S->act_rise = a->rise * out;
+        AC->lean = (a->th - 0.42 * a->c) * dn;
+      }
+      AC->tw = 0.5 * a->turn * out;
     } else if (name == CM_ACT_SWING) {
       /* wind up, land, recover */
       AC->wind = cm_smooth(0, 0.26, q) * (1 - cm_smooth(0.28, 0.42, q)); AC->hit = cm_smooth(0.28, 0.42, q) * (1 - cm_smooth(0.56, 1, q));
@@ -304,7 +365,7 @@ static void act_tick(cm_state *S, const cm_character *ch, const cm_input *inp, d
       }
       if (a->t < 0.1) AC->tw = cm_lerp(a->tw0, AC->tw, cm_smooth(0, 0.1, a->t));
     }
-    if (a->t >= a->dur) { if (name == CM_ACT_PUTDOWN) S->carry = 0; S->act = CM_ACT_NONE; }
+    if (a->t >= a->dur || (a->has_got && a->t - a->got >= a->back)) { if (name == CM_ACT_PUTDOWN) S->carry = 0; S->act = CM_ACT_NONE; }
   }
   S->ac_tw = AC->tw;
   if (S->carry) AC->lean -= 0.08 * S->crate.ca;                /* lean back against the load */
@@ -776,7 +837,7 @@ static int body_step(cm_state *S, const cm_character *ch, const cm_input *inp, c
   cm_bctx B = *Bp;
   act_out AC;
   const double *root;
-  double lean, FL, bank, sway0, u[3], f[3], zax[3];
+  double lean, FL, bank, sway0, u[3], f[3], zax[3], br;
   int biped = ch->kind == CM_BIPED, kit_want, busy, ready, i;
 
   root = B.root;
@@ -794,10 +855,12 @@ static int body_step(cm_state *S, const cm_character *ch, const cm_input *inp, c
   if (!ready && S->act == CM_ACT_RELOAD) S->act = CM_ACT_NONE;
   if (inp->reload) cm_start_reload(S, ch, 1);
   fire_control(S, ch, inp, dt);
+  cm_spring_step(&S->brace, S->stun > 0 ? S->brace_h : 0, 60 / B.Tn, 1, dt);
+  br = cm_clamp(S->brace.x, 0, 1);
   cm_spring_step(&S->lean, (B.lean_base + AC.lean) * (biped ? 1 : 0.45), 38 / B.Tn, 0.8, dt);
   cm_spring_step(&S->armed, ready ? 1 : 0, 14, 1, dt);
   cm_spring_step(&S->flinch, 0, 27 / B.Tn, 0.5, dt);
-  lean = S->lean.x; FL = cm_clamp(S->flinch.x, -0.3, 1.2); bank = B.bank; sway0 = B.sway0;
+  lean = S->lean.x + 0.55 * br; FL = cm_clamp(S->flinch.x, -0.3, 1.2); bank = B.bank; sway0 = B.sway0;      /* a hard landing folds the body forward over the knees */
   set3(u, sin(lean), cos(lean), 0); set3(f, cos(lean), -sin(lean), 0); set3(zax, 0, 0, 1);
   pose->lean = lean; pose->pack = cm_clamp(S->pack.x, -0.06 * ch->L, 0.06 * ch->L);
 
@@ -849,8 +912,9 @@ static int body_step(cm_state *S, const cm_character *ch, const cm_input *inp, c
     const kit_def *kit = held_kit(S, ch);
     cm_action *act = &S->action;
     double e = S->armed.x, breath, chest[3], hl, hr_, head[3], piv[3], W, tws, rs = -1, q = 0, eP[2], eH[2], tk = 0, gA, swing, gz, fa[3], fal, g0[3];
-    double *hold[2] = { 0, 0 }, hp[3], pumped[3];
-    int an, np = 0, in_hand, s;
+    double *hold[2] = { 0, 0 }, hp[3], pumped[3], rk_l[3] = { 0, 0, 0 };
+    cm_action *rk;
+    int an, np = 0, in_hand, s, ih;
     cm_prop_pose *props = pose->prop;
     hand_over HO[2];
     cm_arm_pose *arms = pose->arm;
@@ -1046,7 +1110,34 @@ static int body_step(cm_state *S, const cm_character *ch, const cm_input *inp, c
       pose->has_carry = 1;
       copy3(pose->carry.c, cc); copy3(pose->carry.f, cf); copy3(pose->carry.u, cu); copy3(pose->carry.side, cs); copy3(pose->carry.size, cz); pose->carry.held = crate->held;
     }
+    /* something small in one hand, or that hand on its way to it, or setting it down */
+    rk = an == CM_ACT_TAKE || an == CM_ACT_PLACE ? act : 0;
+    ih = rk ? rk->hand : S->has_item ? S->item_hand : -1;
+    if (rk) cm_to_l(&B.fr, rk->target, rk_l);
+    if (rk && ih < 0) ih = rk->hand = hold[0] ? 1 : hold[1] ? 0 : rk_l[2] >= 0 ? 0 : 1;      /* the hand that is free; of two free ones the nearer */
+    if (ih >= 0) {
+      int sd2 = ih == 0 ? 1 : -1;
+      double keep[3], hp3[3], hk3 = 1, there[3];
+      FROM_CHEST(keep, 0.20, -0.33, sd2 * 0.15); copy3(hp3, keep);       /* where it is carried: in front of the hip */
+      if (rk) {
+        double bk3 = !rk->has_got ? 0 : cm_smooth(0, rk->back, rk->t - rk->got);
+        twp(u, rk_l, chest, -tws, there);
+        if (an == CM_ACT_TAKE) {
+          if (!rk->has_got) { copy3(hp3, there); hk3 = rk->r; } else if (S->has_item) lerp3(there, keep, bk3, hp3); else { copy3(hp3, there); hk3 = 1 - bk3; }
+        } else if (!rk->has_got) lerp3(keep, there, rk->r, hp3);
+        else if (S->has_item) lerp3(there, keep, bk3, hp3); else { copy3(hp3, there); hk3 = 1 - bk3; }
+      }
+      HO[ih].on = 1; copy3(HO[ih].p, hp3); HO[ih].k = hk3;
+      if (rk && rk->target[1] > chest[1]) set3(HO[ih].pole, -0.3, -0.6, sd2 * 0.8); else set3(HO[ih].pole, -0.5, -0.8, sd2 * 0.6);
+    }
 #undef FROM_CHEST
+    /* out of a hard landing: free hands go to the ground ahead of the feet */
+    if (br > 0.01) for (i = 0; i < 2; i++) if (!hold[i] && !HO[i].on) {
+      int sd2 = i == 0 ? 1 : -1;
+      double gp3[3];
+      set3(gp3, root[0] + 0.42 * ch->L, cm_ter(&B.fr, root[0] + 0.42 * ch->L, 0) + 0.04, root[2] + sd2 * 0.20);
+      HO[i].on = 1; twp(u, gp3, chest, -tws, HO[i].p); HO[i].k = br; set3(HO[i].pole, -0.5, -0.6, sd2 * 0.8);
+    }
 
     /* reins or handles, unless the hand is busy */
     if (B.has_hands) for (i = 0; i < 2; i++) if (!HO[i].on || !(HO[i].k > 0)) { HO[i].on = 1; twp(u, B.hands[i], chest, -tws, HO[i].p); HO[i].k = 1 - eH[i]; set3(HO[i].pole, -0.2, -1, i == 0 ? 0.5 : -0.5); }
@@ -1079,6 +1170,25 @@ static int body_step(cm_state *S, const cm_character *ch, const cm_input *inp, c
       twp(u, pw->mag_a, chest, ta, pw->mag_a); twp(u, pw->mag_b, chest, ta, pw->mag_b);
       twd(u, pw->dir, ta, pw->dir); twd(u, pw->up, ta, pw->up);
     }
+    if (rk && !rk->has_got) {
+      /* has the hand got there? At the moment it should have - or, hopping, at any moment in the air */
+      double hl[3], hd3;
+      int near, air_now = S->jump.stage == CM_JUMP_AIR, shut;
+      sub3(arms[ih].hand, rk_l, hl); hd3 = len3(hl); near = hd3 < TOUCH;
+      shut = air_now && near && (hd3 < 0.03 || hd3 > rk->dmin); rk->dmin = fmin(rk->dmin, hd3);
+      if (rk->hop != 0 ? shut || (rk->aired && !air_now) : rk->t >= rk->tc) {
+        rk->has_got = 1; rk->got = rk->t;
+        if (near && (an == CM_ACT_TAKE || S->has_item)) {
+          cm_event e;
+          memset(&e, 0, sizeof e); e.leg = -1; copy3(e.pos, rk->target); e.hand = ih;
+          if (an == CM_ACT_TAKE) { S->has_item = 1; S->item_kind = rk->item; S->item_hand = ih; e.type = CM_EV_TAKE; e.kind = rk->item; }
+          else { e.type = CM_EV_PLACE; e.kind = S->item_kind; S->has_item = 0; }
+          cm_event_push(S, &e);
+        }
+      }
+    }
+    pose->has_item = S->has_item;
+    if (S->has_item) { copy3(pose->item.c, arms[S->item_hand].hand); pose->item.hand = S->item_hand; pose->item.kind = S->item_kind; }
     gz = W * 0.6 * e * (1 - gA) + 0.3 * B.idle * cm_idle_noise(S->t, B.P, 5.0);
     copy3(pose->chest, chest); copy3(pose->head, head);
     set3(g0, cos(gz), sin(gz), 0); twd(u, g0, tws, pose->gaze);
@@ -1141,6 +1251,8 @@ static int body_step(cm_state *S, const cm_character *ch, const cm_input *inp, c
       if (pw->has_fore) point_w(&B.fr, pw->fore);
       point_w(&B.fr, pw->mag_a); point_w(&B.fr, pw->mag_b); dir_w(&B.fr, pw->dir); dir_w(&B.fr, pw->up);
     }
+    if (pose->has_item) { point_w(&B.fr, pose->item.c); copy3(S->item_pos, pose->item.c); }
+    S->has_item_pos = pose->has_item;
     if (pose->has_carry) { point_w(&B.fr, pose->carry.c); dir_w(&B.fr, pose->carry.f); dir_w(&B.fr, pose->carry.u); dir_w(&B.fr, pose->carry.side); copy3(S->crate_pos, pose->carry.c); }
     S->has_crate_pos = pose->has_carry;
   }
@@ -1162,7 +1274,13 @@ static void let_go(cm_state *S) {
     copy3(e.pos, S->has_crate_pos ? S->crate_pos : S->crate.at);
     cm_event_push(S, &e);
   }
-  S->carry = 0; S->act_crouch = 0; S->act_back = 0;
+  if (S->has_item) {
+    cm_event e;
+    memset(&e, 0, sizeof e); e.type = CM_EV_DROP; e.leg = -1; e.hd = S->h;
+    if (S->has_item_pos) copy3(e.pos, S->item_pos); else set3(e.pos, S->px, S->y, S->pz);
+    cm_event_push(S, &e);
+  }
+  S->carry = 0; S->has_item = 0; S->act_crouch = 0; S->act_back = 0; S->act_rise = 0; S->hop_want = 0;
   if (S->act > CM_ACT_RELOAD) S->act = CM_ACT_NONE;
 }
 static void no_chains(cm_state *S) { int i; S->tail.n = 0; for (i = 0; i < CM_MAX_LEGS; i++) S->arm[i].n = 0; }

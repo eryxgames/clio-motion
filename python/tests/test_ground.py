@@ -28,7 +28,7 @@ def ground(waves, wall):
 
 
 def inputs(v):
-    inp = {"speed": v[0], "crouch": v[1], "steer": v[2], "dir": v[5], "jump": bool(v[6])}
+    inp = {"speed": v[0], "crouch": v[1], "steer": v[2], "dir": v[5], "jump": v[6]}
     if v[3]:
         inp["heading"] = v[4]
     if v[7]:

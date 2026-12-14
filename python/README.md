@@ -27,15 +27,20 @@ these: see the end.
 `claws`, `arms`, `mantle`, `wings` and the rest for the others. Points are in world coordinates.
 
 Inputs (all optional). Legs: `speed` (m/s), `crouch` (0..1), `steer` (-1..1) or `heading`
-(radians), `dir` (the way to go, measured from the facing), `jump`, `hit: {"impulse": [x, y, z]}`,
+(radians), `dir` (the way to go, measured from the facing), `jump` (`True`, or 0.3 to 1 for that part of the full height), `hit: {"impulse": [x, y, z]}`,
 `move: [vx, vz]` (drift while standing), `pounce` (animals). Soldier: `aim: [x, y, z]`, `fire`,
 `armed`, `kit` ("rifle", "pistols", "sword", "chaingun", "chainguns", "shotgun", "rpg", "flamer" for a soldier, a gunner and
 a commando - any of them carries any; "hands", "case", "trolley" for a person,
 a woman, a technician, a scientist and one in a hazmat suit, who have it in the hand whatever `armed` says), `reload`, `throw: {"target": [x, y, z]}`,
 `pickup: {"at": [x, y, z], "heading": a, "size": {"d": .., "h": .., "w": ..}}`, `putdown`,
+`take: {"at": [x, y, z], "item": "mushroom" | "teacup" | "book" | "apple", "hand": 0 | 1}` and `place: {"at": [x, y, z]}`
+(something small, with one hand: a squat, a lean, a stretch or a hop, by where it is; `pose["item"]` while it is held),
 `guard`, `block`, `punch: {"kind": "jab" | "cross" | "hook", "target": [x, y, z]}`, `track`,
 `swing: {"kind": "slash" | "chop" | "thrust"}`. Animals: `bite`, `pinch`, `sting`, `grab` (each
 `{"target": [x, y, z]}` or `{}`), `ink`. They mean what they mean in `js/README.md`.
+
+Events (`S.events`, to be emptied by the caller) now include `take`, `place`, `fall`, `bump` (`x`, `y`, `z` of a
+face's top edge, `over`, `v`: `grab_ledge` with that point catches it) and `impact` (`v`, `drop`, `hard`).
 
 Off the ground, a call changes the mode and `step` carries on:
 
@@ -149,6 +154,7 @@ forty times as fast as the Python, the same to nine digits.
         b = native.Body("hyena")
         b.step(1 / 60, {"speed": 1.4, "heading": 0.5})    # the same inputs as cm.step; b.step(1 / 60): the same again
         b.x, b.z, b.heading, b.speed, b.mode, b.events()
+        b.take([0.5, 0.76, -0.1], "teacup"); b.put([0.45, 1.3, 0.2]); b.item()    # for the next step; what is in the hand
         b.joints(), b.moves()                       # 12 and 16 numbers a joint
         m = native.bind(cm.mesh.build(rig))         # once; b.points(m): the model's corners, an array('d')
 

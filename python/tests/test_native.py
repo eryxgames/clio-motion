@@ -25,7 +25,7 @@ import test_body  # noqa: E402
 
 TOL = 1e-6
 TALLY = ("fire", "reload", "loaded", "throw", "grab", "putdown", "punch", "strike", "land", "jump", "hit", "drop", "bite", "pounce",
-         "pinch", "sting", "ink", "grip", "top", "die", "mount", "dismount")
+         "pinch", "sting", "ink", "grip", "top", "die", "mount", "dismount", "take", "place", "fall", "bump", "impact")
 MODES = ("ground", "ladder", "ragdoll", "swim", "fly", "ledge", "ride")
 bad = 0
 
@@ -59,13 +59,15 @@ def replay(path):
     g = [float(x) for x in lines[1].split()[1:]]
     nw = int(g[0])
     waves, wall = [g[1 + 4 * k: 5 + 4 * k] for k in range(nw)], ((g[2 + 4 * nw], g[3 + 4 * nw]) if g[1 + 4 * nw] else None)
-    changes, calls, mchanges, mcalls, wants, style, mname, ladder = {}, {}, {}, {}, [], None, None, None
+    changes, calls, mchanges, mcalls, wants, style, mname, ladder, more = {}, {}, {}, {}, [], None, None, None, {}
     for ln in lines[2:]:
         w = ln.split()
         if not w:
             continue
         if w[0] in ("i", "j"):
             (changes if w[0] == "i" else mchanges)[int(w[1])] = (ctypes.c_double * native.NIN)(*[float(x) for x in w[2:2 + native.NIN]])
+            if w[0] == "i":                                 # what came after 0.29: take, where, hand, item, place, where
+                more[int(w[1])] = [float(x) for x in w[2 + native.NIN:]]
         elif w[0] in ("c", "d"):
             (calls if w[0] == "c" else mcalls).setdefault(int(w[1]), []).append([float(x) for x in w[2:]])
         elif w[0] == "s":
@@ -91,7 +93,7 @@ def replay(path):
         return b
     b, m = make(head[2]), (make(mname) if mname else None)
     zero = (ctypes.c_double * native.NIN)()
-    inp, minp = zero, zero
+    inp, minp, extra = zero, zero, []
 
     def call(body, c):
         code = int(c[0])
@@ -112,6 +114,11 @@ def replay(path):
             minp = mchanges.get(i, minp)
             m.step_numbers(1 / hz, minp)
         inp = changes.get(i, inp)
+        extra = more.get(i, extra)
+        if len(extra) >= 10 and extra[0]:
+            b.take(extra[1:4], int(extra[5]), int(extra[4]) - 1)
+        if len(extra) >= 10 and extra[6]:
+            b.put(extra[7:10])
         if b.step_numbers(1 / hz, inp) != 0:
             return n, wrong + 1, worst, "step %d failed" % i
         for e in b.events():
@@ -119,9 +126,9 @@ def replay(path):
         if i % every == every - 1:
             want = wants[k]
             got = [tally[t] for t in TALLY] + [MODES.index(b.mode)]
-            if got != [int(x) for x in want[-24:-2]] + [int(want[-1])]:
+            if got != [int(x) for x in want[-29:-2]] + [int(want[-1])]:
                 wrong += 1
-                first = first or "sample %d: events and mode %s, expected %s" % (k, got, want[-24:])
+                first = first or "sample %d: events and mode %s, expected %s" % (k, got, want[-29:])
             if k in skel:
                 name, nj, nums = skel[k]
                 joints, moves = numbers_of(b.joints(), b.moves())

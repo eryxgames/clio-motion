@@ -22,6 +22,12 @@ Pages serving `/docs` it is at https://eryxgames.github.io/clio-motion/).
 - Ladders, and a ledge grab: hang by the hands, pull up, stand on top.
 - Weapons as data: rifle, two pistols, sword and shield; aiming, recoil, reload, swings, block.
 - Hands: throwing, lifting and carrying a crate, a fighting stance and three punches.
+- Small things taken with one hand from wherever they are and put down again: a squat to the
+  floor, a lean to a table, a stretch on the toes to a shelf, a hop to a branch - chosen by where
+  the thing is, not by name.
+- Ground that ends: a fall off an edge on the arc the speed gives, a landing as hard as the fall
+  was long (taken deep, hands out), faces that stop the body and whose edge can be caught, stairs
+  taken a step or two at a time. Jumps of the same height at any step length.
 - Weapons that change hands: a rifle, two pistols, a sword and shield, a chaingun fired from the
   hip (its barrels come up to speed before the first round) and a pair of them, a shotgun pumped
   between shots, a rocket launcher steadied, fired and loaded again, a flamethrower with its
@@ -82,10 +88,10 @@ the bottom, each stage checked against the reference before the next one starts.
 
 Stage 1 agrees with the reference to the last bit or two on 1,569 recorded cases, in both languages
 (160 of them are stage 5a's rule for placing a part's picture).
-Stage 2 reproduces 30 recorded runs (1,062 sampled poses of every character) to the ten digits they are
-recorded with. Stages 3 and 4 reproduce 115 whole-body runs (4,974 poses of all
+Stage 2 reproduces 39 recorded runs (1,374 sampled poses of every character) to the ten digits they are
+recorded with. Stages 3 and 4 reproduce 132 whole-body runs (5,694 poses of all
 nineteen characters: every number of the pose, the count of each event, what the events carry, and
-the mode the body is in). Stage 5a reproduces the skeleton of every third of those poses (1,658:
+the mode the body is in). Stage 5a reproduces the skeleton of every third of those poses (1,898:
 the joints, the parts they carry, the draw order and shading, the moves). Stage 5b, in Python,
 records every clip of every character as the reference's baker does (697 clips, 9,401 poses),
 and dresses people from the wardrobe as the reference does (45 looks).
@@ -109,6 +115,17 @@ JavaScript, live:
     const S = M.createState(ch, env);
     const style = { bounce: 1, stride: 1, arm: 1, lean: 1, step: 1, snap: 0.3 };
     const pose = M.step(S, ch, { speed: 1.4, steer: 0.5, armed: true }, style, env, 1 / 60);
+
+    // something small, with one hand: for one step, then the body does the rest
+    M.step(S, ch, { take: { at: [0.5, 0.76, -0.1], item: 'teacup' } }, style, env, 1 / 60);
+    // ... S.events has { type: 'take', pos, hand, kind } when the hand got there; pose.item is the thing while it is held
+    M.step(S, ch, { place: { at: [0.45, 1.3, 0.2] } }, style, env, 1 / 60);
+
+    // ground that ends: the events say what happened, the game says what it means
+    for (const e of S.events) {
+      if (e.type === 'bump' && e.over < 2.3) M.grabLedge(S, ch, env, [e.x, e.y, e.z]);   // a face ahead: catch its edge
+      if (e.type === 'impact' && e.hard > 1.2) M.step(S, ch, { die: {} }, style, env, 1 / 60);   // too far a fall
+    }
 
 Bake files for an engine:
 
@@ -207,6 +224,11 @@ a pose; the Python recorder has to give the same.
   perching; a bat (erratic, flapping, roosting upside down); hovering insects with darting moves;
   a floating creature that drifts and bobs with no wings at all (a beholder, a jellyfish of the
   air), steered by small corrections.
+- Next for people: sitting and standing up, pushing and pulling, a roll out of a hard landing, a
+  crawl, swimming, falling free, dancing to a tempo; keeping apart in a crowd (a sidestep, a
+  turned shoulder, a shortened stride); a two-handed sword with its footwork. See
+  [notes/motion-study.md](notes/motion-study.md) for what has been measured so far and how many
+  bodies a core steps.
 - More kinds of body worth simulating: a snake or worm (travel by a wave along the body), a
   walking plant (roots as legs, a stalk that sways and a head that snaps), a slime or blob (a
   soft outline that stretches and recoils), a centipede (a wave of many legs), a fish and an eel

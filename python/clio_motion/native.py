@@ -35,9 +35,10 @@ except ImportError:                     # pragma: no cover
 HERE = os.path.dirname(os.path.abspath(__file__))
 NAMES = {"win32": "clio_motion.dll", "darwin": "libclio_motion.dylib"}
 DIRS = []                               # more folders to look in (a program that fetches the library adds its own)
-NIN, NEV = 82, 22
+NIN, NEV = 82, 27
 EVENTS = ("hit", "jump", "land", "fire", "reload", "loaded", "throw", "grab", "putdown", "punch", "strike", "drop", "bite",
-          "pounce", "pinch", "sting", "ink", "grip", "top", "die", "mount", "dismount")
+          "pounce", "pinch", "sting", "ink", "grip", "top", "die", "mount", "dismount", "take", "place", "fall", "bump", "impact")
+ITEMS = {"mushroom": 1, "teacup": 2, "book": 3, "apple": 4}
 MODES = ("ground", "ladder", "ragdoll", "swim", "fly", "ledge", "ride")
 CALLS = {"enter_swim": 1, "leave_swim": 2, "enter_fly": 3, "leave_fly": 4, "enter_ladder": 5, "leave_ladder": 6, "grab_ledge": 7,
          "place": 8, "stand": 9, "dismount": 11}
@@ -76,6 +77,8 @@ def _declare(lib):
             ("cm_body_reset", None, [P]), ("cm_body_place", None, [P, c.c_double, c.c_double, c.c_double]),
             ("cm_body_step", c.c_int, [P, D, c.c_double]), ("cm_body_call", c.c_int, [P, c.c_int, D]),
             ("cm_body_mount", c.c_int, [P, P]), ("cm_body_state", None, [P, D]), ("cm_body_events", None, [P, I]),
+            ("cm_body_events_n", c.c_int, [P, I, c.c_int]), ("cm_body_take", None, [P, D, c.c_int, c.c_int]), ("cm_body_put", None, [P, D]),
+            ("cm_body_item", c.c_int, [P, D]),
             ("cm_body_rig", c.c_char_p, [P]), ("cm_body_joints", c.c_int, [P, D]), ("cm_body_moves", c.c_int, [P, D]),
             ("cm_body_points", c.c_int, [P, c.c_int, I, D, D, D]), ("cm_body_skin", c.c_int, [P, c.c_int, D, I, I, D, D, D])):
         f = getattr(lib, name)
@@ -204,7 +207,7 @@ def encode(inp, out):
     h = hit.get("impulse") if isinstance(hit, dict) else None
     mv, pc = g("move"), g("pounce")
     out[0], out[1], out[2] = g("speed") or 0.0, g("crouch") or 0.0, g("steer") or 0.0
-    out[3], out[4], out[5], out[6] = (0.0 if g("heading") is None else 1.0), g("heading") or 0.0, g("dir") or 0.0, 1.0 if g("jump") else 0.0
+    out[3], out[4], out[5], out[6] = (0.0 if g("heading") is None else 1.0), g("heading") or 0.0, g("dir") or 0.0, 1.0 if g("jump") is True else float(g("jump") or 0.0)
     out[7] = 1.0 if h else 0.0
     v3(8, h)
     out[11], out[12], out[13] = (1.0, mv[0], mv[1]) if mv else (0.0, 0.0, 0.0)
@@ -306,6 +309,8 @@ class Body:
         self._in[24] = 1.0                               # armed
         self._state = (ctypes.c_double * 8)()
         self._ev = (ctypes.c_int * NEV)()
+        self._at = (ctypes.c_double * 3)()
+        self._it = (ctypes.c_double * 5)()
         self._frame = (ctypes.c_double * 12)()
         self._nums = (ctypes.c_double * (16 * 56))()
         self._kept = []                                  # what the library points at, kept alive: a grid, a mount
@@ -341,12 +346,34 @@ class Body:
         """One step; ``inp``: the inputs (a dictionary), or None for the same as the last step."""
         if inp is not None:
             encode(inp, self._in)
+            tk, pl = inp.get("take"), inp.get("place")
+            if tk:
+                self.take(tk["at"], tk.get("item"), tk.get("hand"))
+            if pl:
+                self.put(pl["at"])
             ok = self.lib.cm_body_step(self.ptr, self._in, dt)
         else:
             ok = self.lib.cm_body_step(self.ptr, None, dt)
         self._fresh = False
         if ok != 0:
             raise ValueError("the step failed")
+
+    def take(self, at, item=None, hand=None):
+        """At the next step: take something small with one hand from the point ``at`` of the world. ``item``:
+        "mushroom", "teacup", "book", "apple" or its number; ``hand``: 0 the right, 1 the left, None the body's choice."""
+        self._at[0], self._at[1], self._at[2] = at[0], at[1], at[2] if len(at) > 2 else 0.0
+        self.lib.cm_body_take(self.ptr, self._at, 0 if hand not in (0, 1) else hand + 1, ITEMS.get(item, item if isinstance(item, int) else 0))
+
+    def put(self, at):
+        """At the next step: put what is in the hand down at the point ``at`` of the world."""
+        self._at[0], self._at[1], self._at[2] = at[0], at[1], at[2] if len(at) > 2 else 0.0
+        self.lib.cm_body_put(self.ptr, self._at)
+
+    def item(self):
+        """The small thing in a hand: ``{"c": [x, y, z], "hand": 0 or 1, "kind": number}``, or None."""
+        if not self.lib.cm_body_item(self.ptr, self._it):
+            return None
+        return {"c": list(self._it[:3]), "hand": int(self._it[3]), "kind": int(self._it[4])}
 
     def step_numbers(self, dt, numbers):
         """One step with the inputs as the 82 numbers themselves (a ctypes array of doubles)."""
@@ -383,7 +410,7 @@ class Body:
 
     def events(self):
         """The events since the last call, by name: ``["land", "land", "bite"]``."""
-        self.lib.cm_body_events(self.ptr, self._ev)
+        self.lib.cm_body_events_n(self.ptr, self._ev, NEV)
         return [EVENTS[k] for k in range(NEV) for _ in range(self._ev[k])]
 
     def rig(self):

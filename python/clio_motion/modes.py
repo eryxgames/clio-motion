@@ -53,9 +53,15 @@ def let_go(S):
     if S.carry and S.carry["held"]:
         c = S.pose.get("carry") if S.pose else None
         S.events.append({"type": "drop", "pos": list(c["c"]) if c else list(S.carry["at"]), "heading": S.h})
+    if S.item:
+        it = S.pose.get("item") if S.pose else None
+        S.events.append({"type": "drop", "pos": list(it["c"]) if it else [S.px, S.y, S.pz], "heading": S.h})
     S.carry = None
+    S.item = None
     S.act_crouch = 0.0
     S.act_back = 0.0
+    S.act_rise = 0.0
+    S.hop_want = 0.0
     if S.act and S.act["name"] != "reload":
         S.act = None
 
