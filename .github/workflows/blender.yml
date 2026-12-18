@@ -1,0 +1,19 @@
+name: blender
+# Blender as a Python module (a large download): run by hand from the Actions tab.
+on: workflow_dispatch
+jobs:
+  blender:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install bpy
+      - name: The add-on, the whole way round
+        run: python tools/blender/test_addon.py
+      - name: Live in Blender - the test scenes
+        run: python tools/blender/test_scenes.py

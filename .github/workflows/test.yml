@@ -27,6 +27,8 @@ jobs:
         run: |
           make -C c shared
           CLIO_MOTION_LIB=$PWD/c/build/libclio_motion.so CLIO_MOTION_REQUIRE=1 python python/tests/test_native.py
+      - name: The C library under C#, against the reference
+        run: LD_LIBRARY_PATH=$PWD/c/build dotnet run --project engines/csharp/test -c Release -- spec
       - name: The C and Python examples draw the same picture
         run: |
           for n in soldier horse scorpion octopus person hazmat woman fish snake worm blob; do

@@ -236,7 +236,11 @@ except RuntimeError as ex:
 FIT = os.path.join(OUT, "fit")
 for name in names + ["soldier_crest", "dragon_from_glb", "soldier_bound", "horse_bound", "scorpion_bound"]:
     cid = name.split("_")[0]
-    kit = ["--kit", name.split("_")[1]] if name in ("soldier_pistols", "soldier_sword") else []
+    kit = []                                      # a rig built for a kit other than the character's own is baked with it
+    if "_" in name and os.path.exists(T + name + ".rig.json"):
+        with open(T + name + ".rig.json", encoding="utf-8") as fh:
+            k = json.load(fh).get("kit")
+        kit = ["--kit", k] if k else []
     r = subprocess.run(["node", os.path.join(ROOT, "tools", "gaitbake.js"), cid, "--model", os.path.join(OUT, name + ".glb"), "--out", FIT] + kit, capture_output=True, text=True)
     last = (r.stdout.strip().split("\n") or [""])[-1]
     expect(r.returncode == 0 and os.path.exists(os.path.join(FIT, name + "_clips.glb")), "clips onto %s: %s" % (name, last[last.find(":") + 2:] if ":" in last else r.stdout + r.stderr))

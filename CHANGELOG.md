@@ -1,5 +1,24 @@
 # Changelog
 
+## Unreleased
+
+Towards 0.32: the library in 3D engines. Nothing in the library itself has changed.
+
+- **Blender, live.** `tools/blender/clio_motion_live.py`: the library steps a body and an armature built on
+  `templates/3d` follows it frame by frame, with the ground taken from any mesh and the target from any object;
+  the bones can be keyed, the model made a collision body for cloth.
+- **Blender, test scenes.** `tools/blender/test_scenes.py` builds four scenes (every character; aiming all the
+  way round; a mesh of hills as the ground; a cape as Blender's cloth), measures in Blender what came of them,
+  and saves them as `.blend` files that play with nothing installed. Run with Blender 5.3.1: all pass.
+- **C#.** `engines/csharp/ClioMotion.cs`: the C library behind one class, in one file, for Unity, Godot's .NET
+  build or any .NET program. Its test plays every recorded run through it: 149 runs, 0 wrong.
+- `tools/blender/test_addon.py` bakes each kit's rig with its kit (six rigs added since 0.30 failed there); it
+  passes with Blender 5.3.1.
+- [`engines/README.md`](engines/README.md): the ways into an engine, what is tested where, what the scenes
+  found, and what the library could offer cloth and physics.
+
+Not run in Unity, Godot or Unreal.
+
 ## 0.31.0
 
 Limbs that keep clear of one another; water; bodies with no legs; many bodies at once.
