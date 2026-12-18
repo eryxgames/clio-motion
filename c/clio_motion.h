@@ -447,7 +447,7 @@ __asm__(".symver exp,exp@GLIBC_2.17"); __asm__(".symver pow,pow@GLIBC_2.17"); __
 __asm__(".symver log,log@GLIBC_2.17");
 #  endif
 #endif
-#define CM_VERSION "0.31.0"
+#define CM_VERSION "0.32.0"
 #define CM_NIN 82                                  /* how many numbers the inputs are */
 #define CM_NIN2 92                                 /* with the ones that came after 0.29 (cm_input_from_numbers_n) */
 #define CM_NIN3 94                                 /* and with the ones that came with 0.31: 92 dive (metres under the surface)  93 dart */
@@ -514,6 +514,16 @@ CM_API int cm_body_events_n(void *body, int *out, int n);
 CM_API const char *cm_body_rig(void *body);
 CM_API int cm_body_joints(void *body, double *out);
 CM_API int cm_body_moves(void *body, double *out);
+/* What an engine needs to build the skeleton, or to find it in a model, with no rig file. Joint j of the rig the pose
+   is on now: its name ("" past the end) and its parent's number (-1: none). The joints in the template pose, twelve
+   numbers each as cm_body_joints gives them. The stand-in model's solid parts in the template pose, nine numbers
+   each: the joint that carries it, the capsule's two ends (glTF's axes; a ball has them the same), its radius, its
+   colour as 0xRRGGBB - for a model to look at, or as collision shapes for an engine's cloth. cm_body_capsules(b, 0)
+   answers how many (at most CM_MAX_PARTS). cm_body_rest and cm_body_capsules return -1 if the pose fits no rig. */
+CM_API const char *cm_body_joint_name(void *body, int j);
+CM_API int cm_body_joint_parent(void *body, int j);
+CM_API int cm_body_rest(void *body, double *out);
+CM_API int cm_body_capsules(void *body, double *out);
 /* Points carried by joints (a stand-in model's corners): n points, each with its joint and its place in that
    joint's frame; out: three numbers each, in the pose's axes - or, with frame (twelve numbers: three rows of a 3 x 3
    matrix, then an offset), as frame's matrix times the point plus the offset. Returns n, or -1. */

@@ -176,6 +176,22 @@ namespace ClioMotion.Test
                       "named inputs: the same as the numbers (off by " + off + "); asked once, one jump (" + ev[(int)Event.Jump] + ")");
             }
 
+            // the skeleton from the library alone: names, parents, the template, the solid parts
+            using (var d = new Body("horse"))
+            {
+                d.Step(1.0 / 60);
+                var jn = new double[12 * Body.MaxJoints]; var rs = new double[12 * Body.MaxJoints]; var cp = new double[9 * Body.MaxParts]; var mv = new double[16 * Body.MaxJoints];
+                int n = d.Joints(jn), np = d.Capsules(cp), roots = 0; bool named = d.Rest(rs) == n && d.Moves(mv) == n && d.Capsules(null) == np; double off = 0;
+                for (int j = 0; j < n; j++) { named &= d.JointName(j).Length > 0 && d.JointParent(j) < n; if (d.JointParent(j) < 0) roots++; }
+                for (int q = 0; q < np; q++)            // a part's first end, moved by its joint's move, is on the joint or carried by it
+                {
+                    int j = (int)cp[9 * q]; named &= j >= 0 && j < n && cp[9 * q + 7] > 0;
+                    double x = mv[16 * j] * cp[9 * q + 1] + mv[16 * j + 4] * cp[9 * q + 2] + mv[16 * j + 8] * cp[9 * q + 3] + mv[16 * j + 12];
+                    if (q == 0) off = Math.Abs(x - (-jn[12 * j + 2]));
+                }
+                Check(named && roots >= 1 && np > 5 && d.JointName(n) == "" && off < 1e-4, "the skeleton from the library alone: " + n + " joints by name, " + np + " solid parts (first part off its joint by " + off.ToString("g2", CultureInfo.InvariantCulture) + ")");
+            }
+
             // a ground given as a grid: a ramp of 1 in 10 is climbed
             using (var c = new Body("hyena"))
             {

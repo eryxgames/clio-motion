@@ -13,17 +13,21 @@ matrix a joint: `world = move * rest`, in glTF's axes.
 
 ## What is tested, and where
 
-| | Test | Run here | Result |
+| | Test | Run where | Result |
 |---|---|---|---|
 | Blender, the add-on (import a rig, bind, check, export; clips put on the export and played back) | `python tools/blender/test_addon.py` | Blender 5.3.1 as a Python module | 149 checks pass; bones within 1.8 mm of the rig's joints in every clip |
 | Blender, live: four test scenes | `python tools/blender/test_scenes.py --render` | the same | all pass (below) |
 | C#: every recorded run through the binding | `dotnet run --project engines/csharp/test -- spec` | .NET 8 on Linux | 149 runs, 2,276 skeletons, 0 wrong (2.3e-9) |
-| Godot | `tools/godot/check_cutout.gd` (2D cutouts only) | not run: no Godot here | |
-| Unity, Unreal | none yet | not run | |
+| Unity, the package's own arithmetic: its four test scenes | `dotnet run --project engines/unity/Standin~` | .NET 8 on Linux, with a small stand-in for Unity's vectors, matrices and transforms | all pass |
+| Unity itself: the same four scenes | menu **CLIo Motion > Run the test scenes** | **not run: no Unity here** | |
+| Godot, the extension | `scons platform=windows use_mingw=yes` in `engines/godot` | built for Windows against Godot's 4.3 interface | compiles and links |
+| Godot itself: four test scenes | `godot --headless --path engines/godot/project` | **not run: no Godot here** | the script has only been parsed |
+| Unreal | none yet | | |
 
-Nothing in this folder has been run inside Unity, Godot or Unreal. The C# binding is checked as far as the
-library's own numbers; what an engine then does with them (its axes, its importer, its bones) is checked only for
-Blender.
+So: in Blender everything was run and measured. For Unity the arithmetic is checked but Unity has not seen the
+package. For Godot the extension is checked by the compiler against Godot's own interface, and the test scene's
+script has never been run. Both engines' scenes print the same lines as Blender's (`ok` or `FAIL`, with the
+numbers), so one run says what is wrong.
 
 ## Blender: live, and the test scenes
 
@@ -40,7 +44,7 @@ the rig), keying the bones if asked:
 Blender's cloth; `body.capsules()` gives the solid parts as capsules.
 
 `tools/blender/test_scenes.py` builds four scenes, measures in Blender what came of them, and saves each as a
-`.blend` with the motion keyed (they play with nothing installed). With Blender 5.3.1 and CLIo Motion 0.31.0:
+`.blend` with the motion keyed (they play with nothing installed). With Blender 5.3.1 and CLIo Motion 0.32.0:
 
 - **parade**: all 25 characters driven live. Blender's bones are within 0.02 mm of the library's joints; 1.7 ms a
   body a frame in Python.
@@ -52,6 +56,57 @@ Blender's cloth; `body.capsules()` gives the solid parts as capsules.
   not sink; no part's axis goes under the mesh, but for the raptor's toes (31 mm).
 - **cloth**: a cape, Blender's cloth, pinned at the shoulders, the body's model as the collision body, through
   standing, walking, running and a turn. Without the collision the cape goes 76 mm into the body; with it, 0 mm.
+
+## Godot (4.3 or later)
+
+`engines/godot` is a GDExtension: one class, `ClioMotionBody`, with the C library compiled in. It works from
+GDScript and from C#, in the standard build and the .NET one.
+
+    cd engines/godot
+    git clone --depth 1 https://github.com/godotengine/godot-cpp
+    scons                                   # or: scons platform=windows use_mingw=yes
+
+    godot --headless --path project         # the test scenes: prints the measurements, exits with 1 if any is out
+    godot --path project                    # the same, then stays open: bodies crossing hills
+
+In a game: copy `project/clio_motion.gdextension` and `project/bin` into it, import a model of `templates/3d`
+(or your own, built on that rig), and
+
+    var body := ClioMotionBody.new()
+    body.setup("soldier")
+    func _process(delta):
+        body.set_speed(1.4); body.set_armed(true); body.aim_at(skeleton.to_local(target.global_position))
+        body.step(delta)
+        body.pose(skeleton)                 # the bones, found by name
+
+Everything is in Godot's terms: metres, Y up, yaw about Y; the library's world is the skeleton node's own space.
+`ground_grid` takes heights sampled from a terrain; `capsules()` gives the solid parts for collision shapes
+(the test scene puts a `CapsuleShape3D` on a `BoneAttachment3D` for each); `set_input(index, value)` reaches any
+input `c/clio_motion.h` lists.
+
+## Unity (6 or later)
+
+`engines/unity` is a package: **Window > Package Manager > + > Add package from disk**, and choose its
+`package.json`. It needs the native library beside it: `clio_motion.dll` (or `libclio_motion.so`,
+`libclio_motion.dylib`) in `engines/unity/Runtime/Plugins/x86_64/` - built by `c/build.bat` or `make -C c shared`,
+or taken from a release.
+
+- **CLIo Motion > Run the test scenes**: the four scenes, measured, in the Console. From a shell:
+  `Unity -batchmode -projectPath <project> -executeMethod ClioMotion.ClioMotionTests.Run -logFile -`
+- **CLIo Motion > Make a scene to play**: every character walking in a ring; press Play.
+- The component **CLIo Motion > Body** on an empty object: choose a character, give it a speed and a target.
+  With nothing below it, it builds a stand-in from the library (a bone a joint, a capsule with a collider a
+  part); with a model built on the rig below it, untick *Build Stand In* and the bones are found by name.
+  `AddCapsules(false)` gives such a model the capsule colliders (for Unity's Cloth, hits and pushes);
+  `SetGround(terrain)` samples a terrain; `Body` is the whole interface of `engines/csharp/ClioMotion.cs`.
+
+The library's world is the object's own space, with x to the right, y up and z forward.
+
+## Windows binaries
+
+Releases will carry them (the workflow has still not run). Until then, built here with MinGW from this tree, and
+**not run on Windows**: `clio_motion.dll`, the Godot extension, and the C tests as programs
+(`c\test_body.exe` and the others, run from the `c` folder: they replay the recorded runs).
 
 ## What the scenes found (for the library)
 
@@ -71,8 +126,9 @@ Blender's cloth; `body.capsules()` gives the solid parts as capsules.
 4. **A foot's slope is the slope under the body's middle.** On ground that tilts sideways the foot is pitched to
    the centre line's slope, not its own, and it is never rolled to the side: the raptor's long toes show it. The
    landing after a jump reads the ground on the centre line too.
-5. **The flat interface has no ground but a level, waves or a grid**, and no joint names: a binding samples the
-   engine's terrain into a grid and reads the names from the rig file. Enough for now; a callback could come.
+5. **The flat interface had no joint names** (a binding had to read the rig file). Since 0.32 it gives the
+   names, the parents, the template pose and the solid parts. Its ground is still a level, waves or a grid: a
+   binding samples the engine's terrain into a grid. A callback could come.
 
 ## Cloth and physics: what the library can offer
 
@@ -81,7 +137,8 @@ The library moves a skeleton by rule; cloth, hair and loose things are the engin
 - **The body as a collision body.** The rig's parts are capsules bound to joints (`rig.json`: `parts`, each
   `joint`, `a`, `b`, `r`). In Blender the model itself collides (done, measured above). For Godot and Unity,
   whose cloth and spring bones want simple shapes: a capsule a part, made from the rig file and parented to the
-  bone. To do: the two small scripts, and the same cape test.
+  bone. Done for both as far as the shapes go (`capsules()`, `AddCapsules`), and measured in their test scenes;
+  a cape against them is still to do there.
 - **Chains in the library, where there is no cloth.** Tails, tentacles and the sting are already chains with
   follow-through that keep clear of the legs. A coat's skirt, a cape, a scarf, long hair or a plume could be the
   same chains (three to five of them) with a strip of mesh between: no solver, the same in all three languages,
@@ -115,9 +172,9 @@ These go in the reference first and then into C and Python, with recorded runs, 
 
 ## Next
 
-1. Godot and Unity: a component that poses a skeleton from the C# binding (Godot's .NET build) and a script that
-   builds the same four scenes and prints the same measurements, so that one run in the engine says whether it is
-   right. For Godot's standard build, a GDExtension over the same flat interface.
+1. Run the Godot and Unity scenes in the engines and mend what they find.
 2. In the library: facing what is aimed at, an exact aim, a scale for recoil, a foot's own slope and roll.
-3. Capsules for cloth in Godot and Unity; a coat or cape as chains.
+3. Cloth in Godot (a `SoftBody3D` cape against the capsules) and Unity (a `Cloth` against them) as measured
+   scenes; a coat or cape as the library's own chains.
 4. Variation by seed; the machine style.
+5. Unreal: the C library linked directly, a component, the same scenes.

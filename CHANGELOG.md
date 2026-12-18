@@ -1,23 +1,34 @@
 # Changelog
 
-## Unreleased
+## 0.32.0
 
-Towards 0.32: the library in 3D engines. Nothing in the library itself has changed.
+The library in 3D engines: Blender (run and measured), Unity and Godot (written, not yet run in the engines).
 
+- **The skeleton from the library alone.** The flat interface now gives what an engine needs with no rig file:
+  `cm_body_joint_name`, `cm_body_joint_parent`, `cm_body_rest` (the template pose) and `cm_body_capsules` (the
+  stand-in model's solid parts: joint, two ends, radius, colour - a model to look at, or collision shapes for
+  cloth). Python: `native.Body.joint_names()`, `.joint_parents()`, `.rest()`, `.capsules()`. Nothing else in the
+  library has changed; the recorded runs are the same.
 - **Blender, live.** `tools/blender/clio_motion_live.py`: the library steps a body and an armature built on
   `templates/3d` follows it frame by frame, with the ground taken from any mesh and the target from any object;
   the bones can be keyed, the model made a collision body for cloth.
 - **Blender, test scenes.** `tools/blender/test_scenes.py` builds four scenes (every character; aiming all the
   way round; a mesh of hills as the ground; a cape as Blender's cloth), measures in Blender what came of them,
   and saves them as `.blend` files that play with nothing installed. Run with Blender 5.3.1: all pass.
-- **C#.** `engines/csharp/ClioMotion.cs`: the C library behind one class, in one file, for Unity, Godot's .NET
-  build or any .NET program. Its test plays every recorded run through it: 149 runs, 0 wrong.
+- **C#.** `engines/csharp/ClioMotion.cs`: the C library behind one class, in one file, for Unity or any .NET
+  program. Its test plays every recorded run through it: 149 runs, 0 wrong.
+- **Unity** (6 or later). `engines/unity`: a package with a component that drives bones from the library - a
+  stand-in built from the library, or a model built on the rig - capsule colliders for the solid parts, the
+  ground from a terrain, and the four test scenes in the editor's menu. Its arithmetic is run in CI against a
+  stand-in for Unity's own (`engines/unity/Standin~`): all four scenes pass. **Not run in Unity.**
+- **Godot** (4.3 or later). `engines/godot`: a GDExtension, `ClioMotionBody`, with the library compiled in, for
+  GDScript and C#; a project whose main scene is the four test scenes. The extension compiles and links against
+  Godot's interface. **Not run in Godot.**
+- `tools/aim3d.js`: how well a weapon points at a target all round the body.
 - `tools/blender/test_addon.py` bakes each kit's rig with its kit (six rigs added since 0.30 failed there); it
   passes with Blender 5.3.1.
 - [`engines/README.md`](engines/README.md): the ways into an engine, what is tested where, what the scenes
   found, and what the library could offer cloth and physics.
-
-Not run in Unity, Godot or Unreal.
 
 ## 0.31.0
 

@@ -92,7 +92,7 @@ the bottom, each stage checked against the reference before the next one starts.
 | 5b. Clips recorded from the core at run time; a stand-in model in triangles that follows the skeleton | yes | | yes |
 | 5c. In an engine: CLIo (models moved by the library, carried in CLIo as `engine/motion`: clips for a game by beats, bodies run live, fliers and swimmers, a model of your own on the skeleton, lines) | | | yes |
 | 5d. The C core under another language: a shared library with a flat interface (bodies as plain numbers), loaded by Python as CLIo loads CLIo Picture | | yes | yes |
-| 5e. In an engine: Unity, Godot, Unreal | | | |
+| 5e. In an engine: Blender live (run and measured); Unity and Godot (written, checked as far as can be without the engines: [`engines/README.md`](engines/README.md)); Unreal (not begun) | | yes | yes |
 
 Stage 1 agrees with the reference to the last bit or two on 1,935 recorded cases, in both languages
 (some of them are stage 5a's rule for placing a part's picture).
@@ -113,7 +113,7 @@ runs: the skeleton for a 3D model built on `templates/3d`, or the parts back to 
 (`cm_skeleton_step`, `clio_motion.rig.skeleton`). The first engine is CLIo: a model in a game's
 `models.json` with `"motion": "hyena"` walks, attacks, staggers, falls as a rag doll and lies,
 with no clip kept in the game's files (CLIo carries the Python package; `tools/clio/carry.py`
-puts a newer one in). What is left is Unity, Godot and Unreal.
+puts a newer one in). For 3D engines see [`engines/README.md`](engines/README.md): Blender is driven live and measured; the Unity package and the Godot extension are written but have not been run in those engines; Unreal is left.
 
 ## Use
 
@@ -182,6 +182,7 @@ A model of your own (built on `templates/3d`, see [`templates/README.md`](templa
     python tools/blender/test_addon.py  # the Blender add-on, the whole way round (needs pip install bpy; not in CI)
     python tools/blender/test_scenes.py # Blender, live: four test scenes, measured (needs pip install bpy; not in CI)
     LD_LIBRARY_PATH=c/build dotnet run --project engines/csharp/test -- spec   # every recorded run through the C# binding
+    LD_LIBRARY_PATH=c/build dotnet run --project engines/unity/Standin~        # the Unity package's arithmetic, with no Unity
 
 After a change to `js/core.js` that is meant to change the motion, `npm run spec` records the
 reference again; the C and Python versions then have to follow.
@@ -217,7 +218,8 @@ a pose; the Python recorder has to give the same.
 
 ## Planned
 
-- Unity, Godot and Unreal, on top of the live skeleton.
+- Unity and Godot run and mended in the engines; Unreal, on top of the live skeleton.
+- Jointed wings (the dragon, a bat, a winged person), with the present wing kept as the simple rig.
 - A release of the shared library for every machine (the workflow is written; it has not run
   yet), and `--get-motion` in CLIo to fetch it.
 - Groups: a steering layer for flocks, swarms, herds and squads that gives each member the inputs

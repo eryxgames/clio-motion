@@ -247,6 +247,42 @@ CM_API int cm_body_moves(void *body, double *out) {
   for (j = 0; j < n; j++) cm_joint_move(&b->sk, j, out + 16 * j);
   return n;
 }
+CM_API const char *cm_body_joint_name(void *body, int j) {
+  cm_body *b = (cm_body *)body;
+  int n = skeleton(b);
+  return j >= 0 && j < n ? b->sk.rig->joints[j].name : "";
+}
+CM_API int cm_body_joint_parent(void *body, int j) {
+  cm_body *b = (cm_body *)body;
+  int n = skeleton(b);
+  return j >= 0 && j < n ? b->sk.rig->joints[j].parent : -1;
+}
+CM_API int cm_body_rest(void *body, double *out) {
+  cm_body *b = (cm_body *)body;
+  int n = skeleton(b), j;
+  for (j = 0; j < n; j++) { const cm_rig_joint *t = &b->sk.rig->joints[j]; c3(out + 12 * j, t->o); c3(out + 12 * j + 3, t->x); c3(out + 12 * j + 6, t->y); c3(out + 12 * j + 9, t->z); }
+  return n;
+}
+CM_API int cm_body_capsules(void *body, double *out) {
+  cm_body *b = (cm_body *)body;
+  int n = skeleton(b), j, i, np;
+  cm_skeleton t;
+  cm_part parts[CM_MAX_PARTS];
+  if (n < 0) return -1;
+  np = b->sk.rig->n_parts;
+  if (!out) return np;
+  memset(&t, 0, sizeof t);
+  t.rig = b->sk.rig; t.n = n;
+  for (j = 0; j < n; j++) { const cm_rig_joint *r = &t.rig->joints[j]; c3(t.joint[j].o, r->o); c3(t.joint[j].x, r->x); c3(t.joint[j].y, r->y); c3(t.joint[j].z, r->z); }
+  cm_skeleton_parts(&t, parts);
+  for (i = 0; i < np; i++) {                              /* the pose's axes to glTF's: (-z, y, x) */
+    const cm_part *q = &parts[i];
+    const double *e = q->def->has_b ? q->b : q->a;
+    double *o = out + 9 * i;
+    o[0] = q->def->joint; o[1] = -q->a[2]; o[2] = q->a[1]; o[3] = q->a[0]; o[4] = -e[2]; o[5] = e[1]; o[6] = e[0]; o[7] = q->def->r; o[8] = (double)q->def->color;
+  }
+  return np;
+}
 static void framed(const double *f, double x, double y, double z, double *out) {
   if (!f) { out[0] = x; out[1] = y; out[2] = z; return; }
   out[0] = f[0] * x + f[1] * y + f[2] * z + f[9];

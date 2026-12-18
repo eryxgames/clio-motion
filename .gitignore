@@ -18,3 +18,11 @@ c/build/
 bin/
 obj/
 *.blend1
+engines/godot/godot-cpp
+engines/godot/obj/
+engines/godot/project/bin/
+engines/godot/project/.godot/
+.sconsign.dblite
+*.os
+*.dll
+*.exe

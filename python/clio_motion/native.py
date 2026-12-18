@@ -81,6 +81,8 @@ def _declare(lib):
             ("cm_body_water", None, [P, c.c_int, c.c_double]), ("cm_body_dive", None, [P, c.c_double]), ("cm_body_dart", None, [P]),
             ("cm_body_item", c.c_int, [P, D]),
             ("cm_body_rig", c.c_char_p, [P]), ("cm_body_joints", c.c_int, [P, D]), ("cm_body_moves", c.c_int, [P, D]),
+            ("cm_body_joint_name", c.c_char_p, [P, c.c_int]), ("cm_body_joint_parent", c.c_int, [P, c.c_int]),
+            ("cm_body_rest", c.c_int, [P, D]), ("cm_body_capsules", c.c_int, [P, D]),
             ("cm_body_points", c.c_int, [P, c.c_int, I, D, D, D]), ("cm_body_skin", c.c_int, [P, c.c_int, D, I, I, D, D, D])):
         f = getattr(lib, name)
         f.restype, f.argtypes = res, args
@@ -443,6 +445,33 @@ class Body:
         if n < 0:
             raise ValueError("the pose fits no rig")
         return self._nums[:16 * n]
+
+    def joint_names(self):
+        """The names of the joints of the rig the pose is on, in the rig's order."""
+        n = self.lib.cm_body_joints(self.ptr, self._nums)
+        return [self.lib.cm_body_joint_name(self.ptr, j).decode("ascii") for j in range(max(n, 0))]
+
+    def joint_parents(self):
+        """Each joint's parent's number (-1: none)."""
+        n = self.lib.cm_body_joints(self.ptr, self._nums)
+        return [self.lib.cm_body_joint_parent(self.ptr, j) for j in range(max(n, 0))]
+
+    def rest(self):
+        """The joints in the template pose: twelve numbers each, as joints() gives them."""
+        n = self.lib.cm_body_rest(self.ptr, self._nums)
+        if n < 0:
+            raise ValueError("the pose fits no rig")
+        return self._nums[:12 * n]
+
+    def capsules(self):
+        """The stand-in model's solid parts in the template pose: (joint, a, b, radius, colour) each, the ends in
+        glTF's axes (a ball has them the same), the colour 0xRRGGBB.  Moved by its joint's move, a part is where the
+        pose has it: collision shapes for an engine's cloth, or a model to look at."""
+        n = self.lib.cm_body_capsules(self.ptr, self._nums)
+        if n < 0:
+            raise ValueError("the pose fits no rig")
+        v = self._nums
+        return [(int(v[9 * i]), v[9 * i + 1: 9 * i + 4], v[9 * i + 4: 9 * i + 7], v[9 * i + 7], int(v[9 * i + 8])) for i in range(n)]
 
     def _into(self, what, n):
         out = self._out.get(id(what))

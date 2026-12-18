@@ -165,6 +165,16 @@ def main():
     if os.environ.get("CLIO_MOTION_REQUIRE"):                # a library built from this tree is this version
         check(native.version() == cm.__version__, "the library is %s, the package %s" % (native.version(), cm.__version__))
         check(all(native.has_kit(k) for k in cm.KITS) and native.has_kit(None) and not native.has_kit("lance"), "the library knows every kit the package does")
+    # 0. the skeleton from the library alone: names, parents and solid parts are the rig's
+    for name in ("soldier", "horse", "blob"):
+        b = native.Body(name)
+        b.step_numbers(1 / 60, (ctypes.c_double * native.NIN)())
+        rig = cm.rig.rigs()[b.rig()]
+        caps = b.capsules()
+        check(b.joint_names() == [j["name"] for j in rig["joints"]] and [p if p is not None else -1 for p in b.joint_parents()] == [j["parent"] if j["parent"] is not None else -1 for j in rig["joints"]],
+              "%s: the library names its joints and their parents as the rig does" % name)
+        check(len(caps) == len(rig["parts"]) and all(abs(c[3] - q["r"]) < 1e-12 and c[0] == q["joint"] for c, q in zip(caps, rig["parts"])) and len(b.rest()) == 12 * len(rig["joints"]),
+              "%s: its solid parts are the rig's (%d)" % (name, len(caps)))
     # 1. the inputs as numbers: every line of inputs of every recorded run, to a dictionary and back
     lines = 0
     for path in sorted(glob.glob(os.path.join(HERE, "..", "..", "spec", "body", "*.txt"))):

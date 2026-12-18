@@ -162,6 +162,7 @@ forty times as fast as the Python, the same to nine digits.
         b.x, b.z, b.heading, b.speed, b.mode, b.events()
         b.take([0.5, 0.76, -0.1], "teacup"); b.put([0.45, 1.3, 0.2]); b.item()    # for the next step; what is in the hand
         b.water(0.0); b.dive(1.5); b.dart()                                       # a level water surface; a swimmer under it; a fish's burst
+        b.joint_names(); b.joint_parents(); b.rest(); b.capsules()                       # the skeleton and its solid parts, with no rig file
         b.joints(), b.moves()                       # 12 and 16 numbers a joint
         m = native.bind(cm.mesh.build(rig))         # once; b.points(m): the model's corners, an array('d')
 

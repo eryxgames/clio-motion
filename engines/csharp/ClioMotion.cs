@@ -36,6 +36,7 @@ namespace ClioMotion
         public const int InputCount = 82;       // CM_NIN
         public const int EventCount = 29;       // CM_NEV
         public const int MaxJoints = 56;
+        public const int MaxParts = 64;
         const string Lib = "clio_motion";
 
         [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] static extern IntPtr cm_version();
@@ -60,6 +61,10 @@ namespace ClioMotion
         [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] static extern IntPtr cm_body_rig(IntPtr body);
         [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] static extern int cm_body_joints(IntPtr body, double[] numbers);
         [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] static extern int cm_body_moves(IntPtr body, double[] numbers);
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] static extern IntPtr cm_body_joint_name(IntPtr body, int j);
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] static extern int cm_body_joint_parent(IntPtr body, int j);
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] static extern int cm_body_rest(IntPtr body, double[] numbers);
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] static extern int cm_body_capsules(IntPtr body, double[] numbers);
 
         IntPtr mem;
         GCHandle grid;                           // a ground given as a grid is not copied by the library: kept here
@@ -210,6 +215,18 @@ namespace ClioMotion
         /// <summary>Sixteen numbers a joint: the matrix that takes anything bound to it from the template pose to
         /// where it is now (glTF's axes, column after column). numbers: room for 16 * MaxJoints.</summary>
         public int Moves(double[] numbers) { return cm_body_moves(mem, numbers); }
+
+        /// <summary>Joint j of the rig the pose is on now: its name ("" past the end) and its parent (-1: none).</summary>
+        public string JointName(int j) { return Marshal.PtrToStringAnsi(cm_body_joint_name(mem, j)); }
+        public int JointParent(int j) { return cm_body_joint_parent(mem, j); }
+
+        /// <summary>The joints in the template pose, twelve numbers each as Joints() gives them.</summary>
+        public int Rest(double[] numbers) { return cm_body_rest(mem, numbers); }
+
+        /// <summary>The stand-in model's solid parts in the template pose, nine numbers each: the joint that carries
+        /// it, the capsule's two ends (glTF's axes; a ball has them the same), its radius, its colour as 0xRRGGBB.
+        /// Moved by its joint's move a part is where the pose has it. numbers: room for 9 * MaxParts; null: how many.</summary>
+        public int Capsules(double[] numbers) { return cm_body_capsules(mem, numbers); }
 
         public bool Holds(out double x, out double y, out double z, out Item item)
         {

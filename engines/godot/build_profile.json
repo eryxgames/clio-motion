@@ -1,0 +1,1 @@
+{ "enabled_classes": ["RefCounted", "Skeleton3D", "Node3D", "OS", "Engine", "ClassDBSingleton", "WorkerThreadPool", "FileAccess", "ResourceLoader", "ProjectSettings", "Time", "XMLParser"] }

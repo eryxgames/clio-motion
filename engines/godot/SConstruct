@@ -1,0 +1,29 @@
+#!/usr/bin/env python
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Daniel Sandner
+#
+# Builds the CLIo Motion extension for Godot 4.3 and later.  Needs SCons, a C++ compiler and godot-cpp beside this file:
+#
+#     git clone --depth 1 https://github.com/godotengine/godot-cpp
+#     scons                                   (this machine; target=template_release for a game's release)
+#     scons platform=windows use_mingw=yes    (for Windows, from Linux)
+#
+# The library lands in project/bin, where project/clio_motion.gdextension looks for it.
+import os
+
+profile = os.path.abspath("build_profile.json")
+env = SConscript("godot-cpp/SConstruct", {"api_version": "4.3", "build_profile": profile})
+
+env.Append(CPPPATH=["src/", "../../c/"])
+env.Append(CPPDEFINES=["CM_STATIC"])
+sources = Glob("src/*.cpp")
+core = ["clio_motion.c", "clio_motion_api.c", "clio_motion_body.c", "clio_motion_characters.c", "clio_motion_ground.c",
+        "clio_motion_rig.c", "clio_motion_rigs.c"]
+cenv = env.Clone()
+cenv["CFLAGS"] = [f for f in env.get("CFLAGS", []) if not str(f).startswith("-std")] + ["-std=c99"]
+for name in core:
+    sources.append(cenv.SharedObject("obj/" + name.replace(".c", env["suffix"]), "../../c/" + name))
+
+library = env.SharedLibrary("project/bin/libclio_motion_godot{}{}".format(env["suffix"], env["SHLIBSUFFIX"]), source=sources)
+env.NoCache(library)
+Default(library)

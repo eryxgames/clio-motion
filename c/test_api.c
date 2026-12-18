@@ -44,6 +44,26 @@ int main(void) {
     check(cm_body_joints(b, joints) == n && cm_body_moves(b, moves) == n && n > 1 && !strcmp(cm_body_rig(b), sk.rig->name), "its skeleton is the pose's", ch->id);
     for (i = 0; i < n; i++) { int k; for (k = 0; k < 3; k++) { double d = fabs(joints[12 * i + k] - sk.joint[i].o[k]); if (d > worst) worst = d; d = fabs(joints[12 * i + 6 + k] - sk.joint[i].y[k]); if (d > worst) worst = d; } }
     check(worst < 1e-12, "joint for joint", ch->id);
+    {                                                       /* what an engine builds the skeleton and its solid parts from */
+      double rest12[12 * CM_MAX_JOINTS], caps[9 * CM_MAX_PARTS], mv[16], off = 0;
+      cm_part posed[CM_MAX_PARTS];
+      int np = cm_body_capsules(b, NULL), same = 1, q;
+      for (i = 0; i < n; i++) same = same && !strcmp(cm_body_joint_name(b, i), sk.rig->joints[i].name) && cm_body_joint_parent(b, i) == sk.rig->joints[i].parent;
+      check(same && !cm_body_joint_name(b, n)[0] && cm_body_joint_parent(b, n) == -1, "its joints have the rig's names and parents", ch->id);
+      check(cm_body_rest(b, rest12) == n && fabs(rest12[0] - sk.rig->joints[0].o[0]) < 1e-12 && fabs(rest12[12 * (n - 1) + 7] - sk.rig->joints[n - 1].y[1]) < 1e-12, "its template pose is the rig's", ch->id);
+      check(np == sk.rig->n_parts && cm_body_capsules(b, caps) == np && cm_skeleton_parts(&sk, posed) == np, "its solid parts are the rig's", ch->id);
+      for (q = 0; q < np; q++) {                            /* a capsule moved by its joint's move is the part where the pose has it */
+        const double *c = caps + 9 * q, *e = posed[q].def->has_b ? posed[q].b : posed[q].a;
+        double want[6], got[6]; int k, h;
+        want[0] = -posed[q].a[2]; want[1] = posed[q].a[1]; want[2] = posed[q].a[0]; want[3] = -e[2]; want[4] = e[1]; want[5] = e[0];
+        cm_joint_move(&sk, (int)c[0], mv);
+        for (h = 0; h < 2; h++) for (k = 0; k < 3; k++) got[3 * h + k] = mv[k] * c[1 + 3 * h] + mv[4 + k] * c[2 + 3 * h] + mv[8 + k] * c[3 + 3 * h] + mv[12 + k];
+        for (k = 0; k < 6; k++) if (fabs(got[k] - want[k]) > off) off = fabs(got[k] - want[k]);
+        if (c[7] != posed[q].def->r || (int)c[0] != posed[q].def->joint) off = 1;
+      }
+      if (off >= 2e-5) printf("      off by %.3g\n", off);
+      check(off < 2e-5, "a capsule moved by its joint's move is the part where the pose has it (the template's axes are kept to six places)", ch->id);
+    }
     check(cm_body_points(b, 4, joint, local, NULL, pts) == 4 && fabs(pts[0] - sk.joint[0].o[0]) < 1e-12 && fabs(pts[7] - sk.joint[1].o[1]) < 1e-12, "a point at a joint is the joint", ch->id);
     check(cm_body_points(b, 4, joint, local, frame, pts) == 4 && fabs(pts[0] - (2 * sk.joint[0].o[2] + 5)) < 1e-12 && fabs(pts[1] - (2 * sk.joint[0].o[0] + 6)) < 1e-12 && fabs(pts[2] - (2 * sk.joint[0].o[1] + 7)) < 1e-12, "and through a frame", ch->id);
     joint[3] = n;

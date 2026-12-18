@@ -147,6 +147,12 @@ plays all 149 recorded runs through the library from Python and gets the referen
 events and modes. On Linux the library asks for the maths functions as the oldest C library
 has them, so one built on a new system loads on an old one.
 
+Since 0.32 the skeleton can be had from the library alone, with no rig file: `cm_body_joint_name(b, j)` and
+`cm_body_joint_parent(b, j)` for the rig the pose is on now, `cm_body_rest(b, out)` for the joints in the template pose
+(twelve numbers each), and `cm_body_capsules(b, out)` for the stand-in model's solid parts (nine numbers each: joint,
+two ends in glTF's axes, radius, colour). A part moved by its joint's move (`cm_body_moves`) is where the pose has it:
+a model to look at, or collision shapes for an engine's cloth. `engines/` has what is built on this for Unity and Godot.
+
 Since 0.31 there is water, and there are bodies with no legs (a fish, a shark, an eel; a snake, a worm; a blob),
 which `cm_step` steps like any other. `cm_set_water(&S, fn, user)` gives the surface (the function answers its
 height at a place, or `CM_NO_WATER`); through the flat interface `cm_body_water(b, 1, level)` sets a level

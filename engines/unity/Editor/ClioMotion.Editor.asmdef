@@ -1,0 +1,1 @@
+{ "name": "ClioMotion.Editor", "rootNamespace": "ClioMotion", "references": ["ClioMotion"], "includePlatforms": ["Editor"], "autoReferenced": true }

@@ -1,0 +1,8 @@
+; CLIo Motion: test scenes for Godot (4.3 or later).  SPDX-License-Identifier: Apache-2.0.  Copyright 2026 Daniel Sandner
+config_version=5
+
+[application]
+
+config/name="CLIo Motion test scenes"
+run/main_scene="res://test_scenes.tscn"
+config/features=PackedStringArray("4.3")

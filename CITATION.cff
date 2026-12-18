@@ -7,8 +7,8 @@ authors:
   - family-names: Sandner
     given-names: Daniel
     orcid: "https://orcid.org/0000-0002-1041-814X"
-version: "0.31.0"
-date-released: "2026-12-14"
+version: "0.32.0"
+date-released: "2026-12-18"
 license: Apache-2.0
 repository-code: "https://github.com/eryxgames/clio-motion"
 identifiers:
