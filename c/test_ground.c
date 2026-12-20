@@ -114,5 +114,6 @@ int main(int argc, char **argv) {
     else if (bad) wrong++;
   }
   printf("C ground step: %d replays, %d samples, %d replays wrong, largest difference %.3g\n", runs, samples, wrong, worst);
+  if (!runs) printf("FAILED: no recorded runs were found. Run this from the c folder of the repository: it reads ../spec.\n");
   return wrong || !runs ? 1 : 0;
 }

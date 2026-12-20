@@ -24,6 +24,11 @@ The library in 3D engines: Blender (run and measured), Unity and Godot (written,
 - **Godot** (4.3 or later). `engines/godot`: a GDExtension, `ClioMotionBody`, with the library compiled in, for
   GDScript and C#; a project whose main scene is the four test scenes. The extension compiles and links against
   Godot's interface. **Not run in Godot.**
+- **Demo shots.** `tools/blender/demo.py` builds four short shots with a moving camera (a chase over hills,
+  soldiers tracking a dragon, a runner in a cape, a parade of every kind of body) and renders them to frames
+  and `.mp4`; upright by default.
+- `engines/godot/run_tests.ps1` runs the Godot scenes on Windows given the path of a Godot program. The C tests
+  say why they fail when they are run away from the repository (they read `../spec`).
 - `tools/aim3d.js`: how well a weapon points at a target all round the body.
 - `tools/blender/test_addon.py` bakes each kit's rig with its kit (six rigs added since 0.30 failed there); it
   passes with Blender 5.3.1.

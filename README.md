@@ -181,6 +181,7 @@ A model of your own (built on `templates/3d`, see [`templates/README.md`](templa
     CLIO_MOTION_LIB=c/build/libclio_motion.so python python/tests/test_native.py   # every recorded run through it, from Python
     python tools/blender/test_addon.py  # the Blender add-on, the whole way round (needs pip install bpy; not in CI)
     python tools/blender/test_scenes.py # Blender, live: four test scenes, measured (needs pip install bpy; not in CI)
+    python tools/blender/demo.py --out DIR --render   # demo shots with a moving camera: .blend files, frames and .mp4
     LD_LIBRARY_PATH=c/build dotnet run --project engines/csharp/test -- spec   # every recorded run through the C# binding
     LD_LIBRARY_PATH=c/build dotnet run --project engines/unity/Standin~        # the Unity package's arithmetic, with no Unity
 

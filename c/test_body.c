@@ -320,5 +320,6 @@ int main(int argc, char **argv) {
   printf("C whole body: %d replays, %d samples, %d replays wrong, largest difference %.3g\n", runs, samples, wrong, worst);
   printf("C live skeleton: %d samples, %d wrong, largest difference %.3g\n", sk_samples, sk_bad, sk_worst);
   if (sk_bad || !sk_samples) wrong++;
+  if (!runs) printf("FAILED: no recorded runs were found. Run this from the c folder of the repository: it reads ../spec.\n");
   return wrong || !runs ? 1 : 0;
 }

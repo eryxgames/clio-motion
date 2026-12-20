@@ -82,5 +82,6 @@ int main(int argc, char **argv) {
   }
   fclose(f);
   printf("C kernel: %d cases, %d wrong, %d not known, largest difference %.3g\n", cases, bad, unknown, worst);
+  if (!cases) printf("FAILED: no recorded runs were found. Run this from the c folder of the repository: it reads ../spec.\n");
   return bad || unknown || !cases ? 1 : 0;
 }

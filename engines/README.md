@@ -66,8 +66,13 @@ GDScript and from C#, in the standard build and the .NET one.
     git clone --depth 1 https://github.com/godotengine/godot-cpp
     scons                                   # or: scons platform=windows use_mingw=yes
 
-    godot --headless --path project         # the test scenes: prints the measurements, exits with 1 if any is out
-    godot --path project                    # the same, then stays open: bodies crossing hills
+    godot --headless --path project --import   # once: lets Godot find the extension in the project
+    godot --headless --path project            # the test scenes: prints the measurements, exits with 1 if any is out
+    godot --path project                       # the same, then stays open: bodies crossing hills
+
+Godot itself needs no installing: download it from godotengine.org, unzip it, and use the program's full path in
+place of `godot`. On Windows `engines\godot\run_tests.ps1 <path to Godot ..._console.exe>` does the steps above
+(the extension has to be in `project\bin` first: from the Windows binaries, or built).
 
 In a game: copy `project/clio_motion.gdextension` and `project/bin` into it, import a model of `templates/3d`
 (or your own, built on that rig), and
@@ -107,6 +112,24 @@ The library's world is the object's own space, with x to the right, y up and z f
 Releases will carry them (the workflow has still not run). Until then, built here with MinGW from this tree, and
 **not run on Windows**: `clio_motion.dll`, the Godot extension, and the C tests as programs
 (`c\test_body.exe` and the others, run from the `c` folder: they replay the recorded runs).
+
+## Demo shots (Blender)
+
+`tools/blender/demo.py` builds four short shots with a moving camera, as `.blend` files with the motion keyed,
+and renders them if asked (PNG frames, and `.mp4` where `ffmpeg` is found):
+
+    python tools/blender/demo.py --out DIR --render --engine workbench        # or eevee, cycles
+        --size 1080x1920 --fps 30 --seconds 6 --shots chase,aim,cape,parade
+
+- **chase**: a horse, a hyena and a raptor run at the camera over hills.
+- **aim**: three soldiers walk on while their weapons follow a dragon circling overhead.
+- **cape**: a runner in a cape - the library moves the body, Blender's cloth does the cape against it.
+- **parade**: nineteen bodies of every kind in a column, a wasp and a dragon over them.
+
+The picture is upright by default (for a phone). The bodies are the stand-in models: capsules. Without a
+graphics card the workbench renderer is the quick one (a second or two a frame); on one, open a `.blend` and
+render it with Eevee. A shot is a short function: a few bodies, what they are asked to do each frame, and where
+the camera is - copy one to make another.
 
 ## What the scenes found (for the library)
 
