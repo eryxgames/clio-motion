@@ -1,0 +1,128 @@
+// Copyright 2026 Daniel Sandner. Licensed under the Apache License, Version 2.0 (see LICENSE). SPDX-License-Identifier: Apache-2.0
+/* CLIo Motion - the things people hold, as meshes
+   The core says where a rifle, a sword or a case is (pose.props) and what is where on it (PROPS in core.js: where it is gripped,
+   where its magazine goes). These are the things themselves, made of a few boxes, tubes and plates to those measures, so that a
+   hand that closes on 'grip' closes on a grip. Plain shapes of nobody's make.
+
+     var Props = ClioProps(ClioMotion)
+     Props.mesh(kind)        -> { main: mesh, mag: mesh or null }     mesh: { p, n, c (xyz, normals, rgb 0..1 linear), i, faces }
+     Props.places(pose.props) -> [{ kind, part: 'main' or 'mag', m: 4 x 4, column by column }]        where each stands now
+   In a prop's own space x runs along it, y up from it, z to its right; metres. */
+(function (root, make) { if (typeof module === 'object' && module.exports) module.exports = make(); else root.ClioProps = make(); })(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+  function lin(h) { return [16, 8, 0].map(function (s) { return Math.pow((h >> s & 255) / 255, 2.2); }); }
+  var STEEL = lin(0x5b6168), DARK = lin(0x26292c), BLACK = lin(0x17191b), POLY = lin(0x35393a), OLIVE = lin(0x4d5640), SAND = lin(0x8d8266), WOOD = lin(0x6a4427), BRASS = lin(0xb08a45), BLADE = lin(0xc3c9cf), LEATHER = lin(0x4a2f20), TAN = lin(0x7c5433), RED = lin(0xb5402a), WHITE = lin(0xd9d6cc), CASE = lin(0x3b5058), GLASS = lin(0x3f8fa8);
+
+  function shape() { return { p: [], n: [], c: [], i: [] }; }
+  // a flat face, its corners in order seen from outside; every face has corners of its own, so that edges stay sharp
+  function face(s, q, col) {
+    var a = q[0], b = q[1], c = q[2], u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]], n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], l = Math.sqrt(n[0] * n[0] + n[1] * n[1] + n[2] * n[2]) || 1, at = s.p.length / 3, k;
+    q.forEach(function (x) { s.p.push(x[0], x[1], x[2]); s.n.push(n[0] / l, n[1] / l, n[2] / l); s.c.push(col[0], col[1], col[2]); }); for (k = 1; k + 1 < q.length; k++) s.i.push(at, at + k, at + k + 1);
+  }
+  // a box between two corners with its edges taken off by e; f moves each corner, for what tapers or leans
+  function box(s, a, b, e, col, f) {
+    f = f || function (x) { return x; }; e = Math.min(e, 0.49 * (b[0] - a[0]), 0.49 * (b[1] - a[1]), 0.49 * (b[2] - a[2]));
+    function P(i, j, k, ax) { var q = [i ? b[0] : a[0], j ? b[1] : a[1], k ? b[2] : a[2]], d = [i ? -e : e, j ? -e : e, k ? -e : e], m; for (m = 0; m < 3; m++) if (m !== ax) q[m] += d[m]; return f(q); }
+    var ax, i, j, k; for (ax = 0; ax < 3; ax++) for (i = 0; i < 2; i++) { var u = (ax + 1) % 3, v = (ax + 2) % 3, c = [[0, 0], [1, 0], [1, 1], [0, 1]].map(function (w) { var t = []; t[ax] = i; t[u] = w[0]; t[v] = w[1]; return P(t[0], t[1], t[2], ax); }); face(s, i ? c : c.reverse(), col); }
+    if (e <= 0) return;
+    // the twelve edges and the eight corners
+    for (ax = 0; ax < 3; ax++) for (i = 0; i < 2; i++) for (j = 0; j < 2; j++) { var u2 = (ax + 1) % 3, v2 = (ax + 2) % 3, t = function (w, on) { var r = []; r[ax] = w; r[u2] = i; r[v2] = j; return P(r[0], r[1], r[2], on); }, q = [t(0, u2), t(1, u2), t(1, v2), t(0, v2)]; face(s, (i ^ j) ? q : q.reverse(), col); }
+    for (i = 0; i < 2; i++) for (j = 0; j < 2; j++) for (k = 0; k < 2; k++) { var r = [P(i, j, k, 0), P(i, j, k, 1), P(i, j, k, 2)]; face(s, (i ^ j ^ k) ? r : r.reverse(), col); }
+  }
+  // a round thing about an axis: from a to b, with radii along it: [[how far 0..1, radius], ...]; closed at both ends
+  function round(s, a, b, prof, col, many, turn) {
+    var d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], L = Math.sqrt(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]), x = d.map(function (q) { return q / L; }), h = Math.abs(x[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0], y, z, k, i, m = many || 14, at;
+    z = [x[1] * h[2] - x[2] * h[1], x[2] * h[0] - x[0] * h[2], x[0] * h[1] - x[1] * h[0]]; var zl = Math.sqrt(z[0] * z[0] + z[1] * z[1] + z[2] * z[2]); z = z.map(function (q) { return q / zl; }); y = [z[1] * x[2] - z[2] * x[1], z[2] * x[0] - z[0] * x[2], z[0] * x[1] - z[1] * x[0]]; turn = turn || 0;
+    function spot(t, r, w) { var c = Math.cos(w + turn), q = Math.sin(w + turn); return [0, 1, 2].map(function (e) { return a[e] + d[e] * t + r * (y[e] * c + z[e] * q); }); }
+    for (k = 0; k + 1 < prof.length; k++) { var A = prof[k], B = prof[k + 1], sl = (A[1] - B[1]) / Math.max((B[0] - A[0]) * L, 1e-6), nl = 1 / Math.sqrt(1 + sl * sl); at = s.p.length / 3; for (i = 0; i <= m; i++) { var w = 2 * Math.PI * i / m, c = Math.cos(w + turn), q = Math.sin(w + turn), n = [0, 1, 2].map(function (e) { return (y[e] * c + z[e] * q) * nl + x[e] * sl * nl; }); [A, B].forEach(function (R) { var P = spot(R[0], R[1], w); s.p.push(P[0], P[1], P[2]); s.n.push(n[0], n[1], n[2]); s.c.push(col[0], col[1], col[2]); }); } for (i = 0; i < m; i++) { var v = at + 2 * i; s.i.push(v, v + 3, v + 1, v, v + 2, v + 3); } }
+    [[prof[0], -1], [prof[prof.length - 1], 1]].forEach(function (E) { if (E[0][1] < 1e-4) return; var ring = []; for (i = 0; i < m; i++) ring.push(spot(E[0][0], E[0][1], 2 * Math.PI * i / m * E[1])); face(s, ring, col); });
+  }
+  function tube(s, a, b, r, col, many) { round(s, a, b, [[0, r], [1, r]], col, many); }
+  function ball(s, c, r, col) { var p = [], k; for (k = 0; k <= 8; k++) p.push([k / 8, r * Math.sin(Math.PI * k / 8) || 0]); round(s, [c[0] - r, c[1], c[2]], [c[0] + r, c[1], c[2]], p, col, 14); }
+  // a grip that leans: from its top to its foot
+  function grip(s, a, b, w, t, col) { var d = [b[0] - a[0], b[1] - a[1]], L = Math.sqrt(d[0] * d[0] + d[1] * d[1]), x = [d[0] / L, d[1] / L]; box(s, [0, -w / 2, -t / 2], [L, w / 2, t / 2], 0.3 * t, col, function (q) { var wide = 1 + 0.12 * Math.cos(5 * q[0] / L); return [a[0] + x[0] * q[0] - x[1] * q[1] * wide, a[1] + x[1] * q[0] + x[0] * q[1] * wide, q[2]]; }); }
+  function guard(s, x0, x1, y0, y1, col) { box(s, [x0, y0, -0.004], [x1, y0 + 0.005, 0.004], 0.001, col); box(s, [x1 - 0.004, y0, -0.004], [x1, y1, 0.004], 0.001, col); box(s, [x0 + 0.45 * (x1 - x0), y0 + 0.012, -0.003], [x0 + 0.45 * (x1 - x0) + 0.006, y1, 0.003], 0.001, BLACK); }
+
+  var MAKE = {
+    rifle: function (s, D) {
+      box(s, [0.20, -0.034, -0.012], [0.28, 0.006, 0.012], 0.004, DARK); box(s, [0.008, -0.10, -0.019], [0.215, 0.012, 0.019], 0.008, POLY, function (q) { var u = clamp((q[0] - 0.02) / 0.2); return [q[0], q[1] < -0.04 ? q[1] + 0.055 * u : q[1], q[2]]; }); box(s, [-0.006, -0.104, -0.018], [0.012, 0.014, 0.018], 0.005, BLACK);
+      box(s, [0.262, -0.046, -0.021], [0.50, 0.026, 0.021], 0.006, STEEL); box(s, [0.33, -0.010, 0.0205], [0.41, 0.014, 0.0235], 0.001, BLACK); box(s, [0.272, 0.006, -0.027], [0.292, 0.016, 0.027], 0.002, BLACK);
+      box(s, [0.495, -0.040, -0.024], [0.715, 0.024, 0.024], 0.010, POLY); for (var k = 0; k < 5; k++) { box(s, [0.52 + 0.037 * k, -0.016, -0.0252], [0.543 + 0.037 * k, 0.002, 0.0252], 0.001, BLACK); } box(s, [0.27, 0.024, -0.011], [0.70, 0.033, 0.011], 0.002, DARK); for (k = 0; k < 12; k++) box(s, [0.278 + 0.035 * k, 0.032, -0.011], [0.292 + 0.035 * k, 0.038, 0.011], 0.001, DARK);
+      tube(s, [0.70, -0.004, 0], [0.87, -0.004, 0], 0.0095, STEEL); round(s, [0.855, -0.004, 0], [0.915, -0.004, 0], [[0, 0.012], [0.15, 0.015], [0.9, 0.015], [1, 0.012]], DARK, 10); box(s, [0.69, 0.018, -0.005], [0.70, 0.060, 0.005], 0.002, DARK);
+      round(s, [0.315, 0.068, 0], [0.465, 0.068, 0], [[0, 0.021], [0.16, 0.021], [0.22, 0.0155], [0.72, 0.0155], [0.8, 0.023], [1, 0.023]], DARK, 16); tube(s, [0.464, 0.068, 0], [0.467, 0.068, 0], 0.018, GLASS, 16); box(s, [0.36, 0.034, -0.009], [0.42, 0.056, 0.009], 0.002, DARK);
+      grip(s, [0.258, -0.040], [0.216, -0.135], 0.036, 0.028, POLY); guard(s, 0.268, 0.332, -0.074, -0.044, DARK);
+    },
+    pistol: function (s) {
+      box(s, [-0.028, -0.004, -0.0145], [0.196, 0.030, 0.0145], 0.004, STEEL); for (var k = 0; k < 5; k++) box(s, [-0.018 + 0.009 * k, 0.002, -0.0152], [-0.0145 + 0.009 * k, 0.025, 0.0152], 0.0005, BLACK); tube(s, [0.19, 0.013, 0], [0.202, 0.013, 0], 0.008, BLACK, 12); box(s, [0.06, 0.016, 0.0140], [0.10, 0.031, 0.0155], 0.001, BLACK);
+      box(s, [-0.020, -0.026, -0.0125], [0.165, -0.004, 0.0125], 0.003, POLY); grip(s, [0.012, -0.016], [-0.016, -0.118], 0.044, 0.027, POLY); guard(s, 0.034, 0.088, -0.056, -0.024, POLY); box(s, [0.182, 0.029, -0.002], [0.190, 0.036, 0.002], 0.0005, WHITE); box(s, [-0.022, 0.029, -0.008], [-0.014, 0.036, 0.008], 0.001, BLACK);
+    },
+    sword: function (s, D) {
+      // the blade: four long faces and a point; its edges up and down
+      var w = 0.024, t = 0.0045, a = 0.145, b = 0.86, e = D.len, c = 0.019, q = function (x, y, z) { return [x, y, z]; };
+      [[1, 1], [1, -1], [-1, 1], [-1, -1]].forEach(function (g) { var f = [q(a, 0, t * g[1]), q(b, 0, t * 0.8 * g[1]), q(b, c * g[0], 0), q(a, w * g[0], 0)], p = [q(b, 0, t * 0.8 * g[1]), q(e, 0, 0), q(b, c * g[0], 0)]; face(s, g[0] * g[1] > 0 ? f : f.slice().reverse(), BLADE); face(s, g[0] * g[1] > 0 ? p : p.slice().reverse(), BLADE); });
+      box(s, [0.125, -0.098, -0.010], [0.147, 0.098, 0.010], 0.005, BRASS, function (p) { return [p[0] + 1.4 * p[1] * p[1], p[1], p[2]]; }); round(s, [0.0, 0, 0], [0.128, 0, 0], [[0, 0.0125], [0.5, 0.0155], [1, 0.0135]], LEATHER, 12); for (var k = 0; k < 7; k++) round(s, [0.012 + 0.0165 * k, 0, 0], [0.016 + 0.0165 * k, 0, 0], [[0, 0.0162], [1, 0.0162]], BLACK, 12); ball(s, [-0.012, 0, 0], 0.021, BRASS);
+    },
+    shield: function (s, D) {
+      // a board bent about its long axis; it faces the way 'up' points away from
+      var W = 0.23, H = D.len, U = 6, V = 10, t = 0.010, u, v, bend = function (z) { return -0.062 + 0.062 * (z / W) * (z / W); };
+      function P(i, j, back) { var z = W * (2 * i / U - 1), x = H * j / V, cut = Math.max(0, 0.055 - Math.min(x, H - x)); z = Math.sign(z) * Math.min(Math.abs(z), W - cut * 0.9); return [x, bend(z) + (back ? t : 0), z]; }
+      for (u = 0; u < U; u++) for (v = 0; v < V; v++) { var a = [P(u, v), P(u, v + 1), P(u + 1, v + 1), P(u + 1, v)], stripe = v === 7, b = [P(u, v, 1), P(u + 1, v, 1), P(u + 1, v + 1, 1), P(u, v + 1, 1)]; face(s, a, stripe ? WHITE : v === 0 || v === V - 1 || u === 0 || u === U - 1 ? DARK : CASE); face(s, b, BLACK); }
+      for (v = 0; v < V; v++) { face(s, [P(0, v), P(0, v, 1), P(0, v + 1, 1), P(0, v + 1)], STEEL); face(s, [P(U, v, 1), P(U, v), P(U, v + 1), P(U, v + 1, 1)], STEEL); } for (u = 0; u < U; u++) { face(s, [P(u, 0), P(u + 1, 0), P(u + 1, 0, 1), P(u, 0, 1)], STEEL); face(s, [P(u, V, 1), P(u + 1, V, 1), P(u + 1, V), P(u, V)], STEEL); }
+      round(s, [0.31, -0.050, 0], [0.31, -0.086, 0], [[0, 0.062], [0.3, 0.056], [0.75, 0.034], [1, 0.0]], STEEL, 18); tube(s, [0.31, 0.052, -0.052], [0.31, 0.052, 0.052], 0.012, LEATHER, 10); [-0.052, 0.052].forEach(function (z) { box(s, [0.300, -0.052, z - 0.005], [0.320, 0.056, z + 0.005], 0.002, DARK); });
+    },
+    'case': function (s) {
+      box(s, [0.004, -0.300, -0.068], [0.416, -0.004, 0.068], 0.020, TAN); box(s, [0.000, -0.304, -0.006], [0.420, 0.000, 0.006], 0.004, BRASS); [0.09, 0.33].forEach(function (x) { box(s, [x - 0.016, -0.032, -0.071], [x + 0.016, -0.004, 0.071], 0.003, BRASS); }); [[0, 0], [0.39, 0], [0, -0.274], [0.39, -0.274]].forEach(function (q) { box(s, [q[0] - 0.002, q[1] - 0.032, -0.0705], [q[0] + 0.032, q[1] + 0.002, 0.0705], 0.016, LEATHER); });
+      [0.145, 0.275].forEach(function (x) { box(s, [x - 0.007, -0.008, -0.007], [x + 0.007, 0.036, 0.007], 0.003, BRASS); }); tube(s, [0.142, 0.036, 0], [0.278, 0.036, 0], 0.0115, LEATHER, 12);
+    },
+    trolley: function (s) {
+      box(s, [0.022, 0.012, -0.175], [0.560, 0.205, 0.175], 0.034, CASE); for (var k = 0; k < 6; k++) { var z = -0.125 + 0.05 * k; box(s, [0.060, 0.200, z - 0.008], [0.522, 0.2115, z + 0.008], 0.005, CASE); } box(s, [0.018, 0.104, -0.178], [0.564, 0.112, 0.178], 0.003, BLACK); box(s, [0.556, 0.085, -0.05], [0.578, 0.13, 0.05], 0.006, BLACK);
+      [-0.055, 0.055].forEach(function (z) { tube(s, [0.05, 0.002, z], [0.975, 0.002, z], 0.0065, STEEL, 10); }); tube(s, [0.98, 0, -0.064], [0.98, 0, 0.064], 0.0145, BLACK, 12); [-0.135, 0.135].forEach(function (z) { tube(s, [0, 0, z - 0.013], [0, 0, z + 0.013], 0.035, BLACK, 18); tube(s, [0, 0, z - 0.015], [0, 0, z + 0.015], 0.014, STEEL, 12); box(s, [-0.012, 0.0, z - 0.020], [0.05, 0.045, z + 0.020], 0.006, POLY); });
+    },
+    chaingun: function (s, D, one) {
+      box(s, [0.02, -0.058, -0.052], [0.36, 0.052, 0.052], 0.014, STEEL); round(s, [0.35, 0, 0], [0.50, 0, 0], [[0, 0.062], [0.1, 0.066], [0.9, 0.066], [1, 0.050]], DARK, 20); var k; for (k = 0; k < 6; k++) { var w = k * Math.PI / 3; tube(s, [0.49, 0.031 * Math.cos(w), 0.031 * Math.sin(w)], [1.04, 0.031 * Math.cos(w), 0.031 * Math.sin(w)], 0.0095, STEEL, 9); } [0.64, 0.82, 1.0].forEach(function (x) { round(s, [x, 0, 0], [x + 0.022, 0, 0], [[0, 0.046], [1, 0.046]], DARK, 20); }); tube(s, [0.49, 0, 0], [1.02, 0, 0], 0.012, BLACK, 10);
+      grip(s, [0.10, -0.050], [0.078, -0.175], 0.040, 0.030, POLY); guard(s, 0.115, 0.175, -0.086, -0.056, DARK); for (k = 0; k < 5; k++) box(s, [0.06 + 0.05 * k, 0.010, -0.0535], [0.085 + 0.05 * k, 0.030, 0.0535], 0.001, BLACK); if (!one) { box(s, [0.33, 0.045, -0.009], [0.35, 0.118, 0.009], 0.003, DARK); box(s, [0.495, 0.045, -0.009], [0.515, 0.118, 0.009], 0.003, DARK); tube(s, [0.325, 0.112, 0], [0.52, 0.112, 0], 0.014, BLACK, 12); }
+    },
+    sidegun: function (s, D) { MAKE.chaingun(s, D, true); },
+    shotgun: function (s) {
+      box(s, [0.0, -0.095, -0.020], [0.24, 0.006, 0.020], 0.009, WOOD, function (q) { var u = clamp(q[0] / 0.24); return [q[0], q[1] < -0.04 ? q[1] + 0.045 * u : q[1], q[2]]; }); box(s, [-0.012, -0.098, -0.019], [0.006, 0.009, 0.019], 0.005, BLACK); box(s, [0.235, -0.046, -0.020], [0.50, 0.022, 0.020], 0.007, STEEL); box(s, [0.36, -0.012, 0.0195], [0.44, 0.012, 0.0215], 0.001, BLACK);
+      tube(s, [0.49, 0.003, 0], [0.95, 0.003, 0], 0.0125, STEEL, 14); tube(s, [0.49, -0.027, 0], [0.87, -0.027, 0], 0.0125, DARK, 14); box(s, [0.85, -0.034, -0.014], [0.866, 0.012, 0.014], 0.003, DARK); ball(s, [0.935, 0.019, 0], 0.004, BRASS); grip(s, [0.272, -0.038], [0.238, -0.13], 0.038, 0.029, WOOD); guard(s, 0.285, 0.35, -0.074, -0.044, DARK);
+      round(s, [0.515, -0.027, 0], [0.655, -0.027, 0], [[0, 0.020], [0.08, 0.025], [0.92, 0.025], [1, 0.020]], WOOD, 14); for (var k = 0; k < 7; k++) round(s, [0.535 + 0.015 * k, -0.027, 0], [0.541 + 0.015 * k, -0.027, 0], [[0, 0.0262], [1, 0.0262]], BLACK, 14);
+    },
+    launcher: function (s) {
+      round(s, [0, 0, 0], [0.95, 0, 0], [[0, 0.076], [0.03, 0.076], [0.11, 0.054], [0.88, 0.054], [0.9, 0.060], [1, 0.060]], OLIVE, 22); tube(s, [-0.002, 0, 0], [0.004, 0, 0], 0.062, BLACK, 20); tube(s, [0.947, 0, 0], [0.953, 0, 0], 0.049, BLACK, 20); [0.24, 0.62, 0.80].forEach(function (x) { round(s, [x, 0, 0], [x + 0.03, 0, 0], [[0, 0.0575], [1, 0.0575]], DARK, 22); }); box(s, [0.14, -0.082, -0.030], [0.32, -0.046, 0.030], 0.010, BLACK);
+      box(s, [0.44, 0.045, -0.055], [0.60, 0.115, -0.012], 0.008, DARK); tube(s, [0.598, 0.082, -0.034], [0.603, 0.082, -0.034], 0.018, GLASS, 14); tube(s, [0.425, 0.082, -0.034], [0.442, 0.082, -0.034], 0.020, BLACK, 14); box(s, [0.46, -0.075, -0.018], [0.56, -0.048, 0.018], 0.006, DARK); grip(s, [0.505, -0.060], [0.485, -0.175], 0.040, 0.030, POLY); guard(s, 0.522, 0.585, -0.100, -0.070, DARK); grip(s, [0.68, -0.052], [0.68, -0.155], 0.034, 0.030, POLY);
+    },
+    flamer: function (s) {
+      box(s, [0.0, -0.046, -0.030], [0.30, 0.036, 0.030], 0.010, STEEL); round(s, [0.29, 0, 0], [0.46, 0, 0], [[0, 0.034], [0.9, 0.034], [1, 0.022]], DARK, 16); tube(s, [0.45, 0, 0], [0.82, 0, 0], 0.0145, STEEL, 12); round(s, [0.80, 0, 0], [0.90, 0, 0], [[0, 0.018], [0.2, 0.031], [1, 0.034]], DARK, 16); tube(s, [0.30, 0.036, 0], [0.86, 0.036, 0], 0.0055, BRASS, 8); ball(s, [0.87, 0.037, 0], 0.010, RED); for (var k = 0; k < 4; k++) round(s, [0.52 + 0.06 * k, 0, 0], [0.535 + 0.06 * k, 0, 0], [[0, 0.022], [1, 0.022]], DARK, 14);
+      grip(s, [0.10, -0.040], [0.078, -0.170], 0.040, 0.030, POLY); guard(s, 0.115, 0.175, -0.076, -0.044, DARK); grip(s, [0.40, -0.030], [0.40, -0.140], 0.034, 0.030, POLY); round(s, [0.01, -0.01, 0], [-0.09, -0.10, 0], [[0, 0.017], [1, 0.017]], BLACK, 10);
+    }
+  };
+  // what goes in and out: along x from where it is let in, so long
+  var MAG = {
+    rifle: function (s, L) { box(s, [-0.012, -0.019, -0.0125], [L + 0.012, 0.019, 0.0125], 0.004, DARK, function (q) { return [q[0], q[1] - 2.2 * q[0] * q[0], q[2]]; }); [0.03, 0.055, 0.08].forEach(function (x) { box(s, [x, -0.020 - 2.2 * x * x, -0.0135], [x + 0.006, 0.014 - 2.2 * x * x, 0.0135], 0.001, BLACK); }); },
+    pistol: function (s, L) { box(s, [0.0, -0.017, -0.010], [L + 0.004, 0.017, 0.010], 0.002, DARK); box(s, [L - 0.001, -0.021, -0.0135], [L + 0.010, 0.021, 0.0135], 0.003, BLACK); },
+    chaingun: function (s, L) { box(s, [0.0, -0.075, -0.062], [L, 0.075, 0.062], 0.012, OLIVE); box(s, [0.012, -0.078, -0.010], [0.030, 0.078, 0.010], 0.003, DARK); box(s, [-0.02, -0.022, -0.030], [0.01, 0.022, 0.030], 0.003, BRASS); },
+    shotgun: function (s, L) { round(s, [0, 0, 0], [L, 0, 0], [[0, 0.0095], [0.7, 0.0095], [0.72, 0.0105], [1, 0.0105]], RED, 10); },
+    launcher: function (s, L) { round(s, [0, 0, 0], [L, 0, 0], [[0, 0.040], [0.45, 0.046], [0.62, 0.046], [0.85, 0.026], [1, 0.006]], SAND, 18); },
+    flamer: function (s, L) { round(s, [-0.012, 0, 0], [L + 0.02, 0, 0], [[0, 0.018], [0.10, 0.040], [0.88, 0.040], [1, 0.020]], RED, 18); round(s, [0.4 * L, 0, 0], [0.4 * L + 0.012, 0, 0], [[0, 0.0415], [1, 0.0415]], BLACK, 18); }
+  }; MAG.sidegun = MAG.chaingun;
+  var UP = { rifle: 0.012, pistol: 0.020 };      // so that the grip, and not what is above it, fills the hand
+  function clamp(x) { return x < 0 ? 0 : x > 1 ? 1 : x; }
+
+  return function (M) {
+    var made = {};
+    function done(s) { return { p: new Float32Array(s.p), n: new Float32Array(s.n), c: new Float32Array(s.c), i: new Uint16Array(s.i), faces: s.i.length / 3 }; }
+    function mesh(kind) {
+      if (made[kind]) return made[kind]; var D = M.PROPS[kind], s = shape(), g = null; if (!D || !MAKE[kind]) return null; MAKE[kind](s, D); if (UP[kind]) for (var k = 1; k < s.p.length; k += 3) s.p[k] += UP[kind];
+      if (MAG[kind]) { g = shape(); MAG[kind](g, Math.sqrt(Math.pow(D.magB[0] - D.magA[0], 2) + Math.pow(D.magB[1] - D.magA[1], 2))); } return made[kind] = { main: done(s), mag: g && done(g) };
+    }
+    function at(o, x, y) { var l = Math.sqrt(x[0] * x[0] + x[1] * x[1] + x[2] * x[2]) || 1, z; x = [x[0] / l, x[1] / l, x[2] / l]; l = x[0] * y[0] + x[1] * y[1] + x[2] * y[2]; y = [y[0] - x[0] * l, y[1] - x[1] * l, y[2] - x[2] * l]; l = Math.sqrt(y[0] * y[0] + y[1] * y[1] + y[2] * y[2]) || 1; y = [y[0] / l, y[1] / l, y[2] / l]; z = [x[1] * y[2] - x[2] * y[1], x[2] * y[0] - x[0] * y[2], x[0] * y[1] - x[1] * y[0]]; return [x[0], x[1], x[2], 0, y[0], y[1], y[2], 0, z[0], z[1], z[2], 0, o[0], o[1], o[2], 1]; }
+    function places(props) {
+      var out = []; (props || []).forEach(function (w) {
+        var q = mesh(w.kind); if (!q) return; out.push({ kind: w.kind, part: 'main', m: at(w.o, w.dir, w.up) });
+        if (q.mag && w.magA && w.magB) { var d = [0, 1, 2].map(function (k) { return w.magB[k] - w.magA[k]; }); if (d[0] * d[0] + d[1] * d[1] + d[2] * d[2] > 1e-6 && (w.kind !== 'shotgun' || w.flash > 0.02)) out.push({ kind: w.kind, part: 'mag', m: at(w.magA, d, Math.abs(d[0] * w.dir[0] + d[1] * w.dir[1] + d[2] * w.dir[2]) > 0.9 * Math.sqrt(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]) ? w.up : w.dir) }); }
+      }); return out;
+    }
+    return { mesh: mesh, places: places, KINDS: Object.keys(MAKE) };
+  };
+});

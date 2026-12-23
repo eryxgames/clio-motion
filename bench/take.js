@@ -8,7 +8,8 @@
 
    frames: [[person, ...], ...], a person { x, y, z: where it is, body, held: capsules (11 numbers each: end, radius,
    end, 0, colour), m: { q: [[x y z w]], t: [[x y z]] } the bones' moves or null, hand: [x y z],
-   scale }. All in the picture's metres but the bones' moves, which are in the body's own: scale of the first to one of those.
+   things: [{ kind, part, m: 4 x 4 }] in the hands,
+   scale }. All in the picture's metres but the bones' moves and the things, which are in the body's own: scale of the first to one of those.
 
    ClioTake.loop(frames, o)   o { want: frames, slack: how far off that may be, free: frames the start may move, seam: frames; N, match: the length and the
                               first person of another loop, to go in step with } -> { N, D, who: [{ s, n, dx, dz }] }
@@ -20,15 +21,21 @@
   }
   function mix3(a, b, k) { return !a || !b ? a || b : [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k]; }
   function mixC(a, b, k) { if (a.length !== b.length) return k < 0.5 ? a : b; var o = new Float32Array(a.length), i; for (i = 0; i < o.length; i++) o[i] = a[i] + (b[i] - a[i]) * k; return o; }
+  // the things in the hands: each a place and the way it lies, a 4 x 4 of the body's own measure
+  function mixM(a, b, k) {
+    var o = [], c, e, l; for (e = 0; e < 16; e++) o[e] = a[e] + (b[e] - a[e]) * k; l = Math.sqrt(o[0] * o[0] + o[1] * o[1] + o[2] * o[2]) || 1; for (e = 0; e < 3; e++) o[e] /= l; c = o[0] * o[4] + o[1] * o[5] + o[2] * o[6]; for (e = 0; e < 3; e++) o[4 + e] -= c * o[e]; l = Math.sqrt(o[4] * o[4] + o[5] * o[5] + o[6] * o[6]) || 1; for (e = 0; e < 3; e++) o[4 + e] /= l;
+    o[8] = o[1] * o[6] - o[2] * o[5]; o[9] = o[2] * o[4] - o[0] * o[6]; o[10] = o[0] * o[5] - o[1] * o[4]; return o;
+  }
+  function mixT(a, b, k) { if (!a || !b || a.length !== b.length) return k < 0.5 ? a : b; return a.map(function (t, i) { return t.kind === b[i].kind && t.part === b[i].part ? { kind: t.kind, part: t.part, m: mixM(t.m, b[i].m, k) } : k < 0.5 ? t : b[i]; }); }
   function mix(a, b, k) {
     if (k <= 1e-4) return a; if (k >= 1 - 1e-4) return b;
-    return { scale: a.scale, x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, z: a.z + (b.z - a.z) * k, body: mixC(a.body, b.body, k), held: mixC(a.held, b.held, k), hand: mix3(a.hand, b.hand, k),
+    return { scale: a.scale, x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, z: a.z + (b.z - a.z) * k, body: mixC(a.body, b.body, k), held: mixC(a.held, b.held, k), hand: mix3(a.hand, b.hand, k), things: mixT(a.things, b.things, k),
       m: a.m && b.m ? { q: a.m.q.map(function (q, i) { return mixQ(q, b.m.q[i], k); }), t: a.m.t.map(function (t, i) { return mix3(t, b.m.t[i], k); }) } : a.m || b.m };
   }
   function moved(p, dx, dz) {
     var g = p.scale || 1;
     function caps(a) { var o = new Float32Array(a), i; for (i = 0; i < o.length; i += 11) { o[i] += dx; o[i + 4] += dx; o[i + 2] += dz; o[i + 6] += dz; } return o; }
-    return { scale: p.scale, x: p.x + dx, y: p.y, z: p.z + dz, body: caps(p.body), held: caps(p.held), hand: p.hand && [p.hand[0] + dx, p.hand[1], p.hand[2] + dz], m: p.m && { q: p.m.q, t: p.m.t.map(function (t) { return t && [t[0] + dx / g, t[1], t[2] + dz / g]; }) } };
+    return { scale: p.scale, x: p.x + dx, y: p.y, z: p.z + dz, body: caps(p.body), held: caps(p.held), hand: p.hand && [p.hand[0] + dx, p.hand[1], p.hand[2] + dz], things: p.things && p.things.map(function (t) { var m = t.m.slice(); m[12] += dx / g; m[14] += dz / g; return { kind: t.kind, part: t.part, m: m }; }), m: p.m && { q: p.m.q, t: p.m.t.map(function (t) { return t && [t[0] + dx / g, t[1], t[2] + dz / g]; }) } };
   }
   function sample(frames, k, f) { var i = Math.min(Math.max(Math.floor(f), 0), frames.length - 1), j = Math.min(i + 1, frames.length - 1); return mix(frames[i][k], frames[j][k], f - i); }
   // how unlike two moments are: the mean square distance of the body's points, each taken from where the body is
