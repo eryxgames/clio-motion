@@ -39,12 +39,12 @@
   var caps = program(CAPV + 'uniform mat4 uVP, uSVP; out vec3 vN, vP, vC; out vec4 vS; void main() { vec3 p, n; spot(p, n); vP = p; vN = n; vC = iC; vS = uSVP * vec4(p, 1.); gl_Position = uVP * vec4(p, 1.); }', LIT + 'in vec3 vN, vP, vC; in vec4 vS; out vec4 o; void main() { vec3 n = normalize(vN); o = vec4(out3(light(vC, n, vP, shade(vS, max(dot(n, uSun), 0.)), .7), vP), 1.); }');
   var capsDark = program(CAPV + 'uniform mat4 uVP; void main() { vec3 p, n; spot(p, n); gl_Position = uVP * vec4(p, 1.); }', 'void main() {}');
   var floor = program('layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; uniform mat4 uVP, uSVP; out vec3 vP, vN; out vec4 vS; void main() { vP = aP; vN = aN; vS = uSVP * vec4(aP, 1.); gl_Position = uVP * vec4(aP, 1.); }',
-    LIT + 'in vec3 vP, vN; in vec4 vS; uniform vec3 uCol, uLine; out vec4 o; float grid(vec2 p, float w) { vec2 f = fwidth(p), d = abs(fract(p - .5) - .5) / max(f, 1e-4); return (1. - clamp(min(d.x, d.y) - w, 0., 1.)) * (1. - smoothstep(.25, .8, max(f.x, f.y))); }\n' +
-    'void main() { vec3 n = normalize(vN); float sh = shade(vS, max(dot(n, uSun), 0.)); vec3 c = mix(uCol, uLine, max(grid(vP.xz, .0) * .55, grid(vP.xz * .2, .4) * .8)); c *= mix(uSky, vec3(1.), .5) * .5 + .62 * max(dot(n, uSun), 0.) / uSun.y * mix(.18, 1., sh); o = vec4(out3(c, vP), 1.); }');
+    LIT + 'in vec3 vP, vN; in vec4 vS; uniform vec3 uCol, uLine; uniform float uCell; out vec4 o; float grid(vec2 p, float w) { vec2 f = fwidth(p), d = abs(fract(p - .5) - .5) / max(f, 1e-4); return (1. - clamp(min(d.x, d.y) - w, 0., 1.)) * (1. - smoothstep(.25, .8, max(f.x, f.y))); }\n' +
+    'void main() { vec3 n = normalize(vN); float sh = shade(vS, max(dot(n, uSun), 0.)); vec3 c = mix(uCol, uLine, max(grid(vP.xz / uCell, .0) * .55, grid(vP.xz / uCell * .2, .4) * .8)); c *= mix(uSky, vec3(1.), .5) * .5 + .62 * max(dot(n, uSun), 0.) / uSun.y * mix(.18, 1., sh); o = vec4(out3(c, vP), 1.); }');
   var line = program('layout(location=0) in vec3 aP; uniform mat4 uVP; void main() { gl_Position = uVP * vec4(aP, 1.); gl_PointSize = 7.; }', 'uniform vec4 uCol; out vec4 o; void main() { o = uCol; }');
 
   var mm = G.mul;
-  function persp(f, a, n, fr) { var t = 1 / Math.tan(f / 2); return [t / a, 0, 0, 0, 0, t, 0, 0, 0, 0, (fr + n) / (n - fr), -1, 0, 0, 2 * fr * n / (n - fr), 0]; }
+  function persp(f, a, n, fr, sx, sy) { var t = 1 / Math.tan(f / 2); return [t / a, 0, 0, 0, 0, t, 0, 0, -(sx || 0), -(sy || 0), (fr + n) / (n - fr), -1, 0, 0, 2 * fr * n / (n - fr), 0]; }
   function look(e, c) {
     function un(v) { var l = Math.hypot(v[0], v[1], v[2]); return [v[0] / l, v[1] / l, v[2] / l]; } function cr(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; } function dt(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
     var z = un([e[0] - c[0], e[1] - c[1], e[2] - c[2]]), x = un(cr([0, 1, 0], z)), y = cr(z, x); return [x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0, -dt(x, e), -dt(y, e), -dt(z, e), 1];
@@ -122,34 +122,37 @@
   }
 
   // ------------------------------------------------------------- who is on the stage
-  var set = { speed: 1.4, steer: 0, life: 1, crouch: 0, n: 1, show: 'model', kit: 'hands', seed: 7, watch: true, slow: false, paused: false, down: false, bones: false }, env = { terrain: height }, cast = [], STYLE = { bounce: 1, stride: 1, arm: 1, lean: 1, step: 1, snap: 0.3, life: 1 };
-  var cam = { yaw: 0.75, pit: 0.12, dist: 3.6, at: [0, 0.9, 0], dt: 0 }, once = {}, clock = 0;
+  var set = { speed: 1.4, steer: 0, life: 1, crouch: 0, n: 1, show: 'model', kit: 'hands', seed: 7, watch: true, slow: false, paused: false, down: false, bones: false }, env = { terrain: height }, tr = null, tr2 = null, cast = [], STYLE = { bounce: 1, stride: 1, arm: 1, lean: 1, step: 1, snap: 0.3, life: 1 };
+  var cam = { yaw: 0.75, pit: 0.12, dist: 3.6, at: [0, 0.9, 0], dt: 0 };
   function person(k) {
     var ch = model ? model.character : M.CHARACTERS[M.KITS[set.kit].civil || set.kit === 'hands' ? 'person' : 'soldier'], S = M.createState(ch, env); M.setSeed(S, set.seed + 31 * k);
-    var side = k ? Math.ceil(k / 2) * (k % 2 ? 1 : -1) : 0; M.place(S, ch, env, k ? -0.35 * Math.abs(side) - 0.4 * (k % 3) : 0, side * 0.95, 0);
-    return { S: S, ch: ch, pose: null, pace: k ? 0.95 + 0.1 * ((k * 37) % 10) / 10 : 1, air: {}, home: side * 0.95 };
+    var side = k ? Math.ceil(k / 2) * (k % 2 ? 1 : -1) : 0, at = set.n === 5 ? GROUP[k] : [k ? -0.35 * Math.abs(side) - 0.4 * (k % 3) : 0, side * 0.95]; M.place(S, ch, env, at[0], at[1], 0);
+    return { S: S, ch: ch, pose: null, pace: k ? 0.95 + 0.1 * ((k * 37) % 10) / 10 : 1, home: at[1], back: set.n === 5 ? at[0] : -0.35 * Math.abs(at[1]) };
   }
-  function recast() { cast = []; for (var k = 0; k < set.n; k++) cast.push(person(k)); set.down = false; land.at = null; sync(); }
-  function step(dt) {
-    var s = model ? model.scale : 1, slow = Math.sqrt(s);
-    STYLE.life = set.life;
-    cast.forEach(function (c, k) {
-      var S = c.S, lead = cast[0].S, inp = { speed: set.speed * c.pace, steer: k ? 0 : set.steer, crouch: set.crouch, kit: M.kitFits(c.ch, set.kit) ? set.kit : 'hands', armed: c.ch.id === 'soldier' }, e;
-      if (k) { var hc = Math.cos(lead.h), hs = Math.sin(lead.h), lat = -(S.px - lead.px) * hs + (S.pz - lead.pz) * hc, ahead = (S.px - lead.px) * hc + (S.pz - lead.pz) * hs; inp.heading = lead.h + clamp((c.home - lat) * 0.35, -0.5, 0.5); if (set.speed > 0.05) inp.speed *= clamp(1 - 0.12 * (ahead + 0.35 * Math.abs(c.home)), 0.85, 1.15); }
+  var GROUP = [[0, 0], [-0.45, 0.98], [-0.2, -0.95], [-1.55, 0.46], [-1.35, -0.52]];
+  // a troupe: the people, what is asked of them next, and what lies ready to be taken. A film may need two of them
+  function troupe(life) { var t = { cast: [], once: {}, guardT: 0, punches: [], table: null, life: life, acc: 0 }, k; for (k = 0; k < set.n; k++) t.cast.push(person(k)); return t; }
+  function recast() { tr = troupe(null); cast = tr.cast; tr2 = null; set.down = false; land.at = null; sync(); }
+  function step(t, dt) {
+    var life = t.life == null ? set.life : t.life, once = t.once; STYLE.life = life;
+    t.cast.forEach(function (c, k) {
+      var S = c.S, lead = t.cast[0].S, inp = { speed: set.speed * c.pace, steer: k ? 0 : set.steer, crouch: set.crouch, kit: M.kitFits(c.ch, set.kit) ? set.kit : 'hands', armed: c.ch.id === 'soldier' }, e;
+      if (k) { var hc = Math.cos(lead.h), hs = Math.sin(lead.h), lat = -(S.px - lead.px) * hs + (S.pz - lead.pz) * hc, ahead = (S.px - lead.px) * hc + (S.pz - lead.pz) * hs; inp.heading = lead.h + clamp((c.home - lat) * 0.35, -0.5, 0.5); if (set.speed > 0.05) inp.speed *= clamp(1 - 0.12 * (ahead - c.back), 0.85, 1.15); }
       for (e in once) if (e !== 'pickup' || !k) inp[e] = once[e];
-      if (guardT > 0 || set.guard) inp.guard = true;
-      if (set.watch && set.n === 1 && lookNow()) inp.look = lookNow();
-      c.pose = M.step(S, c.ch, inp, STYLE, env, dt); S.events.length = 0; S.lifeNow = set.life;
+      if (t.guardT > 0 || set.guard) inp.guard = true;
+      if (!filming && set.watch && set.n === 1 && lookNow()) inp.look = lookNow();
+      c.pose = M.step(S, c.ch, inp, STYLE, env, dt); S.events.length = 0; S.lifeNow = life;
     });
-    once = {}; guardT = Math.max(0, guardT - dt); if (punches.length && guardT < 2.0 - 0.35 * (3 - punches.length)) once.punch = punches.shift();
+    t.once = {}; t.guardT = Math.max(0, t.guardT - dt); if (t.punches.length && t.guardT < 2.0 - 0.35 * (3 - t.punches.length)) t.once.punch = t.punches.shift();
   }
-  var guardT = 0, punches = [];
+  function run(t, dt) { t.acc += dt / Math.sqrt(model ? model.scale : 1); while (t.acc >= DT - 1e-9) { step(t, DT); t.acc -= DT; } if (t.cast.length && !t.cast[0].pose) step(t, DT); }
+  var filming = false;
   function lookNow() { if (!ptr.on || set.down) return null; return ptr.at; }
 
   // ------------------------------------------------------------- a frame
-  var vp = null, eye = [0, 0, 0], pal = {};
+  var vp = null, eye = [0, 0, 0], pal = {}, Film = null;
   function colours() {
-    var cs = getComputedStyle(document.documentElement); function hex(n) { var h = cs.getPropertyValue(n).trim().slice(1); return [0, 2, 4].map(function (i) { return parseInt(h.slice(i, i + 2), 16) / 255; }); } function lin(c) { return c.map(function (x) { return Math.pow(x, 2.2); }); }
+    if (Film && Film.on) { pal = Film.colours(); return; } var cs = getComputedStyle(document.documentElement); function hex(n) { var h = cs.getPropertyValue(n).trim().slice(1); return [0, 2, 4].map(function (i) { return parseInt(h.slice(i, i + 2), 16) / 255; }); } function lin(c) { return c.map(function (x) { return Math.pow(x, 2.2); }); }
     pal = { fog: hex('--air'), floor: lin(hex('--floor')), line: lin(hex('--lines')), accent: hex('--accent') };
   }
   function lights(p, svp) { gl.uniform3f(p.u.uSun, SUN[0], SUN[1], SUN[2]); gl.uniform3fv(p.u.uEye, eye); gl.uniform3f(p.u.uSky, 0.78, 0.86, 0.95); gl.uniform3f(p.u.uFloor, 0.42, 0.38, 0.34); gl.uniform3fv(p.u.uFog, pal.fog); gl.uniform1f(p.u.uFar, 34); gl.uniform1i(p.u.uShade, 1); if (svp) gl.uniformMatrix4fv(p.u.uSVP, false, svp); }
@@ -159,32 +162,39 @@
   function itemShape(it, s, d) {
     var a = it.at || it.c, c = it.turn ? Math.cos(it.turn) : 1, z = it.turn ? Math.sin(it.turn) : 0; (ITEMS[it.kind] || ITEMS[4]).forEach(function (q) { function p(v) { return [(a[0] + v[0] * c - v[2] * z) * s, (a[1] + v[1]) * s, (a[2] + v[0] * z + v[2] * c) * s]; } var A = p(q[0]), B = p(q[1]); d.push(A[0], A[1], A[2], q[2] * s, B[0], B[1], B[2], 0, lin(q[3], 16), lin(q[3], 8), lin(q[3], 0)); });
   }
-  function capsuleData() {
-    var d = [];
-    cast.forEach(function (c) {
-      if (!c.pose) return;
-      var pr = R.buildPrims(c.pose, c.ch, { flash: false }), s = model ? model.scale : 1, only = model && set.show === 'model';
-      if (c.pose.item) { itemShape(c.pose.item, s, d); if (c === cast[0]) onTable = null; } else if (c === cast[0] && onTable && c.S.act) itemShape(onTable, s, d);
-      pr.forEach(function (q) {
-        if (only && !/prop|gun|case|carry|item|kit|weapon|grenade/.test((q.part || '') + ' ' + (q.of || '') + ' ' + q.g)) return;
-        if (q.fx) return; var b = q.b || q.a, n = parseInt(q.col.slice(1), 16), o = set.show === 'both' && model ? [1.0 * s, 0] : [0, 0];
-        d.push(q.a[0] * s + o[1], q.a[1] * s, q.a[2] * s + o[0], q.r * s, b[0] * s + o[1], b[1] * s, b[2] * s + o[0], 0, Math.pow((n >> 16 & 255) / 255, 2.2), Math.pow((n >> 8 & 255) / 255, 2.2), Math.pow((n & 255) / 255, 2.2));
-      });
+  function capsule(d, q, s) { var b = q.b || q.a, n = parseInt(q.col.slice(1), 16); d.push(q.a[0] * s, q.a[1] * s, q.a[2] * s, q.r * s, b[0] * s, b[1] * s, b[2] * s, 0, Math.pow((n >> 16 & 255) / 255, 2.2), Math.pow((n >> 8 & 255) / 255, 2.2), Math.pow((n & 255) / 255, 2.2)); }
+  // what there is to see of a troupe now: of each person the bones' moves, the simple shapes, and what is held
+  function grab(t) {
+    var s = model ? model.scale : 1; if (!t.cast[0].pose) step(t, DT);
+    return t.cast.map(function (c, k) {
+      var held = [], bod = [], S = c.S, hq = c.pose.arms && c.pose.arms[0].hand;
+      if (c.pose.item) itemShape(c.pose.item, s, held); if (!k && t.table) { var q = t.table, low = { mushroom: 0.046, teacup: 0.057, book: 0.083, apple: 0.040 }[q.item]; if (!c.pose.item) itemShape(q, s, held); held.push(q.at[0] * s, height(q.at[0], q.at[2]) * s, q.at[2] * s, 0.034 * s, q.at[0] * s, (q.at[1] - low - 0.033) * s, q.at[2] * s, 0, 0.13, 0.17, 0.16); }
+      R.buildPrims(c.pose, c.ch, { flash: false }).forEach(function (q) { if (!q.fx) capsule(/prop|gun|case|carry|item|kit|weapon|grenade/.test((q.part || '') + ' ' + (q.of || '') + ' ' + q.g) ? held : bod, q, s); });
+      return { x: S.px * s, y: height(S.px, S.pz) * s, z: S.pz * s, body: new Float32Array(bod), held: new Float32Array(held), m: model ? model.pose(c.pose, S) : null, hand: hq ? [hq[0] * s, hq[1] * s, hq[2] * s] : null };
     });
-    return new Float32Array(d);
+  }
+  function capsuleData(who, show) {
+    var parts = [], n = 0, aside = show === 'both' && model ? 1.0 * model.scale : 0; if (!model) show = 'simple';
+    function put(a, dz) { if (dz) { a = new Float32Array(a); for (var i = 2; i < a.length; i += 11) { a[i] += dz; a[i + 4] += dz; } } parts.push(a); n += a.length; }
+    who.forEach(function (p) { put(p.held, 0); if (show !== 'model') put(p.body, aside); if (aside) put(p.held, aside); });
+    var o = new Float32Array(n); n = 0; parts.forEach(function (a) { o.set(a, n); n += a.length; }); return o;
   }
   function drawCaps(p, d) { gl.useProgram(p.p); gl.bindVertexArray(capVao); gl.bindBuffer(gl.ARRAY_BUFFER, capInst); gl.bufferData(gl.ARRAY_BUFFER, d, gl.DYNAMIC_DRAW); gl.drawElementsInstanced(gl.TRIANGLES, capN, gl.UNSIGNED_SHORT, 0, d.length / 11); }
   var worlds = [];
-  function skins() {
-    worlds = []; if (!model || !shapes.length || set.show === 'simple') return;
-    var sk = model.skins, w = 0; sk.forEach(function (s) { w = Math.max(w, s.joints.length); }); var W = 4 * w, H = cast.length * sk.length;
+  function skins(who, show) {
+    worlds = []; if (!model || !shapes.length || show === 'simple') return;
+    var sk = model.skins, w = 0; sk.forEach(function (s) { w = Math.max(w, s.joints.length); }); var W = 4 * w, H = who.length * sk.length;
     if (!jData || jW !== W || jH !== H) { jW = W; jH = H; jData = new Float32Array(W * H * 4); gl.bindTexture(gl.TEXTURE_2D, jTex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, W, H, 0, gl.RGBA, gl.FLOAT, null); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST); }
-    cast.forEach(function (c, k) {
-      var m = model.matrices(model.pose(c.pose, c.S), 'world'); worlds.push(m);
+    who.forEach(function (p, k) {
+      var m = model.matrices(p.m, 'world'); worlds.push(m);
       sk.forEach(function (s, e) { s.joints.forEach(function (n, q) { jData.set(s.ibm ? mm(m[n], s.ibm.subarray(16 * q, 16 * q + 16)) : m[n], ((k * sk.length + e) * W + 4 * q) * 4); }); });
     });
     gl.bindTexture(gl.TEXTURE_2D, jTex); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, W, H, gl.RGBA, gl.FLOAT, jData);
   }
+  var WEAR = [{}, { top: '#8c3f33', trousers: '#4b463f', hair: '#6b4426', skin: '#e2b596', shoes: '#5a3a28', trim: '#e9e2d2' }, { top: '#d9cfb8', trousers: '#2f4260', hair: '#1a1614', skin: '#8a5a3c', shoes: '#e9e6df', trim: '#2f4260' }, { top: '#4a4f7c', trousers: '#8a7f6a', hair: '#a8895a', skin: '#edc6a8', shoes: '#3a3634', trim: '#c9b458' }, { top: '#c9952f', trousers: '#33383a', hair: '#141110', skin: '#6b432c', shoes: '#c9c4b8', trim: '#33383a' }, { top: '#5d7a4a', trousers: '#5a4a56', hair: '#8b8680', skin: '#d6a582', shoes: '#262a2c', trim: '#d8d2c2' }], OWN = { skin: '#c68e6a', hair: '#2b211c', top: '#2f5d62', trousers: '#39414b', shoes: '#26282c', trim: '#e2711d' };
+  function hexLin(h) { var n = parseInt(h.slice(1), 16); return [lin(n, 16), lin(n, 8), lin(n, 0)]; }
+  function dress() { shapes.forEach(function (s) { var k; for (k in OWN) { var c = hexLin(OWN[k]); if (Math.abs(c[0] - s.col[0]) + Math.abs(c[1] - s.col[1]) + Math.abs(c[2] - s.col[2]) < 0.004) s.wear = WEAR.map(function (w) { return hexLin(w[k] || OWN[k]).concat([1]); }); } }); }
+  function wears(s, k) { return s.wear ? s.wear[((set.seed === 7 ? 0 : set.seed) + k) % WEAR.length] : s.col; }
   var ONE = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
   function drawModel(p, dep) {
     if (!worlds.length) return; gl.useProgram(p.p); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, jTex); gl.uniform1i(p.u.uJ, 2);
@@ -192,45 +202,54 @@
       gl.bindVertexArray(s.vao); if (!s.color) gl.vertexAttrib4f(3, 1, 1, 1, 1);
       if (!dep) { gl.uniform4fv(p.u.uCol, s.col); gl.uniform1f(p.u.uCut, s.cut); gl.uniform1f(p.u.uRough, clamp(s.rough, 0.25, 1)); gl.uniform3fv(p.u.uGlow, s.glow); [[s.tex, 'uTex', 'uHasTex', 3], [s.bump, 'uBump', 'uHasBump', 4]].forEach(function (t) { var on = !!(t[0] && t[0].t); gl.uniform1i(p.u[t[2]], on ? 1 : 0); gl.uniform1i(p.u[t[1]], t[3]); if (on) { gl.activeTexture(gl.TEXTURE0 + t[3]); gl.bindTexture(gl.TEXTURE_2D, t[0].t); } }); }
       if (s.two || dep) gl.disable(gl.CULL_FACE); else gl.enable(gl.CULL_FACE);
-      worlds.forEach(function (w, k) { gl.uniform1i(p.u.uSkinned, s.skin >= 0 ? 1 : 0); gl.uniformMatrix4fv(p.u.uM, false, s.skin >= 0 ? ONE : w[s.node]); if (s.skin >= 0) gl.uniform1i(p.u.uRow, k * model.skins.length + s.skin); gl.drawElements(gl.TRIANGLES, s.n, s.type, 0); });
+      worlds.forEach(function (w, k) { if (!dep && s.wear) gl.uniform4fv(p.u.uCol, wears(s, k)); gl.uniform1i(p.u.uSkinned, s.skin >= 0 ? 1 : 0); gl.uniformMatrix4fv(p.u.uM, false, s.skin >= 0 ? ONE : w[s.node]); if (s.skin >= 0) gl.uniform1i(p.u.uRow, k * model.skins.length + s.skin); gl.drawElements(gl.TRIANGLES, s.n, s.type, 0); });
     });
     gl.disable(gl.CULL_FACE);
   }
+  function fit(cw, ch) { if (cv.width !== cw || cv.height !== ch) { cv.width = cw; cv.height = ch; } }
+  // one picture: who, seen from where, in which part of the canvas (pixels from its lower left corner)
+  function paint(who, show, view, rect, o) {
+    var s = model ? model.scale : 1, at = view.at; o = o || {}; eye = view.eye; vp = view.vp;
+    var R0 = (set.n > 6 ? 7 : set.n > 1 ? 3.4 : 1.9) * s, le = [at[0] + SUN[0] * 12 * s, at[1] + SUN[1] * 12 * s, at[2] + SUN[2] * 12 * s], svp = mm(ortho(R0, R0, 1 * s, 24 * s), look(le, at)), S3 = [s, 0, 0, 0, 0, s, 0, 0, 0, 0, s, 0, 0, 0, 0, 1];
+    layLand(at[0] / s, at[2] / s); skins(who, show); var d = capsuleData(who, show);
+    gl.disable(gl.SCISSOR_TEST); gl.enable(gl.DEPTH_TEST); gl.bindFramebuffer(gl.FRAMEBUFFER, shFb); gl.viewport(0, 0, SH, SH); gl.clear(gl.DEPTH_BUFFER_BIT); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 2);
+    if (d.length) { gl.useProgram(capsDark.p); gl.uniformMatrix4fv(capsDark.u.uVP, false, svp); drawCaps(capsDark, d); }
+    gl.useProgram(dark.p); gl.uniformMatrix4fv(dark.u.uVP, false, svp); drawModel(dark, true); gl.disable(gl.POLYGON_OFFSET_FILL);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(rect[0], rect[1], rect[2], rect[3]); var cut = o.cut || rect; gl.enable(gl.SCISSOR_TEST); gl.scissor(cut[0], cut[1], cut[2], cut[3]);
+    gl.clearColor(pal.fog[0], pal.fog[1], pal.fog[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, shTex);
+    gl.useProgram(floor.p); lights(floor, svp); gl.uniform1f(floor.u.uCell, o.cell || 1); gl.uniformMatrix4fv(floor.u.uVP, false, mm(vp, S3)); gl.uniformMatrix4fv(floor.u.uSVP, false, mm(svp, S3)); gl.uniform3fv(floor.u.uEye, eye.map(function (x) { return x / s; })); gl.uniform3fv(floor.u.uCol, pal.floor); gl.uniform3fv(floor.u.uLine, pal.line); gl.bindVertexArray(land.vao); gl.drawElements(gl.TRIANGLES, land.count, gl.UNSIGNED_INT, 0);
+    if (d.length) { gl.useProgram(caps.p); lights(caps, svp); gl.uniform1f(caps.u.uFar, 34 * s); gl.uniformMatrix4fv(caps.u.uVP, false, vp); drawCaps(caps, d); }
+    gl.useProgram(body.p); lights(body, svp); gl.uniform1f(body.u.uFar, 34 * s); gl.uniformMatrix4fv(body.u.uVP, false, vp); drawModel(body);
+    if (set.bones && worlds.length) bones(); gl.disable(gl.SCISSOR_TEST);
+  }
+  // the camera: at what it looks, from how far, and (sx, sy: -1 to 1) where in the picture that comes to lie
+  function viewFrom(at, D, yaw, pit, aspect, sx, sy) {
+    var s = model ? model.scale : 1, cp = Math.cos(pit), e = [at[0] + D * cp * Math.cos(yaw), at[1] + D * Math.sin(pit), at[2] + D * cp * Math.sin(yaw)]; e[1] = Math.max(e[1], height(e[0] / s, e[2] / s) * s + 0.12 * s);
+    return { eye: e, at: at, vp: mm(persp(0.62, aspect, 0.05 * s, 90 * s, sx, sy), look(e, at)) };
+  }
   function frame() {
-    var w = cv.clientWidth, h = cv.clientHeight, dpr = Math.min(window.devicePixelRatio || 1, 2); if (!w || !h) return;
-    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
-    var s = model ? model.scale : 1, c0 = cast[0], hd = cam.free ? 0 : c0.S.h, tgt = [c0.S.px * s, ((c0.S.mode === 'ground' || !c0.S.mode ? height(c0.S.px, c0.S.pz) : (c0.pose ? c0.pose.root[1] - 0.6 : 0)) + (set.down ? 0.45 : cam.lift || 0.88 * tallNow())) * s, c0.S.pz * s];
+    if (Film && Film.on) return Film.live();
+    var w = cv.clientWidth, h = cv.clientHeight, dpr = Math.min(window.devicePixelRatio || 1, 2); if (!w || !h) return; fit(Math.round(w * dpr), Math.round(h * dpr));
+    var s = model ? model.scale : 1, who = grab(tr), c0 = cast[0], tgt = [c0.S.px * s, ((c0.S.mode === 'ground' || !c0.S.mode ? height(c0.S.px, c0.S.pz) : (c0.pose ? c0.pose.root[1] - 0.6 : 0)) + (set.down ? 0.45 : cam.lift || 0.88 * tallNow())) * s, c0.S.pz * s];
     if (set.show === 'both') { tgt[2] += 0.5 * s; }
     for (var i = 0; i < 3; i++) cam.at[i] += (tgt[i] - cam.at[i]) * (1 - Math.exp(-cam.dt * (i === 1 ? 5 : 26))); cam.dt = 0;
     if (Math.hypot(tgt[0] - cam.at[0], tgt[2] - cam.at[2]) > 3 * s) cam.at = tgt.slice();
-    if (set.close && c0.pose && c0.pose.arms) { var hq = c0.pose.arms[0].hand; cam.hand = [hq[0] * s, hq[1] * s, hq[2] * s]; }
+    if (set.close && who[0].hand) cam.hand = who[0].hand;
     if (cam.hand) cam.at = cam.hand.slice();
-    var D = (set.close ? 0.26 : 1) * cam.dist * s * (cam.lift || cam.hand ? 1 : tallNow()) * Math.max(1, 0.8 * h / w), cp = Math.cos(cam.pit); eye = [cam.at[0] + D * cp * Math.cos(cam.yaw), cam.at[1] + D * Math.sin(cam.pit), cam.at[2] + D * cp * Math.sin(cam.yaw)];
-    eye[1] = Math.max(eye[1], height(eye[0] / s, eye[2] / s) * s + 0.12 * s);
-    vp = mm(persp(0.62, w / h, 0.05 * s, 90 * s), look(eye, cam.at));
-    var R0 = (set.n > 6 ? 7 : set.n > 1 ? 3.4 : 1.9) * s, le = [cam.at[0] + SUN[0] * 12 * s, cam.at[1] + SUN[1] * 12 * s, cam.at[2] + SUN[2] * 12 * s], svp = mm(ortho(R0, R0, 1 * s, 24 * s), look(le, cam.at));
-    layLand(c0.S.px, c0.S.pz); skins(); var d = capsuleData();
-    gl.enable(gl.DEPTH_TEST); gl.bindFramebuffer(gl.FRAMEBUFFER, shFb); gl.viewport(0, 0, SH, SH); gl.clear(gl.DEPTH_BUFFER_BIT); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 2);
-    if (d.length) { gl.useProgram(capsDark.p); gl.uniformMatrix4fv(capsDark.u.uVP, false, svp); drawCaps(capsDark, d); }
-    gl.useProgram(dark.p); gl.uniformMatrix4fv(dark.u.uVP, false, svp); drawModel(dark, true); gl.disable(gl.POLYGON_OFFSET_FILL);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, cv.width, cv.height); gl.clearColor(pal.fog[0], pal.fog[1], pal.fog[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, shTex);
-    gl.useProgram(floor.p); lights(floor, svp); gl.uniformMatrix4fv(floor.u.uVP, false, mm(vp, [s, 0, 0, 0, 0, s, 0, 0, 0, 0, s, 0, 0, 0, 0, 1])); gl.uniformMatrix4fv(floor.u.uSVP, false, mm(svp, [s, 0, 0, 0, 0, s, 0, 0, 0, 0, s, 0, 0, 0, 0, 1])); gl.uniform3fv(floor.u.uEye, eye.map(function (x) { return x / s; })); gl.uniform3fv(floor.u.uCol, pal.floor); gl.uniform3fv(floor.u.uLine, pal.line); gl.bindVertexArray(land.vao); gl.drawElements(gl.TRIANGLES, land.count, gl.UNSIGNED_INT, 0);
-    if (d.length) { gl.useProgram(caps.p); lights(caps, svp); gl.uniform1f(caps.u.uFar, 34 * s); gl.uniformMatrix4fv(caps.u.uVP, false, vp); drawCaps(caps, d); }
-    gl.useProgram(body.p); lights(body, svp); gl.uniform1f(body.u.uFar, 34 * s); gl.uniformMatrix4fv(body.u.uVP, false, vp); drawModel(body);
-    if (set.bones && worlds.length) bones();
+    var D = (set.close ? 0.26 : 1) * cam.dist * s * (cam.lift || cam.hand ? 1 : tallNow()) * Math.max(1, 0.8 * h / w);
+    paint(who, set.show, viewFrom(cam.at, D, cam.yaw, cam.pit, w / h, 0, 0), [0, 0, cv.width, cv.height]);
   }
   function bones() {
     var v = [], all = {}; model.skins.forEach(function (s) { s.joints.forEach(function (j) { all[j] = 1; }); });
     worlds.forEach(function (w) { model.nodes.forEach(function (n, i) { if (all[i] && n.parent >= 0 && all[n.parent]) v.push(w[i][12], w[i][13], w[i][14], w[n.parent][12], w[n.parent][13], w[n.parent][14]); }); });
     gl.disable(gl.DEPTH_TEST); gl.useProgram(line.p); gl.uniformMatrix4fv(line.u.uVP, false, vp); gl.uniform4f(line.u.uCol, pal.accent[0], pal.accent[1], pal.accent[2], 1); gl.bindVertexArray(lineVao); gl.bindBuffer(gl.ARRAY_BUFFER, lineBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.DYNAMIC_DRAW); gl.drawArrays(gl.LINES, 0, v.length / 3); gl.drawArrays(gl.POINTS, 0, v.length / 3); gl.enable(gl.DEPTH_TEST);
   }
-  var last = 0, acc = 0, DT = 1 / 120;
+  var last = 0, held = false, DT = 1 / 120;
   function tick(now) {
     requestAnimationFrame(tick); if (held) return; var dt = Math.min((now - last) / 1000, 0.05); last = now; advance(set.paused ? 0 : dt * (set.slow ? 0.25 : 1));
     frame();
   }
-  function advance(dt) { cam.dt += dt || 1 / 60; acc += dt / Math.sqrt(model ? model.scale : 1); while (acc >= DT) { step(DT); acc -= DT; clock += DT; } if (cast.length && !cast[0].pose) step(DT); readings(); }
-  var held = false;
+  function advance(dt) { cam.dt += dt || 1 / 60; run(tr, dt); if (tr2) run(tr2, dt); readings(); }
   var had = false; function readings() { var it = !!cast[0].S.item; if (it !== had) { had = it; sync(); } var S = cast[0].S, st = S.stats || {}, k = model ? model.scale : 1; $('read').textContent = (st.gait || '') + '  ' + (S.v * Math.sqrt(k)).toFixed(1) + ' m/s' + (st.stride > 0.05 && S.v > 0.05 ? ', stride ' + (st.stride * k).toFixed(2) + ' m' : ''); }
 
   // ------------------------------------------------------------- the pointer: turn the view; where it rests, the person looks
@@ -266,16 +285,20 @@
   function range(id, key, fmt) { $(id).addEventListener('input', function () { set[key] = +this.value; if (key === 'speed' && set.down) up(); sync(); }); segs.push(function () { $(id).value = set[key]; $(id + 'Out').textContent = fmt(set[key]); }); }
   range('speed', 'speed', function (v) { return v.toFixed(2) + ' m/s'; }); range('steer', 'steer', function (v) { return v === 0 ? 'straight' : v > 0 ? 'right' : 'left'; }); range('life', 'life', function (v) { return v.toFixed(2); }); range('crouch', 'crouch', function (v) { return Math.round(100 * v) + '%'; });
   var made = null; window.StageFigure = window.StageFigure || function () { return made || (made = ClioFigure(G)({ fine: 1.2 })); };
-  function up() { cast.forEach(function (c) { M.stand(c.S, c.ch, env); }); set.down = false; }
+  function up() { [tr, tr2].forEach(function (t) { if (t) t.cast.forEach(function (c) { M.stand(c.S, c.ch, env); }); }); set.down = false; }
+  function tell(k, v) { [tr, tr2].forEach(function (t) { if (t) t.once[k] = v; }); }
   function act(id, f) { $(id).addEventListener('click', function () { f(); sync(); }); }
-  act('jump', function () { once.jump = true; }); act('hit', function () { var h = cast[0].S.h + 2.4; once.hit = { impulse: [1.6 * Math.cos(h), 0, 1.6 * Math.sin(h)] }; });
+  act('jump', function () { tell('jump', true); }); act('hit', function () { var h = cast[0].S.h + 2.4; tell('hit', { impulse: [1.6 * Math.cos(h), 0, 1.6 * Math.sin(h)] }); });
   act('fists', function () { set.guard = !set.guard; });
   // something small at hip height in front, taken with the right hand; pressed again, it is put back
-  var things = ['apple', 'teacup', 'book', 'mushroom'], nth = 0, onTable = null; function front(S, x, z, y) { var c = Math.cos(S.h), s = Math.sin(S.h), px = S.px + x * c - z * s, pz = S.pz + x * s + z * c; return [px, height(px, pz) + y, pz]; }
-  act('take', function () { var S = cast[0].S; if (S.v > 0.3 || set.speed > 0) { set.speed = 0; return note('Standing still first: press it again.'); } if (S.item) once.place = { at: front(S, 0.5, 0.12, 0.92) }; else { onTable = { at: front(S, 0.55, 0.18, 0.95), kind: 1 + ['mushroom', 'teacup', 'book', 'apple'].indexOf(things[nth % 4]), item: things[nth++ % 4] }; once.take = { at: onTable.at, item: onTable.item, hand: 0 }; } });
+  var things = ['apple', 'teacup', 'book', 'mushroom'], nth = 0; function front(S, x, z, y) { var c = Math.cos(S.h), s = Math.sin(S.h), px = S.px + x * c - z * s, pz = S.pz + x * s + z * c; return [px, height(px, pz) + y, pz]; }
+  function lay(t, i, only) { var S = t.cast[0].S; if (!t.table || !only && Math.hypot(t.table.at[0] - S.px, t.table.at[2] - S.pz) > 0.75) t.table = { at: front(S, 0.55, 0.18, 0.95), kind: 1 + ['mushroom', 'teacup', 'book', 'apple'].indexOf(things[i % 4]), item: things[i % 4] }; if (!only) t.once.take = { at: t.table.at, item: t.table.item, hand: 0 }; }
+  function putBack(t) { var S = t.cast[0].S, near = t.table && Math.hypot(t.table.at[0] - S.px, t.table.at[2] - S.pz) < 0.75; if (!near) t.table = null; t.once.place = { at: near ? t.table.at : front(S, 0.5, 0.12, 0.92) }; }
+  act('take', function () { var S = cast[0].S; if (S.v > 0.3 || set.speed > 0) { set.speed = 0; return note('Standing still first: press it again.'); } var had = S.item; [tr, tr2].forEach(function (t) { if (t) { if (had) putBack(t); else lay(t, nth); } }); if (!had) nth++; });
   act('hands', function () { set.close = !set.close; if (!set.close) { cam.hand = null; } });
-  act('drop', function () { if (set.down) up(); else { var h = cast[0].S.h; once.die = { impulse: [2.4 * Math.cos(h + 2.8), 1.0, 2.4 * Math.sin(h + 2.8)] }; set.down = true; } });
-  act('punch', function () { guardT = 2.4; punches = ['jab', 'cross', 'hook']; }); act('other', function () { set.seed = 1 + Math.floor(Math.random() * 998); cast.forEach(function (c, k) { M.setSeed(c.S, set.seed + 31 * k); }); });
+  act('drop', function () { if (set.down) up(); else { var h = cast[0].S.h; tell('die', { impulse: [2.4 * Math.cos(h + 2.8), 1.0, 2.4 * Math.sin(h + 2.8)] }); set.down = true; } });
+  function box3(t) { t.guardT = 2.4; t.punches = ['jab', 'cross', 'hook']; }
+  act('punch', function () { box3(tr); if (tr2) box3(tr2); }); act('other', function () { set.seed = 1 + Math.floor(Math.random() * 998); [tr, tr2].forEach(function (t) { if (t) t.cast.forEach(function (c, k) { M.setSeed(c.S, set.seed + 31 * k); }); }); });
   act('pause', function () { set.paused = !set.paused; }); act('slow', function () { set.slow = !set.slow; }); act('bones', function () { set.bones = !set.bones; });
   function sync() {
     segs.forEach(function (f) { f(); }); press($('pause'), set.paused); press($('slow'), set.slow); press($('bones'), set.bones); press($('drop'), set.down); press($('fists'), !!set.guard); press($('hands'), !!set.close); $('take').textContent = cast[0] && cast[0].S.item ? 'Put it down' : 'Take something'; $('drop').textContent = set.down ? 'Get up' : 'Knock down'; $('who').textContent = 'person ' + set.seed;
@@ -286,10 +309,14 @@
   // saving: a plain page hands the file over itself; one shown inside a host asks it for the means to
   var inside = !!(window.claude && typeof window.claude.use === 'function'), canSave = !inside, saver = null, fileName = 'figure';
   if (inside) window.claude.use('downloads').then(function (d) { saver = d; canSave = !!d; sync(); }, function () { });
+  function handOver(name, blob) {
+    if (saver) return saver.save({ filename: name, data: blob }).then(function () { return ''; });
+    var u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = name; a.click(); setTimeout(function () { URL.revokeObjectURL(u); }, 60000); return Promise.resolve('');
+  }
   function show(bytes, name) {
     try {
       var m = Models.open(bytes, {}); return build(m).then(function (r) {
-        model = m; shapes = r.shapes; jData = null; fileName = String(name).replace(/\.[^.]*$/, ''); set.show = 'model'; recast(); report(name, m, r); window.StageReady = (window.StageReady || 0) + 1;
+        model = m; shapes = r.shapes; jData = null; if (bytes === made) dress(); fileName = String(name).replace(/\.[^.]*$/, ''); set.show = 'model'; recast(); report(name, m, r); window.StageReady = (window.StageReady || 0) + 1;
       });
     } catch (e) { note(e.message, true); return Promise.resolve(); }
   }
@@ -320,7 +347,24 @@
 
   new MutationObserver(colours).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] }); if (window.matchMedia) matchMedia('(prefers-color-scheme: dark)').addEventListener('change', colours);
   // for tests and films: the clock in someone else's hands
-  window.Stage = { set: set, cam: cam, show: show, hold: function (h) { held = h; }, advance: function (s) { while (s > 0) { advance(Math.min(s, 0.05)); s -= 0.05; } cam.hand = null; frame(); }, draw: frame, sync: sync, recast: recast, land: land, cast: function () { return cast; }, model: function () { return model; }, once: function (k, v) { once[k] = v; } };
+  window.Stage = { set: set, cam: cam, show: show, hold: function (h) { held = h; }, advance: function (s) { while (s > 0) { advance(Math.min(s, 0.05)); s -= 0.05; } cam.hand = null; frame(); }, draw: frame, sync: sync, recast: recast, land: land, cast: function () { return cast; }, model: function () { return model; }, once: tell };
+  Film = StageFilm({ set: set, cam: cam, cv: cv, fit: fit, grab: grab, paint: paint, viewFrom: viewFrom, troupe: troupe, run: run, lay: lay, putBack: putBack, box3: box3, recast: recast, colours: colours, sync: sync, tall: tallNow,
+    scale: function () { return model ? model.scale : 1; }, model: function () { return model; }, first: function () { return tr; }, second: function (t) { if (t !== undefined) tr2 = t; return tr2; }, flat: function () { return land.kind === 'flat'; }, level: function () { land.kind = 'flat'; }, hold: function (h) { held = filming = h; } });
+  window.Stage.film = Film; $('mark').setAttribute('viewBox', '0 0 ' + EigensoundLogo.w + ' ' + EigensoundLogo.h); $('mark').firstElementChild.setAttribute('d', EigensoundLogo.d);
+  seg('ideas', function () { return Film.on ? Film.idea : ''; }, function (v) { Film.pick(v); note(''); });
+  [['shape', 'shape'], ['shot', 'shot'], ['swing', 'turn'], ['title', 'title'], ['back', 'ground'], ['deed', 'act']].forEach(function (q) { seg(q[0], function () { return Film.f[q[1]]; }, function (v) { Film.put(q[1], v); if (q[0] === 'shot' || q[0] === 'deed') Film.own(); }); });
+  ['head', 'sub'].forEach(function (k) { $(k).addEventListener('input', function () { Film.f[k] = this.value; }); segs.push(function () { if ($(k).value !== Film.f[k]) $(k).value = Film.f[k]; }); });
+  $('secs').addEventListener('input', function () { Film.put('secs', +this.value); }); segs.push(function () { $('secs').value = Film.f.secs; $('secsOut').textContent = Film.f.secs + ' s'; });
+  act('loop', function () { Film.put('loop', !Film.f.loop); }); act('source', function () { Film.put('source', !Film.f.source); }); act('slow2', function () { set.slow = !set.slow; }); act('film', function () { Film.open(!Film.on); if (Film.on) $('filmPart').scrollIntoView({ block: 'start', behavior: 'smooth' }); });
+  segs.push(function () { press($('loop'), Film.f.loop); press($('source'), Film.f.source); press($('slow2'), set.slow); press($('film'), Film.on); $('film').textContent = Film.on ? 'Back to the stage' : 'Make a video'; $('filmMore').hidden = !Film.on; document.querySelector('.title').dataset.t = Film.f.title; $('deed').hidden = set.slow; });
+  var clip = null, clipUrl = null; function step2(t, k) { $('bar').value = k; $('barText').textContent = t; }
+  $('roll').addEventListener('click', function () {
+    if (Film.busy) { Film.stop(); return; } var bt = this; $('barRow').hidden = false; $('done').hidden = true; bt.textContent = 'Stop'; step2('Moving', 0);
+    Film.make({ tell: function (t, k) { step2(t === 'Drawing' ? 'Drawing, ' + Math.round(100 * k) + '%' : t, k); } }).then(function (r) {
+      if (r) { clip = new Blob([r.bytes], { type: 'video/mp4' }); clip.file = r.name; if (clipUrl) URL.revokeObjectURL(clipUrl); clipUrl = URL.createObjectURL(clip); $('clip').src = clipUrl; var pl = $('clip').play(); if (pl) pl.catch(function () { }); $('done').hidden = false; $('clipSave').hidden = !canSave; $('clipSay').textContent = r.secs.toFixed(1) + ' s, ' + (clip.size / 1048576).toFixed(1) + ' MB' + (r.loops ? ', repeats without a jump' : r.fades ? ', its end fades into its beginning' : '') + '. No sound: add yours in the app you post from.' + (canSave ? '' : ' Saving is not offered in this view; open the page in a browser.'); }
+    }, function (e) { $('done').hidden = true; note('No video: ' + (e && e.message || e) + '.', true); }).then(function () { $('barRow').hidden = true; bt.textContent = 'Record the video'; });
+  });
+  $('clipSave').addEventListener('click', function () { if (clip) handOver(clip.file, clip).then(function (t) { if (t) $('clipSay').textContent = t; }, function (e) { $('clipSay').textContent = 'Not saved: ' + (e && e.message || 'declined') + '.'; }); });
   colours(); recast(); requestAnimationFrame(function (t) { last = t; tick(t); });
   if (window.StageFigure) show(window.StageFigure(), 'Figure'); else note('Drop a .glb with a skeleton on the page.');
 })();

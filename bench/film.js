@@ -1,0 +1,165 @@
+// Copyright 2026 Daniel Sandner. Licensed under the Apache License, Version 2.0 (see LICENSE). SPDX-License-Identifier: Apache-2.0
+/* Films from the Model Stage: a framed picture in the shape a feed or a story wants, with a title, that repeats without a
+   jump. The stage's own parts come in as `a` (see the call in stage.js). A film is simulated first, frame by frame, then
+   drawn at full size and handed to the browser's H.264 encoder, so a slow machine makes the same film, only later.
+
+   Everything that matters stays inside `box`: a story's top and bottom are covered by the app, and a reel shows only its
+   middle 4:5 in the feed. */
+var StageFilm = function (a) {
+  'use strict';
+  var FPS = 30, T = Math.tan(0.31), $ = function (id) { return document.getElementById(id); };
+  var SHAPES = { '4:5': { w: 1080, h: 1350, box: [60, 58, 1020, 1292] }, '9:16': { w: 1080, h: 1920, box: [60, 300, 1020, 1580] }, '16:9': { w: 1920, h: 1080, box: [84, 66, 1836, 1014] } };
+  var PALS = { light: { air: 'd5dcd7', floor: 'a9b3ab', lines: '7f8b83', accent: 'cf4f08', ink: '18201e' }, dark: { air: '131a19', floor: '3a4542', lines: '5d6b66', accent: 'ff7b2e', ink: 'e9eeea' } };
+  var DISPLAY = '"Big Shoulders Display", "Arial Narrow", Impact, sans-serif', BODY = '"Instrument Sans", "Segoe UI", system-ui, sans-serif', SOURCE = 'CLIo Motion, Daniel Sandner. doi.org/10.5281/zenodo.25193046';
+  // films worth making: one thing shown in each, and said in one line
+  var IDEAS = {
+    life: { set: { speed: 1.35, n: 1, kit: 'hands', slow: false, close: false }, cam: [0.62, 0.05], f: { shot: 'life', turn: 'still', secs: 8, act: 'none', head: 'Same walk, with and without life', sub: 'Every step, glance and sway comes out a little different.' } },
+    skin: { set: { speed: 1.4, n: 1, kit: 'hands', slow: false, close: false }, cam: [0.75, 0.08], f: { shot: 'skin', turn: 'still', secs: 8, act: 'none', head: 'No recorded motion', sub: 'Rules move a simple body. The model follows it.' } },
+    five: { set: { speed: 1.3, n: 5, kit: 'hands', slow: false, close: false }, cam: [-0.02, 0.20], f: { shot: 'stage', turn: 'sway', secs: 9, act: 'none', head: 'Five people, one set of rules', sub: 'Each has a rhythm and a way of looking around.' } },
+    hands: { set: { speed: 0, n: 1, kit: 'hands', slow: false, close: true }, cam: [0.95, 0.16], f: { shot: 'stage', turn: 'still', secs: 8, act: 'take', head: 'A hand is never quite still', sub: 'It opens on the way, then closes to fit what it takes.' } },
+    run: { set: { speed: 3.8, n: 1, kit: 'hands', slow: true, close: false }, cam: [1.05, 0.04], f: { shot: 'stage', turn: 'sway', secs: 8, act: 'none', head: 'A run, four times slower', sub: 'Shoulders, arms and head answer every step.' } }
+  };
+  var f = { on: false, shot: 'stage', shape: '4:5', secs: 8, loop: true, turn: 'still', title: 'lab', ground: 'light', act: 'none', head: '', sub: '', source: true }, over = $('over'), og = over.getContext('2d'), at = null, busy = null, made = null, idea = 'stage', spare = document.createElement('canvas').getContext('2d');
+  function rgb(h) { return [0, 2, 4].map(function (i) { return parseInt(h.slice(i, i + 2), 16) / 255; }); }
+  function linear(c) { return c.map(function (x) { return Math.pow(x, 2.2); }); }
+  function pal() { return PALS[f.ground]; }
+
+  // ------------------------------------------------------------- the lettering
+  function wrap(g, t, w) { var out = [], l = ''; t.split(/\s+/).forEach(function (x) { if (l && g.measureText(l + ' ' + x).width > w) { out.push(l); l = x; } else l = l ? l + ' ' + x : x; }); if (l) out.push(l); return out; }
+  // where the words go and what is left for the figure, in the shape's own pixels
+  function layout(g) {
+    var s = SHAPES[f.shape], b = s.box, wide = s.w > s.h, W = wide ? 0.46 * s.w : b[2] - b[0], o = { b: b, lines: [], top: b[3] }, y = b[3], size = 104, h;
+    if (f.source) { o.source = y - 4; y -= 46; }
+    if (f.sub.trim()) { g.font = '500 35px ' + BODY; o.sub = wrap(g, f.sub.trim(), W); y -= 46 * o.sub.length; o.subY = y + 34; y -= 14; }
+    if (f.head.trim()) { do { size -= 4; g.font = '900 ' + size + 'px ' + DISPLAY; h = wrap(g, f.head.trim().toUpperCase(), W); } while (h.length > 2 && size > 60 || h.length === 2 && size > 76 && g.measureText(h[1]).width < 0.3 * W); o.head = h; o.size = size; y -= size * h.length; o.headY = y + 0.80 * size; y -= 8; }
+    o.top = y; var name = a.set.close && !wide ? 0.12 * s.w : 0; o.fig = wide ? [f.head.trim() || f.sub.trim() ? 0.40 * s.w : 0, b[1] - 10, s.w, b[3] - 6] : [name, b[1] + (f.title === 'none' ? 0 : 62), s.w, o.top - (f.shot === 'stage' ? 22 : 84)];
+    return o;
+  }
+  function write(g, W, H, u) {
+    var s = SHAPES[f.shape], k = W / s.w, p = pal(), o = layout(spare), b = o.b, ink = '#' + p.ink, wide = s.w > s.h, i; g.setTransform(k, 0, 0, k, 0, 0); g.textBaseline = 'alphabetic'; g.globalAlpha = 1;
+    // the floor's lines are quieter under the words
+    if (o.head || o.sub) { var c = rgb(p.air).map(function (x) { return Math.round(255 * x); }).join(','), y0 = o.top - 130, q = wide ? g.createRadialGradient(0, s.h, 0, 0, s.h, 0.62 * s.w) : g.createLinearGradient(0, y0, 0, o.top + 60); q.addColorStop(wide ? 1 : 0, 'rgba(' + c + ',0)'); q.addColorStop(wide ? 0 : 1, 'rgba(' + c + ',.86)'); if (wide) q.addColorStop(0.55, 'rgba(' + c + ',.7)'); g.fillStyle = q; if (wide) g.fillRect(0, 0, 0.62 * s.w, s.h); else g.fillRect(0, y0, s.w, s.h - y0); }
+    if (a.set.close && f.title !== 'none') { var c1 = rgb(p.air).map(function (x) { return Math.round(255 * x); }).join(','), q1 = g.createLinearGradient(0, 0, 0, b[1] + 230); [[0, 0.92], [0.55, 0.84], [1, 0]].forEach(function (e) { q1.addColorStop(e[0], 'rgba(' + c1 + ',' + e[1] + ')'); }); g.fillStyle = q1; g.fillRect(0, 0, s.w, b[1] + 230); }
+    var cols = panels();
+    if (f.shot === 'life') {
+      var mid = (cols[0].x + cols[0].w) * s.w; g.fillStyle = ink; g.globalAlpha = 0.28; g.fillRect(mid - 1.5, wide ? 0 : o.fig[1] - 10, 3, wide ? s.h : o.fig[3] - o.fig[1] + 74); g.globalAlpha = 1; g.textAlign = 'center'; g.font = '700 46px ' + DISPLAY;
+      cols.forEach(function (q, n) { g.fillStyle = n ? '#' + p.accent : ink; g.fillText(q.label, (q.x + q.w / 2) * s.w, wide ? b[3] : o.fig[3] + 48); });
+    }
+    if (f.shot === 'skin') {
+      var x = sweep(u) * s.w, ly = wide ? b[3] : o.fig[3] + 48; g.fillStyle = '#' + p.accent; if (x > 1 && x < s.w - 1) { g.fillRect(x - 3, 0, 6, wide ? s.h : ly + 16); g.font = '700 46px ' + DISPLAY; g.textAlign = 'right'; g.fillText('The rules', x - 24, ly); g.fillStyle = ink; g.textAlign = 'left'; g.fillText('The model', x + 24, ly); }
+    }
+    g.textAlign = 'left'; g.fillStyle = ink;
+    if (f.title === 'lab') { var L = EigensoundLogo, z = 58 / L.h; g.save(); g.translate(b[0], b[1]); g.scale(z, z); g.fill(new Path2D(L.d), 'evenodd'); g.restore(); g.font = '700 33px ' + DISPLAY; g.fillText('Model Stage', b[0] + 2, b[1] + 98); }
+    if (f.title === 'page') { g.font = '900 66px ' + DISPLAY; g.fillText('MODEL STAGE', b[0], b[1] + 52); }
+    if (o.head) { g.font = '900 ' + o.size + 'px ' + DISPLAY; for (i = 0; i < o.head.length; i++) g.fillText(o.head[i], b[0], o.headY + o.size * i); }
+    if (o.sub) { g.font = '500 35px ' + BODY; for (i = 0; i < o.sub.length; i++) g.fillText(o.sub[i], b[0], o.subY + 46 * i); }
+    if (o.source) { g.globalAlpha = 0.72; g.font = '500 25px ' + BODY; g.fillText(SOURCE, b[0], o.source); g.globalAlpha = 1; }
+    return o;
+  }
+
+  // ------------------------------------------------------------- the picture
+  function sweep(u) { return 0.5 - 0.5 * Math.max(-1, Math.min(1, 1.22 * Math.cos(2 * Math.PI * u))); }
+  function shot() { return f.shot === 'skin' && !a.model() ? 'stage' : f.shot; }
+  function panels() {
+    if (shot() !== 'life') return [{ x: 0, w: 1, life: null }];
+    var s = SHAPES[f.shape], x0 = s.w > s.h && (f.head.trim() || f.sub.trim()) ? 0.40 : 0, w = (1 - x0) / 2; return [{ x: x0, w: w, life: 0, label: 'Life off' }, { x: x0 + w, w: w, life: a.set.life || 1, label: 'Life on' }];
+  }
+  // o: the layout; q: the panel; c: what the camera looks at
+  function reach(who, c, yaw, pit, hw, hh) {
+    var D = 0, cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pit), sp = Math.sin(pit), sc = a.scale(), H = 1.86 * a.tall() * sc;
+    who.forEach(function (p) { [[-1, 0], [1, 0], [-1, 1], [1, 1]].forEach(function (e) { var x = p.x - c[0], y = p.y + e[1] * H - c[1], z = p.z - c[2], r = -x * sy + z * cy + e[0] * 0.42 * sc, l = x * cy + z * sy, d = l * cp + y * sp, v = -l * sp + y * cp; D = Math.max(D, d + Math.abs(r) / (T * hw), d + Math.abs(v) / (T * hh)); }); }); return D;
+  }
+  function view(o, q, c, u, D) {
+    var s = SHAPES[f.shape], set = a.set, n = set.n, sc = a.scale(), tl = a.tall(), pw = q.w * s.w, x0 = Math.max(o.fig[0], q.x * s.w), x1 = Math.min(o.fig[2], (q.x + q.w) * s.w), h = o.fig[3] - o.fig[1];
+    var tall = set.close ? 0.62 : 2.02 * tl, wide = set.close ? 0.5 : (1.24 + 0.11 * set.speed) * tl, yaw = a.cam.yaw + (f.turn === 'sway' ? (n > 1 ? 0.2 : 0.32) * Math.sin(2 * Math.PI * u) : f.turn === 'round' ? 2 * Math.PI * u : 0), near = a.cam.dist / (n > 6 ? 9 : n > 1 ? 5.6 : 3.6);
+    if (typeof D !== 'number') D = n > 1 && !set.close ? reach(D, c, yaw, a.cam.pit, (x1 - x0) / s.h, h / s.h) : sc * Math.max(tall / (h / s.h), wide / ((x1 - x0) / s.h)) / (2 * T);
+    if (o.ask) return D; D *= near;
+    return a.viewFrom(c, D, yaw, a.cam.pit, pw / s.h, (x0 + x1 - 2 * q.x * s.w) / pw - 1, 1 - (o.fig[1] + o.fig[3]) / s.h);
+  }
+  // frame by frame: who[i] the people of panel i, at[i] what its camera looks at, cell[i] its floor's squares
+  function picture(who, eyes, cell, u, W, H, far) {
+    var o = layout(spare), ps = panels(); a.fit(W, H);
+    ps.forEach(function (q, i) {
+      var r = [Math.round(q.x * W), 0, Math.round(q.w * W), H], v = view(o, q, eyes[i], u, far ? far[i] : who[i]); if (i === 0 && q.x > 0) { var r0 = [0, 0, r[0], H]; a.paint([], 'simple', { eye: v.eye, at: v.at, vp: v.vp }, r0, { cell: cell[i] }); }
+      if (shot() === 'skin') { var x = Math.round(sweep(u) * W); if (x < W) a.paint(who[i], 'model', v, r, { cell: cell[i], cut: [x, 0, W - x, H] }); if (x > 0) a.paint(who[i], 'simple', v, r, { cell: cell[i], cut: [0, 0, x, H] }); }
+      else a.paint(who[i], a.set.show, v, r, { cell: cell[i] });
+    });
+  }
+  function middle(who) { var s = a.scale(), x = 0, y = 0, z = 0, n = who.length; if (a.set.close && who[0].hand) return who[0].hand.slice(); who.forEach(function (p) { x += p.x / n; y += p.y / n; z += p.z / n; }); return [x, y + (0.89 - 0.32 * a.set.crouch) * a.tall() * s, z]; }
+
+  // ------------------------------------------------------------- on the page, before the film is made
+  function place() { var st = a.cv.parentElement, s = SHAPES[f.shape], w = st.clientWidth, h = st.clientHeight, k = Math.min((w - 16) / s.w, (h - 16) / s.h), W = Math.round(s.w * k), H = Math.round(s.h * k); [a.cv, over].forEach(function (c) { c.style.width = W + 'px'; c.style.height = H + 'px'; c.style.left = Math.round((w - W) / 2) + 'px'; c.style.top = Math.round((h - H) / 2) + 'px'; }); return [W, H]; }
+  function live() {
+    var q = place(), dpr = Math.min(window.devicePixelRatio || 1, 2), W = Math.round(q[0] * dpr), H = Math.round(q[1] * dpr), u = performance.now() / 1000 / f.secs % 1, two = shot() === 'life'; if (W < 8) return;
+    if (two !== !!a.second()) a.second(two ? a.troupe(0) : null);
+    var tr = a.second(), ws = two ? [a.grab(tr), a.grab(a.first())] : [a.grab(a.first())];
+    if (!at || at.length !== ws.length) at = ws.map(middle); ws.forEach(function (w, i) { var m = middle(w); at[i] = at[i].map(function (x, e) { return Math.abs(m[e] - x) > 3 ? m[e] : e === 0 && !a.set.close ? m[e] : x + (m[e] - x) * 0.12; }); });
+    picture(ws, at, ws.map(function () { return 1; }), u, W, H); if (over.width !== W || over.height !== H) { over.width = W; over.height = H; } og.setTransform(1, 0, 0, 1, 0, 0); og.clearRect(0, 0, W, H); write(og, W, H, u);
+  }
+
+  // ------------------------------------------------------------- making it
+  function rest() { return new Promise(function (r) { setTimeout(r, 0); }); }
+  function smoothed(p, L, round) {                                                  // a path without its small shaking; one that comes round is smoothed round
+    var n = p.length, R = Math.round(0.5 * FPS), out = [], i, j; for (i = 0; i < n; i++) { var s = [0, 0, 0], w = 0; for (j = -R; j <= R; j++) { var q = i + j, sh = 0; if (round) { sh = Math.floor(q / n) * L; q = ((q % n) + n) % n; } else if (q < 0 || q >= n) continue; var k = Math.exp(-4.5 * j * j / (R * R)); s[0] += k * (p[q][0] + sh); s[1] += k * p[q][1]; s[2] += k * p[q][2]; w += k; } out.push([s[0] / w, s[1] / w, s[2] / w]); } return out;
+  }
+  function config(w, h) {
+    if (!window.VideoEncoder) return Promise.resolve(null); var list = ['avc1.640028', 'avc1.64002a', 'avc1.4d0028', 'avc1.42e028', 'avc1.42002a'].map(function (c) { return { codec: c, width: w, height: h, framerate: FPS, bitrate: Math.round(w * h * FPS * 0.24), latencyMode: 'quality', avc: { format: 'avc' } }; });
+    return list.reduce(function (p, c) { return p.then(function (r) { return r || VideoEncoder.isConfigSupported(c).then(function (s) { return s.supported ? c : null; }, function () { return null; }); }); }, Promise.resolve(null));
+  }
+  // the picture as video wants it: BT.709, limited range, colour at half size. Left to itself a browser may write full range, which some players show too dark
+  function planes(d, W, H, o) {
+    var Y = W * H, C = Y >> 2, w2 = W >> 1, x, y, i, j = 0, a, b, c, e; for (i = 0, x = 0; x < Y; x++, i += 4) o[x] = (11966 * d[i] + 40254 * d[i + 1] + 4064 * d[i + 2] + 1081344) >> 16;
+    for (y = 0; y < H; y += 2) for (x = 0; x < w2; x++, j++) { a = 4 * (y * W + 2 * x); b = a + 4; c = a + 4 * W; e = c + 4; var R = d[a] + d[b] + d[c] + d[e], G = d[a + 1] + d[b + 1] + d[c + 1] + d[e + 1], B = d[a + 2] + d[b + 2] + d[c + 2] + d[e + 2]; o[Y + j] = (-6596 * R - 22188 * G + 28784 * B + 33685504) >> 18; o[Y + C + j] = (28784 * R - 26145 * G - 2639 * B + 33685504) >> 18; }
+    return o;
+  }
+  // the simulated part: for each panel its people and its camera, frame by frame
+  async function simulate(tell, stop) {
+    var ps = panels(), want = Math.round(f.secs * FPS), seam = Math.round((a.set.speed > 0 ? 1.0 : 0.8) * FPS), dt = (a.set.slow ? 0.25 : 1) / FPS, act = a.set.slow ? 'none' : f.act, fades = f.loop && !(a.flat() && a.set.steer === 0), exact = f.loop && !fades, free = exact && act === 'none' ? Math.round(1.2 * FPS) : 0, all = [], N = 0, i, k, n;
+    if (act === 'take' && a.set.speed > 0) act = 'none';
+    var slack = Math.max(0.15 * want, 0.45 / dt); seam = Math.round(Math.min(seam * (a.set.slow ? 2 : 1), 0.4 * want)); var len = exact ? Math.ceil(want + slack) + seam + free + 4 : want + (fades ? 15 : 0) + 1, ev = {}; function on(sec, g) { ev[Math.round(sec * FPS)] = g; }
+    if (act === 'take') { on(1.1, function (t) { a.lay(t, 0); }); on(Math.max(3.4, 0.62 * f.secs - 0.3), a.putBack); } if (act === 'punch') on(1.1, a.box3); if (act === 'jump') on(1.1, function (t) { t.once.jump = true; }); if (act === 'hit') on(1.1, function (t) { t.once.hit = { impulse: [-1.0, 0, 1.3] }; });
+    for (k = 0; k < ps.length; k++) {
+      var t = a.troupe(ps[k].life), fr = []; if (act === 'take') a.lay(t, 0, true);
+      for (i = 0; i < 4 * FPS; i++) { a.run(t, 1 / FPS); if (i % 40 === 39) { await rest(); if (stop()) return null; } }
+      for (i = 0; i < len; i++) { if (ev[i]) ev[i](t); a.run(t, dt); fr.push(a.grab(t)); if (i % 12 === 0) { tell('Moving', (k + i / len) / ps.length); await rest(); if (stop()) return null; } }
+      all.push(fr);
+    }
+    tell('Finding the loop', 1); await rest();
+    var out = [], order = ps.length > 1 ? [1, 0] : [0]; n = want;
+    for (i = 0; i < order.length; i++) {
+      k = order[i]; var L = exact ? ClioTake.loop(all[k], { want: want, slack: slack, free: free, seam: seam, N: N || undefined, match: i ? out[order[0]].who[0][0] : undefined }) : null, who = [], j; if (L) n = N = L.N; for (j = 0; j < n + (fades ? 15 : 0); j++) who.push(L ? ClioTake.at(all[k], L, j) : all[k][j]);
+      var path = who.map(middle), D = L ? L.D : 0, eyes; if (L && !a.set.close) { var m = [0, 0, 0]; path.forEach(function (p, e) { m[0] += (p[0] - D * e / n) / n; m[1] += p[1] / n; m[2] += p[2] / n; }); eyes = path.map(function (p, e) { return [m[0] + D * e / n, m[1], m[2]]; }); } else eyes = smoothed(path, D, !!L);
+      var d = Math.abs(D) / a.scale(), far = 0, lay = layout(spare); lay.ask = true; for (j = 0; j < n; j += 5) far = Math.max(far, view(lay, ps[k], eyes[j], j / n, who[j])); out[k] = { far: far, who: who, eyes: eyes, cell: d ? d / (5 * Math.max(1, Math.round(d / 5))) : 1, loop: L };
+    }
+    return { panels: out, N: n, fades: fades, exact: exact };
+  }
+  async function make(o) {
+    o = o || {}; var s = SHAPES[f.shape], quit = false, tell = function (what, k) { if (o.tell) o.tell(what, k); }, stop = function () { return quit; }, cfg, enc, frames = [], info = null, err = null, i;
+    busy = { stop: function () { quit = true; } };
+    try {
+      if (document.fonts) await Promise.all(['900 90px ' + DISPLAY, '700 46px ' + DISPLAY, '500 35px ' + BODY].map(function (q) { return document.fonts.load(q).catch(function () { }); }));
+      cfg = await config(s.w, s.h); if (!cfg) throw new Error('this browser has no H.264 encoder. Chrome, Edge and Safari have one');
+      a.hold(true); var S = await simulate(tell, stop); if (!S) return null;
+      var c = document.createElement('canvas'), g; c.width = s.w; c.height = s.h; g = c.getContext('2d', { alpha: false, willReadFrequently: true }); var yuv = new Uint8Array(s.w * s.h * 1.5), HD = { primaries: 'bt709', transfer: 'bt709', matrix: 'bt709', fullRange: false };
+      enc = new VideoEncoder({ output: function (ch, meta) { var d = new Uint8Array(ch.byteLength); ch.copyTo(d); frames.push({ data: d, key: ch.type === 'key', at: Math.round(ch.timestamp * FPS / 1e6) }); if (meta && meta.decoderConfig && meta.decoderConfig.description) { var q = meta.decoderConfig.description; info = { avcC: q instanceof ArrayBuffer ? new Uint8Array(q.slice(0)) : new Uint8Array(q.buffer.slice(q.byteOffset, q.byteOffset + q.byteLength)), color: HD }; } }, error: function (e) { err = e; } });
+      enc.configure(cfg);
+      var show = function (j, u) { picture(S.panels.map(function (p) { return p.who[j]; }), S.panels.map(function (p) { return p.eyes[j]; }), S.panels.map(function (p) { return p.cell; }), u, s.w, s.h, S.panels.map(function (p) { return p.far; })); };
+      for (i = 0; i < S.N; i++) {
+        var u = i / S.N; g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; if (S.fades && i < 15) { show(S.N + i, u); g.drawImage(a.cv, 0, 0); g.globalAlpha = (i + 0.5) / 15; } show(i, u); g.drawImage(a.cv, 0, 0); write(g, s.w, s.h, u);
+        if (o.look) await o.look(c, i, S);
+        var v = new VideoFrame(planes(g.getImageData(0, 0, s.w, s.h).data, s.w, s.h, yuv), { format: 'I420', codedWidth: s.w, codedHeight: s.h, timestamp: Math.round(i * 1e6 / FPS), duration: Math.round(1e6 / FPS), colorSpace: HD }); enc.encode(v, { keyFrame: i % 60 === 0 }); v.close();
+        tell('Drawing', i / S.N); while (enc.encodeQueueSize > 3) await new Promise(function (r) { setTimeout(r, 4); }); await rest(); if (err) throw err; if (quit) return null;
+      }
+      await enc.flush(); if (err) throw err; if (!info) throw new Error('the encoder gave no description of its stream');
+      return { bytes: ClioMp4({ width: s.w, height: s.h, fps: FPS, avcC: info.avcC, color: info.color, frames: frames }), secs: S.N / FPS, loops: S.exact, fades: S.fades, name: 'clio-motion_' + idea + '_' + f.shape.replace(':', 'x') + '.mp4' };
+    } finally { if (enc && enc.state !== 'closed') enc.close(); busy = null; a.hold(false); }
+  }
+
+  // ------------------------------------------------------------- the controls
+  function put(k, v) { f[k] = v; at = null; if (k === 'ground') a.colours(); a.sync(); }
+  function open(on) { f.on = on; at = null; document.body.classList.toggle('film', on); if (!on) { a.second(null); [a.cv, over].forEach(function (c) { c.removeAttribute('style'); }); } a.colours(); a.sync(); }
+  function pick(id) { var q = IDEAS[id], k; idea = id; for (k in q.set) a.set[k] = q.set[k]; for (k in q.f) f[k] = q.f[k]; a.cam.yaw = q.cam[0]; a.cam.pit = q.cam[1]; a.cam.dist = q.set.n > 1 ? 5.6 : 3.6; a.set.steer = 0; a.set.crouch = 0; a.set.guard = false; a.level(); a.recast(); at = null; if (f.on) a.colours(); else open(true); }
+  function colours() { var p = pal(); return { fog: rgb(p.air), floor: linear(rgb(p.floor)), line: linear(rgb(p.lines)), accent: rgb(p.accent) }; }
+  function own() { idea = 'stage'; }
+  return { f: f, get on() { return f.on; }, live: live, colours: colours, make: make, stop: function () { if (busy) busy.stop(); }, get busy() { return !!busy; }, pick: pick, open: open, put: put, own: own, get idea() { return idea; }, IDEAS: IDEAS, SHAPES: SHAPES };
+};
