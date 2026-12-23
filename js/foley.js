@@ -52,7 +52,7 @@
     armour: { name: 'Armour', foot: 'boot', hard: [['heel', -3]], heel: 1.6, touch: [['plate', -11]], swing: ['plates', -23] }
   };
   // the parts of a body that meet the ground when it goes down: [sound, dB for a tenth of the weight at 3 m/s]
-  var PARTS = { hip: ['flop', 3], back: ['flop', 2], shoulder: ['flop', 1], head: ['bone', 0], elbow: ['bone', -5], knee: ['bone', -1], hand: ['slap', -4], foot: ['floor', -5], gun: ['clatter', 2] };
+  var PARTS = { hip: ['flop', 3], back: ['flop', 2], shoulder: ['flop', 1], head: ['bone', 0], elbow: ['bone', -5], knee: ['bone', -1], hand: ['slap', -4], foot: ['floor', -5], gun: ['clatter', -3] };
   var FLOORS = { concrete: 0, wood: 0, gravel: -1, dirt: -3, grass: -5, snow: -4, sand: -5, metal: 0, water: -1, mud: -2 };      // how much softer a step is on each
   /* A space: how long it rings low, middle and high (s), how loud against what it answers (dB), how long until it does (ms),
      early answers, and the quiet sound of the place itself: level against the step, colour from and to (Hz). */
@@ -255,7 +255,7 @@
           if (N.breath && lead > 0.5 && want(w.breath)) { var To = near(1.7 * Tb), be = event(m, 'breath/' + To, N.breath + 2, 'breath', g * want(w.breath)); be.rate = clamp(To / (1.7 * Tb), 0.8, 1.25); be.t += 0.25 * Tb; be.x *= 0.5; out.push(be); }
         } else if (m.type === 'thud') {
           // one part of a body that goes down: as loud as it is heavy and fast
-          var P = PARTS[m.part] || PARTS.hip, q0 = P[0], key3 = q0 === 'floor' ? keyOf('floor', fl, false, 0) : q0 === 'slap' ? 'slap~0' : q0, dB3 = P[1] + (q0 === 'floor' ? FLOORS[fl] : 0.6 * FLOORS[fl]) + 20 * Math.log(clamp((m.hard || 1) / 3, 0.08, 2.2)) / Math.LN10 + (m.part === 'gun' || m.part === 'foot' ? 0 : 10 * Math.log(clamp((m.share || 0.1) / 0.1, 0.15, 2)) / Math.LN10);
+          var P = PARTS[m.part] || PARTS.hip, q0 = P[0], key3 = q0 === 'floor' ? keyOf('floor', fl, false, 0) : q0 === 'slap' ? 'slap~0' : q0, dB3 = P[1] + (q0 === 'floor' ? FLOORS[fl] : 0.6 * FLOORS[fl]) + 20 * Math.log(clamp((m.hard || 1) / 3, 0.08, 1.6)) / Math.LN10 + (m.part === 'gun' || m.part === 'foot' ? 0 : 10 * Math.log(clamp((m.share || 0.1) / 0.1, 0.15, 2)) / Math.LN10);
           if (dB3 > -30) { out.push(event(m, key3, dB3, 'deeds', g)); if (P[0] === 'flop' && !hardFloor.test(fl)) out.push(event(m, keyOf('floor', fl, false, 0), dB3 - 4, 'deeds', g)); }
         } else if (m.type === 'unfold' || m.type === 'fold') {
           var opens = m.type === 'unfold', wz = event(m, m.cover === 'feathers' ? opens ? 'riffle/0.4' : 'riffle/0.56' : 'skin', (opens ? -6 : -12) - (m.cover === 'feathers' ? 0 : 1), 'deeds', g); out.push(wz); if (opens) { var ws = event(m, 'wing/0.28', -10, 'deeds', g); ws.t += 0.05; out.push(ws); }
