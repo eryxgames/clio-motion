@@ -322,9 +322,9 @@
   }
   function report(name, m, r) {
     var F = m.measures, s = m.scale, f = m.bones.arm[0].fingers.length + m.bones.arm[1].fingers.length;
-    var rows = [['Height', m.height ? m.height.toFixed(2) + ' m' : 'unknown'], ['Leg, hip to sole', (F.hipY * s).toFixed(2) + ' m'], ['Arm', ((F.armUpper + F.armLower) * s).toFixed(2) + ' m'], ['Bones', m.skins[0].joints.length + (f ? ', with fingers' : ', no fingers')], ['Surface', r.faces.toLocaleString('en') + ' faces'], ['Bones found by', m.byShape ? 'their places' : 'their names']];
+    var rows = [['Height', m.height ? m.height.toFixed(2) + ' m' : 'unknown'], ['Leg, hip to sole', (F.hipY * s).toFixed(2) + ' m'], ['Arm', ((F.armUpper + F.armLower) * s).toFixed(2) + ' m'], ['Bones', m.skins[0].joints.length + (f ? '' : ', no fingers')], ['Fingers', !f ? 'none found' : m.madeFingers ? 'given bones here' : 'its own'], ['Surface', r.faces.toLocaleString('en') + ' faces'], ['Bones found by', m.byShape ? 'their places' : 'their names']];
     $('facts').replaceChildren.apply($('facts'), [].concat.apply([], rows.map(function (q) { var a = document.createElement('dt'), b = document.createElement('dd'); a.textContent = q[0]; b.textContent = q[1]; return [a, b]; }))); $('name').textContent = name;
-    var miss = m.missing.filter(function (x) { return x; }); note(miss.length ? 'Not found in its skeleton: ' + miss.join(', ') + '. The rest moves without them.' : 'Every bone the motion needs was found.');
+    var miss = m.missing.filter(function (x) { return x; }); note(miss.length ? 'Not found in its skeleton: ' + miss.join(', ') + '. The rest moves without them.' : 'Every bone the motion needs was found.' + (m.madeFingers ? ' Its hands had no finger bones: they were put in, and are saved with the clips.' : ''));
   }
   function take(file) { if (!file) return; if (!/\.glb$/i.test(file.name)) { note(/\.gltf$/i.test(file.name) ? 'A .gltf comes in several files. Export it as one .glb.' : 'This reads .glb files. In Meshy, choose GLB when you download.', true); return; } note('Reading ' + file.name + ' ...'); file.arrayBuffer().then(function (b) { return show(b, file.name); }).catch(function (e) { note(e.message, true); }); }
   $('file').addEventListener('change', function () { take(this.files[0]); this.value = ''; });

@@ -719,14 +719,25 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
   // where on the treads a foot that would come down at x is to go: with the ball near the edge going down, and well on going up
   function onTread(T, x, F, way, L) {
     var e = T.edges, i, lo = -1e9, hi = 1e9; for (i = 0; i < e.length; i++) { if (e[i][0] <= x) lo = Math.max(lo, e[i][0]); else hi = Math.min(hi, e[i][0]); }
-    var a = lo + (way < 0 ? F.fb + F.hb + 0.02 * L : 0.09 * L), b = hi - (way < 0 ? 0.3 * F.toe : F.toe + 0.02 * L);
+    var a = lo + (way < 0 ? F.fb + F.hb + 0.02 * L : 0.09 * L), b = hi - (way < 0 ? 0.3 * F.toe : F.toe + 0.045 * L);
     return a > b ? (way < 0 ? b : 0.5 * (a + b)) : clamp(x, a, b);
+  }
+  /* Which tread: the one nearest to where the foot would come down, but as many treads on from the other foot as are
+     taken in a stride, where that is not much more than a tread away from it. */
+  function pickTread(T, x, F, way, L, other) {
+    var a = onTread(T, x, F, way, L), e = T.edges, i, k; if (!T.deep || other == null) return a;
+    for (k = 0; k < 2; k++) {
+      var m = 0, lo = -1e9, hi = 1e9; for (i = 0; i < e.length; i++) { if (e[i][0] <= a) { lo = Math.max(lo, e[i][0]); if (e[i][0] > other) m++; } else hi = Math.min(hi, e[i][0]); }
+      if (m === T.many || m > T.many && lo < -1e8 || m < T.many && hi > 1e8) break;
+      var b = onTread(T, m > T.many ? lo - 1e-3 * L : hi + 1e-3 * L, F, way, L); if (Math.abs(b - x) > 1.3 * T.deep) break; a = b;
+    }
+    return a;
   }
   // how high a foot on its way over the treads has to be at x: up before the edge, down only when the heel is past it
   function overEdges(T, x, F, L) {
     var e = T.edges, y = -1e9, i; for (i = 0; i < e.length; i++) {
-      var c = e[i][1] > 0 ? e[i][2] + (e[i][1] + 0.03 * L) * smooth(e[i][0] - 0.26 * L, e[i][0] - 0.03 * L, x) : e[i][2] + e[i][1] * smooth(e[i][0] + 0.02 * L, e[i][0] + F.fb + F.hb, x);
-      if (x > e[i][0] - 0.26 * L && x < e[i][0] + (e[i][1] > 0 ? 0 : F.fb + F.hb)) y = Math.max(y, c);
+      var c = e[i][1] > 0 ? e[i][2] + (e[i][1] + 0.04 * L) * smooth(e[i][0] - 0.30 * L, e[i][0] - 0.8 * F.toe, x) : e[i][2] + e[i][1] * smooth(e[i][0] + 0.02 * L, e[i][0] + F.fb + F.hb, x);
+      if (x > e[i][0] - 0.30 * L && x < e[i][0] + (e[i][1] > 0 ? 0 : F.fb + F.hb)) y = Math.max(y, c);
     }
     return y;
   }
@@ -1133,9 +1144,9 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
         }
         var tx = S.x + fwd * (dx * ch2 - dz * sh2) + rx * ca - rz * sa, tz = fwd * (dx * sh2 + dz * ch2) + rx * sa + rz * ca;
         if (standing && mvs > 1e-4) { var ahead = tRem + 0.09 * gp.Tn; tx += mvl[0] * ahead; tz += mvl[1] * ahead; }   // drifting: step to where the body is going
-        if (stairs > 0 && !sw.manual && Tr.edges.length && ld.foot) {
-          var way = Tr.way || (terrain(tx, tz) < sw.start[1] - 0.05 * L ? -1 : 1); if (sw.tread == null || sw.s < 0.5) { var snap = onTread(Tr, sw.tread == null ? tx : sw.tread, ld.foot, way, L); if (sw.tread == null) { Tr.off = clamp((snap - tx) / gp.stride, -0.5, 0.5); sw.tread = snap; } }
-          tx = lerp(tx, sw.tread, stairs * (1 - clamp(1.5 * Math.abs(S.om), 0, 1)) * clamp(1.6 - Math.abs(sw.tread - tx) / (0.3 * L), 0, 1));
+        if (stairs > 0 && !standing && Tr.edges.length && ld.foot) {
+          var way = Tr.way || (terrain(tx, tz) < sw.start[1] - 0.05 * L ? -1 : 1); if (sw.tread == null) { sw.tread = pickTread(Tr, tx, ld.foot, way, L, n === 2 && !S.legs[1 - i].swing ? S.legs[1 - i].ball[0] : null); Tr.off = clamp((sw.tread - tx) / gp.stride, -0.5, 0.5); }
+          tx = lerp(tx, sw.tread, stairs * (1 - clamp(1.5 * Math.abs(S.om), 0, 1)) * clamp(2.6 - Math.abs(sw.tread - tx) / (0.3 * L), 0, 1));
         }
         /* Not onto another foot, nor across it. Any foot that will be on the ground when this one comes down - one
            planted now that stays, or one in the air, at the place it is going to - keeps its clearance: a target inside
@@ -1158,7 +1169,7 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
           }
         }
         var ty = terrain(tx, tz), over = !!ch.jumpH && ty < S.gRef.x - fall;
-        if (ch.jumpH && ty > S.gRef.x + fall) {
+        if (ch.jumpH && ty > S.gRef.x + fall && !(sw.tread != null && ty - sw.start[1] < fall)) {
           // nor onto what is too high to step up onto in one: the foot comes down this side of the rise, as far on as it can
           var ux = S.x + rr[0], lo = 0, hi = 1, um, it;
           for (it = 0; it < 8; it++) { um = 0.5 * (lo + hi); if (terrain(lerp(ux, tx, um), lerp(rr[1], tz, um)) > S.gRef.x + fall) hi = um; else lo = um; }
@@ -1200,6 +1211,7 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
           if (stairs > 0 && !over) landA = lerp(landA, 0.38, clamp((sw.start[1] - ty) / (0.13 * L), 0, 1) * stairs * (sw.manual ? 0.5 : 1));      // down a step the front of the foot lands first
           lg.alpha = own ? swingFoot(sw.s, S.run, gp.Fr, sw.alpha0, sw.on || 0, landA, own)
             : sw.alpha0 * (1 - smooth(0, 0.55, sw.s)) + landA * smooth(0.5, 0.95, sw.s);
+          if (stairs > 0 && up && lg.alpha > 0.15) lg.alpha = lerp(lg.alpha, 0.15, 0.8 * stairs * clamp((ty - sw.start[1]) / (0.13 * L), 0, 1) * smooth(0, 0.22, sw.s));      // up a step the toes are held up
         }
         if (done && over) { done = false; sw.s = 1; }
         if (done) {
@@ -1369,6 +1381,7 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
         if (!lg.swing && lg.over > (ch.human ? 0.015 + 0.10 * Tr.on * stairs : 0.03) * L && lg.behind > 0 && down - 1 >= Math.max(1, (S.legs.length >> 1) - 1) && lg.psi < gp.duty - 0.02) {
           if (lg.psi > gp.duty - 0.2) {
             // close to its normal lift-off: simply start the real step a little early
+            if (stairs > 0) feel(S, terrain, L);
             lg.swing = { s: 0, psi0: lg.psi, early: true, start: lg.ball.slice(), alpha0: lg.alpha, roll0: lg.roll || 0, on: (lg.turn || 0) * (1 - gp.duty) * gp.period / gp.Tn, manual: false, rate: 0, tx: lg.ball[0], ty: lg.ball[1], tz: lg.ball[2] };
           } else {
             // far out of step (a gait change): one quick corrective step

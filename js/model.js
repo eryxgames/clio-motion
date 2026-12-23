@@ -12,7 +12,8 @@
    or closed. The arms are kept off a body that is wider than ours.
 
    fit(nodes, order, places, surface, o)      the same from a skeleton that is not in a file (below)
-   open(bytes, o)      o.base     whose character it is made from ('person', 'soldier', ...; default 'person')
+   open(bytes, o)      o.fingers  false: hands without finger bones stay as they are (js/fingers.js gives them bones; .madeFingers says which)
+                       o.base     whose character it is made from ('person', 'soldier', ...; default 'person')
                        o.map      { role: node name } for bones whose names say nothing
                        o.seed     whose ways of moving it has (see st.life and setSeed in core.js)
      .character        the character with this body's proportions
@@ -26,7 +27,7 @@
      .matrices(moves, frame)      the same in the world of the pose: frame 'world' (the core's axes, the file's metres)
      .bake(clips, o)   the .glb again with these clips in it: model.bake(model.record(GaitBake(...), { seed: 7 }))
    Hands at rest are as restless as S.lifeNow says (1 if unsaid; give it st.life): js/hands.js */
-(function (root, factory) { if (typeof module === 'object' && module.exports) module.exports = factory(require('./hands.js')); else root.ClioModel = factory(root.ClioHands); })(typeof self !== 'undefined' ? self : this, function (Hands) {
+(function (root, factory) { if (typeof module === 'object' && module.exports) module.exports = factory(require('./hands.js'), require('./fingers.js')); else root.ClioModel = factory(root.ClioHands, root.ClioFingers); })(typeof self !== 'undefined' ? self : this, function (Hands, Fingers) {
   'use strict';
   return function (M, G) {
     var PI = Math.PI;
@@ -202,6 +203,12 @@
       var at = rest.map(function (m) { return [m[12], m[13], m[14]]; });
 
       var pts = surface(g, skins, rest, ibm), model = fit(nodes, g.order, at, pts, o, isJoint);
+      // hands without finger bones get them, where the shape has fingers (js/fingers.js)
+      var bare = [0, 1].filter(function (k) { return model.bones.arm[k].hand != null && !model.bones.arm[k].fingers.length; });
+      if (bare.length && Fingers && !(o && o.fingers === false)) {
+        var grown = Fingers(G).add(g, bare.map(function (k) { var nm = nodes[model.bones.arm[k].hand].name; return { side: k ? 'Left' : 'Right', hand: model.bones.arm[k].hand, prefix: /hand/i.test(nm) ? nm : null }; }), rest);
+        if (grown) { var o2 = {}; for (k in o || {}) o2[k] = o[k]; o2.fingers = false; var full = open(grown.bytes, o2); full.madeFingers = grown.made; return full; }
+      }
       model.glb = g; model.skins = skins; model.rest = rest; model.fromSkin = bound;
       /* the matrices of all nodes. In the file's world the body stays where the character's frame puts it, turned to the
          file's own forward; with frame 'world', x forward, y up, z right as the core has them, in the file's metres */
