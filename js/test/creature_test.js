@@ -39,7 +39,7 @@ function trial(name, bytes) {
     const env = { terrain: T }, S = M.createState(ch, env), P = [], last = []; let y0 = null, y1 = null;
     for (let i = 0; i < hz * 9; i++) {
       const p = M.step(S, ch, { speed: v * ch.vmax, steer }, { bounce: 1, stride: 1, arm: 1, lean: 1, step: 1, snap: 0.3, life: 1 }, env, dt), mv = m.pose(p, S); S.events.length = 0; mv.q.forEach((q, e) => { if (q.concat(mv.t[e]).some((x) => !(Math.abs(x) < 1e6))) nan++; });
-      P.push(mv.t); if (P.length > 3) P.shift(); if (i < 2 * hz) continue;
+      P.push(mv.t); if (P.length > 3) P.shift(); if (i < 2 * hz) { S.creature.over = 0; continue; }      // (after the first steps)
       for (const b of m.animated) { const a = P[2][b], c = P[1][b], d = P[0][b]; g = Math.max(g, Math.hypot(...[0, 1, 2].map((k) => a[k] - 2 * c[k] + d[k])) * hz * hz / G0 / 1); }
       legs.forEach((l, e) => {      // the point of the foot that is to be on the ground, as its bone carries it
         const j = l.bones[l.toes > 0 ? l.toes : l.bones.length - 1], u = mv.q[j], d = [0, 1, 2].map((k) => l.c0[k] - m.rest0[j][k]), c = [u[1] * d[2] - u[2] * d[1], u[2] * d[0] - u[0] * d[2], u[0] * d[1] - u[1] * d[0]].map((x) => 2 * x), q = [0, 1, 2].map((k) => mv.t[j][k] + d[k] + u[3] * c[k] + [u[1] * c[2] - u[2] * c[1], u[2] * c[0] - u[0] * c[2], u[0] * c[1] - u[1] * c[0]][k]);
@@ -48,7 +48,7 @@ function trial(name, bytes) {
     }
     if (y0 != null) tailMoves = y1 - y0; still = Math.max(still, S.creature.over || 0);
   }
-  ok(!nan && still < 0.02 * L, `${name}: ${legs.length} legs, up to ${ch.vmax.toFixed(1)} m/s; no leg is asked to reach further than it can (${(1000 * still).toFixed(1)} mm)`);
+  ok(!nan && still < 0.01 * L, `${name}: ${legs.length} legs, up to ${ch.vmax.toFixed(1)} m/s; no leg is asked to reach further than it can (${(1000 * still).toFixed(1)} mm)`);
   ok(off < 0.006 * L && slip < 0.004 * L && low > -0.012 * L, `${name}: standing, walking, at full speed, turning and on rough ground the feet keep the ground (${(1000 * off).toFixed(1)} mm) and do not slide (${(1000 * slip).toFixed(2)} mm in a step of the clock)`);
   ok(g < 190, `${name}: nothing jumps (${g.toFixed(0)} g at the sharpest)`);
   if (m.nodes.some((q) => q.name === 'Tail_end')) ok(tailMoves > 0.02, `${name}: standing, the tail is not still (${(100 * tailMoves).toFixed(0)} cm from side to side)`);
