@@ -18,6 +18,7 @@ What is here:
     to_blender(p), from_blender(v)
     ground_from(object)        ground(x, z) for the library from a mesh: its surface under a point
     Body(armature, ...)        .step(inputs, dt, substeps)  .apply(frame)  .place(x, z, heading)  .capsules()
+    Person(armature, ...)      the same for a person made elsewhere, on its own skeleton (Meshy, Mixamo, Rigify ...)
     add_collision(armature)    the stand-in model as a collision body for Blender's cloth
 """
 import json
@@ -25,7 +26,7 @@ import os
 import sys
 
 import bpy
-from mathutils import Matrix, Vector
+from mathutils import Matrix, Quaternion, Vector
 from mathutils.bvhtree import BVHTree
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -168,6 +169,119 @@ class Body:
             if jt["name"] == name:
                 return to_blender(f["o"])
         raise KeyError(name)
+
+
+class Person(Body):
+    """A model of a person made elsewhere, with its own skeleton (Meshy, Mixamo, Ready Player Me, VRoid, Unreal, Rigify's
+    deform bones ...), as it stands in the scene: anywhere, any size.  Its bones are read and measured, a character is made
+    with those lengths (python/clio_motion/model.py), and the bones follow it.
+
+        who = live.Person(armature, ground=terrain_object, seed=7)
+        for frame in range(1, 241):
+            who.step({"speed": 1.4}, 1 / 30)          # metres a second in the scene
+            who.apply(frame)
+
+    seed: whose ways of moving these are (0: the average person's).  style: as for Body; style["life"] is 1 if left out.
+    base: "person", or "soldier" for one who stands like a soldier.  roles: see model.fit."""
+
+    def __init__(self, arm, ground=None, style=None, seed=0, base="person", kit="hands", roles=None):
+        cm = self.cm = package()
+        from clio_motion import model
+        self.arm, self.time, self.events, self.pose, self.sk = arm, 0.0, [], None, None
+        bones = []
+
+        def walk(lst):
+            for b in lst:
+                bones.append(b)
+                walk(b.children)
+        walk([b for b in arm.data.bones if b.parent is None])
+        at, mw = {b.name: i for i, b in enumerate(bones)}, arm.matrix_world
+        nodes = [(b.name, at[b.parent.name] if b.parent else -1) for b in bones]
+        self.fit = model.fit(nodes, [mw @ b.head_local for b in bones], self._surface(at), base, (0.0, 0.0, 1.0), roles)
+        self.ch, self.names = self.fit.character, [b.name for b in bones]
+        self.parents = [p for _, p in nodes]
+        self.kit = kit if kit in cm.KITS and cm.kit_fits(self.ch, kit) else "hands"
+        self.style = dict(cm.STYLE, **dict({"life": 1}, **(style or {})))
+        f = self.fit
+        c = [Vector(a) * f.scale for a in f.axes]                  # the character's axes in the scene
+        self.frame = Matrix(((c[0].x, c[1].x, c[2].x, f.origin[0]), (c[0].y, c[1].y, c[2].y, f.origin[1]), (c[0].z, c[1].z, c[2].z, f.origin[2]), (0, 0, 0, 1)))
+        self._rest = [mw @ b.matrix_local for b in bones]
+        self._local = [b.matrix_local.copy() for b in bones]
+        self.water, self.ground = None, self._ground(ground)
+        self.S = f.state(self.ground, seed)
+        self._quat = {}
+        self.moved = {i for i in ([f.bones["hips"], f.bones["head"]] + f.bones["spine"] + f.bones["neck"] + f.bones["eyes"]
+                                  + [leg.get(k) for leg in f.bones["leg"] for k in ("upper", "lower", "foot", "toe")]
+                                  + [a.get(k) for a in f.bones["arm"] for k in ("collar", "upper", "lower", "hand")]
+                                  + [b for a in f.bones["arm"] for g in a["fingers"] for b in g["bones"]]) if i is not None}
+
+    def _surface(self, at):
+        """Corners of the meshes at rest in the scene, each with the bone that carries most of it."""
+        out = []
+        for ob in model_of(self.arm):
+            names, mw = [at.get(g.name) for g in ob.vertex_groups], ob.matrix_world
+            step = max(1, len(ob.data.vertices) // 20000)
+            for i in range(0, len(ob.data.vertices), step):
+                v = ob.data.vertices[i]
+                g = max(((g.weight, names[g.group]) for g in v.groups if g.group < len(names) and names[g.group] is not None), default=None)
+                if g and g[0] > 0:
+                    p = mw @ v.co
+                    out.append((p.x, p.y, p.z, g[1]))
+        return out
+
+    def _ground(self, ground):
+        if ground is None or callable(ground):                     # ground(x, z) in the character's own axes and metres
+            return ground or (lambda x, z=0.0: 0.0)
+        surface, inv, frame = ground_from(ground), 1 / self.fit.scale, self.frame
+
+        def height(x, z=0.0):
+            p = frame @ Vector((x, 0.0, z))
+            q = from_blender(p)
+            return (surface(q[0], q[2]) - self.fit.origin[2]) * inv
+        return height
+
+    def step(self, inputs=None, dt=1 / 30, substeps=2):
+        """Move on by dt seconds.  Speeds and points in the inputs are the scene's: metres a second, Blender's coordinates."""
+        k, inp = self.fit.scale, dict(inputs or {})
+        if "speed" in inp:
+            inp["speed"] = inp["speed"] / k ** 0.5
+        for key in ("look", "aim"):
+            if inp.get(key) is not None:
+                inp[key] = self.to_character(inp[key])
+        return Body.step(self, inp, dt / k ** 0.5, substeps)
+
+    def to_character(self, v):
+        return list(self.frame.inverted() @ Vector(v))
+
+    def apply(self, frame=None):
+        """Put the armature's bones where the pose has them; with a frame, key them there."""
+        q, t = self.fit.pose(self.pose, self.S)
+        inv, back, world = self.frame.inverted(), self.arm.matrix_world.inverted(), []
+        for i, rest in enumerate(self._rest):
+            turn = Quaternion((q[i][3], q[i][0], q[i][1], q[i][2])).to_matrix().to_4x4()
+            move = Matrix.Translation(t[i]) @ turn @ Matrix.Translation([-x for x in self.fit.rest[i]])
+            world.append(back @ self.frame @ move @ inv @ rest)
+        hips = self.fit.bones["hips"]
+        for i in self.moved:
+            pb, par = self.arm.pose.bones[self.names[i]], self.parents[i]
+            rel = (self._local[par].inverted() @ self._local[i]).inverted() @ (world[par].inverted() @ world[i]) if par >= 0 else self._local[i].inverted() @ world[i]
+            loc, rot, _ = rel.decompose()
+            if pb.rotation_mode != "QUATERNION":
+                pb.rotation_mode = "QUATERNION"
+            last = self._quat.get(i)
+            if last is not None and rot.dot(last) < 0:
+                rot.negate()
+            self._quat[i] = pb.rotation_quaternion = rot
+            if i == hips:
+                pb.location = loc
+                if frame is not None:
+                    pb.keyframe_insert("location", frame=frame)
+            if frame is not None:
+                pb.keyframe_insert("rotation_quaternion", frame=frame)
+        return q, t
+
+    def joint(self, name):
+        raise NotImplementedError("a Person has its own bones: read them from the armature")
 
 
 def model_of(arm):

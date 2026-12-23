@@ -18,6 +18,12 @@ The tools are in the 3D view's sidebar (N), tab "CLIo", and under File > Import 
                      with no weight, more than four bones on a vertex.
 5. Export            checks, then writes a .glb with the armature and its meshes.
 
+A person made elsewhere, with a skeleton of its own (Meshy, Mixamo, Ready Player Me, VRoid, Unreal, Rigify's deform
+bones), needs none of this: select its armature and press Move This Person. Its bones are measured, and walking, running,
+turning are worked out for that body and keyed on the timeline from the current frame. Select a terrain as well and it
+walks on that. For this the add-on needs the library itself: tick "CLIo Motion" in the preferences, open it, and choose
+the folder of the clio-motion repository there (or install the Python package where Blender finds it).
+
 Then, outside Blender, the clips are put onto the model:   node tools/gaitbake.js <character> --model my.glb
 (or in Gait Bench: Export > "Put the clips on my model").
 
@@ -657,6 +663,74 @@ class CLIO_OT_export(bpy.types.Operator, ExportHelper):
         return {"FINISHED"}
 
 
+class CLIO_preferences(bpy.types.AddonPreferences):
+    bl_idname = __name__
+    folder: bpy.props.StringProperty(name="clio-motion folder", subtype="DIR_PATH", description="The repository's folder, for Move This Person")
+
+    def draw(self, context):
+        self.layout.prop(self, "folder")
+
+
+def _live(context):
+    """tools/blender/clio_motion_live.py, from beside this file or from the folder in the preferences."""
+    import importlib.util
+    addon = context.preferences.addons.get(__name__)
+    folder = bpy.path.abspath(addon.preferences.folder) if addon and addon.preferences and addon.preferences.folder else ""
+    for d in (os.path.dirname(os.path.abspath(__file__)), os.path.join(folder, "tools", "blender") if folder else ""):
+        p = os.path.join(d, "clio_motion_live.py") if d else ""
+        if p and os.path.isfile(p):
+            spec = importlib.util.spec_from_file_location("clio_motion_live", p)
+            mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+            mod.package()
+            return mod
+    return None
+
+
+class CLIO_OT_move_person(bpy.types.Operator):
+    """Walk, run and turn a person made elsewhere, on its own skeleton: keyed from the current frame"""
+    bl_idname = "object.clio_move_person"
+    bl_label = "Move This Person"
+    bl_options = {"REGISTER", "UNDO"}
+    speed: bpy.props.FloatProperty(name="Speed", default=1.4, min=0, max=8, unit="VELOCITY", description="Up to about 2 a walk, from there a run")
+    turn: bpy.props.FloatProperty(name="Turn", default=0, min=-1, max=1, description="Left (-1) or right (1)")
+    crouch: bpy.props.FloatProperty(name="Crouch", default=0, min=0, max=1)
+    seconds: bpy.props.FloatProperty(name="Seconds", default=6, min=0.2, max=120)
+    life: bpy.props.FloatProperty(name="Life", default=1, min=0, max=1, description="How much one step differs from the next, and how much the person looks about")
+    person: bpy.props.IntProperty(name="Person", default=7, min=0, description="Whose ways of moving: another number, another person")
+
+    @classmethod
+    def poll(cls, context):
+        return _armature_of(context) is not None and context.mode == "OBJECT"
+
+    def execute(self, context):
+        arm, live = _armature_of(context), _live(context)
+        if live is None:
+            self.report({"ERROR"}, "Choose the clio-motion folder in this add-on's preferences first")
+            return {"CANCELLED"}
+        own = live.model_of(arm)
+        ground = next((o for o in context.selected_objects if o.type == "MESH" and o not in own), None)
+        sc = context.scene
+        try:
+            arm.data.pose_position = "POSE"
+            who = live.Person(arm, ground=ground, seed=self.person, style={"life": self.life})
+        except ValueError as e:
+            self.report({"ERROR"}, str(e))
+            return {"CANCELLED"}
+        fps, first = sc.render.fps / sc.render.fps_base, sc.frame_current
+        n = int(round(self.seconds * fps))
+        for i in range(n):
+            who.step({"speed": self.speed, "steer": self.turn, "crouch": self.crouch}, 1 / fps, max(1, int(round(60 / fps))))
+            who.apply(first + i)
+        sc.frame_end = max(sc.frame_end, first + n - 1)
+        miss = who.fit.missing
+        self.report({"WARNING"} if miss else {"INFO"}, "%d frames for a body of %.2f m%s%s" % (n, who.fit.height or 0, ", on " + ground.name if ground else "", "; not found: " + ", ".join(miss) if miss else ""))
+        return {"FINISHED"}
+
+    def invoke(self, context, event):
+        return context.window_manager.invoke_props_dialog(self)
+
+
 class CLIO_PT_panel(bpy.types.Panel):
     bl_label = "CLIo Motion"
     bl_idname = "CLIO_PT_panel"
@@ -674,6 +748,7 @@ class CLIO_PT_panel(bpy.types.Panel):
             box.label(text="%s: rig %s" % (arm.name, rig.get("name") or rig.get("id")), icon="CHECKMARK")
         elif arm:
             box.label(text="%s is not a CLIo rig yet" % arm.name, icon="INFO")
+            box.operator(CLIO_OT_move_person.bl_idname, icon="PLAY")
             box.operator(CLIO_OT_attach_rig.bl_idname, text="Attach Rig File")
         else:
             box.label(text="Select an armature or its mesh", icon="INFO")
@@ -700,7 +775,7 @@ def _menu_export(self, context):
     self.layout.operator(CLIO_OT_export.bl_idname, text="CLIo Motion Model (.glb)")
 
 
-CLASSES = (CLIO_OT_import_rig, CLIO_OT_attach_rig, CLIO_OT_bind, CLIO_OT_check, CLIO_OT_export, CLIO_PT_panel)
+CLASSES = (CLIO_preferences, CLIO_OT_move_person, CLIO_OT_import_rig, CLIO_OT_attach_rig, CLIO_OT_bind, CLIO_OT_check, CLIO_OT_export, CLIO_PT_panel)
 
 
 def register():

@@ -17,3 +17,7 @@ jobs:
         run: python tools/blender/test_addon.py
       - name: Live in Blender - the test scenes
         run: python tools/blender/test_scenes.py
+      - name: People on skeletons of their own
+        run: |
+          node tools/gaitbake.js --figure --out out
+          python tools/blender/test_people.py out/figure.glb
