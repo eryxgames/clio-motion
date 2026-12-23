@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<!-- Copyright 2026 Daniel Sandner. Licensed under the Apache License, Version 2.0 (see LICENSE). SPDX-License-Identifier: Apache-2.0 -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Model Stage</title>
+<meta name="claude:search" content="A 3D stage where a rigged character model (.glb, for example from Meshy or Mixamo) is dropped in and walks, runs, turns, looks about and reacts live, with nothing keyframed. Controls for speed, ground, life and what is in the hands; the clips can be saved back into the model. Companion of the Gait Bench of CLIo Motion.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* The stage fills the page; the controls lie beside it, or under it on a phone. The colours are the Gait Bench's. */
+:root {
+  --bg: #dde2de; --panel: #eceeea; --chip: #ffffff; --ink: #18201e; --muted: #4e5a56; --line: #c2c9c4; --accent: #cf4f08; --air: #d5dcd7; --floor: #a9b3ab; --lines: #7f8b83;
+  --display: "Big Shoulders Display", "Arial Narrow", Impact, sans-serif; --body: "Instrument Sans", "Segoe UI", system-ui, sans-serif; color-scheme: light;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #111615; --panel: #182020; --chip: #212a29; --ink: #e4e9e5; --muted: #9aa7a2; --line: #2d3735; --accent: #ff7b2e; --air: #131a19; --floor: #3a4542; --lines: #5d6b66; color-scheme: dark; } }
+:root[data-theme="dark"] { --bg: #111615; --panel: #182020; --chip: #212a29; --ink: #e4e9e5; --muted: #9aa7a2; --line: #2d3735; --accent: #ff7b2e; --air: #131a19; --floor: #3a4542; --lines: #5d6b66; color-scheme: dark; }
+* { box-sizing: border-box; min-width: 0; }
+html, body { height: 100%; margin: 0; }
+body { background: var(--bg); color: var(--ink); font: 15px/1.45 var(--body); display: grid; grid-template-columns: minmax(0, 1fr) 340px; }
+button, input { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.stage { position: relative; height: 100%; overflow: hidden; background: var(--air); }
+#view { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+.title { position: absolute; left: 20px; top: 14px; pointer-events: none; }
+h1 { font: 900 40px/1 var(--display); letter-spacing: 0.02em; text-transform: uppercase; margin: 0; }
+#read { font-variant-numeric: tabular-nums; margin-top: 4px; }
+.clock { position: absolute; right: 14px; top: 14px; display: flex; gap: 6px; }
+.drop { display: none; position: absolute; inset: 14px; border: 3px dashed var(--accent); place-items: center; font: 700 34px/1 var(--display); pointer-events: none; }
+.drag .drop { display: grid; }
+aside { height: 100%; overflow-y: auto; background: var(--panel); border-left: 1px solid var(--line); padding: 16px 18px 28px; }
+h2 { font: 700 20px/1.1 var(--display); letter-spacing: 0.03em; margin: 22px 0 8px; } h2:first-child { margin-top: 0; }
+p { margin: 8px 0; } .soft { color: var(--muted); font-size: 14px; }
+.btn, .seg button { border: 1px solid var(--line); background: var(--chip); padding: 9px 13px; min-height: 40px; cursor: pointer; border-radius: 2px; }
+.btn.main { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; } :root[data-theme="dark"] .btn.main { color: #180b02; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .btn.main { color: #180b02; } }
+.btn[aria-pressed="true"], .seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.seg { display: flex; flex-wrap: wrap; gap: 0; margin: 8px 0; } .seg button { flex: 1 1 auto; margin: 0 -1px -1px 0; border-radius: 0; } .seg[hidden], [hidden] { display: none !important; }
+.pair { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 8px 0; }
+.row { display: grid; grid-template-columns: 66px minmax(0, 1fr) 76px; gap: 10px; align-items: center; min-height: 36px; } .row output { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); font-size: 14px; }
+input[type="range"] { width: 100%; accent-color: var(--accent); height: 28px; margin: 0; }
+.pick { position: relative; overflow: hidden; display: inline-flex; align-items: center; } .pick input { position: absolute; inset: 0; opacity: 0; cursor: pointer; font-size: 0; } .pick:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 3px 14px; margin: 10px 0; } dt { color: var(--muted); } dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+#name { font-weight: 600; overflow-wrap: anywhere; } #note { min-height: 1.4em; } #note.bad { color: var(--accent); }
+a { color: inherit; text-decoration-color: var(--accent); }
+@media (max-width: 760px) {
+  html, body { height: auto; } body { display: block; } .stage { height: 62vh; min-height: 340px; position: sticky; top: 0; z-index: 1; } aside { height: auto; border-left: 0; border-top: 1px solid var(--line); padding: 16px 16px 40px; } h1 { font-size: 30px; } .title { left: 16px; top: 10px; }
+}
+</style>
+</head>
+<body>
+<section class="stage">
+  <canvas id="view" aria-label="The model, moving. Drag to turn the view, scroll or pinch to come closer."></canvas>
+  <div class="title"><h1>Model Stage</h1><div id="read"></div></div>
+  <div class="clock"><button class="btn" id="slow" aria-pressed="false">Quarter speed</button><button class="btn" id="pause" aria-pressed="false">Pause</button></div>
+  <div class="drop">Let go to put it on the stage</div>
+</section>
+<aside>
+  <h2>The model</h2>
+  <div class="pair"><label class="btn main pick">Open a .glb<input type="file" id="file" accept=".glb,model/gltf-binary"></label><button class="btn" id="own">Our figure</button><button class="btn" id="save">Save with clips</button></div>
+  <p id="name"></p>
+  <p id="note" class="soft" role="status"></p>
+  <dl id="facts"></dl>
+  <div class="seg" id="show" role="group" aria-label="What is shown"><button data-v="model">Model</button><button data-v="both">Both</button><button data-v="simple">Simple shapes</button></div>
+  <button class="btn" id="bones" aria-pressed="false">Show the bones</button>
+  <h2>Move</h2>
+  <div class="seg" id="pace" role="group" aria-label="Pace"><button data-v="0">Stand</button><button data-v="1.4">Walk</button><button data-v="2.6">Jog</button><button data-v="3.8">Run</button></div>
+  <div class="row"><label for="speed">Speed</label><input type="range" id="speed" min="0" max="6.5" step="0.05"><output id="speedOut" for="speed"></output></div>
+  <div class="row"><label for="steer">Turn</label><input type="range" id="steer" min="-1" max="1" step="0.25"><output id="steerOut" for="steer"></output></div>
+  <div class="row"><label for="crouch">Crouch</label><input type="range" id="crouch" min="0" max="1" step="0.02"><output id="crouchOut" for="crouch"></output></div>
+  <div class="seg" id="ground" role="group" aria-label="Ground"><button data-v="flat">Flat</button><button data-v="rough">Rough</button><button data-v="stairs">Stairs</button><button data-v="hills">Hills</button></div>
+  <div class="pair"><button class="btn" id="jump">Jump</button><button class="btn" id="hit">Shove</button><button class="btn" id="punch">Punch</button><button class="btn" id="drop" aria-pressed="false">Knock down</button></div>
+  <h2>Life</h2>
+  <div class="row"><label for="life">Life</label><input type="range" id="life" min="0" max="1" step="0.05"><output id="lifeOut" for="life"></output></div>
+  <p class="soft">How much one step differs from the next, how often the eyes and the head go to something, how the weight shifts when standing. With a mouse, the model looks at the pointer.</p>
+  <div class="pair"><button class="btn" id="other">Somebody else</button><span class="soft" id="who"></span></div>
+  <div class="seg" id="many" role="group" aria-label="How many"><button data-v="1">One</button><button data-v="5">Five</button><button data-v="15">Fifteen</button></div>
+  <h2>In the hands</h2>
+  <div class="seg" id="kit" role="group" aria-label="In the hands"><button data-v="hands">Nothing</button><button data-v="case">A case</button><button data-v="trolley">A case on wheels</button></div>
+  <h2>From Meshy</h2>
+  <p class="soft">Generate a person in a T or A pose, choose Rig, then download the .glb. A walking clip that comes with it is not needed. Models from Mixamo, Ready Player Me, VRoid and Unreal are read too. Nothing leaves this page: the file is read in your browser.</p>
+  <p class="soft">CLIo Motion, &copy; 2026 Daniel Sandner, Apache License 2.0. <a href="https://github.com/eryxgames/clio-motion">Source</a></p>
+</aside>
+<script>
+/*__CORE__*/
+</script>
+<script>
+/*__RIG__*/
+</script>
+<script>
+/*__BAKE__*/
+</script>
+<script>
+/*__GLB__*/
+</script>
+<script>
+/*__MODEL__*/
+</script>
+<script>
+/*__FIGURE__*/
+</script>
+<script>
+/*__STAGE__*/
+</script>
+</body>
+</html>

@@ -1,19 +1,26 @@
 # Copyright 2026 Daniel Sandner. Licensed under the Apache License, Version 2.0 (see LICENSE). SPDX-License-Identifier: Apache-2.0
-"""Builds Gait Bench into one self-contained page: docs/index.html (what GitHub Pages serves).
+"""Builds the two pages, each self-contained: docs/index.html (Gait Bench, what GitHub Pages serves) and docs/stage.html
+(Model Stage, for models made elsewhere).
 
     python bench/build.py
 """
 import os
 here = os.path.dirname(os.path.abspath(__file__))
 root = os.path.dirname(here)
-page = open(os.path.join(here, 'page.html'), encoding='utf-8').read()
-parts = (('/*__CORE__*/', 'js/core.js'), ('/*__RIG__*/', 'js/rig.js'), ('/*__BAKE__*/', 'js/bake.js'),
-         ('/*__FIGHT__*/', 'js/fight.js'), ('/*__DRAWING__*/', 'js/drawing.js'), ('/*__APP__*/', 'bench/app.js'))
-for tag, name in parts:
-    body = open(os.path.join(root, name), encoding='utf-8').read()
-    assert '</script' not in body, name
-    assert page.count(tag) == 1, tag
-    page = page.replace(tag, body)
-out = os.path.join(root, 'docs', 'index.html')
-open(out, 'w', encoding='utf-8').write(page)
-print('docs/index.html', round(len(page) / 1024), 'KB')
+
+
+def build(source, out, parts):
+    page = open(os.path.join(here, source), encoding='utf-8').read()
+    for tag, name in parts:
+        path = os.path.join(root, name)
+        body = open(path, encoding='utf-8').read()
+        assert '</script' not in body, name
+        assert page.count(tag) == 1, tag
+        page = page.replace(tag, body)
+    open(os.path.join(root, 'docs', out), 'w', encoding='utf-8').write(page)
+    print('docs/' + out, round(len(page) / 1024), 'KB')
+
+
+CORE = (('/*__CORE__*/', 'js/core.js'), ('/*__RIG__*/', 'js/rig.js'), ('/*__BAKE__*/', 'js/bake.js'))
+build('page.html', 'index.html', CORE + (('/*__FIGHT__*/', 'js/fight.js'), ('/*__DRAWING__*/', 'js/drawing.js'), ('/*__APP__*/', 'bench/app.js')))
+build('stage.html', 'stage.html', CORE + (('/*__GLB__*/', 'js/glb.js'), ('/*__MODEL__*/', 'js/model.js'), ('/*__FIGURE__*/', 'js/figure.js'), ('/*__STAGE__*/', 'bench/stage.js')))

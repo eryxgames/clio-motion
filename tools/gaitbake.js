@@ -10,6 +10,13 @@
    node tools/gaitbake.js <character> --model my.glb [--kit ...] [--clips ...] [--out DIR] [--check]
    Puts the clips onto a model of your own that was built on the character's template (templates/3d): the file
    must have the rig's joints by name. Writes <my>_clips.glb. --check only says what it finds.
+
+   node tools/gaitbake.js person --fit any.glb [--seed 7] [--kit case] [--clips idle,walk,run] [--frames 24] [--out DIR]
+   For a model of a person made elsewhere (Meshy, Mixamo, Ready Player Me, VRoid, Unreal ...) with its own skeleton:
+   a character with that body's lengths is made, moved, and its clips written into the file: <any>_clio.glb.
+   node tools/gaitbake.js --figure [--names plain|mixamo|unreal|vrm] [--out DIR]
+   The library's own detailed person, figure.glb, made from nothing (js/figure.js).
+
    (js/fight.js is an example of game code driving two characters; see the README.) */
 'use strict';
 const fs = require('fs'), path = require('path'), zlib = require('zlib');
@@ -28,7 +35,23 @@ for (let i = 0; i < args.length; i++) {
   else if (a === '--kit') opt.kit = args[++i];
   else if (a === '--model') opt.model = args[++i];
   else if (a === '--check') opt.check = true;
+  else if (a === '--fit') opt.fit = args[++i];
+  else if (a === '--seed') opt.seed = +args[++i];
+  else if (a === '--names') opt.names = args[++i];
+  else if (a === '--figure') opt.figure = true;
   else if (a[0] !== '-') who = a;
+}
+if (opt.figure || opt.fit) {
+  const G = require('../js/glb.js'); fs.mkdirSync(opt.out, { recursive: true });
+  if (opt.figure) { const b = require('../js/figure.js')(G)({ names: opt.names }), f = path.join(opt.out, 'figure.glb'); fs.writeFileSync(f, b); console.log(f + ': ' + Math.round(b.length / 1024) + ' KB'); process.exit(0); }
+  if (!fs.existsSync(opt.fit)) { console.error('No such file: ' + opt.fit); process.exit(1); }
+  try {
+    const m = require('../js/model.js')(M, G).open(fs.readFileSync(opt.fit), { base: M.CHARACTERS[who] ? who : 'person' }), kit = opt.kit && M.kitFits(m.character, opt.kit) ? opt.kit : 'hands';
+    console.log(path.basename(opt.fit) + ': ' + m.height.toFixed(2) + ' m tall, bones found by their ' + (m.byShape ? 'places' : 'names') + (m.missing.length ? '; not found: ' + m.missing.join(', ') : ''));
+    const clips = B.recordAll(m.character, { frames: opt.frames === 8 ? 24 : opt.frames, fps: 24, clips: opt.clips, kit: kit, seed: opt.seed }), out = m.bake(clips), f = path.join(opt.out, path.basename(opt.fit).replace(/\.glb$/i, '') + '_clio.glb');
+    fs.writeFileSync(f, out); console.log(f + ': ' + clips.length + ' clips (' + clips.map(c => c.name).join(', ') + '), ' + Math.round(out.length / 1024) + ' KB');
+  } catch (e) { console.error(e.message); process.exit(1); }
+  process.exit(0);
 }
 const ids = who === 'all' ? Object.keys(M.CHARACTERS) : [who];
 if (opt.model) {
