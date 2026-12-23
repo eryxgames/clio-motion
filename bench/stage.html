@@ -62,7 +62,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
 </section>
 <aside>
   <h2>The model</h2>
-  <div class="pair"><label class="btn main pick">Open a .glb<input type="file" id="file" accept=".glb,model/gltf-binary"></label><button class="btn" id="own">Our figure</button><button class="btn" id="save">Save with clips</button></div>
+  <div class="pair"><label class="btn main pick">Open a .glb<input type="file" id="file" accept=".glb,model/gltf-binary"></label><button class="btn" id="own">Our figure</button><button class="btn" id="bat">Our bat</button><button class="btn" id="save">Save with clips</button></div>
   <p id="name"></p>
   <p id="note" class="soft" role="status"></p>
   <dl id="facts"></dl>
@@ -70,7 +70,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
   <button class="btn" id="bones" aria-pressed="false">Show the bones</button>
   <h2 id="filmPart">Video</h2>
   <div class="pair"><button class="btn" id="film" aria-pressed="false">Make a video</button></div>
-  <div class="seg" id="ideas" role="group" aria-label="Ready-made videos"><button data-v="life">Life off, life on</button><button data-v="skin">Under the skin</button><button data-v="five">Five of them</button><button class="people" data-v="hands">A hand</button><button data-v="run">Slow run</button><button class="people" data-v="fall">Knocked down</button></div>
+  <div class="seg" id="ideas" role="group" aria-label="Ready-made videos"><button data-v="life">Life off, life on</button><button data-v="skin">Under the skin</button><button data-v="five">Five of them</button><button class="people" data-v="hands">A hand</button><button data-v="run">Slow run</button><button class="people" data-v="fall">Knocked down</button><button class="people" data-v="up">Up again</button><button class="people" data-v="wings">On wings</button></div>
   <div id="filmMore" hidden>
     <div class="seg" id="shape" role="group" aria-label="Shape"><button data-v="4:5">Feed 4:5</button><button data-v="9:16">Story 9:16</button><button data-v="16:9">Wide 16:9</button></div>
     <label class="field"><span>Headline</span><input type="text" id="head" maxlength="60"></label>
@@ -79,7 +79,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
     <div class="seg" id="shot" role="group" aria-label="Picture"><button data-v="stage">As on the stage</button><button data-v="life">Life off and on</button><button data-v="skin">Model over rules</button></div>
     <p class="what">Camera</p>
     <div class="seg" id="swing" role="group" aria-label="Camera"><button data-v="still">Still</button><button data-v="sway">Sways</button><button data-v="round">All round</button></div>
-    <div class="seg" id="deed" role="group" aria-label="What happens"><button data-v="none">Just moves</button><button class="people" data-v="take">Takes an apple</button><button class="people" data-v="punch">Punches</button><button data-v="jump">Jumps</button><button data-v="hit">Is shoved</button><button class="people" data-v="knock">Is knocked down</button></div>
+    <div class="seg" id="deed" role="group" aria-label="What happens"><button data-v="none">Just moves</button><button class="people" data-v="take">Takes an apple</button><button class="people" data-v="punch">Punches</button><button data-v="jump">Jumps</button><button data-v="hit">Is shoved</button><button class="people" data-v="knock">Is knocked down</button><button class="people" data-v="soar">Takes off</button></div>
     <p class="what">Name and background</p>
     <div class="seg" id="title" role="group" aria-label="Name"><button data-v="lab">eigensound lab</button><button data-v="page">Model Stage</button><button data-v="none">None</button></div>
     <div class="seg" id="back" role="group" aria-label="Background"><button data-v="light">Light</button><button data-v="dark">Dark</button></div>
@@ -102,7 +102,16 @@ a { color: inherit; text-decoration-color: var(--accent); }
     <div class="row"><label for="push">Push</label><input type="range" id="push" min="40" max="600" step="10"><output id="pushOut" for="push"></output></div>
     <div class="seg" id="from" role="group" aria-label="From where"><button data-v="front">From the front</button><button data-v="back">From behind</button><button data-v="left">From the left</button><button data-v="right">From the right</button></div>
     <div class="seg" id="where" role="group" aria-label="Where it lands"><button data-v="head">Head</button><button data-v="chest">Chest</button><button data-v="hips">Hips</button><button data-v="knees">Knees</button></div>
-    <div class="pair"><button class="btn" id="out" aria-pressed="false">Knocked out</button><span class="soft" id="pushIs"></span></div>
+    <div class="pair"><button class="btn" id="out" aria-pressed="false">Knocked out</button><button class="btn" id="getsup" aria-pressed="true">Gets up again</button><span class="soft" id="pushIs"></span></div>
+    <div class="seg" id="upway" role="group" aria-label="How he gets up"><button data-v="">As he lies</button><button data-v="sit">Sits up</button><button data-v="knees">Hands and knees</button></div>
+    <div class="row"><label for="uppace">Pace</label><input type="range" id="uppace" min="0.4" max="1.6" step="0.05"><output id="uppaceOut" for="uppace"></output></div>
+  </div>
+  <div class="people">
+  <h2>Wings</h2>
+  <div class="seg" id="wear" role="group" aria-label="Wings"><button data-v="">None</button><button data-v="feathers">Feathers</button><button data-v="dragon">Dragon's</button><button data-v="bat">Bat's</button></div>
+  <div class="pair"><button class="btn" id="soar">Take off</button></div>
+  <div class="row" id="highRow" hidden><label for="high">Height</label><input type="range" id="high" min="0" max="4" step="0.1"><output id="highOut" for="high"></output></div>
+  <p class="soft">For people of any make. On the ground they lie folded on the back; in the air speed, turn and height do what they say.</p>
   </div>
   <h2>Life</h2>
   <div class="row"><label for="life">Life</label><input type="range" id="life" min="0" max="1" step="0.05"><output id="lifeOut" for="life"></output></div>
@@ -148,6 +157,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
 </script>
 <script>
 /*__FALL__*/
+/*__RISE__*/
 /*__PROPS__*/
 /*__GLB__*/
 </script>
@@ -159,6 +169,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
 </script>
 <script>
 /*__WINGS__*/
+/*__WINGED__*/
 /*__CREATURE__*/
 </script>
 <script>
@@ -166,6 +177,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
 </script>
 <script>
 /*__FIGURE__*/
+/*__BAT__*/
 </script>
 <script>
 /*__LOGO__*/

@@ -121,7 +121,8 @@
       if (air > 0) { want = blend(want, SHAPES.open, 0.8 * air); speed = 14; }
       if (pose.swimming) { want = blend(want, SHAPES.flat, 0.85); speed = 8; }
       if (hit > 0) { want = blend(want, SHAPES.splay, 0.7 * hit); speed = 22; }
-      if (pose.down) want = blend(want, SHAPES.ease, 0.6);
+      if (pose.down) want = blend(want, SHAPES.ease, 0.6 * (1 - (pose.rising || 0)));
+      if (pose.arms && pose.arms[k].press) { want = blend(want, SHAPES.splay, 0.55 * pose.arms[k].press.on); want = blend(want, SHAPES.flat, 0.5 * pose.arms[k].press.on); want[18] *= 1 - pose.arms[k].press.on; speed = 14; }      // leant on
       if (S && S.stun > 0) { want = blend(want, SHAPES.splay, 0.8 * clamp(S.braceH || 0, 0, 1)); speed = 18; }
       // on guard: fists, not quite closed until one is thrown
       if (guard > 0) {

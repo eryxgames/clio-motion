@@ -2,7 +2,7 @@
 /* Model Stage: a model from elsewhere (.glb, with a skeleton) moved live by the motion core. */
 (function () {
   'use strict';
-  var M = MotionCore, R = GaitRig, G = ClioGlb, B = GaitBake(M, R), Models = ClioModel(M, G), Fall = ClioFall(M), Props = ClioProps(M), Wings = ClioWings(M);
+  var M = MotionCore, R = GaitRig, G = ClioGlb, B = GaitBake(M, R), Models = ClioModel(M, G), Fall = ClioFall(M), Rise = ClioRise(M), Props = ClioProps(M), Wings = ClioWings(M), Winged = ClioWinged(M, Wings);
   function $(id) { return document.getElementById(id); }
   function clamp(x, a, b) { return x < a ? a : x > b ? b : x; }
   function note(t, bad) { $('note').textContent = t; $('note').classList.toggle('bad', !!bad); }
@@ -29,8 +29,8 @@
   var SKIN = 'uniform highp sampler2D uJ; uniform int uRow; mat4 bone(uint i) { int c = int(i) * 4; return mat4(texelFetch(uJ, ivec2(c, uRow), 0), texelFetch(uJ, ivec2(c + 1, uRow), 0), texelFetch(uJ, ivec2(c + 2, uRow), 0), texelFetch(uJ, ivec2(c + 3, uRow), 0)); }\n';
   var body = program('layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; layout(location=2) in vec2 aT; layout(location=3) in vec4 aC; layout(location=4) in uvec4 aJ; layout(location=5) in vec4 aW; uniform mat4 uVP, uSVP, uM; uniform bool uSkinned; out vec3 vN, vP; out vec2 vT; out vec4 vC, vS;\n' + SKIN +
     'void main() { mat4 m = uM; if (uSkinned) { float w = aW.x + aW.y + aW.z + aW.w; m = uM * (bone(aJ.x) * aW.x + bone(aJ.y) * aW.y + bone(aJ.z) * aW.z + bone(aJ.w) * aW.w) * (1. / max(w, 1e-5)); } vec4 p = m * vec4(aP, 1.); vP = p.xyz / p.w; vN = mat3(m) * aN; vT = aT; vC = aC; vS = uSVP * vec4(vP, 1.); gl_Position = uVP * vec4(vP, 1.); }',
-    LIT + 'in vec3 vN, vP; in vec2 vT; in vec4 vC, vS; uniform sampler2D uTex, uBump; uniform bool uHasTex, uHasBump; uniform vec4 uCol; uniform float uCut, uRough; uniform vec3 uGlow; out vec4 o;\n' +
-    'void main() { vec4 c = uCol * vec4(vC.rgb, vC.a); if (uHasTex) { vec4 t = texture(uTex, vT); c *= vec4(pow(t.rgb, vec3(2.2)), t.a); } if (c.a < uCut) discard; vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n;\n' +
+    LIT + 'in vec3 vN, vP; in vec2 vT; in vec4 vC, vS; uniform sampler2D uTex, uBump; uniform bool uHasTex, uHasBump, uTwo; uniform vec4 uCol; uniform float uCut, uRough; uniform vec3 uGlow; out vec4 o;\n' +
+    'void main() { vec4 c = uCol * vec4(vC.rgb, vC.a); if (uHasTex) { vec4 t = texture(uTex, vT); c *= vec4(pow(t.rgb, vec3(2.2)), t.a); } if (c.a < uCut) discard; vec3 n = normalize(vN); if (uTwo) { if (dot(n, uEye - vP) < 0.) n = -n; } else if (!gl_FrontFacing) n = -n;\n' +
     ' if (uHasBump) { vec3 q = texture(uBump, vT).xyz * 2. - 1.; vec3 e1 = dFdx(vP), e2 = dFdy(vP); vec2 a = dFdx(vT), b = dFdy(vT); vec3 t = cross(e2, n) * a.x + cross(n, e1) * b.x, s = cross(e2, n) * a.y + cross(n, e1) * b.y; float k = inversesqrt(max(max(dot(t, t), dot(s, s)), 1e-20)); n = normalize(mat3(t * k, -s * k, n) * q); }\n' +
     ' o = vec4(out3(light(c.rgb, n, vP, shade(vS, max(dot(n, uSun), 0.)), uRough) + uGlow, vP), 1.); }');
   var dark = program('layout(location=0) in vec3 aP; layout(location=4) in uvec4 aJ; layout(location=5) in vec4 aW; uniform mat4 uVP, uM; uniform bool uSkinned;\n' + SKIN + 'void main() { mat4 m = uM; if (uSkinned) { float w = aW.x + aW.y + aW.z + aW.w; m = uM * (bone(aJ.x) * aW.x + bone(aJ.y) * aW.y + bone(aJ.z) * aW.z + bone(aJ.w) * aW.w) * (1. / max(w, 1e-5)); } gl_Position = uVP * (m * vec4(aP, 1.)); }', 'void main() {}');
@@ -125,12 +125,13 @@
   }
 
   // ------------------------------------------------------------- who is on the stage
-  var set = { speed: 1.4, steer: 0, life: 1, crouch: 0, n: 1, show: 'model', kit: 'hands', seed: 7, watch: true, slow: false, paused: false, down: false, bones: false, blow: { push: 220, from: 'front', at: 'chest', out: false } }, env = { terrain: height }, tr = null, tr2 = null, cast = [], STYLE = { bounce: 1, stride: 1, arm: 1, lean: 1, step: 1, snap: 0.3, life: 1 };
+  var set = { speed: 1.4, steer: 0, life: 1, crouch: 0, high: 0.6, wear: '', n: 1, show: 'model', kit: 'hands', seed: 7, watch: true, slow: false, paused: false, down: false, bones: false, blow: { push: 220, from: 'front', at: 'chest', out: false, up: true, way: '', pace: 1 } }, env = { terrain: height }, tr = null, tr2 = null, cast = [], STYLE = { bounce: 1, stride: 1, arm: 1, lean: 1, step: 1, snap: 0.3, life: 1 };
   var cam = { yaw: 0.75, pit: 0.12, dist: 3.6, at: [0, 0.9, 0], dt: 0 };
   function person(k) {
     var ch = model ? model.character : M.CHARACTERS[M.KITS[set.kit].civil || set.kit === 'hands' ? 'person' : 'soldier'], S = M.createState(ch, env); M.setSeed(S, set.seed + 31 * k);
     var side = k ? Math.ceil(k / 2) * (k % 2 ? 1 : -1) : 0, apart = beast() ? 1.1 * tallNow() * 1.3 : 1, at = set.n === 5 ? GROUP[k] : [k ? -0.35 * Math.abs(side) - 0.4 * (k % 3) : 0, side * 0.95]; at = [at[0] * apart, at[1] * apart]; M.place(S, ch, env, at[0], at[1], 0);
-    return { S: S, ch: ch, pose: null, pace: k ? 0.95 + 0.1 * ((k * 37) % 10) / 10 : 1, home: at[1], back: set.n === 5 ? at[0] : -0.35 * Math.abs(at[1]) };
+    if (set.wear && !beast()) Winged.wear(S, ch, { kind: set.wear });
+    return { S: S, ch: ch, pose: null, wings: null, pace: k ? 0.95 + 0.1 * ((k * 37) % 10) / 10 : 1, home: at[1], back: set.n === 5 ? at[0] : -0.35 * Math.abs(at[1]) };
   }
   var GROUP = [[0, 0], [-0.45, 0.98], [-0.2, -0.95], [-1.55, 0.46], [-1.35, -0.52]];
   // a troupe: the people, what is asked of them next, and what lies ready to be taken. A film may need two of them
@@ -142,8 +143,8 @@
     var c = t.cast[k], up = c.up || (c.up = []), v = c.vy || (c.vy = []), at = t.clock + dt;
     S.events.forEach(function (e) { if (e.type !== 'land') { var o = { t: at, who: k, speed: S.v }; for (var q in e) if (typeof e[q] !== 'object' || q === 'pos') o[q] = e[q]; o.at = e.pos || [S.px, S.y || 0, S.pz]; mark(o); } });
     // the moment somebody who goes down reaches the floor
-    var y0 = S.mode !== 'fall' && c.pose.root ? c.pose.root[1] - height(c.pose.root[0], c.pose.root[2]) : null; if (y0 != null) { if (y0 < 0.42 * c.ch.L && !c.fell) { c.fell = true; mark({ t: at, who: k, type: 'fall', speed: S.v, at: c.pose.root.slice() }); } else if (y0 > 0.6 * c.ch.L) c.fell = false; }
-    if (S.mode === 'fall') return;      // (then every part that meets the ground says so itself)
+    var y0 = S.mode !== 'fall' && S.mode !== 'rise' && S.mode !== 'soar' && c.pose.root ? c.pose.root[1] - height(c.pose.root[0], c.pose.root[2]) : null; if (y0 != null) { if (y0 < 0.42 * c.ch.L && !c.fell) { c.fell = true; mark({ t: at, who: k, type: 'fall', speed: S.v, at: c.pose.root.slice() }); } else if (y0 > 0.6 * c.ch.L) c.fell = false; }
+    if (S.mode === 'fall' || S.mode === 'rise' || S.mode === 'soar') { c.up = []; c.y0 = []; return; }      // (then every part that meets the ground says so itself)
     S.legs.forEach(function (l, i) {
       var p = c.pose.legs[i], b = p.ball || p.ankle, air = !!l.swing && !p.planted, y = b[1]; if (up[i] != null && air !== up[i]) mark({ t: at, who: k, type: air ? 'lift' : 'land', leg: i, side: c.ch.legs[i].side, at: b.slice(), down: air ? 0 : Math.max(0, -(v[i] || 0)), speed: S.v, stands: S.legs.filter(function (q, e) { return c.pose.legs[e].planted; }).length });
       if (c.y0 && c.y0[i] != null) { var w = (y - c.y0[i]) / dt; v[i] = Math.min(w, 0.8 * (v[i] || 0)); } (c.y0 || (c.y0 = []))[i] = y; up[i] = air;
@@ -157,7 +158,7 @@
       for (e in once) if (e !== 'pickup' || !k) inp[e] = once[e];
       if (t.guardT > 0 || set.guard) inp.guard = true;
       if (!filming && set.watch && set.n === 1 && lookNow()) inp[beast() ? 'aim' : 'look'] = lookNow();
-      c.pose = M.step(S, c.ch, inp, STYLE, env, dt); if (t.log || Sound && Sound.on && !filming) hear(t, k, S, dt); S.events.length = 0; S.lifeNow = life;
+      if (S.wear) inp.height = set.high; c.pose = M.step(S, c.ch, inp, STYLE, env, dt); c.pose = S.pose; if (S.wear) { S.lifeNow = life; c.wings = Winged.dress(S, c.ch, env, dt); } if (t.log || Sound && Sound.on && !filming) hear(t, k, S, dt); if (!k && t === tr) S.events.forEach(function (e) { if (e.type === 'rise' && set.down) { set.down = false; sync(); } if (e.type === 'alight' || e.type === 'jump') sync(); }); S.events.length = 0; S.lifeNow = life;
     });
     t.clock = (t.clock || 0) + dt; t.once = {}; t.guardT = Math.max(0, t.guardT - dt); if (t.punches.length && t.guardT < 2.0 - 0.35 * (3 - t.punches.length)) t.once.punch = t.punches.shift();
   }
@@ -189,6 +190,17 @@
     var any = who.some(function (w) { return w.things && w.things.length; }); if (!any) return; gl.useProgram(p.p); gl.vertexAttribI4ui(4, 0, 0, 0, 0); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, jTex); gl.uniform1i(p.u.uJ, 2); gl.uniform1i(p.u.uSkinned, 0); if (!dep) { gl.uniform4fv(p.u.uCol, [1, 1, 1, 1]); gl.uniform1f(p.u.uCut, 0); gl.uniform1f(p.u.uRough, 0.42); gl.uniform3fv(p.u.uGlow, [0, 0, 0]); gl.uniform1i(p.u.uHasTex, 0); gl.uniform1i(p.u.uHasBump, 0); gl.uniform1i(p.u.uTex, 3); gl.uniform1i(p.u.uBump, 4); } gl.disable(gl.CULL_FACE);
     who.forEach(function (w) { (w.things || []).forEach(function (t) { var q = thing(t.kind, t.part), s = w.scale, m = t.m; gl.bindVertexArray(q.vao); side.forEach(function (dz) { gl.uniformMatrix4fv(p.u.uM, false, [m[0] * s, m[1] * s, m[2] * s, 0, m[4] * s, m[5] * s, m[6] * s, 0, m[8] * s, m[9] * s, m[10] * s, 0, m[12] * s, m[13] * s, m[14] * s + dz, 1]); gl.drawElements(gl.TRIANGLES, q.n, gl.UNSIGNED_SHORT, 0); }); }); });
   }
+  // wings: what stays the same is sent to the card once for each kind, the corners anew in every picture
+  var sails = {}; function sail(kind) {
+    if (sails[kind]) return sails[kind]; var F = Winged.form(kind), vao = gl.createVertexArray(), D = new Float32Array(F.count * 4), i; for (i = 0; i < F.count; i++) { D[4 * i] = F.color[3 * i]; D[4 * i + 1] = F.color[3 * i + 1]; D[4 * i + 2] = F.color[3 * i + 2]; D[4 * i + 3] = 1; }
+    gl.bindVertexArray(vao); var p = gl.createBuffer(), n = gl.createBuffer(); [[p, 0], [n, 1]].forEach(function (b) { gl.bindBuffer(gl.ARRAY_BUFFER, b[0]); gl.bufferData(gl.ARRAY_BUFFER, 12 * F.count, gl.DYNAMIC_DRAW); gl.enableVertexAttribArray(b[1]); gl.vertexAttribPointer(b[1], 3, gl.FLOAT, false, 0, 0); }); attr(3, D, 4, gl.FLOAT);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, F.index, gl.STATIC_DRAW); gl.bindVertexArray(null); return sails[kind] = { vao: vao, p: p, n: n, count: F.index.length };
+  }
+  function drawWings(p, dep, who, show) {
+    var side = show === 'both' && model ? [0, model.scale] : [0]; if (!who.some(function (w) { return w.wings; })) return; gl.useProgram(p.p); gl.vertexAttribI4ui(4, 0, 0, 0, 0); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, jTex); gl.uniform1i(p.u.uJ, 2); gl.uniform1i(p.u.uSkinned, 0);
+    if (!dep) { gl.uniform4fv(p.u.uCol, [1, 1, 1, 1]); gl.uniform1f(p.u.uCut, 0); gl.uniform1f(p.u.uRough, 0.75); gl.uniform3fv(p.u.uGlow, [0, 0, 0]); gl.uniform1i(p.u.uHasTex, 0); gl.uniform1i(p.u.uHasBump, 0); gl.uniform1i(p.u.uTex, 3); gl.uniform1i(p.u.uBump, 4); gl.uniform1i(p.u.uTwo, 1); } gl.disable(gl.CULL_FACE);
+    who.forEach(function (w) { (w.wings || []).forEach(function (t) { var q = sail(t.kind), s = w.scale; gl.bindBuffer(gl.ARRAY_BUFFER, q.p); gl.bufferSubData(gl.ARRAY_BUFFER, 0, t.p); gl.bindBuffer(gl.ARRAY_BUFFER, q.n); gl.bufferSubData(gl.ARRAY_BUFFER, 0, t.n); gl.bindVertexArray(q.vao); side.forEach(function (dz) { gl.uniformMatrix4fv(p.u.uM, false, [s, 0, 0, 0, 0, s, 0, 0, 0, 0, s, 0, 0, 0, dz, 1]); gl.drawElements(gl.TRIANGLES, q.count, gl.UNSIGNED_SHORT, 0); }); }); }); if (!dep) gl.uniform1i(p.u.uTwo, 0);
+  }
   // what there is to see of a troupe now: of each person the bones' moves, the simple shapes, and what is held
   function grab(t) {
     var s = model ? model.scale : 1; if (!t.cast[0].pose) step(t, DT);
@@ -198,7 +210,7 @@
       // a creature's plain body: a rod for each of its bones
       var mv = model ? model.pose(c.pose, S) : null; if (beast()) model.animated.forEach(function (i) { var ends = model.nodes[i].children, a = mv.t[i]; ends.forEach(function (e) { if (/^Model$/.test(model.nodes[e].name)) return; var leg = /^Leg/.test(model.nodes[i].name); capsule(bod, { a: a, b: mv.t[e], r: (leg ? 0.055 : /^(Hips|Spine|Chest|Body)/.test(model.nodes[i].name) && !/^Leg/.test(model.nodes[e].name) ? 0.13 : 0.045) * model.character.L, col: leg ? '#d8602a' : '#8d9a93' }, s); }); });
       else R.buildPrims(c.pose, c.ch, { flash: false }).forEach(function (q) { if (!q.fx && !(/^prop\d/.test(q.g) && c.pose.props)) capsule(/prop|gun|case|carry|item|kit|weapon|grenade/.test((q.part || '') + ' ' + (q.of || '') + ' ' + q.g) ? held : bod, q, s); });
-      return { scale: s, x: (S.px + ahead * Math.cos(S.h)) * s, y: (height(S.px, S.pz) - (S.mode === 'fall' ? 0.34 * clamp(1 - (c.pose.root[1] - height(S.px, S.pz)) / (0.95 * c.ch.L), 0, 1) : 0)) * s, z: (S.pz + ahead * Math.sin(S.h)) * s, body: new Float32Array(bod), held: new Float32Array(held), m: mv, things: Props.places(c.pose.props), hand: hq ? [hq[0] * s, hq[1] * s, hq[2] * s] : null };
+      return { scale: s, x: (S.px + ahead * Math.cos(S.h)) * s, y: (Math.max(height(S.px, S.pz), S.mode === 'soar' ? c.pose.root[1] - 1.02 * c.ch.L : -1e9) - (S.mode === 'fall' || S.mode === 'rise' ? 0.34 * clamp(1 - (c.pose.root[1] - height(S.px, S.pz)) / (0.95 * c.ch.L), 0, 1) : 0)) * s, z: (S.pz + ahead * Math.sin(S.h)) * s, body: new Float32Array(bod), held: new Float32Array(held), m: mv, things: Props.places(c.pose.props), wings: S.wear && c.wings ? c.wings.map(function (w) { return { kind: w.form.kind, p: w.p, n: w.n }; }) : null, hand: hq ? [hq[0] * s, hq[1] * s, hq[2] * s] : null };
     });
   }
   function capsuleData(who, show) {
@@ -242,12 +254,12 @@
     layLand(at[0] / s, at[2] / s); skins(who, show); var d = capsuleData(who, show);
     gl.disable(gl.SCISSOR_TEST); gl.enable(gl.DEPTH_TEST); gl.bindFramebuffer(gl.FRAMEBUFFER, shFb); gl.viewport(0, 0, SH, SH); gl.clear(gl.DEPTH_BUFFER_BIT); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 2);
     if (d.length) { gl.useProgram(capsDark.p); gl.uniformMatrix4fv(capsDark.u.uVP, false, svp); drawCaps(capsDark, d); }
-    gl.useProgram(dark.p); gl.uniformMatrix4fv(dark.u.uVP, false, svp); drawModel(dark, true); drawThings(dark, true, who, show); gl.disable(gl.POLYGON_OFFSET_FILL);
+    gl.useProgram(dark.p); gl.uniformMatrix4fv(dark.u.uVP, false, svp); drawModel(dark, true); drawThings(dark, true, who, show); drawWings(dark, true, who, show); gl.disable(gl.POLYGON_OFFSET_FILL);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(rect[0], rect[1], rect[2], rect[3]); var cut = o.cut || rect; gl.enable(gl.SCISSOR_TEST); gl.scissor(cut[0], cut[1], cut[2], cut[3]);
     gl.clearColor(pal.fog[0], pal.fog[1], pal.fog[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, shTex);
     gl.useProgram(floor.p); lights(floor, svp); gl.uniform1f(floor.u.uCell, o.cell || 1); gl.uniformMatrix4fv(floor.u.uVP, false, mm(vp, S3)); gl.uniformMatrix4fv(floor.u.uSVP, false, mm(svp, S3)); gl.uniform3fv(floor.u.uEye, eye.map(function (x) { return x / s; })); gl.uniform3fv(floor.u.uCol, pal.floor); gl.uniform3fv(floor.u.uLine, pal.line); gl.bindVertexArray(land.vao); gl.drawElements(gl.TRIANGLES, land.count, gl.UNSIGNED_INT, 0);
     if (d.length) { gl.useProgram(caps.p); lights(caps, svp); gl.uniform1f(caps.u.uFar, 34 * s); gl.uniformMatrix4fv(caps.u.uVP, false, vp); drawCaps(caps, d); }
-    gl.useProgram(body.p); lights(body, svp); gl.uniform1f(body.u.uFar, 34 * s); gl.uniformMatrix4fv(body.u.uVP, false, vp); drawModel(body); drawThings(body, false, who, show);
+    gl.useProgram(body.p); lights(body, svp); gl.uniform1f(body.u.uFar, 34 * s); gl.uniformMatrix4fv(body.u.uVP, false, vp); drawModel(body); drawThings(body, false, who, show); drawWings(body, false, who, show);
     if (set.bones && worlds.length) bones(); gl.disable(gl.SCISSOR_TEST);
   }
   // the camera: at what it looks, from how far, and (sx, sy: -1 to 1) where in the picture that comes to lie
@@ -258,7 +270,7 @@
   function frame() {
     if (Film && Film.on) return Film.live();
     var w = cv.clientWidth, h = cv.clientHeight, dpr = Math.min(window.devicePixelRatio || 1, 2); if (!w || !h) return; fit(Math.round(w * dpr), Math.round(h * dpr));
-    var s = model ? model.scale : 1, who = grab(tr), c0 = cast[0], tgt = [who[0].x, ((c0.S.mode === 'ground' || c0.S.mode === 'wings' || c0.S.mode === 'fall' || !c0.S.mode ? height(c0.S.px, c0.S.pz) : (c0.pose ? c0.pose.root[1] - 0.6 : 0)) + (set.down ? 0.45 : cam.lift || (beast() ? 0.5 * model.height : 0.88 * tallNow()))) * s, who[0].z];
+    var s = model ? model.scale : 1, who = grab(tr), c0 = cast[0], tgt = [who[0].x, ((c0.S.mode === 'ground' || c0.S.mode === 'wings' || c0.S.mode === 'fall' || c0.S.mode === 'rise' || !c0.S.mode ? height(c0.S.px, c0.S.pz) : (c0.pose ? c0.pose.root[1] - (c0.S.mode === 'soar' ? 0.95 * c0.ch.L : 0.6) : 0)) + (set.down ? 0.45 : cam.lift || (beast() ? 0.5 * model.height : 0.88 * tallNow()))) * s, who[0].z];
     if (set.show === 'both') { tgt[2] += 0.5 * (beast() ? 1.1 * tallNow() : 1) * s; }
     for (var i = 0; i < 3; i++) cam.at[i] += (tgt[i] - cam.at[i]) * (1 - Math.exp(-cam.dt * (i === 1 ? 5 : 26))); cam.dt = 0;
     if (Math.hypot(tgt[0] - cam.at[0], tgt[2] - cam.at[2]) > 3 * s) cam.at = tgt.slice();
@@ -313,10 +325,17 @@
   function range(id, key, fmt) { $(id).addEventListener('input', function () { set[key] = +this.value; if (key === 'speed' && set.down) up(); sync(); }); segs.push(function () { $(id).value = set[key]; $(id + 'Out').textContent = fmt(set[key]); }); }
   range('speed', 'speed', function (v) { return v.toFixed(2) + ' m/s'; }); segs.unshift(function () { var most = beast() ? Math.floor(model.character.vmax * 20) / 20 : 6.5; $('speed').max = most; if (set.speed > most) set.speed = most; [].forEach.call(document.querySelectorAll('.people'), function (e) { e.hidden = beast(); }); $('nature').hidden = !beast(); }); range('steer', 'steer', function (v) { return v === 0 ? 'straight' : v > 0 ? 'right' : 'left'; }); range('life', 'life', function (v) { return v.toFixed(2); }); range('crouch', 'crouch', function (v) { return Math.round(100 * v) + '%'; });
   var made = null; window.StageFigure = window.StageFigure || function () { return made || (made = ClioFigure(G)({ fine: 1.2 })); };
-  function up() { [tr, tr2].forEach(function (t) { if (t) t.cast.forEach(function (c) { M.stand(c.S, c.ch, env); }); }); set.down = false; }
+  function again() { return { way: set.blow.way || undefined, pace: set.blow.pace }; }
+  function up() { [tr, tr2].forEach(function (t) { if (t) t.cast.forEach(function (c) { var S = c.S; if (S.mode === 'fall') { if (!Rise.up(S, c.ch, env, again())) S.fall.then = Object.assign({ after: 0 }, again()); } else if (S.mode === 'ragdoll') M.stand(S, c.ch, env); }); }); set.down = false; }
   function tell(k, v) { [tr, tr2].forEach(function (t) { if (t) t.once[k] = v; }); }
   function act(id, f) { $(id).addEventListener('click', function () { f(); sync(); }); }
-  act('jump', function () { tell('jump', true); }); act('hit', function () { var h = cast[0].S.h + 2.4; tell('hit', { impulse: [1.6 * Math.cos(h), 0, 1.6 * Math.sin(h)] }); });
+  act('jump', function () { tell('jump', true); });
+  // wings for those who have none: off the ground and down again
+  seg('wear', function () { return set.wear; }, function (v) { set.wear = v; if (v && set.kit !== 'hands') set.kit = 'hands'; [tr, tr2].forEach(function (t) { if (t) t.cast.forEach(function (c) { if (c.S.mode === 'soar') { M.place(c.S, c.ch, env, c.S.px, c.S.pz, c.S.h); c.S.mode = 'ground'; c.S.air = c.S.soar = null; } Winged.wear(c.S, c.ch, v ? { kind: v } : null); c.wings = null; }); }); });
+  function flying() { return cast[0] && (cast[0].S.mode === 'soar' || cast[0].S.wear && cast[0].S.wear.up != null); }
+  function flight(t, down) { t.cast.forEach(function (c) { if (down) Winged.land(c.S); else Winged.takeOff(c.S, c.ch, env); }); }
+  act('soar', function () { if (set.kit !== 'hands') { set.kit = 'hands'; note('With empty hands: they are needed for balance.'); } var d = flying(); if (!d) cam.dist = Math.max(cam.dist, 6.4); [tr, tr2].forEach(function (t) { if (t) flight(t, d); }); });
+  $('high').addEventListener('input', function () { set.high = +this.value; sync(); }); segs.push(function () { $('high').value = set.high; $('highOut').textContent = set.high.toFixed(1) + ' m'; $('soar').disabled = !set.wear; $('soar').textContent = flying() ? 'Land' : 'Take off'; $('highRow').hidden = !set.wear; }); act('hit', function () { var h = cast[0].S.h + 2.4; tell('hit', { impulse: [1.6 * Math.cos(h), 0, 1.6 * Math.sin(h)] }); });
   act('fists', function () { set.guard = !set.guard; });
   // something small at hip height in front, taken with the right hand; pressed again, it is put back
   var things = ['apple', 'teacup', 'book', 'mushroom'], nth = 0; function front(S, x, z, y) { var c = Math.cos(S.h), s = Math.sin(S.h), px = S.px + x * c - z * s, pz = S.pz + x * s + z * c; return [px, height(px, pz) + y, pz]; }
@@ -326,11 +345,12 @@
   act('hands', function () { set.close = !set.close; if (!set.close) { cam.hand = null; } });
   // knocked down by a force: how hard, from where, and where it lands
   var WAY = { front: Math.PI, back: 0, left: Math.PI / 2, right: -Math.PI / 2 };
-  function blow(t, who) { var c = t.cast[who || 0], b = set.blow, w = c.S.h + WAY[b.from] + 0.22 * Math.sin(7.3 * (t.clock || 0) + set.seed); return Fall.knock(c.S, c.ch, env, { push: [b.push * Math.cos(w), 0.03 * b.push, b.push * Math.sin(w)], at: b.at, out: b.out }); }
+  function blow(t, who) { var c = t.cast[who || 0], b = set.blow, w = c.S.h + WAY[b.from] + 0.22 * Math.sin(7.3 * (t.clock || 0) + set.seed); return Fall.knock(c.S, c.ch, env, { push: [b.push * Math.cos(w), 0.03 * b.push, b.push * Math.sin(w)], at: b.at, out: b.out, up: b.up ? b.out ? 2.6 : 0.7 : false, rise: again() }); }
   act('drop', function () { if (set.down) return up(); var said = null; [tr, tr2].forEach(function (t) { if (t) said = blow(t) || said; }); if (said === 'falls' || said === 'staggers') set.down = true; else if (said) note(said === 'sways' ? 'Too light: he only sways.' : 'He takes a few steps and stays up. Push harder.'); });
   seg('from', function () { return set.blow.from; }, function (v) { set.blow.from = v; }); seg('where', function () { return set.blow.at; }, function (v) { set.blow.at = v; });
   $('push').addEventListener('input', function () { set.blow.push = +this.value; sync(); }); segs.push(function () { var p = set.blow.push; $('push').value = p; $('pushOut').textContent = p + ' N s'; $('pushIs').textContent = 'As hard as ' + (p < 90 ? 'a nudge.' : p < 160 ? 'a shove.' : p < 300 ? 'a tackle.' : p < 450 ? 'the kick of a horse.' : 'a car.'); press($('out'), set.blow.out); });
-  act('out', function () { set.blow.out = !set.blow.out; });
+  act('out', function () { set.blow.out = !set.blow.out; }); act('getsup', function () { set.blow.up = !set.blow.up; }); seg('upway', function () { return set.blow.way; }, function (v) { set.blow.way = v; });
+  $('uppace').addEventListener('input', function () { set.blow.pace = +this.value; sync(); }); segs.push(function () { var p = set.blow.pace; $('uppace').value = p; $('uppaceOut').textContent = p < 0.65 ? 'hurt' : p < 0.9 ? 'slow' : p < 1.2 ? 'as people do' : 'in a hurry'; press($('getsup'), set.blow.up); });
   function box3(t) { t.guardT = 2.4; t.punches = ['jab', 'cross', 'hook']; }
   act('punch', function () { box3(tr); if (tr2) box3(tr2); }); act('other', function () { set.seed = 1 + Math.floor(Math.random() * 998); [tr, tr2].forEach(function (t) { if (t) t.cast.forEach(function (c, k) { M.setSeed(c.S, set.seed + 31 * k); }); }); });
   act('pause', function () { set.paused = !set.paused; }); act('slow', function () { set.slow = !set.slow; }); act('bones', function () { set.bones = !set.bones; });
@@ -383,6 +403,7 @@
       } catch (e) { note('The clips could not be made: ' + e.message, true); } bt.disabled = false;
     }, 30);
   });
+  var bat = null; $('bat').addEventListener('click', function () { bat = bat || ClioBat(ClioFigure(G), Winged)({}); show(bat, 'Bat'); });
   $('own').addEventListener('click', function () { var f = window.StageFigure; if (f) show(f(), 'Figure'); });
 
   new MutationObserver(colours).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] }); if (window.matchMedia) matchMedia('(prefers-color-scheme: dark)').addEventListener('change', colours);
@@ -396,7 +417,7 @@
   segs.push(function () { var w = Sound.where(), n = Sound.Foley.NATURES[w.nature].name + (model && model.flies ? ' on the wing.' : ' on ' + w.floor + '.'); press($('sound'), Sound.on); $('sound').textContent = Sound.on ? 'Sound is on' : 'Sound on'; $('mass').value = Math.log(w.mass) / Math.LN10; $('massOut').textContent = w.mass + ' kg'; $('heardAs').textContent = n; $('breathRow').hidden = !(Sound.Foley.NATURES[w.nature].breath || w.nature === 'person'); $('shoeRow').hidden = w.nature !== 'person'; Sound.refresh(); });
   // for tests and films: the clock in someone else's hands
   window.Stage = { set: set, cam: cam, show: show, hold: function (h) { held = h; }, advance: function (s) { while (s > 0) { advance(Math.min(s, 0.05)); s -= 0.05; } cam.hand = null; frame(); }, draw: frame, sync: sync, recast: recast, land: land, cast: function () { return cast; }, model: function () { return model; }, once: tell, sound: Sound };
-  Film = StageFilm({ set: set, cam: cam, cv: cv, fit: fit, grab: grab, paint: paint, viewFrom: viewFrom, troupe: troupe, run: run, lay: lay, putBack: putBack, box3: box3, blow: blow, recast: recast, colours: colours, sync: sync, tall: tallNow,
+  Film = StageFilm({ set: set, cam: cam, cv: cv, fit: fit, grab: grab, paint: paint, viewFrom: viewFrom, troupe: troupe, run: run, lay: lay, putBack: putBack, box3: box3, blow: blow, flight: flight, span: function () { return cast[0] && cast[0].S.wear ? cast[0].S.wear.span : 0; }, recast: recast, colours: colours, sync: sync, tall: tallNow,
     scale: function () { return model ? model.scale : 1; }, long: function () { return beast() ? longNow() : 0; }, model: function () { return model; }, first: function () { return tr; }, second: function (t) { if (t !== undefined) tr2 = t; return tr2; }, sound: function () { return Sound; }, heard: heardNow, flat: function () { return land.kind === 'flat'; }, level: function () { land.kind = 'flat'; }, hold: function (h) { held = filming = h; } });
   window.Stage.film = Film; $('mark').setAttribute('viewBox', '0 0 ' + EigensoundLogo.w + ' ' + EigensoundLogo.h); $('mark').firstElementChild.setAttribute('d', EigensoundLogo.d);
   seg('ideas', function () { return Film.on ? Film.idea : ''; }, function (v) { Film.pick(v); note(''); });

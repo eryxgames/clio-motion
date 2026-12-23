@@ -1,7 +1,7 @@
 // Copyright 2026 Daniel Sandner. Licensed under the Apache License, Version 2.0 (see LICENSE). SPDX-License-Identifier: Apache-2.0
 (function () {
   'use strict';
-  var M = MotionCore, R = GaitRig, B = GaitBake(M, R), G = M.G;
+  var M = MotionCore, R = GaitRig, B = GaitBake(M, R), G = M.G, Winged = ClioWinged(M, ClioWings(M));
   function $(id) { return document.getElementById(id); }
   function clamp(x, a, b) { return x < a ? a : x > b ? b : x; }
 
@@ -18,7 +18,7 @@
     ch: boot.ch || 'soldier', speed: boot.speed != null ? boot.speed : 1.4, crouch: boot.crouch || 0, terrain: boot.terrain || 'rough',
     ladder: false, armed: boot.armed !== false, view: boot.view || 'side', fps: boot.fps || 0, overlays: boot.overlays !== false,
     preset: boot.preset || 'neutral', style: boot.style || { bounce: 1, stride: 1, arm: 1, lean: 1, step: 1, snap: 0.3, life: 1 }, who: boot.who || 7,
-    paused: false, slow: false, down: false, steer: 0, heading: null, dir: 0, kit: M.KITS[boot.kit] ? boot.kit : 'rifle'
+    paused: false, slow: false, down: false, steer: 0, heading: null, dir: 0, kit: M.KITS[boot.kit] ? boot.kit : 'rifle', joints: boot.joints !== false
   };
   if (!M.CHARACTERS[set.ch]) set.ch = 'soldier';
   if (set.style.life == null) set.style.life = 1;
@@ -388,6 +388,7 @@
     // a fish left to itself turns back before the bank
     if (ch.fish && env.water && !set.steer) { var fa = 3.5 * ch.L + 0.8 * S.v, fd = env.water(S.px, S.pz) - env.terrain(S.px + Math.cos(S.h) * fa, S.pz + Math.sin(S.h) * fa); if (fd < 4 * ch.fish.deep * ch.L && S.stats && S.stats.gait !== 'Stranded') { set.heading = Math.abs(S.h) < 1.57 ? Math.PI : 0; inp.heading = set.heading; } }
     pose = M.step(S, ch, inp, set.style, env, dt);
+    if (sails()) { S.lifeNow = set.style.life; Winged.dress(S, ch, env, dt); }
     if (crowd) crowdStep(dt);
     if (rider) {
       // the rider is stepped after its mount, with the mount handed to it
@@ -565,6 +566,23 @@
     TOK.mono = cs.getPropertyValue('--mono').trim(); TOK.display = cs.getPropertyValue('--display').trim();
   }
 
+  // wings with joints in place of the plain ones (js/winged.js), for those that fly on an arm: skin from finger to finger, and the bones over it
+  function sails() { if (!set.joints || !ch.fly || ch.arthro) { if (S.wear) { S.wear = null; S.wings = null; } return false; } if (!S.wear) Winged.wear(S, ch, { kind: 'dragon' }); return true; }
+  function sailPrims(list, d, proj) {
+    S.wings.forEach(function (w, k) {
+      var F = w.form, C = R.PAL[ch.id], nm = 'wing' + k, ly = k === 0 ? 3.6 : -3.6, sh = k === 0 ? 3 : 1, ps = [], sz = S.wear.size; function at(i) { return [w.p[3 * i] + d[0], w.p[3 * i + 1] + d[1], w.p[3 * i + 2] + d[2]]; } function on(v) { return [v[0] + d[0], v[1] + d[1], v[2] + d[2]]; }
+      F.panels.forEach(function (b, e) {
+        var pts = [], i, n = [0, 0, 0], c = [0, 0, 0]; for (i = 0; i <= 8; i++) pts.push(at(b + 8 * i)); for (i = 1; i <= 7; i++) pts.push(at(b + 64 + i)); for (i = 7; i >= 0; i--) pts.push(at(b + 8 * i + 7)); if (e === F.panels.length - 1) for (i = 6; i > 0; i--) pts.push(at(b + i));
+        for (i = 0; i < 72; i++) for (var q = 0; q < 3; q++) n[q] += w.n[3 * (b + i) + q] / 72; pts.forEach(function (v) { for (var q = 0; q < 3; q++) c[q] += v[q] / pts.length; });
+        // lit from above and in front; a sail seen from below lets some of it through
+        var l = 0.72 + 0.34 * Math.abs(0.8 * n[1] + 0.35 * n[0] + 0.45 * n[2]) - 0.05 * (e % 2) - (sh === 1 ? 0.12 : 0), v = parseInt(C.wing.slice(1), 16), lit = 'rgb(' + [16, 8, 0].map(function (s) { return Math.round(Math.min(255, (v >> s & 255) * l)); }).join(',') + ')';
+        ps.push({ a: c, b: null, r: 0, col: C.wing, css: lit, poly: pts, g: nm, ly: ly, sh: sh, z: proj(c)[2] });
+      });
+      ps.sort(function (x, y) { return x.z - y.z; }).forEach(function (q) { list.push(q); }); var rb = 0.045 * sz / 1.8, J = w.joints; function rod(a, b, r) { list.push({ a: on(a), b: on(b), r: r, col: C.wingBone || C.wing, g: nm, ly: ly, sh: sh }); }
+      J.fingers.forEach(function (f) { [[J.arm[2], f[1], 0.36], [f[1], f[2], 0.20]].forEach(function (q) { list.push({ a: on(q[0]), b: on(q[1]), r: rb * q[2], col: C.wingBone || C.wing, g: nm, ly: ly, sh: sh, raw: true }); }); }); rod(J.arm[0], J.arm[1], rb); rod(J.arm[1], J.arm[2], rb * 0.85);
+    }); return list;
+  }
+
   // A picture laid along its bone. See GaitRig.SLOTS for what each axis means.
   function drawPart(c, q, im, ppm, dark, flip) {
     var o = R.partPlace(im, q.pa, q.pe || q.pb, q.r * ppm, ppm, flip);
@@ -582,6 +600,10 @@
       if (imgs) {
         if (q.of && imgs[q.of]) continue;
         if (q.part && imgs[q.part]) { drawPart(c, q, imgs[q.part], ppm, lvl < 2, sorted.flip); continue; }
+      }
+      if (q.poly) {
+        c.beginPath(); q.poly.forEach(function (v, k) { var p = proj(v); if (k) c.lineTo(p[0], p[1]); else c.moveTo(p[0], p[1]); }); c.closePath(); c.lineJoin = 'round';
+        if (outlineW) { c.strokeStyle = outlineCol; c.lineWidth = 2 * outlineW; c.stroke(); } c.fillStyle = q.css; c.fill(); continue;
       }
       var col = R.shade(q.col, lvl).css, r = Math.max(q.r * ppm, 0.6);
       if (q.pb) {
@@ -695,7 +717,7 @@
     // who is on stage: one character, or the two fighters (the one further from the camera is drawn first)
     var actors = F ? F.fighters.map(function (f, k) { var t2 = f.xf ? f.xf.t : 1; return { pose: f.xf ? M.blendPose(f.xf.from, f.S.pose, t2 * t2 * (3 - 2 * t2)) : f.S.pose, team: k, f: f }; }) : [{ pose: shown, team: 0 }];
     var lists = actors.map(function (a) {
-      var pr = R.buildPrims(a.pose, ch, TEAM[a.team].pal ? { pal: TEAM[a.team].pal } : look());
+      var joint = !F && S.wings && a.pose.wings && !(set.fps > 0), pr = R.buildPrims(joint ? Object.assign({}, a.pose, { wings: null }) : a.pose, ch, TEAM[a.team].pal ? { pal: TEAM[a.team].pal } : look()); if (joint) sailPrims(pr, [0, 1, 2].map(function (k) { return a.pose.root[k] - S.pose.root[k]; }), proj);
       if (!F && rider && rider.S.pose) { var dpt = proj(a.pose.root)[2]; pr = R.pair(pr, R.buildPrims(rider.S.pose, rider.ch)); pr.depth = dpt; return pr; }
       pr.depth = proj(a.pose.root)[2]; return pr;
     });
@@ -1107,7 +1129,7 @@
     $('pounce').hidden = !ch.beast; $('pounce').disabled = set.down; $('gGallop').hidden = !ch.gait.gallop;
     $('sting').hidden = !(ch.arthro && ch.tail && ch.arthro.claw); $('sting').disabled = set.down; if (!ch.jumpH && !ch.fish && !ch.blob) $('jump').disabled = true; $('jump').textContent = ch.fish ? 'Dart' : ch.blob ? 'Hop' : 'Jump';
     var swimming = !!(S && S.mode === 'swim'), flying = !!(S && S.mode === 'fly');
-    $('swim').hidden = !ch.octo && !ch.fly; $('ink').hidden = !ch.octo; $('swim').disabled = set.down; $('ink').disabled = set.down; press($('swim'), (swimming || flying) && !swimDown);
+    $('joints').hidden = !ch.fly || !!ch.arthro; press($('joints'), set.joints); $('swim').hidden = !ch.octo && !ch.fly; $('ink').hidden = !ch.octo; $('swim').disabled = set.down; $('ink').disabled = set.down; press($('swim'), (swimming || flying) && !swimDown);
     $('swim').textContent = ch.fly ? (!flying ? 'Take off' : swimDown ? 'Coming down' : 'Land') : !swimming ? 'Swim' : swimDown ? 'Sinking to the bottom' : 'Back to crawling';
     $('speed').max = swimming ? (ch.octo ? ch.octo.vswim : ch.fish ? ch.vmax : ch.swim.v) : flying ? ch.fly.vmax : ch.vmax; $('speed').value = set.speed;
     if (flying) ['hit', 'jump', 'turnRound', 'pounce'].forEach(function (id2) { $(id2).disabled = true; });
@@ -1251,6 +1273,7 @@
   $('jump').addEventListener('click', function () { if (!F) jumpOnce = true; });
   $('pilot').addEventListener('click', function () { pilotOn = !pilotOn; if (course) { course.sent = -1; } syncUI(); });
   $('takeBtn').addEventListener('click', function () { takeOnce = true; });
+  $('joints').addEventListener('click', function () { set.joints = !set.joints; syncUI(); });
   $('knock').addEventListener('click', function () { if (F) return; if (set.down) getUp(); else { guardOn = false; knockDown(); } });
   $('hit').addEventListener('click', function () { if (!set.down && !set.ladder && !F) hitOnceNow(); });
   $('turnRound').addEventListener('click', function () { if (set.down || set.ladder || F) return; set.heading = M.wrapPi((set.heading != null ? set.heading : S.h) + Math.PI); });

@@ -425,7 +425,7 @@
      Feet, though, are remembered in the world, so a planted foot stays put while the body turns. */
   function wrapPi(a) { a = (a + Math.PI) % TAU; if (a < 0) a += TAU; return a - Math.PI; }
   function frameNow(S) { return { ox: S.x, px: S.px, pz: S.pz, c: Math.cos(S.h), s: Math.sin(S.h), h: S.h }; }
-  function frameOf(S) { return S.mode === 'ladder' || S.mode === 'ledge' ? S.ladFrame : S.mode === 'ragdoll' ? S.rag.frame : S.mode === 'fall' ? S.fall.frame : frameNow(S); }
+  function frameOf(S) { return S.mode === 'ladder' || S.mode === 'ledge' ? S.ladFrame : S.mode === 'ragdoll' ? S.rag.frame : S.mode === 'fall' || S.mode === 'rise' ? S.fall.frame : frameNow(S); }
   function l2w(fr, p) { var x = p[0] - fr.ox, z = p[2] || 0; return [fr.px + x * fr.c - z * fr.s, p[1], fr.pz + x * fr.s + z * fr.c]; }
   function w2l(fr, p) { var x = p[0] - fr.px, z = (p[2] || 0) - fr.pz; return [fr.ox + x * fr.c + z * fr.s, p[1], -x * fr.s + z * fr.c]; }
   var DIR_KEYS = { gaze: 1, look: 1, hside: 1, u: 1, f: 1, dir: 1, axis: 1, up: 1, side: 1, t1: 1, t2: 1 };
@@ -3208,12 +3208,15 @@
     S.carry = null; S.item = null; S.actCrouch = 0; S.actBack = 0; S.actRise = 0; S.hopWant = 0;
     if (S.act && S.act.name !== 'reload') S.act = null;
   }
-  function stand(S, ch, env) { S.rag = null; S.fall = null; S.shove = null; leaveLadder(S, ch, env); }
+  function stand(S, ch, env) { S.rag = null; S.fall = null; S.shove = null; S.lost = null; S.fetch = null; leaveLadder(S, ch, env); }
 
   var api;                                       // what this file hands out: fall.js adds itself to it
   function step(S, ch, inp, st, env, dt) {
     if (ch.own) { ch.own(S, ch, inp, st, env, dt); return S.pose; }      // a body with a way of its own to go (js/wings.js)
-    if (S.mode === 'fall') { api.fall.step(S, ch, inp, st, env, dt); return S.pose; }
+    if (S.mode === 'fall' || S.mode === 'rise') { api.fall.step(S, ch, inp, st, env, dt); return S.pose; }
+    if (S.mode === 'soar') { api.soar.step(S, ch, inp, st, env, dt); return S.pose; }      // (on wings: js/winged.js)
+    if (S.wear) { inp = api.soar.before(S, ch, inp, env, dt); if (S.mode === 'soar') { api.soar.step(S, ch, inp, st, env, dt); return S.pose; } }
+    if (S.lost) inp = api.fall.rise.without(S, ch, inp, env, dt);      // (what he dropped still lies there)
     if (api.fall) S.asked = { inp: inp, st: st };      // (what a body was at when it was knocked down)
     if (S.shove) { inp = api.fall.before(S, ch, inp, env, dt); if (S.mode === 'fall') { api.fall.step(S, ch, inp, st, env, dt); return S.pose; } }
     if (ch.fish) { stepFish(S, ch, inp, st, env, dt); return S.pose; }
@@ -3228,6 +3231,8 @@
     else if (S.mode === 'ride') stepRide(S, ch, inp, st, env, dt);
     else if (S.mode === 'ladder') stepLadder(S, ch, inp, st, env, dt);
     else stepGround(S, ch, inp, st, env, dt);
+    if (S.lost) api.fall.rise.after(S, ch, inp, env, dt);
+    if (S.wear) api.soar.after(S, ch, inp, st, env, dt);
     return S.pose;
   }
 

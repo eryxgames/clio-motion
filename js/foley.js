@@ -125,6 +125,9 @@
       // a limb through the air: heard only when it is fast
       air: function (r, w, T) { var n = Math.round(T * SR), o = shaped(filter(filter(filter(noise(n, r), 'band', 430 * w.pitch, 0.7), 'low', 1700), 'high', 120), function (u) { return Math.pow(bell(u), 1.6); }); o.hit = 0; return o; },
       // a wing on its way down: the air it pushes away, low and broad, strongest where the wing is fastest; the skin on it shivers
+      // feathers: a brighter rush than skin, uneven, for many edges cut the air; and the dry slide of one over another as a wing opens or closes
+      quills: function (r, w, T) { var n = Math.round(1.1 * T * SR), a = filter(filter(noise(n, r), 'band', 2100, 0.5), 'low', 5200), b = filter(noise(n, r), 'low', 34), o = new Float32Array(n), m = 0, i; for (i = 0; i < n; i++) m = Math.max(m, Math.abs(b[i])); for (i = 0; i < n; i++) o[i] = a[i] * Math.pow(Math.sin(PI * Math.pow(i / n, 0.9)), 1.4) * (0.55 + 0.75 * Math.abs(b[i]) / (m || 1)); o.hit = 0; return o; },
+      riffle: function (r, w, T) { var o = new Float32Array(Math.round((T + 0.1) * SR)), k, N = Math.round(26 * T / 0.4); for (k = 0; k < N; k++) { var n = Math.round((0.012 + 0.02 * r()) * SR), x = filter(filter(noise(n, r), 'high', 900), 'low', 3800 + 2000 * r()); into(o, shaped(x, function (u) { return Math.pow(1 - u, 1.5) * Math.min(1, u * 12); }), T * Math.pow(k / N, 0.8) + 0.01 * r(), 0.4 + 0.6 * r()); } o.hit = 0; return o; },
       wing: function (r, w, T) { var n = Math.round(1.25 * T * SR), a = filter(filter(noise(n, r), 'low', 300 * w.low), 'high', 45), b = filter(filter(noise(n, r), 'band', 720 * w.low, 0.6), 'low', 1800), o = new Float32Array(n), f = (13 + 5 * r()) * w.low, p = r() * TAU, i; for (i = 0; i < n; i++) { var u = i / n, v = Math.pow(Math.sin(PI * Math.pow(u, 1.15)), 1.7), t = i / SR; o[i] = v * (a[i] * 1.5 + b[i] * 0.42 * v * (0.72 + 0.28 * Math.sin(TAU * f * (1 - 0.3 * u) * t + p))); } o.hit = 0; return o; },
       // and at the bottom, where it turns: the skin goes slack and is pulled tight again
       skin: function (r, w) { var o = new Float32Array(0.22 * SR), k, t = 0; for (k = 0; k < 3; k++) { var n = Math.round(0.045 * SR); into(o, shaped(filter(filter(noise(n, r), 'band', (380 + 260 * r()) * w.low, 1.1), 'low', 1500), function (u, s) { return Math.min(1, s / 0.002) * Math.exp(-s / 0.009); }), t, k ? 0.5 * r() : 1); t += 0.016 + 0.03 * r(); } o.hit = 0; return o; },
@@ -179,7 +182,7 @@
     function peak(b) { var m = 0, i; for (i = 0; i < b.length; i++) m = Math.max(m, Math.abs(b[i])); return m; }
     function bubble(o, at, a, g, r) { var f = 3.26 / a, d = 0.13 / a + 0.0072 * Math.pow(a, -1.5), n = Math.min(Math.round(5 / d * SR), o.length), s = Math.round(at * SR), ph = 0, up = 0.1 * r() * d, i; for (i = 0; i < n && s + i < o.length; i++) { var t = i / SR; ph += f * (1 + up * t) / SR; o[s + i] += g * Math.min(1, i / 40) * Math.sin(TAU * ph) * Math.exp(-d * t); } }
     // what the core's other events sound like: [sound, dB against a step]
-    var DEEDS = { impact: ['blow', 5], hit: ['blow', 5], strike: ['blow', 3], fall: ['flop', 6], drop: ['blow', 3], punch: ['whoosh', -9], throw: ['whoosh', -10], knock: ['blow', 5], jump: ['swing', -12], grab: ['pat', -12], take: ['pat', -12], grip: ['pat', -14], place: ['knock', -8], putdown: ['knock', -8], splash: ['splash', 2] };
+    var DEEDS = { impact: ['blow', 5], hit: ['blow', 5], strike: ['blow', 3], fall: ['flop', 6], drop: ['blow', 3], punch: ['whoosh', -9], throw: ['whoosh', -10], knock: ['blow', 5], jump: ['swing', -12], grab: ['pat', -12], take: ['pat', -12], grip: ['pat', -14], fetched: ['clatter', -13], place: ['knock', -8], putdown: ['knock', -8], splash: ['splash', 2] };
     var MANY = 6, TIMES = [0.1, 0.14, 0.2, 0.28, 0.4, 0.56, 0.8, 1.1, 1.6, 2.2, 3.1];
 
     function make(o) {
@@ -246,12 +249,25 @@
         } else if (m.type === 'beat') {
           // a wingbeat is this body's step: the way down, the turn, and the breath that goes with it
           var Tb = m.last || 0.4, Tq = near(Tb), force = clamp(Math.pow((m.hard || 1) / (me.hard || m.hard || 1), 1.2), 0.5, 1.8); me.hard = me.hard ? me.hard + 0.1 * ((m.hard || 1) - me.hard) : m.hard || 1; var wb = event(m, 'wing/' + Tq, 0, 'steps', g * force); wb.rate = (w.slow ? 0.6 : 1) * clamp(Tq / Tb, 0.75, 1.35); wb.x *= 0.6; out.push(wb);
-          var bb = lead > 0.5 ? want(w.body) : 0; if (bb) { var sk = event(m, 'skin', -11, 'body', g * bb * force); sk.t += 1.04 * Tb; out.push(sk); }
+          var bb = lead > 0.5 ? want(w.body) : 0; if (m.cover === 'feathers') { var ql = event(m, 'quills/' + Tq, -7, 'steps', g * force); ql.rate = (w.slow ? 0.7 : 1) * clamp(Tq / Tb, 0.75, 1.35); ql.t += 0.05 * Tb; ql.x *= 0.8; out.push(ql); }
+          if (bb && m.cover === 'feathers') { var rf = event(m, 'riffle/0.2', -17, 'body', g * bb * force); rf.t += 1.0 * Tb; out.push(rf); }
+          else if (bb) { var sk = event(m, 'skin', -11, 'body', g * bb * force); sk.t += 1.04 * Tb; out.push(sk); }
           if (N.breath && lead > 0.5 && want(w.breath)) { var To = near(1.7 * Tb), be = event(m, 'breath/' + To, N.breath + 2, 'breath', g * want(w.breath)); be.rate = clamp(To / (1.7 * Tb), 0.8, 1.25); be.t += 0.25 * Tb; be.x *= 0.5; out.push(be); }
         } else if (m.type === 'thud') {
           // one part of a body that goes down: as loud as it is heavy and fast
           var P = PARTS[m.part] || PARTS.hip, q0 = P[0], key3 = q0 === 'floor' ? keyOf('floor', fl, false, 0) : q0 === 'slap' ? 'slap~0' : q0, dB3 = P[1] + (q0 === 'floor' ? FLOORS[fl] : 0.6 * FLOORS[fl]) + 20 * Math.log(clamp((m.hard || 1) / 3, 0.08, 2.2)) / Math.LN10 + (m.part === 'gun' || m.part === 'foot' ? 0 : 10 * Math.log(clamp((m.share || 0.1) / 0.1, 0.15, 2)) / Math.LN10);
           if (dB3 > -30) { out.push(event(m, key3, dB3, 'deeds', g)); if (P[0] === 'flop' && !hardFloor.test(fl)) out.push(event(m, keyOf('floor', fl, false, 0), dB3 - 4, 'deeds', g)); }
+        } else if (m.type === 'unfold' || m.type === 'fold') {
+          var opens = m.type === 'unfold', wz = event(m, m.cover === 'feathers' ? opens ? 'riffle/0.4' : 'riffle/0.56' : 'skin', (opens ? -6 : -12) - (m.cover === 'feathers' ? 0 : 1), 'deeds', g); out.push(wz); if (opens) { var ws = event(m, 'wing/0.28', -10, 'deeds', g); ws.t += 0.05; out.push(ws); }
+        } else if (m.type === 'alight') {
+          // both feet, one just after the other
+          [0, 1].forEach(function (q, e) { var la = event(m, keyOf('floor', fl, false, e % VOICES), 1 + FLOORS[fl], 'steps', g); la.t += 0.045 * e; out.push(la); });
+        } else if (m.type === 'set' || m.type === 'rise' || m.type === 'up') {
+          // getting up: hands, knees and feet are put down, not dropped; the clothes shift with each of them, and it costs breath
+          var S1 = { hand: ['pat', -9], knee: ['bone', -14], foot: ['floor', -8] }[m.part], bw = lead > 0.5 ? want(w.body) : 0, b9 = lead > 0.5 ? want(w.breath) : 0; me.sets = m.type === 'rise' ? 0 : (me.sets || 0) + 1;
+          if (S1) { var k9 = S1[0] === 'floor' ? keyOf('floor', fl, false, 0) : S1[0]; out.push(event(m, k9, S1[1] + (m.part === 'foot' ? FLOORS[fl] : 0.5 * FLOORS[fl]) + 20 * Math.log(clamp((m.hard || 0.4) / 0.4, 0.4, 2)) / Math.LN10, 'steps', g)); if (m.part !== 'hand' && !hardFloor.test(fl)) out.push(event(m, keyOf('floor', fl, false, 0), -14 + FLOORS[fl], 'steps', g)); }
+          if (bw && m.type !== 'up' && swing) { var ru = event(m, swing[0] + '/0.56', swing[1] + 11, 'body', g * bw); ru.t += 0.04; ru.x *= 0.7; out.push(ru); }
+          if (b9 && man && (m.type === 'rise' || m.type === 'up' || me.sets === 3)) { var ef = event(m, 'breath/' + (m.type === 'rise' ? '1.1' : '0.8'), m.type === 'up' ? -24 : -26, 'breath', g * b9); ef.t += m.type === 'rise' ? 0.10 : 0.02; ef.x *= 0.5; out.push(ef); }
         } else if (DEEDS[m.type]) { var d = DEEDS[m.type], key2 = d[0] === 'swing' ? swing ? swing[0] + '/0.4' : 'whoosh' : d[0]; if (key2 === 'splash') key2 = 'splash/water'; out.push(event(m, key2, d[1], 'deeds', g)); }
         return out;
       };

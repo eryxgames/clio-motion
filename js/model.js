@@ -399,10 +399,12 @@
         var q = new Array(n), t = new Array(n), c, k, i, set = {}, place = {};
         var u = pose.u || Y, hd = pose.heading || 0, fw = [Math.cos(hd), 0, Math.sin(hd)], rt = [-fw[2], 0, fw[0]], side = pose.side || rt, legs = pose.legs, run = S && S.stats ? S.stats.run || 0 : 0;
         // ---- the hips: they turn and tip with the legs, and lean a third as much as the back
-        var hs = legs.length > 1 ? unit(sub(legs[0].hip, legs[1].hip), rt) : rt, grounded = !pose.climbing && !pose.swimming && !pose.down && Math.abs(u[1]) > 0.5, hu = unit(off(pose.hu || (grounded ? unit(add(mul(Y, 0.65), mul(u, 0.35))) : u), hs)), hf = cross(hu, hs);
+        var hs = legs.length > 1 ? unit(sub(legs[0].hip, legs[1].hip), rt) : rt, grounded = !pose.climbing && !pose.swimming && (!pose.down || pose.rising > 0) && Math.abs(u[1]) > 0.5, hu = unit(off(pose.hu || (grounded ? unit(add(mul(Y, 0.65), mul(u, 0.35))) : u), hs)), hf = cross(hu, hs);
         var qh = frame(cross(hu, hs), hs), cu = pose.cu || unit(sub(mul(u, 1.25), mul(hu, 0.25))), cs = unit(off(side, cu)), breath = 0;
         // breathing: the chest opens and the shoulders lift; faster and deeper the harder it works
-        if (S && !pose.down) { var br = S.breath || (S.breath = { at: 0, t: null }); if (br.t != null && S.t > br.t) br.at += (S.t - br.t) * lerp(0.25, 0.75, clamp(run + 0.15 * (S.v || 0), 0, 1)); br.t = S.t; breath = Math.sin(2 * PI * br.at) * lerp(0.012, 0.03, run); }
+        // getting up again a body comes back into its own by degrees (js/rise.js)
+        var calm = pose.down ? pose.rising || 0 : 1;
+        if (S && calm > 0) { var br = S.breath || (S.breath = { at: 0, t: null }); if (br.t != null && S.t > br.t) br.at += (S.t - br.t) * lerp(0.25, 0.75, clamp(run + 0.15 * (S.v || 0), 0, 1)); br.t = S.t; breath = Math.sin(2 * PI * br.at) * lerp(0.012, 0.03, run) * calm; }
         var qc = qmul(frame(cross(cu, cs), cs), about(Z, breath));
         set[b.hips] = qh; place[b.hips] = add(pose.root, turn(qh, sub(p0[b.hips], hipMid)));
         for (i = 0; i < ns; i++) set[b.spine[i]] = slerp(qh, qc, (i + 1) / ns);
@@ -426,7 +428,7 @@
             // past the vertical the sole looks back: the foot's own way is then the other way round
             if (dot(flat, kf) < 0) flat = mul(flat, -1); flat = fl > 0.02 ? unit(mix(kf, unit(flat), smooth(0.1, 0.4, fl)), kf) : kf;
             // lying down there is no level to go by: the foot lies across the hinge of the knee
-            var fs = L.across && pose.down ? unit(off(L.across, fd)) : [-flat[2], 0, flat[0]], td = unit(sub(L.toe, L.ball)), qf = frame(fd, fs), qt = frame(td, fs);
+            var fs = L.across && pose.down ? unit(mix(unit(off(L.across, fd)), [-flat[2], 0, flat[0]], calm)) : [-flat[2], 0, flat[0]], td = unit(sub(L.toe, L.ball)), qf = frame(fd, fs), qt = frame(td, fs);
             set[l.foot] = qmul(qf, R0['f' + k]); if (l.toe != null) set[l.toe] = qmul(dot(td, fd) > 0.2 ? qt : qf, R0['f' + k]);
           } else set[l.foot] = set[l.lower];
         }
@@ -465,7 +467,7 @@
               if (at < -1 || at > w.length - 2) return;
               var need = lerp(w[i0], w[i1], fr) * Math.sqrt(Math.max(0, 1 - Math.pow(clamp(dot(r, cf) / 0.24, -1, 1), 2))) + F.armR + 0.005, have = sg * dot(r, cz); if (need > have) out = Math.max(out, Math.atan2(need - have, Math.max(Math.abs(dot(sub(e, sh0), ct)), 0.12)));
             });
-            if (out > 0) { var qo = about(cf, -sg * Math.min(out, 0.8) * (1 - h)); el = add(sh0, turn(qo, sub(el, sh0))); hand = add(sh0, turn(qo, sub(hand, sh0))); }
+            if (out > 0) { var qo = about(cf, -sg * Math.min(out, 0.8) * (1 - h) * calm); el = add(sh0, turn(qo, sub(el, sh0))); hand = add(sh0, turn(qo, sub(hand, sh0))); }
           }
           /* The hand is laid so that what it holds is in the fingers' grasp and not at the wrist. Where that is follows from how the
              hand is turned, and that from where the forearm comes from: so it is worked out, and once more from the result */
@@ -488,9 +490,11 @@
           function towards(d) { var e = off(d, df), l = len(e); return l > 1e-6 ? clamp(Math.atan2(dot(cross(thumb0, e), df), dot(thumb0, e)), -1.5, 1.5) : 0; }
           set[a.upper] = qmul(frame(du, hin), qinv(R0['au' + k]));
           set[a.lower] = qmul(about(df, 0.5 * pro), q2);
-          var wv = S && !pose.down ? Math.sin(2 * PI * (S.phase + 0.5 * k) + 0.6) * 0.10 * (1 - h) * clamp((S.v || 0) / 1.2, 0, 1) : 0;
+          var wv = S && calm > 0 ? Math.sin(2 * PI * (S.phase + 0.5 * k) + 0.6) * 0.10 * (1 - h) * clamp((S.v || 0) / 1.2, 0, 1) * calm : 0;
           // the wrist: loose, it trails the swing of the arm
           set[a.hand] = qmul(qw, about(across, F19[18] + wv));
+          // leant on: the palm on the ground, the fingers forward
+          if (ap.press) set[a.hand] = slerp(set[a.hand], qmul(frame(unit(off(ap.press.way, ap.press.up)), mul(ap.press.up, -1)), qinv(frame(a.along, a.palm))), ap.press.on);
           a.fingers.forEach(function (f, fi) {
             var hq = set[a.hand], bo = f.bones, e;
             if (f.name === 'thumb') {

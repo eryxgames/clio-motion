@@ -14,6 +14,7 @@
          out    knocked out: nothing is done to save him                                              (false)
          mass   kg                                                                                      (75)
          steady how well he stands: 1 as people do, 2 twice as well, 0 not at all                          (1)
+         up     he gets up again after lying still for so many seconds (needs js/rise.js; rise: { to, way, pace })   (no)
      ClioMotion.step(...) as ever; S.mode is 'fall' till ClioMotion.stand(S, ch, env)
      S.events: { type: 'knock', hard (m/s), pos } for the push, 'die' when he goes, and { type: 'thud', part, hard (m/s), share (of the weight), pos } for each part that meets the ground
 
@@ -54,7 +55,7 @@
       if (at === 'head') return p.head; if (at === 'hips') return p.root; if (at === 'knees') { m = mix(p.legs[0].knee, p.legs[1].knee, 0.5); return m; } return p.chest;
     }
     function knock(S, ch, env, b) {
-      if (!ch.human || !S.pose || !S.pose.arms || S.mode === 'fall' || S.mode === 'ragdoll') return null;
+      if (!ch.human || !S.pose || !S.pose.arms || S.mode === 'fall' || S.mode === 'ragdoll') return null; if (S.mode === 'rise') { down(S, ch, env, b); return 'falls'; }      // (halfway up he stands on nothing much)
       var m = massOf(ch, b), J = b.push, sc = Math.sqrt(ch.L / 0.92), dv = len(J) / m * sc, at = placeOf(S, ch, b.at || 'chest'), high = clamp((at[1] - env.terrain(at[0], at[2])) / (1.05 * ch.L), 0, 1.8);
       // high up a push tips him over sooner; low down it takes the feet from under him; going that way already, there is less to stop him with
       var hc = Math.cos(S.h), hs = Math.sin(S.h), way = len(J) > 0 ? (J[0] * hc + J[2] * hs) / len(J) : 0, how = dv / sc * (high < 0.6 ? 1.5 - 0.6 * high : 0.72 + 0.28 * high) * (1 + 0.16 * Math.max(0, way * S.v)) * (S.v > 0.3 ? 1.1 : 1), can = 1.45 * (b.steady == null ? 1 : b.steady), over = how / Math.max(can, 1e-6);
@@ -76,7 +77,7 @@
       // one short step more shows how fast each part is going
       var a = points(p0), props = (p0.props || []).map(function (w) { return { o: w.o.slice(), m: w.muzzle.slice() }; }), ev = S.events.length, was = S.asked || {}, one = { speed: S.v, kit: S.kit, armed: ch.id === 'soldier' }; ['steer', 'heading', 'dir', 'crouch', 'aim', 'look', 'guard', 'armed', 'kit'].forEach(function (k) { if (was.inp && was.inp[k] != null) one[k] = was.inp[k]; }); S.shove = null;
       M.step(S, ch, one, was.st || { bounce: 1, stride: 1, arm: 1, lean: 1, step: 1, snap: 0.3 }, env, dt); S.events.length = ev;
-      var p = S.pose, c = points(p), F = { P: [], B: [], t: 0, still: 0, asleep: false, m: m, g: g, out: !!b.out, frame: { ox: 0, px: 0, pz: 0, c: 1, s: 0, h: 0 }, tone: 1, met: 0, h0: S.h, rods: [], worn: [], rest: {}, hurt: b.at || 'chest', seed: 0 };
+      var p = S.pose, c = points(p), F = { P: [], B: [], t: 0, still: 0, asleep: false, m: m, g: g, out: !!b.out, frame: { ox: 0, px: 0, pz: 0, c: 1, s: 0, h: 0 }, tone: 1, met: 0, h0: S.h, rods: [], worn: [], rest: {}, hurt: b.at || 'chest', seed: 0, then: b.up != null && b.up !== false ? Object.assign({ after: b.up === true ? 0.6 : +b.up }, b.rise || {}) : null };
       for (i = 0; i < N0; i++) { var v = mul(sub(c[i], a[i]), 1 / dt), l = len(v); if (l > 9) v = mul(v, 9 / l); F.P.push({ p: c[i], q: c[i].slice(), v: v, m: SHARE[i] * m, w: 1 / (SHARE[i] * m), r: ROUND[i] * g, mu: GRIP[i], part: PART[i], on: 0, off: 9, hard: 0 }); }
       function bone(x, y) { F.B.push([x, y, len(sub(c[x], c[y]))]); }
       bone(0, 1); bone(0, 2); bone(1, 2); bone(3, 4); bone(2, 3); bone(2, 4); bone(3, 5); bone(4, 5);
@@ -231,18 +232,21 @@
 
     // ------------------------------------------------------------ the step the core hands over
     function step(S, ch, inp, st, env, dt) {
+      if (S.mode === 'rise') return M.fall.rise.step(S, ch, inp, st, env, dt);
       var F = S.fall, P = F.P, n, i, T; S.t += dt; S.flash = [0, 0];
       if (!F.asleep) {
         n = Math.max(1, Math.ceil(dt * 960)); T = { all: P.concat.apply(P, F.rods.map(function (r) { return [r.a, r.b]; })), ev: S.events, g0: env.terrain(P[2].p[0], P[2].p[2]) };
         for (i = 0; i < n; i++) moment(F, env, dt / n, T);
         // he tries for as long as there is something to try; lying down, he lets go
         F.tone = F.met ? Math.max(0.10, F.tone * Math.exp(-dt / 0.22)) : 1;
-        var fast = 0; T.all.forEach(function (q) { fast = Math.max(fast, len(q.v)); }); F.still = F.met && fast < 0.10 ? F.still + dt : 0; if (F.still > 0.7 || F.t > 9) F.asleep = true;
-        F.rods.forEach(function (r) { var d = unit(sub(r.b.p, r.a.p)), f = off(Y, d), l = len(f); if (r.a.n + r.b.n > 0 && l > 0.05) { f = mul(f, 1 / l); var s = cross(d, f), want = dot(r.up, s) < 0 ? mul(s, -1) : s; r.up = unit(mix(r.up, want, 1 - Math.exp(-dt / 0.09))); } r.up = unit(off(r.up, d), Y); });
+        var fast = 0; P.forEach(function (q) { fast = Math.max(fast, len(q.v)); }); F.prop = !F.met && F.t > 0.8 && fast < 0.5 ? (F.prop || 0) + dt : 0; if (F.prop > 0.25) F.met = F.t;      // (on hands and knees he does not stay: he sinks down)
+        F.still = F.met && fast < 0.10 ? F.still + dt : 0; if (F.still > 0.7 || F.t > 9) F.asleep = true;
+        F.rods.forEach(function (r) { var d = unit(sub(r.b.p, r.a.p)), f = off(Y, d), l = len(f); if (r.a.n + r.b.n > 0 && l > 0.05) { f = mul(f, 1 / l); var s = r.kind === 'shield' ? f : cross(d, f), want = dot(r.up, s) < 0 ? mul(s, -1) : s; r.up = unit(mix(r.up, want, 1 - Math.exp(-dt / 0.09))); } r.up = unit(off(r.up, d), Y); });
       }
-      F.lying = F.asleep || F.met && F.t - F.met > 0.8 ? (F.lying || 0) + dt : 0;
+      F.lying = F.asleep || F.met && F.t - F.met > 0.8 && F.still > 0 ? (F.lying || 0) + dt : 0;
       S.pose = S.local = pose(S, ch, F); var r = S.pose.root; S.px = r[0]; S.pz = r[2]; S.x += 0; S.y = S.lastY = r[1];
       S.stats = { Fr: 0, stride: 0, period: 1, duty: 1, run: 0, phases: ch.gait.walk.phases, v: 0, gait: 'Down', steps: 0, air: 0, idlePeriod: M.idlePeriod(ch), asleep: F.asleep };
+      if (F.then && F.lying > F.then.after && M.fall.rise) M.fall.rise.up(S, ch, env, F.then);
     }
 
     // ------------------------------------------------------------ and back to a pose
@@ -272,7 +276,9 @@
         var w = S.shove; if (!w) return inp; if (w.wait == null) { S.shove = null; var o = Object.assign({}, inp); o.hit = w.hit; return o; }
         if (w.hit) { var a = Object.assign({}, inp); a.hit = w.hit; w.hit = null; return a; } w.wait -= dt; if (w.wait <= 0) { S.shove = null; down(S, ch, env, w.blow); } return inp;
       },
-      step: step
+      step: step,
+      // for js/rise.js, which gets him up again
+      inner: { frames: frames, points: points, pose: pose, propNow: propNow }
     };
     return { knock: knock, SHARE: SHARE, PART: PART };
   };

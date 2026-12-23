@@ -36,9 +36,11 @@
       // ------------------------------------------------------------ the bones, each at its place in the world (left is +x, forwards is +z)
       var bones = [], at = {};
       function bone(id, parent, p) { at[id] = bones.length; bones.push({ id: id, parent: parent == null ? -1 : at[parent], p: p }); }
-      bone('Hips', null, [0, 0.97, 0]); bone('Spine', 'Hips', [0, 1.06, 0]); bone('Spine1', 'Spine', [0, 1.17, -0.005]); bone('Spine2', 'Spine1', [0, 1.29, -0.01]); bone('Neck', 'Spine2', [0, 1.475, -0.02]); bone('Head', 'Neck', [0, 1.565, 0]);
-      var FL = { Thumb: [0.040, 0.032, 0.025], Index: [0.040, 0.025, 0.020], Middle: [0.044, 0.028, 0.021], Ring: [0.041, 0.026, 0.020], Pinky: [0.032, 0.020, 0.017] }, FR = { Thumb: 0.0108, Index: 0.0088, Middle: 0.0090, Ring: 0.0084, Pinky: 0.0074 }, tips = {}, H = {};
+      var FL, FR, tips = {}, H = {}, parts = [], sheets = [], both = [1, -1], S = function (x) { return x > 0 ? 'Left' : 'Right'; };
       function add(a, b, t) { return [a[0] + b[0] * t, a[1] + b[1] * t, a[2] + b[2] * t]; }
+      function people() {
+      bone('Hips', null, [0, 0.97, 0]); bone('Spine', 'Hips', [0, 1.06, 0]); bone('Spine1', 'Spine', [0, 1.17, -0.005]); bone('Spine2', 'Spine1', [0, 1.29, -0.01]); bone('Neck', 'Spine2', [0, 1.475, -0.02]); bone('Head', 'Neck', [0, 1.565, 0]);
+      FL = { Thumb: [0.040, 0.032, 0.025], Index: [0.040, 0.025, 0.020], Middle: [0.044, 0.028, 0.021], Ring: [0.041, 0.026, 0.020], Pinky: [0.032, 0.020, 0.017] }; FR = { Thumb: 0.0108, Index: 0.0088, Middle: 0.0090, Ring: 0.0084, Pinky: 0.0074 };
       ['Left', 'Right'].forEach(function (s) {
         var x = s === 'Left' ? 1 : -1, d = [x * Math.cos(down), -Math.sin(down), 0], n = [x * Math.sin(down), Math.cos(down), 0], c = [0, 0, 1], sh = [x * (0.175 + 0.02 * (W - 1)), 1.425, -0.015], el = add(sh, d, 0.285), wr = add(add(el, d, 0.255), c, 0.012);
         bone(s + 'Eye', 'Head', [x * 0.030, 1.645, 0.0660]);
@@ -51,6 +53,7 @@
         });
         bone(s + 'UpLeg', 'Hips', [x * 0.095, 0.93, 0]); bone(s + 'Leg', s + 'UpLeg', [x * 0.100, 0.50, 0.010]); bone(s + 'Foot', s + 'Leg', [x * 0.105, 0.088, -0.022]); bone(s + 'ToeBase', s + 'Foot', [x * 0.112, 0.020, 0.105]);
       });
+      }
       function P(id) { return bones[at[id]].p; }
 
       // ------------------------------------------------------------ shapes: [bone, kind, ...]. cone: a, ra, b, rb; egg: centre, radii
@@ -59,7 +62,7 @@
       function smin(a, b, k) { var h = k - Math.abs(a - b); return Math.min(a, b) - (h > 0 ? h * h / (4 * k) : 0); }
       function m(v, x) { return [v[0] * x, v[1], v[2]]; }
       function limb(c, a) { a.forEach(function (s) { s.c = c; }); return a; }
-      var parts = [], both = [1, -1], S = function (x) { return x > 0 ? 'Left' : 'Right'; };
+      function clothes() {
 
       // the jacket, sleeves and all
       var top = [egg('Hips', [0, 1.005, 0.004], [0.152 * W, 0.062, 0.114 * W]), egg('Spine', [0, 1.085, 0.004], [0.137 * W, 0.115, 0.100 * W * W]), egg('Spine1', [0, 1.215, 0.002], [0.150 * W, 0.135, 0.108 * W]), egg('Spine2', [0, 1.325, -0.004], [0.160 * W, 0.125, 0.108 * W]), cone('Neck', [0, 1.462, -0.022], 0.064, [0, 1.502, -0.010], 0.059)];
@@ -102,6 +105,10 @@
       parts.push({ color: C.hair, h: 0.0021, k: 0.004, sig: 0.01, rough: 0.9, shapes: [].concat.apply([], both.map(function (x) { return limb('b' + x, [cone('Head', [x * 0.018, 1.6690, 0.0835], 0.0030, [x * 0.034, 1.6735, 0.0775], 0.0032), cone('Head', [x * 0.034, 1.6735, 0.0775], 0.0032, [x * 0.048, 1.6690, 0.0675], 0.0022)]); })) });
       // hair: a cap over the skull, open at the face and the ears
       parts.push({ color: C.hair, h: 0.0056, k: 0.02, sig: 0.02, rough: 0.9, shapes: [egg('Head', [0, 1.682, -0.013], [0.0850, 0.1005, 0.1025]), egg('Head', [0, 1.640, -0.055], [0.070, 0.075, 0.055])], cut: function (d, x, y, z) { var f = Math.sqrt(x * x * 1.05 + Math.pow((y - 1.618) * 0.92, 2) + Math.pow(z - 0.085, 2)) - 0.0935, g = Math.sqrt(Math.pow(Math.abs(x) - 0.088, 2) + Math.pow(y - 1.632, 2) + Math.pow(z - 0.004, 2)) - 0.037; return -smin(smin(-d, f, 0.006), g, 0.006); } });
+
+      }
+      // another body altogether (js/bat.js): its bones, its shapes, and sheets of skin that are laid by hand
+      if (o.body) o.body({ bone: bone, P: P, at: at, cone: cone, egg: egg, parts: parts, sheets: sheets }); else { people(); clothes(); }
 
       // ------------------------------------------------------------ the surface
       function field(p) {
@@ -160,6 +167,11 @@
       var byColor = {}, corners = 0;
       parts.forEach(function (p) { var g = nets(p), w = weigh(p, g), n = g.pos.length / 3; corners += n; if (byColor[p.color + p.rough] == null) { byColor[p.color + p.rough] = json.materials.length; json.materials.push({ pbrMetallicRoughness: { baseColorFactor: lin(p.color), metallicFactor: 0, roughnessFactor: p.rough } }); }
         json.meshes[0].primitives.push({ attributes: { POSITION: put(g.pos, 'VEC3', 5126, false, true, 34962), NORMAL: put(g.nor, 'VEC3', 5126, false, false, 34962), JOINTS_0: put(w.j, 'VEC4', 5121, false, false, 34962), WEIGHTS_0: put(w.w, 'VEC4', 5121, true, false, 34962) }, indices: put(n < 65536 ? new Uint16Array(g.idx) : new Uint32Array(g.idx), 'SCALAR', n < 65536 ? 5123 : 5125, false, false, 34963), material: byColor[p.color + p.rough] }); });
+      sheets.forEach(function (g) {
+        json.materials.push({ pbrMetallicRoughness: { baseColorFactor: [1, 1, 1, 1], metallicFactor: 0, roughnessFactor: g.rough }, doubleSided: true });
+        json.meshes[0].primitives.push({ attributes: { POSITION: put(g.pos, 'VEC3', 5126, false, true, 34962), NORMAL: put(g.nor, 'VEC3', 5126, false, false, 34962), COLOR_0: put(g.col, 'VEC3', 5126, false, false, 34962), JOINTS_0: put(g.j, 'VEC4', 5121, false, false, 34962), WEIGHTS_0: put(g.w, 'VEC4', 5126, false, false, 34962) }, indices: put(g.idx, 'SCALAR', 5123, false, false, 34963), material: json.materials.length - 1 });
+      });
+      if (o.extras) json.asset.extras = o.extras; if (o.title) json.nodes[0].name = json.meshes[0].name = o.title;
       var out = new Uint8Array(size), q = 0; bin.forEach(function (u) { out.set(u, q); q += u.length; }); json.buffers.push({ byteLength: size });
       return G.write(json, out);
     };
