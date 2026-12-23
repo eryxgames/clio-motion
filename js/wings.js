@@ -4,7 +4,7 @@
    stretched, comes forward and turns its edge down; going up it is drawn in at the elbow and the wrist, so that it meets less
    air; the hand is later than the arm, and the fingers bend under the load. How fast it beats follows from weight and span
    (Pennycuick 1996), how far from the speed (animals that fly or swim keep the Strouhal number between 0.2 and 0.4: Taylor,
-   Nudds and Thomas 2003), how far the body bobs from the lift that comes and goes; see notes/life-and-models.md, 9.
+   Nudds and Thomas 2003), how far the body bobs from the lift that comes and goes; see notes/life-and-models.md, 11.
 
      var Wings = ClioWings(ClioMotion);
      var W = Wings.rig(side, p0, bones)      a wing of a skeleton: p0 the places of its joints at rest, in the character's space (x
@@ -93,7 +93,7 @@
         if (life > 0 && W.beats >= W.next && W.effort < 0.55 && vT > 0.4 * cruise) { W.rest = (0.9 + 1.4 * rnd(S)) / Math.sqrt(K.beat); W.beats = 0; W.next = 4 + Math.floor(5 * rnd(S)); } else S.events.push({ type: 'beat', hard: W.amp * f * span, last: DOWN / f, pos: [S.px, S.y || 1, S.pz] });
       }
       // how far the wings go: so that the tips draw their wave at a Strouhal number of about 0.3; more, the slower it flies
-      var tip = 0.45 * span, St = 0.3 * S.v / (f * 2 * tip), want = clamp(Math.max(St, lerp(0.42, 0.95, smooth(0.35, 1.0, W.effort))), 0.35, 1.0); W.amp += (want * W.a - W.amp) * decay(3, dt);
+      var tip = 0.45 * span, St = 0.3 * S.v / (f * 2 * tip), want = clamp(Math.max(St, lerp(0.52, 0.95, smooth(0.35, 1.0, W.effort))), 0.35, 1.0); W.amp += (want * W.a - W.amp) * decay(3, dt);
       // the height: over the ground by as much as it was given, a little restless
       var ground = env.terrain(S.px, S.pz), high = ground + w.r + (inp.height || 0) + (inp.crouch ? -0.25 * inp.crouch * w.r : 0) + 0.028 * span * life * (Math.sin(0.43 * S.t + (S.seed || 0)) + 0.6 * Math.sin(0.27 * S.t + 2 * (S.seed || 0))); if (inp.jump) W.vy += 1.6 * Math.sqrt(K.g * span);
       if (W.y == null) W.y = high; var vyT = clamp(1.4 * (high - W.y), -0.5 * cruise, 0.45 * cruise) - 0.10 * cruise * W.glide; W.vy += (vyT - W.vy) * decay(2.2, dt); W.y = Math.max(W.y + W.vy * dt, ground + 0.75 * w.r);

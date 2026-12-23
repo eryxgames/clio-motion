@@ -2,7 +2,7 @@
 /* Model Stage: a model from elsewhere (.glb, with a skeleton) moved live by the motion core. */
 (function () {
   'use strict';
-  var M = MotionCore, R = GaitRig, G = ClioGlb, B = GaitBake(M, R), Models = ClioModel(M, G), Fall = ClioFall(M), Props = ClioProps(M);
+  var M = MotionCore, R = GaitRig, G = ClioGlb, B = GaitBake(M, R), Models = ClioModel(M, G), Fall = ClioFall(M), Props = ClioProps(M), Wings = ClioWings(M);
   function $(id) { return document.getElementById(id); }
   function clamp(x, a, b) { return x < a ? a : x > b ? b : x; }
   function note(t, bad) { $('note').textContent = t; $('note').classList.toggle('bad', !!bad); }
@@ -92,7 +92,7 @@
   // a creature is framed by its length where it is longer than it is high
   function beast() { return !!(model && model.creature); }
   function longNow() { if (model.long) return model.long; var z = [1e9, -1e9]; model.glb.json.meshes.forEach(function (m) { m.primitives.forEach(function (p) { var a = model.glb.json.accessors[p.attributes.POSITION]; if (a.min) { z[0] = Math.min(z[0], a.min[2]); z[1] = Math.max(z[1], a.max[2]); } }); }); model.ahead = 0.5 * (z[0] + z[1]); return (model.long = z[1] - z[0]); }
-  function tallNow() { if (beast()) return model.span || (model.span = Math.max(model.height, 0.8 * longNow()) / 1.76); return model && model.height ? clamp(model.height / model.scale / 1.76, 0.8, 1.8) : 1; }
+  function tallNow() { if (beast()) return model.span || (model.span = Math.max(model.height, 0.8 * longNow(), model.flies ? 0.92 * model.character.wing.span : 0) / 1.76); return model && model.height ? clamp(model.height / model.scale / 1.76, 0.8, 1.8) : 1; }
 
   // ------------------------------------------------------------- the model
   var model = null, shapes = [], jTex = gl.createTexture(), jData = null, jW = 0, jH = 0;
@@ -361,9 +361,9 @@
     var miss = m.missing.filter(function (x) { return x; }); note(miss.length ? 'Not found in its skeleton: ' + miss.join(', ') + '. The rest moves without them.' : 'Every bone the motion needs was found.' + (m.madeFingers ? ' Its hands had no finger bones: they were put in, and are saved with the clips.' : ''));
   }
   function tellBeast(name, m, r) {
-    var rows = [['What it is', m.kind === 'machine' ? 'a machine' : 'a creature'], ['Height', m.height ? m.height.toFixed(2) + ' m' : 'unknown'], ['Legs', String(m.legs.length)], ['Bones', String(m.skins[0].joints.length)], ['Surface', r.faces.toLocaleString('en') + ' faces'], ['Top speed', m.character.vmax.toFixed(1) + ' m/s']];
+    var rows = [['What it is', m.kind === 'machine' ? 'a machine' : 'a creature'], ['Height', m.height ? m.height.toFixed(2) + ' m' : 'unknown'], m.flies ? ['Wings', m.character.wing.span.toFixed(2) + ' m across'] : ['Legs', String(m.legs.length)], ['Bones', String(m.skins[0].joints.length)], ['Surface', r.faces.toLocaleString('en') + ' faces'], ['Top speed', m.character.vmax.toFixed(1) + ' m/s']]; if (m.flies) { var W = m.character.wing, K = Wings.measures(m.character); rows.push(['Moves as if', (W.span * W.big).toFixed(0) + ' m across, ' + Math.round(K.mass) + ' kg'], ['Beats', K.beat.toFixed(1) + ' a second']); }
     $('facts').replaceChildren.apply($('facts'), [].concat.apply([], rows.map(function (q) { var a = document.createElement('dt'), b = document.createElement('dd'); a.textContent = q[0]; b.textContent = q[1]; return [a, b]; }))); $('name').textContent = m.label || name;
-    note('A skeleton from CLIo Rig: its steps, its reach and its top speed follow from the length and the places of its own legs.');
+    note(m.flies ? 'A skeleton from CLIo Rig, with wings: how fast they beat follows from its weight and its span.' : 'A skeleton from CLIo Rig: its steps, its reach and its top speed follow from the length and the places of its own legs.');
   }
   function take(file) { if (!file) return; if (!/\.glb$/i.test(file.name)) { note(/\.gltf$/i.test(file.name) ? 'A .gltf comes in several files. Export it as one .glb.' : 'This reads .glb files. In Meshy, choose GLB when you download.', true); return; } note('Reading ' + file.name + ' ...'); file.arrayBuffer().then(function (b) { return show(b, file.name); }).catch(function (e) { note(e.message, true); }); }
   $('file').addEventListener('change', function () { take(this.files[0]); this.value = ''; });

@@ -14,6 +14,9 @@ No dependencies beyond Node.js.
 | `js/model.js` | Moves a model made elsewhere on its own skeleton: measures the body, live poses, and clips written into the file. |
 | `js/fingers.js` | Finger bones for hands that come without them. `model.js` calls it (`fingers: false` leaves the hands as they are). |
 | `js/creature.js` | The same as `model.js` for skeletons that [CLIo Rig](https://github.com/eryxgames/clio-rig) made: creatures and machines with any number of legs. `model.js` hands such files over by itself. |
+| `js/wings.js` | Wings with joints: a beat, and a flight that follows from weight and span. `creature.js` uses it for models with wings. |
+| `js/fall.js` | A person knocked down by a force. Adds itself to the core. |
+| `js/props.js` | The things people hold, as meshes to the core's measures. |
 | `js/foley.js` | What a movement sounds like: marks in (a foot lands, lifts, a blow), sounds out, live or mixed into a loop. Needs `vendor/ballistic/engine.js`. |
 | `js/soundsheet.js` | A film's cue sheet made into its sound, its log and its .wav. |
 | `js/test/` | Tests without a screen; `node js/test/run.js` runs them all. |
@@ -163,7 +166,7 @@ second, stricter way that goes through joints:
 `B.rigData(ch)` is the rig as data: joints (name, parent, the template pose) and parts in their
 joints' frames. `tools/spec.js` writes it for every character and kit to `spec/rigs.json`, and
 the C and Python versions (`cm_skeleton_step`, `clio_motion.rig.skeleton`) are checked against
-this one on 2,572 recorded poses. `node js/test/skeleton_test.js` (part of the usual run) checks
+this one on 2,636 recorded poses. `node js/test/skeleton_test.js` (part of the usual run) checks
 this one against `buildPrims`: the same draw order and shading from three sides in every frame of
 every clip, parts within a few hundredths of a percent of leg length on average, and every
 joint's move bringing the template joint to where it is now. Where the two differ, a body is
@@ -541,15 +544,29 @@ when its health runs out, and gets up again after a few seconds.
   toe when going backwards. The body pitches with a slope along its path but does not tilt on a
   slope across it. On hills, the spider mech's planted feet can sit up to 6 cm into the slope.
   Circling a point by sidestepping drifts inwards unless the game corrects the distance.
-- The ragdoll moves in the forward-up plane; each joint keeps its sideways offset. That suits
-  side-view games and baked clips. For a live 3D ragdoll, give the skinned skeleton to the
-  engine's own physics.
+- The ragdoll (`die`) moves in the forward-up plane; each joint keeps its sideways offset. That suits
+  side-view games and baked clips. For people in three dimensions there is `js/fall.js` (below); for other bodies give the
+  skinned skeleton to the engine's own physics.
+- `js/fall.js` knows the ground, not walls or other people, and has no way of getting up: the game blends to `stand`.
+- A flier from CLIo Rig is always in the air; it does not land or fold its wings yet, though the wings can (`fold: 1`).
 - The skeleton is not set up for humanoid retargeting (no T-pose, simplified spine).
 - Ledge: the soldier only; the edge must be straight across the way the body faces; there is no
   shuffle along a ledge, no jump up to catch one (the game places the grab), and no climb down
   onto a hang. The weapons are put away for it.
 - Turning round out of a run makes the body dip for a moment.
 - There are no Unity, Godot or Unreal wrappers yet.
+
+## Knocked down by a force
+
+    const Fall = require('./js/fall.js')(M);              // M: js/core.js, which from then on knows the way down
+    const how = Fall.knock(S, ch, env, { push: [240, 0, 40], at: 'chest' });     // N s; 'sways', 'steps', 'staggers' or 'falls'
+    M.step(S, ch, input, style, env, dt);                 // as ever; S.mode is 'fall' once he goes down
+    for (const e of S.events) if (e.type === 'thud') ...  // each part that meets the ground: { part, hard: m/s, share: of the weight, pos }
+    if (S.fall && S.fall.asleep) M.stand(S, ch, env);     // when he lies still
+
+A person of 75 kg: some 60 N s a shove in a crowd, 120 a real one, 250 a tackle. `at` is a place in the world or `head`,
+`chest`, `hips`, `knees`; `out: true` knocks him out, and nothing is done to save him; `steady: 2` makes him twice as hard to
+topple.
 
 ## Sound
 
@@ -563,7 +580,8 @@ when its health runs out, and gets up again after a few seconds.
       play(s.ch, { at: e.t - s.hit / e.rate, gain: e.gain * foley.level(e.key), pan: 0.6 * e.x, rate: e.rate });
     }
 
-`floor` in a mark is what is under that foot, so that a body can walk from wood onto gravel. `foley.echo()` is the space as an
+`e.send` is how much of it the space hears against how much is heard directly, `e.cut` a low-pass in Hz (0: none). A person's
+`shoe` is `bare`, `soft`, `hard`, `boot` or `armour`. `floor` in a mark is what is under that foot, so that a body can walk from wood onto gravel. `foley.echo()` is the space as an
 impulse response. `foley.score(marks, seconds)` and `foley.mix(events, seconds)` make a loop of it. A film's sound from its
 cue sheet:
 

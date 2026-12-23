@@ -236,6 +236,64 @@ Measured on four films (`js/test/foley_test.js` does the same on made-up walks):
 them, each within a thousandth of a second of its landing, and the page and the command line give the same samples.
 Whether it sounds right was not measured; that takes ears.
 
+### Added in 0.37
+
+A listener noticed that the steps sounded like clockwork, and they were: 0.4 to 0.7 % from stride to stride (section 9). Next to
+the rhythm itself, three things were done. Every leg has a voice: of its sounds some 5 % higher or lower in a person, up to
+11 % in a creature, up to 1.3 dB stronger or weaker, heel to toe between 0.7 and 1.3 of the usual time. What a person has on his
+feet changes the thud, the edge and what is heard after it. And a limb in the air is heard only when it is fast: the sound of a
+body in a stream grows with about the sixth power of the speed, so a walk of 1.4 m/s is silent, and a run at 3.8 m/s has 26 dB more.
+These numbers are ours, set by the reasoning above and checked by measurement only.
+
+## 9. Rhythm
+
+Strides of people who walk are not alike, and not simply random: a stride is related to those before it, over a hundred strides
+and more, and this goes when they walk to a metronome [24, 25]. In dogs trotting on a treadmill what was measured of a stride
+varied by 1.6 to 3.5 % within a dog [26]. In flies the legs keep an order that shifts with speed, and at each speed only
+loosely [27].
+
+What was made of it. The pace drifts on two scales, some ten steps and some fifty, which looks like the long memory over
+the length of a scene and costs two numbers. Each step comes sooner or later than its turn, by a new small amount every
+time and by one that belongs to the leg. On more than two legs each foot also comes down a little beside its place, now
+lifted higher, now less. A machine has a third to a half of it. On stairs the treads set the time.
+
+Measured on 70 s each (`js/test/rhythm_test.js`):
+
+| | stride varies by | one stride against the next (correlation) |
+|---|---|---|
+| a person walking | 2.6 % | 0.5 |
+| a hyena trotting | 2.7 % | 0.3 |
+| a scorpion | 3.8 % | 0.35 |
+| the heavy mech, the spider mech | 1.0 %, 1.4 % | 0.1, 0.4 |
+| any of them without life | 0.2 to 0.7 % | |
+
+## 10. Knocked down
+
+Whether someone can keep his feet depends on where his weight is heading: its place plus its speed times the square root of
+leg length over gravity [28]. We use that for the way he falls, and a plain threshold on the speed the push gives him for
+whether he does. People who fall do not fall at random: the arms go out and the wrists meet the ground at about the time the
+hips do, and a fall to the side turns the trunk [29]. So the muscles here do nothing for a tenth of a second, then try one
+step, put the arms out, bend hip and knee, tuck in the chin when going backwards, and let go once the trunk is down. The
+strength of each joint, the threshold and the times are ours; the shares of the weight follow the usual tables (as in [30]).
+
+A joint at its end stops a limb and never throws it. The first version pushed limbs back to where they may be, which
+fed energy in, and some bodies never came to rest; now the limit only takes speed away and brings the limb back at a walk.
+
+Measured on 72 pushes from all sides (`js/test/knock_test.js`): all go down, all rest, half of them within about 2 s; no bone
+stretches by more than 8 mm; pushed while standing they end up the way they were pushed; in 9 of 10 a hand is first on the
+ground; knocked out, the head hits harder. Very hard blows turn a body right over.
+
+## 11. Wings
+
+How often a bird beats its wings when it cruises can be told from its weight, span, wing area, gravity and the density of the
+air [31]; the formula gives 4.4 beats a second for a flying fox, and 8.7 for a pipistrelle, which is slower than the ten or more
+that small bats show. Animals that cruise, in air or in water, keep f A / U between 0.2 and 0.4 [32]: that gives how far the
+wing goes. Bats draw the wing in on the way up, which saves a third of the cost of swinging it [33], and at low speed turn it
+over [34]. Here the wing is up to 22 % shorter going up, comes forward going down, and its tip follows a tenth of a beat late.
+
+A model on a stage is small, and would beat like a small animal. It is therefore shown as if it were five times its size
+(`big`), and time runs as the square root of that. The body hangs from a lift that comes and goes, which gives how far it bobs.
+
 ## Sources
 
 1. Fukuchi RK, Fukuchi CA, Duarte M (2017). A public dataset of running biomechanics and the effects of running
@@ -294,5 +352,30 @@ Whether it sounds right was not measured; that takes ears.
     [10.1145/1101530.1101554](https://doi.org/10.1145/1101530.1101554) (not read in full)
 23. Bramble DM, Carrier DR (1983). Running and breathing in mammals. Science.
     [10.1126/science.6849136](https://doi.org/10.1126/science.6849136) (not read in full)
+
+24. Hausdorff JM, Peng CK, Ladin Z, Wei JY, Goldberger AL (1995). Is walking a random walk? Evidence for long-range
+    correlations in stride interval of human gait. Journal of Applied Physiology 78(1).
+    [10.1152/jappl.1995.78.1.349](https://doi.org/10.1152/jappl.1995.78.1.349) (found through PubMed; not read in full)
+25. Hausdorff JM et al. (1996). Fractal dynamics of human gait: stability of long-range correlations in stride interval
+    fluctuations. Journal of Applied Physiology 80(5).
+    [10.1152/jappl.1996.80.5.1448](https://doi.org/10.1152/jappl.1996.80.5.1448) (found through PubMed; not read in full)
+26. Fanchon et al. (2006), on the repeatability of dogs trotting on a treadmill. Veterinary and Comparative Orthopaedics and
+    Traumatology 19(2). [PubMed 16810349](https://pubmed.ncbi.nlm.nih.gov/16810349/) (not read in full)
+27. Wosnitza A et al. (2013). Inter-leg coordination in the control of walking speed in Drosophila. Journal of
+    Experimental Biology 216. [10.1242/jeb.078139](https://doi.org/10.1242/jeb.078139) (found through PubMed; not read in full)
+28. Hof AL, Gazendam MGJ, Sinke WE (2005). The condition for dynamic stability. Journal of Biomechanics 38(1).
+    [10.1016/j.jbiomech.2004.03.025](https://doi.org/10.1016/j.jbiomech.2004.03.025) (found through PubMed; not read in full)
+29. Hsiao ET, Robinovitch SN (1998). Common protective movements govern unexpected falls from standing height. Journal of
+    Biomechanics 31(1). [10.1016/s0021-9290(97)00114-0](https://doi.org/10.1016/s0021-9290%2897%2900114-0) (found through PubMed; not read in full)
+30. de Leva P (1996). Adjustments to Zatsiorsky-Seluyanov's segment inertia parameters. Journal of Biomechanics 29(9).
+    [10.1016/0021-9290(95)00178-6](https://doi.org/10.1016/0021-9290%2895%2900178-6) (found through PubMed; not read in full)
+31. Pennycuick CJ (1996). Wingbeat frequency of birds in steady cruising flight: new data and improved predictions. Journal of
+    Experimental Biology 199(7). [10.1242/jeb.199.7.1613](https://doi.org/10.1242/jeb.199.7.1613) (not read in full)
+32. Taylor GK, Nudds RL, Thomas ALR (2003). Flying and swimming animals cruise at a Strouhal number tuned for high power
+    efficiency. Nature 425. [10.1038/nature02000](https://doi.org/10.1038/nature02000) (found through PubMed; not read in full)
+33. Riskin DK, Bergou A, Breuer KS, Swartz SM (2012). Upstroke wing flexion and the inertial cost of bat flight. Proceedings
+    of the Royal Society B 279. [10.1098/rspb.2012.0346](https://doi.org/10.1098/rspb.2012.0346) (found through PubMed; not read in full)
+34. Hedenström A, Johansson LC (2015). Bat flight: aerodynamics, kinematics and flight morphology. Journal of Experimental
+    Biology 218. [10.1242/jeb.031203](https://doi.org/10.1242/jeb.031203) (found through PubMed; not read in full)
 
 Tools and models named: [Meshy's rigging page](https://docs.meshy.ai/), [UniRig](https://github.com/VAST-AI-Research/UniRig).

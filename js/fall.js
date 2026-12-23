@@ -38,7 +38,7 @@
 
   // the masses: right before left, as a pose has its limbs
   var HIP = 0, BELLY = 2, SHO = 3, HEAD = 5, ELB = 6, HAND = 8, KNEE = 10, ANK = 12, TOE = 14, N0 = 16;
-  var SHARE = [0.10, 0.10, 0.16, 0.12, 0.12, 0.08, 0.025, 0.025, 0.018, 0.018, 0.074, 0.074, 0.037, 0.037, 0.0115, 0.0115];      // of the weight (after Winter's tables: trunk 50 %, head 8, arm 5, leg 16)
+  var SHARE = [0.10, 0.10, 0.16, 0.12, 0.12, 0.08, 0.025, 0.025, 0.018, 0.018, 0.074, 0.074, 0.037, 0.037, 0.0115, 0.0115];      // of the weight (the usual tables: trunk 50 %, head 8, arm 5, leg 16)
   var ROUND = [0.105, 0.105, 0.105, 0.088, 0.088, 0.10, 0.045, 0.045, 0.032, 0.032, 0.058, 0.058, 0.07, 0.07, 0.03, 0.03];         // m, for legs of 0.92 m
   var GRIP = [0.5, 0.5, 0.5, 0.5, 0.5, 0.45, 0.5, 0.5, 0.65, 0.65, 0.55, 0.55, 0.8, 0.8, 0.8, 0.8];
   var PART = ['hip', 'hip', 'back', 'shoulder', 'shoulder', 'head', 'elbow', 'elbow', 'hand', 'hand', 'knee', 'knee', 'foot', 'foot', 'foot', 'foot'];

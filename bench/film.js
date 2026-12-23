@@ -17,7 +17,8 @@ var StageFilm = function (a) {
     skin: { set: { seed: 204, speed: 1.4, n: 1, kit: 'hands', slow: false, close: false }, cam: [0.75, 0.08], f: { shot: 'skin', turn: 'still', secs: 8, act: 'none', head: 'No recorded motion', sub: 'Rules move a simple body. The model follows it.' } },
     five: { set: { seed: 7, speed: 1.3, n: 5, kit: 'hands', slow: false, close: false }, cam: [-0.02, 0.20], f: { shot: 'stage', turn: 'sway', secs: 9, act: 'none', head: 'Five people, one set of rules', sub: 'Each has a rhythm and a way of looking around.' } },
     hands: { set: { seed: 7, speed: 0, n: 1, kit: 'hands', slow: false, close: true }, cam: [0.95, 0.16], f: { shot: 'stage', turn: 'still', secs: 8, act: 'take', head: 'A hand is never quite still', sub: 'It opens on the way, then closes to fit what it takes.' } },
-    run: { set: { seed: 7, speed: 3.8, n: 1, kit: 'hands', slow: true, close: false }, cam: [1.05, 0.04], f: { shot: 'stage', turn: 'sway', secs: 8, act: 'none', head: 'A run, four times slower', sub: 'Shoulders, arms and head answer every step.' } }
+    run: { set: { seed: 7, speed: 3.8, n: 1, kit: 'hands', slow: true, close: false }, cam: [1.05, 0.04], f: { shot: 'stage', turn: 'sway', secs: 8, act: 'none', head: 'A run, four times slower', sub: 'Shoulders, arms and head answer every step.' } },
+    fall: { set: { seed: 7, speed: 1.4, n: 1, kit: 'hands', slow: false, close: false }, cam: [1.15, 0.10], f: { shot: 'stage', turn: 'sway', secs: 7, act: 'knock', head: 'Nobody animated this fall', sub: 'One push, sixteen masses, and muscles that try to save him.' } }
   };
   var f = { on: false, shot: 'stage', shape: '4:5', secs: 8, loop: true, turn: 'still', title: 'lab', ground: 'light', act: 'none', head: '', sub: '', source: true, sound: true }, over = $('over'), og = over.getContext('2d'), at = null, busy = null, made = null, idea = 'stage', spare = document.createElement('canvas').getContext('2d');
   function rgb(h) { return [0, 2, 4].map(function (i) { return parseInt(h.slice(i, i + 2), 16) / 255; }); }
@@ -184,7 +185,13 @@ var StageFilm = function (a) {
     five: { pace: 0.40, head: 'Five of them, one set of rules', sub: 'Each has a rhythm of its own.', cam: [0.55, 0.26] },
     run: { pace: 0.95, head: 'At full speed, four times slower', sub: 'As fast as these legs can be brought round.', cam: [1.25, 0.08] }
   };
-  function idea4(id) { var q = IDEAS[id], m = a.model(), w = m && m.creature && BEASTS[id], o = { set: {}, f: {}, cam: q.cam }, k; for (k in q.set) o.set[k] = q.set[k]; for (k in q.f) o.f[k] = q.f[k]; if (w) { o.set.speed = w.pace * m.character.vmax; o.set.seed = 7; o.f.head = w.head; o.f.sub = w.sub; o.cam = w.cam; } return o; }
+  var FLIERS = {
+    life: { pace: 0.45, head: 'Same wings, with and without life', sub: 'It glides when it can. No two beats are alike.', cam: [0.70, 0.10] },
+    skin: { pace: 0.50, head: 'No recorded motion', sub: 'Its beat follows from its weight and its span.', cam: [0.85, 0.10] },
+    five: { pace: 0.45, head: 'Five of them, one set of rules', sub: 'Each beats in its own time.', cam: [0.55, 0.22] },
+    run: { pace: 0.55, head: 'A wingbeat, four times slower', sub: 'Stretched on the way down, drawn in on the way up.', cam: [0.75, 0.10] }
+  };
+  function idea4(id) { var q = IDEAS[id], m = a.model(), w = m && m.creature && (m.flies ? FLIERS : BEASTS)[id], o = { set: {}, f: {}, cam: q.cam }, k; for (k in q.set) o.set[k] = q.set[k]; for (k in q.f) o.f[k] = q.f[k]; if (w) { o.set.speed = w.pace * m.character.vmax; o.set.seed = 7; o.f.head = w.head; o.f.sub = w.sub; o.cam = w.cam; } return o; }
   function pick(id) { var q = idea4(id), k; idea = id; for (k in q.set) a.set[k] = q.set[k]; for (k in q.f) f[k] = q.f[k]; a.cam.yaw = q.cam[0]; a.cam.pit = q.cam[1]; a.cam.dist = q.set.n > 1 ? 5.6 : 3.6; a.set.steer = 0; a.set.crouch = 0; a.set.guard = false; a.level(); a.recast(); at = null; if (f.on) a.colours(); else open(true); }
   function colours() { var p = pal(); return { fog: rgb(p.air), floor: linear(rgb(p.floor)), line: linear(rgb(p.lines)), accent: rgb(p.accent) }; }
   function own() { idea = 'stage'; }

@@ -70,7 +70,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
   <button class="btn" id="bones" aria-pressed="false">Show the bones</button>
   <h2 id="filmPart">Video</h2>
   <div class="pair"><button class="btn" id="film" aria-pressed="false">Make a video</button></div>
-  <div class="seg" id="ideas" role="group" aria-label="Ready-made videos"><button data-v="life">Life off, life on</button><button data-v="skin">Under the skin</button><button data-v="five">Five of them</button><button class="people" data-v="hands">A hand</button><button data-v="run">Slow run</button></div>
+  <div class="seg" id="ideas" role="group" aria-label="Ready-made videos"><button data-v="life">Life off, life on</button><button data-v="skin">Under the skin</button><button data-v="five">Five of them</button><button class="people" data-v="hands">A hand</button><button data-v="run">Slow run</button><button class="people" data-v="fall">Knocked down</button></div>
   <div id="filmMore" hidden>
     <div class="seg" id="shape" role="group" aria-label="Shape"><button data-v="4:5">Feed 4:5</button><button data-v="9:16">Story 9:16</button><button data-v="16:9">Wide 16:9</button></div>
     <label class="field"><span>Headline</span><input type="text" id="head" maxlength="60"></label>
@@ -6496,7 +6496,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
     var DOWN = 0.54;      // of a beat is the way down
     function stroke(ph, o) {
       // the phase, slower on the way down; the hand a tenth of a beat behind
-      function warp(p) { p = frac(p); return p < DOWN ? 0.5 * p / DOWN : 0.5 + 0.5 * (p - DOWN) / (1 - DOWN); } function c(p) { return Math.cos(TAU * warp(p)); } function lift(p) { p = frac(p); return p < DOWN ? Math.sin(PI * p / DOWN) : 0; } function rise(p) { p = frac(p); return p > DOWN ? Math.pow(Math.sin(PI * (p - DOWN) / (1 - DOWN)), 2) : 0; }
+      function warp(p) { p = frac(p); return p < DOWN ? 0.5 * p / DOWN : 0.5 + 0.5 * (p - DOWN) / (1 - DOWN); } function c(p) { return Math.cos(TAU * warp(p)); } function lift(p) { p = frac(p); return p < DOWN ? Math.pow(Math.sin(PI * p / DOWN), 2) : 0; } function rise(p) { p = frac(p); return p > DOWN ? Math.pow(Math.sin(PI * (p - DOWN) / (1 - DOWN)), 2) : 0; }
       var A = o.amp, slow = o.slow, g = o.glide || 0, r = rise(ph - 0.03), rh = rise(ph - 0.09), tremble = o.tremble || 0;
       return {
         flap: lerp(0.10 + 0.05 * slow + A * c(ph), 0.10 + tremble, g), hand: lerp(0.02 + 1.12 * A * c(ph - 0.10) - 0.42 * A * rh, 0.03 + 0.6 * tremble, g),
@@ -6530,7 +6530,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
         if (life > 0 && W.beats >= W.next && W.effort < 0.55 && vT > 0.4 * cruise) { W.rest = (0.9 + 1.4 * rnd(S)) / Math.sqrt(K.beat); W.beats = 0; W.next = 4 + Math.floor(5 * rnd(S)); } else S.events.push({ type: 'beat', hard: W.amp * f * span, last: DOWN / f, pos: [S.px, S.y || 1, S.pz] });
       }
       // how far the wings go: so that the tips draw their wave at a Strouhal number of about 0.3; more, the slower it flies
-      var tip = 0.45 * span, St = 0.3 * S.v / (f * 2 * tip), want = clamp(Math.max(St, lerp(0.42, 0.95, smooth(0.35, 1.0, W.effort))), 0.35, 1.0); W.amp += (want * W.a - W.amp) * decay(3, dt);
+      var tip = 0.45 * span, St = 0.3 * S.v / (f * 2 * tip), want = clamp(Math.max(St, lerp(0.52, 0.95, smooth(0.35, 1.0, W.effort))), 0.35, 1.0); W.amp += (want * W.a - W.amp) * decay(3, dt);
       // the height: over the ground by as much as it was given, a little restless
       var ground = env.terrain(S.px, S.pz), high = ground + w.r + (inp.height || 0) + (inp.crouch ? -0.25 * inp.crouch * w.r : 0) + 0.028 * span * life * (Math.sin(0.43 * S.t + (S.seed || 0)) + 0.6 * Math.sin(0.27 * S.t + 2 * (S.seed || 0))); if (inp.jump) W.vy += 1.6 * Math.sqrt(K.g * span);
       if (W.y == null) W.y = high; var vyT = clamp(1.4 * (high - W.y), -0.5 * cruise, 0.45 * cruise) - 0.10 * cruise * W.glide; W.vy += (vyT - W.vy) * decay(2.2, dt); W.y = Math.max(W.y + W.vy * dt, ground + 0.75 * w.r);
@@ -7775,7 +7775,8 @@ var StageFilm = function (a) {
     skin: { set: { seed: 204, speed: 1.4, n: 1, kit: 'hands', slow: false, close: false }, cam: [0.75, 0.08], f: { shot: 'skin', turn: 'still', secs: 8, act: 'none', head: 'No recorded motion', sub: 'Rules move a simple body. The model follows it.' } },
     five: { set: { seed: 7, speed: 1.3, n: 5, kit: 'hands', slow: false, close: false }, cam: [-0.02, 0.20], f: { shot: 'stage', turn: 'sway', secs: 9, act: 'none', head: 'Five people, one set of rules', sub: 'Each has a rhythm and a way of looking around.' } },
     hands: { set: { seed: 7, speed: 0, n: 1, kit: 'hands', slow: false, close: true }, cam: [0.95, 0.16], f: { shot: 'stage', turn: 'still', secs: 8, act: 'take', head: 'A hand is never quite still', sub: 'It opens on the way, then closes to fit what it takes.' } },
-    run: { set: { seed: 7, speed: 3.8, n: 1, kit: 'hands', slow: true, close: false }, cam: [1.05, 0.04], f: { shot: 'stage', turn: 'sway', secs: 8, act: 'none', head: 'A run, four times slower', sub: 'Shoulders, arms and head answer every step.' } }
+    run: { set: { seed: 7, speed: 3.8, n: 1, kit: 'hands', slow: true, close: false }, cam: [1.05, 0.04], f: { shot: 'stage', turn: 'sway', secs: 8, act: 'none', head: 'A run, four times slower', sub: 'Shoulders, arms and head answer every step.' } },
+    fall: { set: { seed: 7, speed: 1.4, n: 1, kit: 'hands', slow: false, close: false }, cam: [1.15, 0.10], f: { shot: 'stage', turn: 'sway', secs: 7, act: 'knock', head: 'Nobody animated this fall', sub: 'One push, sixteen masses, and muscles that try to save him.' } }
   };
   var f = { on: false, shot: 'stage', shape: '4:5', secs: 8, loop: true, turn: 'still', title: 'lab', ground: 'light', act: 'none', head: '', sub: '', source: true, sound: true }, over = $('over'), og = over.getContext('2d'), at = null, busy = null, made = null, idea = 'stage', spare = document.createElement('canvas').getContext('2d');
   function rgb(h) { return [0, 2, 4].map(function (i) { return parseInt(h.slice(i, i + 2), 16) / 255; }); }
@@ -7942,7 +7943,13 @@ var StageFilm = function (a) {
     five: { pace: 0.40, head: 'Five of them, one set of rules', sub: 'Each has a rhythm of its own.', cam: [0.55, 0.26] },
     run: { pace: 0.95, head: 'At full speed, four times slower', sub: 'As fast as these legs can be brought round.', cam: [1.25, 0.08] }
   };
-  function idea4(id) { var q = IDEAS[id], m = a.model(), w = m && m.creature && BEASTS[id], o = { set: {}, f: {}, cam: q.cam }, k; for (k in q.set) o.set[k] = q.set[k]; for (k in q.f) o.f[k] = q.f[k]; if (w) { o.set.speed = w.pace * m.character.vmax; o.set.seed = 7; o.f.head = w.head; o.f.sub = w.sub; o.cam = w.cam; } return o; }
+  var FLIERS = {
+    life: { pace: 0.45, head: 'Same wings, with and without life', sub: 'It glides when it can. No two beats are alike.', cam: [0.70, 0.10] },
+    skin: { pace: 0.50, head: 'No recorded motion', sub: 'Its beat follows from its weight and its span.', cam: [0.85, 0.10] },
+    five: { pace: 0.45, head: 'Five of them, one set of rules', sub: 'Each beats in its own time.', cam: [0.55, 0.22] },
+    run: { pace: 0.55, head: 'A wingbeat, four times slower', sub: 'Stretched on the way down, drawn in on the way up.', cam: [0.75, 0.10] }
+  };
+  function idea4(id) { var q = IDEAS[id], m = a.model(), w = m && m.creature && (m.flies ? FLIERS : BEASTS)[id], o = { set: {}, f: {}, cam: q.cam }, k; for (k in q.set) o.set[k] = q.set[k]; for (k in q.f) o.f[k] = q.f[k]; if (w) { o.set.speed = w.pace * m.character.vmax; o.set.seed = 7; o.f.head = w.head; o.f.sub = w.sub; o.cam = w.cam; } return o; }
   function pick(id) { var q = idea4(id), k; idea = id; for (k in q.set) a.set[k] = q.set[k]; for (k in q.f) f[k] = q.f[k]; a.cam.yaw = q.cam[0]; a.cam.pit = q.cam[1]; a.cam.dist = q.set.n > 1 ? 5.6 : 3.6; a.set.steer = 0; a.set.crouch = 0; a.set.guard = false; a.level(); a.recast(); at = null; if (f.on) a.colours(); else open(true); }
   function colours() { var p = pal(); return { fog: rgb(p.air), floor: linear(rgb(p.floor)), line: linear(rgb(p.lines)), accent: rgb(p.accent) }; }
   function own() { idea = 'stage'; }
@@ -12553,6 +12560,10 @@ root.BFX = { qrCode: qrCode, qrSvg: qrSvg, packPlan: packPlan, unpackPlan: unpac
       leather: function (r, w, T) { var n = Math.round(T * SR), x = new Float32Array(n), t = 0.08 * T, o = new Float32Array(n), e = (0.35 + 0.2 * r()) * T; while (t < e) { x[Math.round(t * SR)] = 0.4 + 0.6 * r(); t += (0.009 + 0.006 * r()) * (1 + 1.2 * t / T); } into(o, filter(x, 'band', 640 * w.pitch, 5), 0, 1); into(o, filter(x, 'band', 1480 * w.pitch, 6), 0, 0.6); var c = MAKE.cloth(r, w, T); into(o, c, 0, 0.5 * peak(o) / (peak(c) || 1)); o.hit = 0; return o; },
       // a limb through the air: heard only when it is fast
       air: function (r, w, T) { var n = Math.round(T * SR), o = shaped(filter(filter(filter(noise(n, r), 'band', 430 * w.pitch, 0.7), 'low', 1700), 'high', 120), function (u) { return Math.pow(bell(u), 1.6); }); o.hit = 0; return o; },
+      // a wing on its way down: the air it pushes away, low and broad, strongest where the wing is fastest; the skin on it shivers
+      wing: function (r, w, T) { var n = Math.round(1.25 * T * SR), a = filter(filter(noise(n, r), 'low', 300 * w.low), 'high', 45), b = filter(filter(noise(n, r), 'band', 720 * w.low, 0.6), 'low', 1800), o = new Float32Array(n), f = (13 + 5 * r()) * w.low, p = r() * TAU, i; for (i = 0; i < n; i++) { var u = i / n, v = Math.pow(Math.sin(PI * Math.pow(u, 1.15)), 1.7), t = i / SR; o[i] = v * (a[i] * 1.5 + b[i] * 0.42 * v * (0.72 + 0.28 * Math.sin(TAU * f * (1 - 0.3 * u) * t + p))); } o.hit = 0; return o; },
+      // and at the bottom, where it turns: the skin goes slack and is pulled tight again
+      skin: function (r, w) { var o = new Float32Array(0.22 * SR), k, t = 0; for (k = 0; k < 3; k++) { var n = Math.round(0.045 * SR); into(o, shaped(filter(filter(noise(n, r), 'band', (380 + 260 * r()) * w.low, 1.1), 'low', 1500), function (u, s) { return Math.min(1, s / 0.002) * Math.exp(-s / 0.009); }), t, k ? 0.5 * r() : 1); t += 0.016 + 0.03 * r(); } o.hit = 0; return o; },
       // what hangs on a sling, and small wheels
       sling: function (r) { var o = new Float32Array(0.14 * SR), t = 0, k, n = 1 + Math.floor(2.4 * r()); for (k = 0; k < n; k++) { into(o, hit('steel', 3.1 + 1.4 * r(), r, { maxModes: 3, t60Scale: 0.022, noGrains: true }), t, 0.4 + 0.6 * r()); t += 0.02 + 0.05 * r(); } o = filter(o, 'low', 5200); o.hit = 0; return o; },
       wheels: function (r, w, T) { var n = Math.round(T * SR), a = filter(filter(noise(n, r), 'low', 520), 'high', 90), b = filter(noise(n, r), 'low', 14), m = 0, i; for (i = 0; i < n; i++) m = Math.max(m, Math.abs(b[i])); for (i = 0; i < n; i++) a[i] *= 0.65 + 0.35 * b[i] / m; into(a, filter(hit('wood', 2.6, r, { maxModes: 3, noGrains: true }), 'low', 1500), (0.3 + 0.4 * r()) * T, 0.5 * peak(a) / 0.6); shaped(a, function (u) { return Math.min(1, u / 0.2, (1 - u) / 0.2); }); a.hit = 0; return a; },
@@ -12668,6 +12679,11 @@ root.BFX = { qrCode: qrCode, qrSvg: qrSvg, packPlan: packPlan, unpackPlan: unpac
           if (b2 && lift) out.push(event(m, lift[0], lift[1], 'body', g * b2));
           // the air: what a limb stirs up grows with the sixth power of its speed, so that a walk is silent and a run is not
           var wind = -47 + 60 * Math.log(Math.max(pace, 0.1) / 1.4) / Math.LN10; if (lead > 0.5 && want(w.air) && wind > -40) { var w2 = event(m, 'air/' + Tn, Math.min(wind, -16), 'air', g * want(w.air)); w2.rate = clamp(Tn / T2, 0.75, 1.35) * (w.slow ? 0.6 : 1); out.push(w2); }
+        } else if (m.type === 'beat') {
+          // a wingbeat is this body's step: the way down, the turn, and the breath that goes with it
+          var Tb = m.last || 0.4, Tq = near(Tb), force = clamp(Math.pow((m.hard || 1) / (me.hard || m.hard || 1), 1.2), 0.5, 1.8); me.hard = me.hard ? me.hard + 0.1 * ((m.hard || 1) - me.hard) : m.hard || 1; var wb = event(m, 'wing/' + Tq, 0, 'steps', g * force); wb.rate = (w.slow ? 0.6 : 1) * clamp(Tq / Tb, 0.75, 1.35); wb.x *= 0.6; out.push(wb);
+          var bb = lead > 0.5 ? want(w.body) : 0; if (bb) { var sk = event(m, 'skin', -11, 'body', g * bb * force); sk.t += 1.04 * Tb; out.push(sk); }
+          if (N.breath && lead > 0.5 && want(w.breath)) { var To = near(1.7 * Tb), be = event(m, 'breath/' + To, N.breath + 2, 'breath', g * want(w.breath)); be.rate = clamp(To / (1.7 * Tb), 0.8, 1.25); be.t += 0.25 * Tb; be.x *= 0.5; out.push(be); }
         } else if (m.type === 'thud') {
           // one part of a body that goes down: as loud as it is heavy and fast
           var P = PARTS[m.part] || PARTS.hip, q0 = P[0], key3 = q0 === 'floor' ? keyOf('floor', fl, false, 0) : q0 === 'slap' ? 'slap~0' : q0, dB3 = P[1] + (q0 === 'floor' ? FLOORS[fl] : 0.6 * FLOORS[fl]) + 20 * Math.log(clamp((m.hard || 1) / 3, 0.08, 2.2)) / Math.LN10 + (m.part === 'gun' || m.part === 'foot' ? 0 : 10 * Math.log(clamp((m.share || 0.1) / 0.1, 0.15, 2)) / Math.LN10);
@@ -12815,7 +12831,7 @@ var StageSound = function (a) {
 /* Model Stage: a model from elsewhere (.glb, with a skeleton) moved live by the motion core. */
 (function () {
   'use strict';
-  var M = MotionCore, R = GaitRig, G = ClioGlb, B = GaitBake(M, R), Models = ClioModel(M, G), Fall = ClioFall(M), Props = ClioProps(M);
+  var M = MotionCore, R = GaitRig, G = ClioGlb, B = GaitBake(M, R), Models = ClioModel(M, G), Fall = ClioFall(M), Props = ClioProps(M), Wings = ClioWings(M);
   function $(id) { return document.getElementById(id); }
   function clamp(x, a, b) { return x < a ? a : x > b ? b : x; }
   function note(t, bad) { $('note').textContent = t; $('note').classList.toggle('bad', !!bad); }
@@ -12905,7 +12921,7 @@ var StageSound = function (a) {
   // a creature is framed by its length where it is longer than it is high
   function beast() { return !!(model && model.creature); }
   function longNow() { if (model.long) return model.long; var z = [1e9, -1e9]; model.glb.json.meshes.forEach(function (m) { m.primitives.forEach(function (p) { var a = model.glb.json.accessors[p.attributes.POSITION]; if (a.min) { z[0] = Math.min(z[0], a.min[2]); z[1] = Math.max(z[1], a.max[2]); } }); }); model.ahead = 0.5 * (z[0] + z[1]); return (model.long = z[1] - z[0]); }
-  function tallNow() { if (beast()) return model.span || (model.span = Math.max(model.height, 0.8 * longNow()) / 1.76); return model && model.height ? clamp(model.height / model.scale / 1.76, 0.8, 1.8) : 1; }
+  function tallNow() { if (beast()) return model.span || (model.span = Math.max(model.height, 0.8 * longNow(), model.flies ? 0.92 * model.character.wing.span : 0) / 1.76); return model && model.height ? clamp(model.height / model.scale / 1.76, 0.8, 1.8) : 1; }
 
   // ------------------------------------------------------------- the model
   var model = null, shapes = [], jTex = gl.createTexture(), jData = null, jW = 0, jH = 0;
@@ -13174,9 +13190,9 @@ var StageSound = function (a) {
     var miss = m.missing.filter(function (x) { return x; }); note(miss.length ? 'Not found in its skeleton: ' + miss.join(', ') + '. The rest moves without them.' : 'Every bone the motion needs was found.' + (m.madeFingers ? ' Its hands had no finger bones: they were put in, and are saved with the clips.' : ''));
   }
   function tellBeast(name, m, r) {
-    var rows = [['What it is', m.kind === 'machine' ? 'a machine' : 'a creature'], ['Height', m.height ? m.height.toFixed(2) + ' m' : 'unknown'], ['Legs', String(m.legs.length)], ['Bones', String(m.skins[0].joints.length)], ['Surface', r.faces.toLocaleString('en') + ' faces'], ['Top speed', m.character.vmax.toFixed(1) + ' m/s']];
+    var rows = [['What it is', m.kind === 'machine' ? 'a machine' : 'a creature'], ['Height', m.height ? m.height.toFixed(2) + ' m' : 'unknown'], m.flies ? ['Wings', m.character.wing.span.toFixed(2) + ' m across'] : ['Legs', String(m.legs.length)], ['Bones', String(m.skins[0].joints.length)], ['Surface', r.faces.toLocaleString('en') + ' faces'], ['Top speed', m.character.vmax.toFixed(1) + ' m/s']]; if (m.flies) { var W = m.character.wing, K = Wings.measures(m.character); rows.push(['Moves as if', (W.span * W.big).toFixed(0) + ' m across, ' + Math.round(K.mass) + ' kg'], ['Beats', K.beat.toFixed(1) + ' a second']); }
     $('facts').replaceChildren.apply($('facts'), [].concat.apply([], rows.map(function (q) { var a = document.createElement('dt'), b = document.createElement('dd'); a.textContent = q[0]; b.textContent = q[1]; return [a, b]; }))); $('name').textContent = m.label || name;
-    note('A skeleton from CLIo Rig: its steps, its reach and its top speed follow from the length and the places of its own legs.');
+    note(m.flies ? 'A skeleton from CLIo Rig, with wings: how fast they beat follows from its weight and its span.' : 'A skeleton from CLIo Rig: its steps, its reach and its top speed follow from the length and the places of its own legs.');
   }
   function take(file) { if (!file) return; if (!/\.glb$/i.test(file.name)) { note(/\.gltf$/i.test(file.name) ? 'A .gltf comes in several files. Export it as one .glb.' : 'This reads .glb files. In Meshy, choose GLB when you download.', true); return; } note('Reading ' + file.name + ' ...'); file.arrayBuffer().then(function (b) { return show(b, file.name); }).catch(function (e) { note(e.message, true); }); }
   $('file').addEventListener('change', function () { take(this.files[0]); this.value = ''; });

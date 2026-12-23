@@ -1,5 +1,38 @@
 # Changelog
 
+## 0.37.0
+
+A walk that keeps no clock's time, a body that a force knocks down, things in the hands, and wings with joints.
+
+- **Rhythm.** Until now creatures and machines stepped like clocks: one stride differed from the next by half a per cent.
+  With `life`, every body's pace now drifts slowly, each step comes a little sooner or later than its turn, one leg by
+  habit always so, and is set down a little beside its place. Strides now differ by 2 to 4 % in people and animals and by
+  about 1 % in machines, and a slow stride is followed by a slow one more often than chance has it, as in people who are
+  measured. `ch.loose` says how loosely a body keeps time. Without `life` every stride is still the same. In JavaScript, C
+  and Python alike.
+- **Life for machines.** A walker's body gives a little under each foot, leans to where a foot is missing, dips when it
+  brakes and rocks once before it stands; its head is held level, late and a little too much; it looks about in quick
+  turns with rests between them. Animals have a softer share of the same.
+- **Knocked down by a force** (`js/fall.js`): `Fall.knock(S, ch, env, { push: [260, 0, 0], at: 'chest' })`, in newton-seconds.
+  A light push he sways with, a harder one costs him steps, past that he goes down: worked out in three dimensions with
+  sixteen masses, joints that bend only as far as joints do, and muscles that try to save him - a step, arms out, knees
+  bent, chin in - and then let go. Or knocked out at once. What he held falls on its own. On Model Stage: how hard, from
+  where, and where it lands. JavaScript only; the older `die` stays as it is everywhere.
+- **Things in the hands are things** (`js/props.js`): a rifle, pistols, a sword and shield, a case, a case on wheels, a
+  shotgun, a launcher, a chaingun and a flamethrower as meshes to the core's own measures, on Model Stage and in its videos.
+- **Wings with joints** (`js/wings.js`), for models from CLIo Rig 0.2: stretched and brought forward on the way down, drawn in
+  at the elbow and wrist on the way up, the hand later than the arm, the fingers bent by the load. How fast they beat
+  follows from weight and span, how far from the speed. It hangs in the air, flies, glides when it can, leans into turns;
+  arms and feelers trail and swing. The older, simpler wing stays for the dragon and the wasp.
+- **Sound.** Every leg has a voice of its own, higher or lower, stronger or weaker, heel and toe closer together or further
+  apart. Shoes: bare feet, soft soles, hard heels, boots, armour. A sleeve that brushes the body, a sling that clicks, wheels
+  that roll, a runner's breath, a machine that settles on its joints, and the air that a limb stirs up, silent in a walk and
+  heard in a run. A body that goes down is heard part by part, each as loud as it is heavy and fast. Wingbeats. Further off
+  there is less of the sound and more of the place, and what is behind the body is a little covered by it.
+- **Stairs.** A person who has slowed down on the way chooses his tread again. Running up from anywhere, half as many feet
+  end up in a riser as before.
+- 165 recorded runs (7,908 poses), four of them of living animals, machines and a runner on stairs.
+
 ## 0.36.0
 
 The sound of a movement, live on Model Stage and in its videos.
