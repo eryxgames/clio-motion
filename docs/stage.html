@@ -6539,7 +6539,7 @@ var EigensoundLogo = { w: 213, h: 39, d: 'M170.20 37.80C169.88 37.48 169.88 1.52
    middle 4:5 in the feed. */
 var StageFilm = function (a) {
   'use strict';
-  var FPS = 30, T = Math.tan(0.31), $ = function (id) { return document.getElementById(id); };
+  var FPS = 30, RUN = 10, T = Math.tan(0.31), $ = function (id) { return document.getElementById(id); };
   var SHAPES = { '4:5': { w: 1080, h: 1350, box: [60, 58, 1020, 1292] }, '9:16': { w: 1080, h: 1920, box: [60, 300, 1020, 1580] }, '16:9': { w: 1920, h: 1080, box: [84, 66, 1836, 1014] } };
   var PALS = { light: { air: 'd5dcd7', floor: 'a9b3ab', lines: '7f8b83', accent: 'cf4f08', ink: '18201e' }, dark: { air: '131a19', floor: '3a4542', lines: '5d6b66', accent: 'ff7b2e', ink: 'e9eeea' } };
   var DISPLAY = '"Big Shoulders Display", "Arial Narrow", Impact, sans-serif', BODY = '"Instrument Sans", "Segoe UI", system-ui, sans-serif', SOURCE = 'CLIo Motion, Daniel Sandner. doi.org/10.5281/zenodo.25193046';
@@ -6673,13 +6673,15 @@ var StageFilm = function (a) {
       cfg = await config(s.w, s.h); if (!cfg) throw new Error('this browser has no H.264 encoder. Chrome, Edge and Safari have one');
       a.hold(true); var S = await simulate(tell, stop); if (!S) return null;
       var c = document.createElement('canvas'), g; c.width = s.w; c.height = s.h; g = c.getContext('2d', { alpha: false, willReadFrequently: true }); var yuv = new Uint8Array(s.w * s.h * 1.5), HD = { primaries: 'bt709', transfer: 'bt709', matrix: 'bt709', fullRange: false };
-      enc = new VideoEncoder({ output: function (ch, meta) { var d = new Uint8Array(ch.byteLength); ch.copyTo(d); frames.push({ data: d, key: ch.type === 'key', at: Math.round(ch.timestamp * FPS / 1e6) }); if (meta && meta.decoderConfig && meta.decoderConfig.description) { var q = meta.decoderConfig.description; info = { avcC: q instanceof ArrayBuffer ? new Uint8Array(q.slice(0)) : new Uint8Array(q.buffer.slice(q.byteOffset, q.byteOffset + q.byteLength)), color: HD }; } }, error: function (e) { err = e; } });
+      enc = new VideoEncoder({ output: function (ch, meta) { var d = new Uint8Array(ch.byteLength), n = Math.round(ch.timestamp * FPS / 1e6) - RUN; ch.copyTo(d); if (n >= 0) frames.push({ data: d, key: ch.type === 'key', at: n }); if (meta && meta.decoderConfig && meta.decoderConfig.description) { var q = meta.decoderConfig.description; info = { avcC: q instanceof ArrayBuffer ? new Uint8Array(q.slice(0)) : new Uint8Array(q.buffer.slice(q.byteOffset, q.byteOffset + q.byteLength)), color: HD }; } }, error: function (e) { err = e; } });
       enc.configure(cfg);
       var show = function (j, u) { picture(S.panels.map(function (p) { return p.who[j]; }), S.panels.map(function (p) { return p.eyes[j]; }), S.panels.map(function (p) { return p.cell; }), u, s.w, s.h, S.panels.map(function (p) { return p.far; })); };
       for (i = 0; i < S.N; i++) {
         var u = i / S.N; g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; if (S.fades && i < 15) { show(S.N + i, u); g.drawImage(a.cv, 0, 0); g.globalAlpha = (i + 0.5) / 15; } show(i, u); g.drawImage(a.cv, 0, 0); write(g, s.w, s.h, u);
         if (o.look) await o.look(c, i, S);
-        var v = new VideoFrame(planes(g.getImageData(0, 0, s.w, s.h).data, s.w, s.h, yuv), { format: 'I420', codedWidth: s.w, codedHeight: s.h, timestamp: Math.round(i * 1e6 / FPS), duration: Math.round(1e6 / FPS), colorSpace: HD }); enc.encode(v, { keyFrame: i % 60 === 0 }); v.close();
+        planes(g.getImageData(0, 0, s.w, s.h).data, s.w, s.h, yuv);
+        // an encoder needs some pictures to find out how fine it can be: it gets the first one a few times over, and those are thrown away
+        for (var n = i ? RUN + i : 0; n <= RUN + i; n++) { var v = new VideoFrame(yuv, { format: 'I420', codedWidth: s.w, codedHeight: s.h, timestamp: Math.round(n * 1e6 / FPS), duration: Math.round(1e6 / FPS), colorSpace: HD }); enc.encode(v, { keyFrame: n === 0 || n >= RUN && i % 60 === 0 }); v.close(); }
         tell('Drawing', i / S.N); while (enc.encodeQueueSize > 3) await new Promise(function (r) { setTimeout(r, 4); }); await rest(); if (err) throw err; if (quit) return null;
       }
       await enc.flush(); if (err) throw err; if (!info) throw new Error('the encoder gave no description of its stream');
