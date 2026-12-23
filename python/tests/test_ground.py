@@ -18,12 +18,24 @@ import clio_motion as cm  # noqa: E402
 TOL = 1e-6          # the recorded numbers have ten digits
 
 
-def ground(waves, wall):
+def steps_of(g):
+    """The stairs in a ground line, if it has any: x, rise, depth, how many, how long the landing is."""
+    q = g[6 + 4 * int(g[0]):]
+    return q[1:6] if q and q[0] else None
+
+
+def ground(waves, wall, steps=None):
+    def count(d):
+        return 0 if d < 0 else min(math.floor(d / steps[2]) + 1, int(steps[3]))
+
     def f(x, z=0.0):
         y = 0.0
         for a, kx, kz, ph in waves:
             y += a * math.sin(kx * x + kz * z + ph)
-        return y + (wall[1] if wall and x > wall[0] else 0)
+        y += wall[1] if wall and x > wall[0] else 0
+        if steps:
+            y += steps[1] * (count(x - steps[0]) - count(x - steps[0] - (steps[3] - 1) * steps[2] - steps[4]))
+        return y
     return f
 
 
@@ -65,7 +77,7 @@ def play(path):
     nw = int(g[0])
     waves = [g[1 + 4 * k: 5 + 4 * k] for k in range(nw)]
     wall = (g[2 + 4 * nw], g[3 + 4 * nw]) if g[1 + 4 * nw] else None
-    terrain = ground(waves, wall)
+    terrain = ground(waves, wall, steps_of(g))
     changes, wants = {}, []
     for ln in lines[2:]:
         w = ln.split()

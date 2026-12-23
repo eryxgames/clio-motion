@@ -58,6 +58,7 @@ void cm_gait_params_step(const cm_gait_config *c, cm_gait_state *s, double v, do
    the replays in spec/ground/.  The upper body (spine, arms, head, tail, weapons) is stage 3. */
 
 #define CM_MAX_EVENTS 32
+#define CM_MAX_EDGES 40                        /* the edges of steps a person looks out for */
 #define CM_MAX_CHAIN 12                        /* links in a tail */
 enum { CM_BIPED, CM_MECH, CM_QUAD, CM_HEX, CM_FISH, CM_WORM, CM_BLOB };
 #define CM_MAX_SPINE 20                        /* links in a fish, a snake or a worm */
@@ -137,7 +138,7 @@ int cm_character_count(void);
 const cm_character *cm_character_at(int i);
 const cm_character *cm_character_find(const char *id);
 
-typedef struct { int active, air, manual, early, has_start_w, has_tz, has_z0; double s, rate, start[3], alpha0, roll0, on, tx, ty, tz, psi0, start_w[3], t_rem, z0; } cm_swing;
+typedef struct { int active, air, manual, early, has_start_w, has_tz, has_z0, has_tread; double s, rate, start[3], alpha0, roll0, on, tx, ty, tz, psi0, start_w[3], t_rem, z0, tread; } cm_swing;
 typedef struct { double ball[3]; cm_swing swing; double alpha, strike, slope, fwd, drop, ref_y, roll, turn; int has_w; double w[3], hd, psi, over, behind; } cm_leg_state;
 enum { CM_JUMP_NONE, CM_JUMP_PREP, CM_JUMP_PUSH, CM_JUMP_AIR, CM_JUMP_LAND };
 typedef struct { int stage, landed, pounce, struck, bumped, fell; double t, vy, y, v0, phi, acc, vx, top; } cm_jump;
@@ -194,9 +195,11 @@ typedef struct {
 /* How the motion is styled: 1 is the plain setting for the first five. still (0..1) takes the life out of a standing
    body: no shifting of weight, no breathing, no looking about (0: alive, the usual).
    life (0..1), for people: how much changes from one step to the next, how much they look about and shift from leg to
-   leg when they stand (0: every stride the same, as a clip that loops needs it; 1: as people are). */
-typedef struct { double bounce, stride, arm, lean, step, snap, still, life; } cm_style;
-extern const cm_style CM_STYLE;                /* 1, 1, 1, 1, 1, 0.3, 0, 0 */
+   leg when they stand (0: every stride the same, as a clip that loops needs it; 1: as people are).
+   stairs (0..1), for people: how much they take steps in the ground as steps (1: a foot whole on each tread; 0: as any
+   uneven ground). Start from CM_STYLE, so that a field added later has its usual value. */
+typedef struct { double bounce, stride, arm, lean, step, snap, still, life, stairs; } cm_style;
+extern const cm_style CM_STYLE;                /* 1, 1, 1, 1, 1, 0.3, 0, 0, 1 */
 
 /* Ground height at a point of the world. */
 typedef double (*cm_terrain_fn)(double x, double z, void *user);
@@ -326,6 +329,10 @@ typedef struct cm_state {
   double habit[CM_HABITS], vary[8], vary_now[8], stride_k, aim_k, tall;
   struct { double t, wait, yaw, pitch, eye[2]; cm_spring head[2]; } look;
   struct { double t, wait; int side; cm_spring x; } rest;
+  /* stairs, as a person feels them once a step: the edges ahead (where, how much up or down, the height before), the
+     depth of the treads and the height of the steps, how many are taken in a stride, up (1) or down (-1), the way the
+     ground slopes; how much the body is on stairs, eased; what speed it has gained going down; how far its steps are off the treads */
+  struct { int n, many, way; double edge[CM_MAX_EDGES][3], deep, rise, slope, on, push, off; } tread;
   int legs;
   cm_leg_state leg[CM_MAX_LEGS];
   int n_events;                                /* read, then set to 0 */
@@ -494,9 +501,12 @@ CM_API int cm_body_init(void *body, const char *character, const double *style);
 /* The ground: flat; a sum of n waves (height kx kz phase each: height * sin(kx x + kz z + phase)) with, if has_wall,
    wall_h more beyond x = wall_x; or a grid of heights, nx by nz, cell apart, from (x0, z0), row after row along x -
    between its points the height is blended, beyond its edge it is the edge's. The grid is not copied: it has to stay.
+   Stairs: from x on, n steps, each rise high and deep deep, up (rise below 0: down); top metres beyond the last edge as
+   many the other way. They are added to the waves last given (or to flat ground), and gone when others are given.
    After changing the ground, cm_body_reset starts the body again on it, standing at the origin. */
 CM_API void cm_body_ground_flat(void *body);
 CM_API int cm_body_ground_waves(void *body, int n, const double *waves, int has_wall, double wall_x, double wall_h);
+CM_API int cm_body_ground_steps(void *body, double x, double rise, double deep, int n, double top);
 CM_API int cm_body_ground_grid(void *body, double x0, double z0, double cell, int nx, int nz, const double *heights);
 CM_API void cm_body_reset(void *body);
 CM_API void cm_body_place(void *body, double x, double z, double heading);

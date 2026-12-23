@@ -14,7 +14,7 @@
    A run marked "stage": 2 uses only what the ground step reads (speed, crouch, steer, heading, dir, jump, hit,
    move, pounce).  For those, spec/ground/<id>.txt is written too, a replay that needs no JSON reader:
      # id character steps-a-second steps sample-every
-     g nwaves [height kx kz phase]... wall x h  water level
+     g nwaves [height kx kz phase]... wall x h  water level  and, if there are any, steps: 1 x rise deep n top
      i step  <19 input numbers>           the inputs from this step on (see inputLine below)
      p n v1 ... vn                        what the ground step left behind (see groundLine below)
 
@@ -28,7 +28,8 @@
    every number the events have carried (positions, velocities, which gun or hand), and the mode the body is in
    (0 ground, 1 ladder, 2 ragdoll, 3 swim, 4 fly, 5 ledge, 6 ride).
 
-   The ground:  { "waves": [[height, kx, kz, phase], ...], "wall": { "x": 3, "h": 2.3 } }
+   The ground:  { "waves": [[height, kx, kz, phase], ...], "wall": { "x": 3, "h": 2.3 }, "steps": { "x": 3, "rise": 0.17, "deep": 0.29, "n": 10, "top": 1.5 } }
+   steps: from x on, n steps of that rise, their treads that deep; top beyond the last edge, the same number the other way.
    height(x, z) = sum of height * sin(kx * x + kz * z + phase), plus h beyond the wall.  No waves: flat.
    "water": level puts a level water surface at that height (a fish with no water given is in water everywhere).
    For every third sample of a whole-body run, spec/skeleton/<id>.txt has what the live skeleton makes of that pose
@@ -56,11 +57,12 @@ const STYLE0 = { bounce: 1, stride: 1, arm: 1, lean: 1, step: 1, snap: 0.3, stil
 
 function ground(g) {
   g = g || {};
-  const w = g.waves || [], wall = g.wall;
+  const w = g.waves || [], wall = g.wall, st = g.steps;
+  const count = function (d) { return d < 0 ? 0 : Math.min(Math.floor(d / st.deep) + 1, st.n); };
   return function (x, z) {
     let y = 0; z = z || 0;
     for (let i = 0; i < w.length; i++) y += w[i][0] * Math.sin(w[i][1] * x + w[i][2] * z + w[i][3]);
-    return y + (wall && x > wall.x ? wall.h : 0);
+    return y + (wall && x > wall.x ? wall.h : 0) + (st ? st.rise * (count(x - st.x) - count(x - st.x - (st.n - 1) * st.deep - st.top)) : 0);
   };
 }
 // water: a level surface at the height given ("water": -0.2), or none
@@ -154,14 +156,15 @@ function play(sc) {
   const inp = { speed: 0 }, script = sc.script.slice(), lines = ['# ' + sc.id + ' ' + sc.character + ' ' + hz];
   let at = 0, lastIn = null, lands = 0, jumps = 0;
   const G2 = sc.stage === 2 ? [] : null, gw = (sc.ground && sc.ground.waves) || [], wl = sc.ground && sc.ground.wall;
+  const waterText = sc.ground && sc.ground.water != null ? ' 1 ' + fmt17(sc.ground.water) : ' 0 0', so = sc.ground && sc.ground.steps, stepsText = so ? ' 1 ' + [so.x, so.rise, so.deep, so.n, so.top].map(fmt17).join(' ') : '';
   if (G2) {
     G2.push('# ' + sc.id + ' ' + sc.character + ' ' + hz + ' ' + n + ' ' + every);
-    G2.push('g ' + gw.length + ' ' + [].concat.apply([], gw).map(fmt17).join(' ') + (gw.length ? ' ' : '') + (wl ? '1 ' + fmt17(wl.x) + ' ' + fmt17(wl.h) : '0 0 0') + (sc.ground && sc.ground.water != null ? ' 1 ' + fmt17(sc.ground.water) : ' 0 0'));
+    G2.push('g ' + gw.length + ' ' + [].concat.apply([], gw).map(fmt17).join(' ') + (gw.length ? ' ' : '') + (wl ? '1 ' + fmt17(wl.x) + ' ' + fmt17(wl.h) : '0 0 0') + waterText + stepsText);
   }
   play.ground = G2;
   // a whole-body replay for every run that stays on the ground (no calls into other modes)
   const whole = sc.stage === 2 || sc.stage === 3 || sc.stage === 4;
-  const B3 = whole ? ['# ' + sc.id + ' ' + sc.character + ' ' + hz + ' ' + n + ' ' + every, G2 ? G2[1] : 'g ' + gw.length + ' ' + [].concat.apply([], gw).map(fmt17).join(' ') + (gw.length ? ' ' : '') + (wl ? '1 ' + fmt17(wl.x) + ' ' + fmt17(wl.h) : '0 0 0') + (sc.ground && sc.ground.water != null ? ' 1 ' + fmt17(sc.ground.water) : ' 0 0')] : null;
+  const B3 = whole ? ['# ' + sc.id + ' ' + sc.character + ' ' + hz + ' ' + n + ' ' + every, G2 ? G2[1] : 'g ' + gw.length + ' ' + [].concat.apply([], gw).map(fmt17).join(' ') + (gw.length ? ' ' : '') + (wl ? '1 ' + fmt17(wl.x) + ' ' + fmt17(wl.h) : '0 0 0') + waterText + stepsText] : null;
   if (B3 && sc.ladder) B3.push('l ' + [sc.ladder.x, sc.ladder.y0, sc.ladder.spacing, sc.ladder.amp || 0, sc.ladder.freq || 0, sc.ladder.phase || 0].map(fmt17).join(' '));
   if (B3 && cmt) B3.push('m ' + sc.mount);
   if (B3 && (sc.style || sc.seed)) B3.push('s ' + [STYLE.bounce, STYLE.stride, STYLE.arm, STYLE.lean, STYLE.step, STYLE.snap, STYLE.still, STYLE.life, sc.seed || 0].map(fmt17).join(' '));

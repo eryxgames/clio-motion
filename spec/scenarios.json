@@ -9379,6 +9379,169 @@
      }
     ]
    ]
+  },
+  {
+   "id": "person_down_the_stairs",
+   "character": "person",
+   "seconds": 12,
+   "stage": 3,
+   "seed": 4,
+   "style": {
+    "life": 1
+   },
+   "ground": {
+    "steps": {
+     "x": 2.5,
+     "rise": -0.17,
+     "deep": 0.29,
+     "n": 12,
+     "top": 30
+    }
+   },
+   "script": [
+    [
+     0,
+     {
+      "speed": 1.3
+     }
+    ],
+    [
+     10.4,
+     {
+      "speed": 0
+     }
+    ]
+   ]
+  },
+  {
+   "id": "woman_up_and_down_the_stairs",
+   "character": "woman",
+   "seconds": 16,
+   "stage": 3,
+   "seed": 2,
+   "style": {
+    "life": 1
+   },
+   "ground": {
+    "steps": {
+     "x": 2.2,
+     "rise": 0.18,
+     "deep": 0.28,
+     "n": 8,
+     "top": 1.6
+    }
+   },
+   "script": [
+    [
+     0,
+     {
+      "speed": 1.2
+     }
+    ],
+    [
+     7.5,
+     {
+      "speed": 1.0
+     }
+    ],
+    [
+     13.5,
+     {
+      "speed": 0
+     }
+    ]
+   ]
+  },
+  {
+   "id": "soldier_runs_over_the_stairs",
+   "character": "soldier",
+   "seconds": 11,
+   "stage": 3,
+   "ground": {
+    "steps": {
+     "x": 4,
+     "rise": 0.16,
+     "deep": 0.31,
+     "n": 9,
+     "top": 3.0
+    }
+   },
+   "script": [
+    [
+     0,
+     {
+      "speed": 3.2
+     }
+    ],
+    [
+     6,
+     {
+      "speed": 2.4
+     }
+    ],
+    [
+     9.4,
+     {
+      "speed": 0
+     }
+    ]
+   ]
+  },
+  {
+   "id": "person_turns_on_the_stairs",
+   "character": "person",
+   "seconds": 12,
+   "stage": 2,
+   "ground": {
+    "waves": [
+     [
+      0.03,
+      0.7,
+      0.3,
+      1.0
+     ]
+    ],
+    "steps": {
+     "x": 2.0,
+     "rise": -0.16,
+     "deep": 0.3,
+     "n": 9,
+     "top": 30
+    }
+   },
+   "script": [
+    [
+     0,
+     {
+      "speed": 1.4
+     }
+    ],
+    [
+     3.6,
+     {
+      "speed": 0
+     }
+    ],
+    [
+     5.0,
+     {
+      "heading": 3.0
+     }
+    ],
+    [
+     6.4,
+     {
+      "speed": 1.4
+     }
+    ],
+    [
+     8.6,
+     {
+      "heading": 0,
+      "speed": 0.8
+     }
+    ]
+   ]
   }
  ]
 }

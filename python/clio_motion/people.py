@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import math
 
-from .kernel import Spring, clamp, decay, lerp, smooth
+from .kernel import G, Spring, clamp, decay, lerp, smooth
 
 STRIDE, ARM, ARM_SIDE, ELBOW, ELBOW_SIDE, LEAN, TURN, CHIN, LOOK, WIDTH, BOUNCE, OUT, HIPS = range(13)
 N_HABITS = 13
@@ -95,6 +95,106 @@ class Rest:
         self.t = self.wait = 0.0
         self.side = 0
         self.x = Spring()
+
+
+class Tread:
+    """Stairs, as a person feels them once a step: the edges ahead (where, how much up or down, the height before), the
+    depth of the treads and the height of the steps, how many are taken in a stride, up (1) or down (-1), the way the
+    ground slopes; how much the body is on stairs, eased; what speed it has gained going down; how far its steps are off
+    the treads."""
+    __slots__ = ("edges", "deep", "rise", "many", "way", "slope", "on", "push", "off")
+
+    def __init__(self):
+        self.edges = []
+        self.deep = self.rise = self.slope = self.on = self.push = self.off = 0.0
+        self.many = 1
+        self.way = 0
+
+
+def feel(S, terrain, L, most):
+    """What lies ahead: 40 places along the way; a drop or a face higher than most legs is no step."""
+    T = S.tread
+    x0 = S.x - 0.45 * L
+    st = 0.04 * L * (1 + 0.6 * clamp(S.v / (1.4 * math.sqrt(G * L)), 0, 1))
+    h = [terrain(x0 + i * st) for i in range(40)]
+    e = []
+    for i in range(1, 40):
+        d = h[i] - h[i - 1]
+        if abs(d) < 0.07 * L or abs(d) > most * L:
+            continue
+        a = x0 + (i - 1) * st
+        b = a + st
+        for _ in range(6):
+            m = 0.5 * (a + b)
+            hm = terrain(m)
+            if abs(hm - h[i - 1]) < abs(hm - h[i]):
+                a = m
+            else:
+                b = m
+        e.append((0.5 * (a + b), d, h[i - 1]))
+    total = way = up = 0.0
+    n = 0
+    for i in range(1, len(e)):
+        w = e[i][0] - e[i - 1][0]
+        if e[i][1] * e[i - 1][1] > 0 and 0.18 * L < w < 0.75 * L and e[i - 1][0] < S.x + 0.85 * L + 0.09 * S.v * S.v:
+            total += w
+            n += 1
+            way += e[i][1]
+            up += abs(e[i][1]) + abs(e[i - 1][1])
+    T.edges = e
+    T.deep = total / n if n else 0.0
+    if n:
+        T.rise = 0.5 * up / n
+    T.way = (1 if way > 0 else -1) if n else 0
+    j = math.floor(0.9 * L / st + 0.5)
+    T.slope = clamp((h[j] - h[0]) / (j * st), -1, 1)
+    if any(abs(h[i] - h[i - 1]) > most * L for i in range(1, j + 1)):      # (from half a leg behind to half a leg ahead)
+        T.slope = 0.0
+
+
+def on_tread(T, x, F, way, L):
+    """Where on the treads a foot that would come down at x is to go: with the ball near the edge going down, and well on going up."""
+    lo, hi = -1e9, 1e9
+    for e in T.edges:
+        if e[0] <= x:
+            lo = max(lo, e[0])
+        else:
+            hi = min(hi, e[0])
+    a = lo + (F["fb"] + F["hb"] + 0.02 * L if way < 0 else 0.09 * L)
+    b = hi - (0.3 * F["toe"] if way < 0 else F["toe"] + 0.045 * L)
+    return (b if way < 0 else 0.5 * (a + b)) if a > b else clamp(x, a, b)
+
+
+def pick_tread(T, x, F, way, L, other):
+    """Which tread: the one nearest to where the foot would come down, but as many treads on from the other foot as are
+    taken in a stride, where that is not much more than a tread away from it."""
+    a = on_tread(T, x, F, way, L)
+    if not T.deep or other is None:
+        return a
+    for _ in range(2):
+        m, lo, hi = 0, -1e9, 1e9
+        for e in T.edges:
+            if e[0] <= a:
+                lo = max(lo, e[0])
+                m += e[0] > other
+            else:
+                hi = min(hi, e[0])
+        if m == T.many or (m > T.many and lo < -1e8) or (m < T.many and hi > 1e8):
+            break
+        b = on_tread(T, lo - 1e-3 * L if m > T.many else hi + 1e-3 * L, F, way, L)
+        if abs(b - x) > 1.3 * T.deep:
+            break
+        a = b
+    return a
+
+
+def over_edges(T, x, F, L):
+    """How high a foot on its way over the treads has to be at x: up before the edge, down only when the heel is past it."""
+    y = -1e9
+    for at, d, h in T.edges:
+        if at - 0.30 * L < x < at + (0 if d > 0 else F["fb"] + F["hb"]):
+            y = max(y, h + (d + 0.04 * L) * smooth(at - 0.30 * L, at - 0.8 * F["toe"], x) if d > 0 else h + d * smooth(at + 0.02 * L, at + F["fb"] + F["hb"], x))
+    return y
 
 
 def set_seed(S, seed):

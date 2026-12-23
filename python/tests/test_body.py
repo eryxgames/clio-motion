@@ -16,7 +16,7 @@ sys.path.insert(0, os.path.join(ROOT, "python"))
 sys.path.insert(0, HERE)
 
 import clio_motion as cm  # noqa: E402
-from test_ground import ground, inputs as ground_inputs  # noqa: E402
+from test_ground import ground, inputs as ground_inputs, steps_of  # noqa: E402
 
 TOL = 1e-6
 KITS = (None, "rifle", "pistols", "sword", "hands", "case", "trolley", "chaingun", "chainguns", "shotgun", "rpg", "flamer")
@@ -130,7 +130,7 @@ def play(path):
     hz, steps, every = int(head[3]), int(head[4]), int(head[5])
     g = [float(x) for x in lines[1].split()[1:]]
     nw = int(g[0])
-    terrain = ground([g[1 + 4 * k: 5 + 4 * k] for k in range(nw)], (g[2 + 4 * nw], g[3 + 4 * nw]) if g[1 + 4 * nw] else None)
+    terrain = ground([g[1 + 4 * k: 5 + 4 * k] for k in range(nw)], (g[2 + 4 * nw], g[3 + 4 * nw]) if g[1 + 4 * nw] else None, steps_of(g))
     level = g[5 + 4 * nw] if len(g) > 5 + 4 * nw and g[4 + 4 * nw] else None
     water = (lambda x, z: level) if level is not None else None
     seed = 0

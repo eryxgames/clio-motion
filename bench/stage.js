@@ -76,10 +76,10 @@
     if (land.kind === 'flat') return 0;
     if (land.kind === 'rough') return 0.10 * Math.sin(x / 1.7) + 0.07 * Math.sin(z / 1.3 + 1) + 0.05 * Math.sin(x / 0.67 + 1.3) * Math.sin(z / 0.9);
     if (land.kind === 'hills') return 1.1 * Math.sin(x / 5.2) * Math.cos(z / 6.1);
-    var q = Math.abs(((x + 1000) % 12) - 6); return 0.16 * clamp(Math.floor((6 - q) / 0.36) - 5, 0, 7);
+    var q = Math.abs(((x + 1000) % 12) - 6); return 0.17 * clamp(Math.floor((6 - q - 1.6) / 0.29) + 1, 0, 10);
   }
   function layLand(cx, cz) {
-    var stairs = land.kind === 'stairs', c = stairs ? 0.12 : land.cell, cy = stairs ? 0.7 : land.cell, N = stairs ? 260 : land.N, Nz = stairs ? 60 : N, x0 = Math.round(cx / c) * c - N * c / 2, z0 = Math.round(cz / cy) * cy - Nz * cy / 2, k = x0 + ' ' + z0 + land.kind;
+    var stairs = land.kind === 'stairs', c = stairs ? 0.0725 : land.cell, cy = stairs ? 0.7 : land.cell, N = stairs ? 420 : land.N, Nz = stairs ? 40 : N, x0 = Math.round(cx / c) * c - N * c / 2, z0 = Math.round(cz / cy) * cy - Nz * cy / 2, k = x0 + ' ' + z0 + land.kind;
     if (Math.abs((land.cx == null ? 1e9 : land.cx) - cx) < 3 && Math.abs(land.cz - cz) < 3 && land.at === land.kind) return;
     land.at = land.kind; land.cx = cx; land.cz = cz; k = 0;
     var P = new Float32Array((N + 1) * (Nz + 1) * 3), Q = new Float32Array(P.length), I = new Uint32Array(N * Nz * 6), i, j, e = 0.02;

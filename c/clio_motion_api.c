@@ -18,6 +18,7 @@ typedef struct cm_body {
   cm_input in;
   int ground;                            /* 0 flat, 1 waves, 2 a grid */
   int nw, wall; double w[MAXW][4], wx, wh;
+  int steps; double sx, rise, deep, top; /* stairs on the waves: up from sx, and down again */
   double gx0, gz0, gcell; int gnx, gnz; const double *gh;
   cm_ladder ladder; double rungs[5];     /* y0 spacing amp freq phase */
   struct cm_body *mount;
@@ -27,13 +28,16 @@ typedef struct cm_body {
   int take, take_hand, take_item, put; double take_at[3], put_at[3];      /* asked for the next step */
 } cm_body;
 
+/* how many steps of a flight a point d beyond its first edge has behind it */
+static int steps_at(double d, double deep, int n) { return d < 0 ? 0 : (int)fmin(floor(d / deep) + 1, n); }
 static double height(double x, double z, void *user) {
   const cm_body *b = (const cm_body *)user;
   if (b->ground == 1) {
     double y = 0;
     int i;
     for (i = 0; i < b->nw; i++) y += b->w[i][0] * sin(b->w[i][1] * x + b->w[i][2] * z + b->w[i][3]);
-    return y + (b->wall && x > b->wx ? b->wh : 0);
+    y += b->wall && x > b->wx ? b->wh : 0;
+    return y + (b->steps ? b->rise * (steps_at(x - b->sx, b->deep, b->steps) - steps_at(x - b->sx - (b->steps - 1) * b->deep - b->top, b->deep, b->steps)) : 0);
   }
   if (b->ground == 2) {
     double u = (x - b->gx0) / b->gcell, v = (z - b->gz0) / b->gcell, fu, fv;
@@ -126,7 +130,14 @@ CM_API int cm_body_ground_waves(void *body, int n, const double *waves, int has_
   cm_body *b = (cm_body *)body;
   if (n < 0 || n > MAXW) return -1;
   if (n) memcpy(b->w, waves, (size_t)n * 4 * sizeof(double));
-  b->nw = n; b->wall = has_wall != 0; b->wx = wall_x; b->wh = wall_h; b->ground = 1;
+  b->nw = n; b->wall = has_wall != 0; b->wx = wall_x; b->wh = wall_h; b->steps = 0; b->ground = 1;
+  return 0;
+}
+CM_API int cm_body_ground_steps(void *body, double x, double rise, double deep, int n, double top) {
+  cm_body *b = (cm_body *)body;
+  if (n < 0 || !(deep > 0) || !(top >= 0)) return -1;
+  if (b->ground != 1) { b->nw = 0; b->wall = 0; b->ground = 1; }
+  b->sx = x; b->rise = rise; b->deep = deep; b->steps = n; b->top = top;
   return 0;
 }
 CM_API int cm_body_ground_grid(void *body, double x0, double z0, double cell, int nx, int nz, const double *heights) {

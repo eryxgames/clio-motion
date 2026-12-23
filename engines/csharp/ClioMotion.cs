@@ -44,6 +44,7 @@ namespace ClioMotion
         [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] static extern int cm_body_init(IntPtr body, byte[] character, double[] style);
         [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] static extern void cm_body_ground_flat(IntPtr body);
         [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] static extern int cm_body_ground_waves(IntPtr body, int n, double[] waves, int hasWall, double wallX, double wallH);
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] static extern int cm_body_ground_steps(IntPtr body, double x, double rise, double deep, int n, double top);
         [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] static extern int cm_body_ground_grid(IntPtr body, double x0, double z0, double cell, int nx, int nz, IntPtr heights);
         [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] static extern void cm_body_reset(IntPtr body);
         [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] static extern void cm_body_place(IntPtr body, double x, double z, double heading);
@@ -107,6 +108,14 @@ namespace ClioMotion
         {
             if (cm_body_ground_waves(mem, waves.Length / 4, waves.Length > 0 ? waves : new double[4], wall ? 1 : 0, wallX, wallH) != 0)
                 throw new ArgumentException("at most eight waves");
+            FreeGrid();
+        }
+
+        /// <summary>Stairs on the waves last given (or on flat ground): from x on, n steps, each rise high and deep
+        /// deep; top metres beyond the last edge as many the other way. A rise below 0 goes down first.</summary>
+        public void GroundSteps(double x, double rise, double deep, int n, double top = 1)
+        {
+            if (cm_body_ground_steps(mem, x, rise, deep, n, top) != 0) throw new ArgumentException("steps need a depth above 0");
             FreeGrid();
         }
 

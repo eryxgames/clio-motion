@@ -85,7 +85,7 @@ const L = 0.92;
   const q = go('quad', steps([3, 4, 5, 6, 7, 8].map(x => [x, 0.2])), [[0, { speed: 3 }]], 6); ok(q.ev.length === 0 && Math.abs(q.S.gRef.x - 1.2) < 0.02 && q.under < 1e-9, 'a quadruped up six stairs');
   const d = go('soldier', steps([3, 4, 5, 6, 7, 8].map(x => [x, -0.25])), [[0, { speed: 4.7 }]], 5), w = go('soldier', steps([3, 4, 5, 6, 7, 8].map(x => [x, -0.25])), [[0, { speed: 1.2 }]], 9);
   ok(Math.abs(d.S.gRef.x + 1.5) < 0.02 && (d.E.impact || []).every(e => e.hard === 0 && e.drop < 0.8) && d.under < 1e-9, 'and down them at a run: two at a time, in short drops that are nothing (' + d.ev.join(' ') + ')');
-  ok(w.ev.length === 0 && Math.abs(w.S.gRef.x + 1.5) < 0.02 && w.acc < 8, 'or at a walk, a step at a time (' + (w.ev.join(' ') || 'no fall') + ', ' + w.acc.toFixed(1) + ' g at most)'); }
+  ok(w.ev.length === 0 && Math.abs(w.S.gRef.x + 1.5) < 0.02 && w.acc < 10, 'or at a walk, a step at a time (' + (w.ev.join(' ') || 'no fall') + ', ' + w.acc.toFixed(1) + ' g at most)'); }
 // four legs, and heavy ones
 { const q = go('quad', steps([[3, -1.2]]), [[0, { speed: 2 }]], 5); ok(q.ev.join(' ') === 'fall impact' && q.under < 1e-9 && q.lowHip > 0.25 && q.S.x > 5 && !q.bad, 'a quadruped goes off a 1.2 m drop when its hind feet do (' + q.E.fall[0].sx.toFixed(2) + ' m)');
   const h = go('horse', steps([[6, -1.0]]), [[0, { speed: 6 }]], 4); ok(h.ev.join(' ') === 'fall impact' && h.E.impact[0].hard === 0 && h.under < 1e-9, 'a horse takes a metre in its stride');

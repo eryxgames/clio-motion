@@ -92,6 +92,8 @@ def replay(path):
         if seed:
             b.life((style or {}).get("life", 0), seed)
         b.ground_waves(waves, wall)
+        if len(g) > 11 + 4 * nw and g[6 + 4 * nw]:
+            b.ground_steps(*g[7 + 4 * nw: 10 + 4 * nw], int(g[10 + 4 * nw]), g[11 + 4 * nw])
         if len(g) > 5 + 4 * nw and g[4 + 4 * nw]:
             b.water(g[5 + 4 * nw])
         b.reset()

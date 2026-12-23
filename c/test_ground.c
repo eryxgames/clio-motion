@@ -13,14 +13,17 @@
 #define MAXV 400
 #define MAXLINE 16384
 
-typedef struct { int n; double w[MAXW][4]; int wall; double wx, wh; } ground;
+typedef struct { int n; double w[MAXW][4]; int wall; double wx, wh; int steps; double sx, rise, deep, top; } ground;
 
+/* how many steps of a flight a point d beyond its first edge has behind it */
+static int steps_at(double d, double deep, int n) { return d < 0 ? 0 : (int)fmin(floor(d / deep) + 1, n); }
 static double height(double x, double z, void *user) {
   const ground *g = (const ground *)user;
   double y = 0;
   int i;
   for (i = 0; i < g->n; i++) y += g->w[i][0] * sin(g->w[i][1] * x + g->w[i][2] * z + g->w[i][3]);
-  return y + (g->wall && x > g->wx ? g->wh : 0);
+  y += g->wall && x > g->wx ? g->wh : 0;
+  return y + (g->steps ? g->rise * (steps_at(x - g->sx, g->deep, g->steps) - steps_at(x - g->sx - (g->steps - 1) * g->deep - g->top, g->deep, g->steps)) : 0);
 }
 static int numbers(char *p, double *v, int most) {
   int n = 0;
@@ -61,6 +64,7 @@ static int play(const char *path, int *samples, double *worst) {
   if (g.n > MAXW || n < 4 + 4 * g.n) { fclose(f); return -1; }
   for (k = 0; k < g.n; k++) memcpy(g.w[k], v + 1 + 4 * k, 4 * sizeof(double));
   g.wall = v[1 + 4 * g.n] != 0; g.wx = v[2 + 4 * g.n]; g.wh = v[3 + 4 * g.n];
+  if (n > 6 + 4 * g.n && v[6 + 4 * g.n] != 0) { const double *q = v + 7 + 4 * g.n; g.sx = q[0]; g.rise = q[1]; g.deep = q[2]; g.steps = (int)q[3]; g.top = q[4]; }
   cm_state_init(&S, ch, height, &g);
   memset(&in, 0, sizeof in);
   while (i < steps) {

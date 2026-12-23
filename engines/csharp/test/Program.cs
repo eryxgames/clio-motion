@@ -79,6 +79,7 @@ namespace ClioMotion.Test
                 var body = new Body(name, style);
                 if (life != 0 || seed != 0) body.Life(life, seed);
                 body.GroundWaves(waves, wall, wall ? g[2 + 4 * nw] : 0, wall ? g[3 + 4 * nw] : 0);
+                if (g.Length > 11 + 4 * nw && g[6 + 4 * nw] != 0) body.GroundSteps(g[7 + 4 * nw], g[8 + 4 * nw], g[9 + 4 * nw], (int)g[10 + 4 * nw], g[11 + 4 * nw]);
                 if (g.Length > 5 + 4 * nw && g[4 + 4 * nw] != 0) body.Water(g[5 + 4 * nw]);
                 body.Reset();
                 return body;

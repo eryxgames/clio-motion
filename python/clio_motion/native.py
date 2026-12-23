@@ -73,6 +73,7 @@ def _declare(lib):
     for name, res, args in (
             ("cm_version", c.c_char_p, []), ("cm_body_size", c.c_int, []), ("cm_body_init", c.c_int, [P, c.c_char_p, D]),
             ("cm_body_ground_flat", None, [P]), ("cm_body_ground_waves", c.c_int, [P, c.c_int, D, c.c_int, c.c_double, c.c_double]),
+            ("cm_body_ground_steps", c.c_int, [P, c.c_double, c.c_double, c.c_double, c.c_int, c.c_double]),
             ("cm_body_ground_grid", c.c_int, [P, c.c_double, c.c_double, c.c_double, c.c_int, c.c_int, D]),
             ("cm_body_reset", None, [P]), ("cm_body_place", None, [P, c.c_double, c.c_double, c.c_double]),
             ("cm_body_step", c.c_int, [P, D, c.c_double]), ("cm_body_call", c.c_int, [P, c.c_int, D]),
@@ -332,6 +333,12 @@ class Body:
         flat = (ctypes.c_double * max(1, 4 * len(waves)))(*[c for w in waves for c in w])
         if self.lib.cm_body_ground_waves(self.ptr, len(waves), flat, 1 if wall else 0, wall[0] if wall else 0.0, wall[1] if wall else 0.0):
             raise ValueError("at most eight waves")
+
+    def ground_steps(self, x, rise, deep, n, top=1.0):
+        """Stairs on the waves last given (or on flat ground): from x on, n steps, each ``rise`` high and ``deep`` deep;
+        ``top`` metres beyond the last edge as many the other way. A rise below 0 goes down first."""
+        if self.lib.cm_body_ground_steps(self.ptr, x, rise, deep, n, top):
+            raise ValueError("steps need a depth above 0")
 
     def ground_grid(self, x0, z0, cell, nx, nz, heights):
         """Heights at the points of a grid, ``nx`` by ``nz``, ``cell`` apart, from (x0, z0), row after row along x."""
