@@ -23,7 +23,7 @@ button, input { font: inherit; color: inherit; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .stage { position: relative; height: 100%; overflow: hidden; background: var(--air); }
 #view { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; } #over { display: none; pointer-events: none; }
-.film .stage { background: var(--bg); } .film #view, .film #over { display: block; position: absolute; } .film .title { display: none; }
+.film .stage { background: var(--bg); } .film #view, .film #over { display: block; position: absolute; } .film .title, .film .clock { display: none; }
 .title { position: absolute; left: 20px; top: 14px; pointer-events: none; }
 h1 { font: 900 40px/1 var(--display); letter-spacing: 0.02em; text-transform: uppercase; margin: 0; } #mark { display: none; height: 34px; width: auto; fill: currentColor; }
 .title[data-t="lab"] #mark { display: block; margin-bottom: 7px; } .title[data-t="lab"] h1 { font: 700 21px/1 var(--display); text-transform: none; }
@@ -49,7 +49,7 @@ dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 3px 14px; m
 .what { color: var(--muted); font-size: 14px; margin: 14px 0 -4px; } progress { width: 100%; height: 10px; accent-color: var(--accent); } #clip { display: block; width: 100%; max-height: 420px; background: var(--bg); margin: 8px 0; }
 a { color: inherit; text-decoration-color: var(--accent); }
 @media (max-width: 760px) {
-  html, body { height: auto; } body { display: block; } .stage { height: 62vh; min-height: 340px; position: sticky; top: 0; z-index: 1; } aside { height: auto; border-left: 0; border-top: 1px solid var(--line); padding: 16px 16px 40px; } h1 { font-size: 30px; } #mark { height: 28px; } .film .clock { display: none; } .title { left: 16px; top: 10px; } .clock { top: auto; bottom: 12px; right: 12px; }
+  html, body { height: auto; } body { display: block; } .stage { height: 62vh; min-height: 340px; position: sticky; top: 0; z-index: 1; } aside { height: auto; border-left: 0; border-top: 1px solid var(--line); padding: 16px 16px 40px; } h1 { font-size: 30px; } #mark { height: 28px; } .title { left: 16px; top: 10px; } .clock { top: auto; bottom: 12px; right: 12px; }
 }
 </style>
 </head>
@@ -172,7 +172,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
 
   var CHARACTERS = {
     soldier: {
-      id: 'soldier', label: 'Soldier', kind: 'biped', L: 0.92, rootHeight: 0.89, crouchDrop: 0.40, runDrop: -0.015,
+      id: 'soldier', label: 'Soldier', kind: 'biped', L: 0.92, rootHeight: 0.89, crouchDrop: 0.40, runDrop: -0.022,
       vmax: 6.5, viewH: 2.25, jumpH: 0.45, bob: 1, sway: 1, liftWalk: 0.075, liftRun: 0.30, runStride: 1,
       legs: [
         leg('R', 1, [0, 0, 0.10], [0.02, 0.10], 0.44, 0.43, [1, 0, 0], HUMAN_FOOT),
@@ -180,7 +180,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
       ],
       gait: { walk: { phases: [0, 0.5], duty: [0.66, 0.58] }, run: { phases: [0, 0.5], duty: [0.37, 0.25] }, frRun: 0.5, frMax: 5 },
       human: true,        // walks and runs as people do: see 'People' below
-      tall: 0.015,        // how much higher than rootHeight the hips are held when nothing is being done but standing, walking or running (m)
+      tall: 0.022,        // how much higher than rootHeight the hips are held when nothing is being done but standing, walking or running (m)
       torso: { len: 0.50, neck: 0.13, headR: 0.115, shoulderW: 0.19 },
       arms: { upper: 0.29, lower: 0.27 },
       // in water: how fast it swims, and its weight for its size against water's (with kit, a little more: it has to work to stay up)
@@ -389,16 +389,33 @@ a { color: inherit; text-decoration-color: var(--accent); }
      swingFoot(s, run, Fr): how far the foot is tipped, toes down (radians).
      Each is two humps: one early, as the leg folds, and one late, as the shin comes through. */
   function humps(s, run) {
-    var a = Math.sin(Math.PI * Math.pow(s, lerp(0.50, 0.68, run))), b = Math.sin(Math.PI * Math.pow(s, 2.7));
+    var a = Math.sin(Math.PI * Math.pow(s, lerp(0.40, 0.68, run))), b = Math.sin(Math.PI * Math.pow(s, lerp(2.1, 2.7, run)));
     return [Math.max(a, 0), Math.max(b, 0)];
   }
   function swingUp(s, run, Fr) {
     var h = humps(s, run);
-    return lerp(0.070, clamp(0.12 + 0.10 * Fr, 0, 0.40), run) * h[0] * h[0] * h[0] + lerp(0.085, 0.10, run) * h[1] * Math.sqrt(h[1]);
+    return lerp(0.046, clamp(0.12 + 0.10 * Fr, 0, 0.40), run) * h[0] * h[0] * h[0] + lerp(0.020, 0.10, run) * h[1] * Math.sqrt(h[1]);
   }
-  function swingFoot(s, run, Fr) {
-    var h = humps(s, run), q = h[0] * h[0];
-    return lerp(1.05, clamp(1.15 + 0.30 * Fr, 0, 1.95), run) * q * lerp(1, q, run) - lerp(0.35, 0.25, run) * h[1];
+  /* The same for how far along the foot is, 0 to 1 (swingOn), and its tilt from what it was at lift-off (from, still
+     rising by on a swing) to what it lands with (to). A walker's foot leaves slowly, is quickest half-way, and is all but still when it lands. */
+  function swingOn(s, run) { return s * (lerp(0.15, 0.20, run) + s * (lerp(3.5, 1.54, run) + s * (lerp(-3.55, 0.02, run) + s * lerp(0.9, -0.76, run)))); }
+  function swingFoot(s, run, Fr, from, on, to, own) {
+    var w = lerp(from + (s < 0.2 ? on * s * (1 - 5 * s) * (1 - 5 * s) : 0), to * lerp(1.2, 1, smooth(0.88, 1, s)), smooth(0.05, 0.90, s)); if (run <= 0) return w;
+    var h = humps(s, 1), q = h[0] * h[0], r = (from + (s < 0.2 ? on * s * (1 - 5 * s) * (1 - 5 * s) : 0)) * (1 - smooth(0, 0.3, s)) + own * (clamp(1.15 + 0.30 * Fr, 0, 1.95) * q * q - 0.25 * h[1]) + to * smooth(0.7, 1, s);
+    return lerp(w, r, run);
+  }
+  /* The heel of a walker's planted foot: how far it has come up (radians) when the hip is so far (in legs) in front of
+     the ball, of the most it will be in this stride. It eases off the ground from mid-step on, and rises quickly at the end. */
+  function heelUp(behind, most, moving) { return 0.075 * moving * smooth(-0.15, 0.08, behind) + 1.15 * Math.pow(clamp(behind / most, 0, 1.1), 2.4); }
+  // a person at ease stands with the ankles under the hips and the legs nearly straight: the feet are that much further forward for each bit the hips are higher
+  var EASY = 1.3;
+  // and then the foot goes over its toes: how much of the toes' length the ball of the foot is off the ground by
+  function toeRoll(behind, most) { return 0.60 * smooth(0.80, 1.05, behind / most); }
+  /* How high a walker's hips are above the ground: nearly the whole leg over the planted foot, and as low as two nearly
+     straight legs allow when both are down. [in the middle, half the way between lowest and highest] */
+  function hipsAt(ch, stride) {
+    var l = ch.legs[0].upper + ch.legs[0].lower, F = ch.legs[0].foot, x = Math.min(0.23 * stride, 0.5 * l), hi = F.ah + 0.992 * l, lo = F.ah + 0.020 * l + Math.sqrt(0.994 * l * l - x * x);
+    return [0.5 * (hi + lo) - ch.legs[0].attach[1], Math.max(0.5 * (hi - lo), 0)];
   }
 
   /* A person's own way of moving, and what changes from one step to the next.
@@ -495,7 +512,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
     };
     setSeed(S, 0);
     S.legs = ch.legs.map(function (l) {
-      return { ball: [l.rest[0], env.terrain(l.rest[0]), l.rest[1]], swing: null, alpha: 0, strike: 0, slope: 0, fwd: 0, drop: 0, refY: g0, w: null, hd: 0 };
+      var fx = l.rest[0] + (ch.human ? EASY * ch.tall : 0); return { ball: [fx, env.terrain(fx), l.rest[1]], swing: null, alpha: 0, strike: 0, slope: 0, fwd: 0, drop: 0, refY: g0, w: null, hd: 0 };
     });
     if (ch.fish) { S.mode = 'swim'; S.y = S.lastY = g0 + 1.5 * ch.L; }
     return S;
@@ -601,7 +618,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
       if (J.stage === 'push' && S.hop.x >= 0) {
         // (the take-off speed belongs to standing height: what the last step went past it is taken off, so the top of the
         // jump is where it should be however long the steps are)
-        J.stage = 'air'; J.t = 0; J.vy = Math.sqrt(Math.max(J.v0 * J.v0 - 2 * G * Math.max(S.hop.x, 0), 0.25 * J.v0 * J.v0)); J.y = J.top = S.y; S.reachDrop = 0;
+        J.stage = 'air'; J.t = 0; J.vy = Math.sqrt(Math.max(J.v0 * J.v0 - 2 * G * (ch.human ? S.y - S.gRef.x - ch.rootHeight : Math.max(S.hop.x, 0)), 0.25 * J.v0 * J.v0)); J.y = J.top = S.y; S.reachDrop = 0;
         if (J.pounce) { S.v = Math.max(S.v, J.vx); S.a = 0; }
         J.phi = frac(0.02 - gp.phases[0] + 1);                 // the stride phase to land in
         for (i = 0; i < n; i++) {
@@ -697,7 +714,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
     // fighting stance: the feet stand staggered, one ahead and one behind, while on guard
     spring(S.stance, standing && ch.fight && S.guard.x > 0.5 ? 1 : 0, 14, 1, dt);
     var stK = ch.fight ? clamp(S.stance.x, 0, 1) : 0;
-    function restOf(k) { var r0 = ch.legs[k].rest, so = stK > 0 ? ch.fight.stance[k] : null; return so ? [r0[0] + stK * so[0], r0[1] + stK * so[1]] : r0; }
+    function restOf(k) { var r0 = ch.legs[k].rest, so = stK > 0 ? ch.fight.stance[k] : null; return so ? [r0[0] + stK * so[0], r0[1] + stK * so[1]] : ch.human ? [r0[0] + EASY * Math.max(S.tall, 0) * (1 - gp.moving), r0[1]] : r0; }
     // feet are remembered in the world: find where each one is in the body's frame this step
     for (i = 0; i < S.legs.length; i++) {
       lg = S.legs[i]; var swp = lg.swing;
@@ -750,7 +767,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
       lg.psi = psi;
       lg.drop *= Math.exp(-dt / 0.03);
       if (!lg.swing && !standing && psi >= gp.duty) {
-        lg.swing = { s: 0, psi0: Math.min(psi, 0.97), start: lg.ball.slice(), alpha0: lg.alpha, manual: false, rate: 0, ty: lg.ball[1] };
+        lg.swing = { s: 0, psi0: Math.min(psi, 0.97) - (ch.human ? dt / gp.period : 0), start: lg.ball.slice(), alpha0: lg.alpha, roll0: lg.roll || 0, on: (lg.turn || 0) * (1 - gp.duty) * gp.period / gp.Tn, manual: false, rate: 0, ty: lg.ball[1] };
       }
       var sw = lg.swing;
       if (sw) {
@@ -762,7 +779,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
         sw.tRem = tRem;
         // land ahead of the hip so that mid-stance ends up under it; allow for speeding up or slowing down
         var vL = clamp(S.v + S.a * tRem, 0, ch.vmax);
-        var lead = 0.5 * gp.duty * gp.stride * Math.pow(clamp(vL / Math.max(S.v, 0.05 * Math.sqrt(G * L)), 0.4, 1.8), 0.6);
+        var lead = (0.5 * gp.duty + (ch.human ? 0.013 * (1 - gp.run) : 0)) * gp.stride * Math.pow(clamp(vL / Math.max(S.v, 0.05 * Math.sqrt(G * L)), 0.4, 1.8), 0.6);
         if (sw.manual) {
           var pl = frac(psi + tRem / gp.period);
           lead = standing || pl >= gp.duty ? 0 : S.v * gp.period * (gp.duty - pl - gp.duty / 2);
@@ -810,8 +827,9 @@ a { color: inherit; text-decoration-color: var(--accent); }
         }
         if (over) ty = S.gRef.x;                                   // nothing there to step on: the foot goes out over the drop, and the body follows it down
         sw.tx = tx; sw.ty = ty; sw.tz = tz;
-        var e = ease(ch.human ? Math.pow(sw.s, 1 + 0.15 * gp.run) : sw.s, st.snap);
-        var bx = lerp(sw.start[0], tx, e), bz = lerp(sw.start[2], tz, e);
+        var on0 = sw.roll0 ? (ld.foot.toe - Math.sqrt(ld.foot.toe * ld.foot.toe - sw.roll0 * sw.roll0)) * dx : 0;
+        var e = ch.human && !sw.manual ? swingOn(sw.s, gp.run) : ease(sw.s, st.snap);
+        var bx = lerp(sw.start[0] + on0, tx, e), bz = lerp(sw.start[2], tz, e);
         // on its way the foot keeps as far out to its side as where it left the ground or where it is going, whichever
         // is nearer the middle (the body turning over it would otherwise draw it in under the body and through the
         // other leg), and it goes round a planted foot of the other side, on its own side of it
@@ -834,11 +852,11 @@ a { color: inherit; text-decoration-color: var(--accent); }
         var ey = up ? 1 - Math.pow(1 - sw.s, 3) : Math.pow(sw.s, 3);    // rise early onto a ledge, drop late off one
         var eY = lerp(e, ey, clamp(Math.abs(ty - sw.start[1]) / (0.1 * L), 0, 1));
         var own = ch.human && !sw.manual ? clamp(dist / (0.3 * L), 0.2, 1) * st.step * (1 + 0.12 * vn[6]) : 0;      // a person's step (a shuffle on the spot is anybody's)
-        var by = lerp(sw.start[1], ty, eY) + (own ? own * L * swingUp(sw.s, S.run, gp.Fr) : lift * Math.sin(Math.PI * sw.s));
+        var by = lerp(sw.start[1], ty, eY) + (own ? own * L * swingUp(sw.s, S.run, gp.Fr) + (sw.roll0 || 0) * (1 - smooth(0, 0.45, sw.s)) : lift * Math.sin(Math.PI * sw.s));
         by = Math.max(by, terrain(bx, bz) + 0.004 * L);
         if (ld.foot) {
           var landA = -ld.foot.strike * (1 - 0.8 * S.run) * clamp(dist / (0.3 * L), 0, 1) * (sw.manual ? 0.3 : 1);
-          lg.alpha = own ? sw.alpha0 * (1 - smooth(0, 0.3, sw.s)) + own * swingFoot(sw.s, S.run, gp.Fr) + landA * smooth(0.7, 1, sw.s)
+          lg.alpha = own ? swingFoot(sw.s, S.run, gp.Fr, sw.alpha0, sw.on || 0, landA, own)
             : sw.alpha0 * (1 - smooth(0, 0.55, sw.s)) + landA * smooth(0.5, 0.95, sw.s);
         }
         if (done && over) { done = false; sw.s = 1; }
@@ -895,12 +913,13 @@ a { color: inherit; text-decoration-color: var(--accent); }
     }
     var cp = Math.cos(pitch), sn = Math.sin(pitch);
 
-    if (ch.human) S.tall += ((J || S.act || S.carry || S.stun > 0 || inp.guard || S.guard.x > 0.05 ? 0 : ch.tall * (1 - S.crouch) * (1 - 0.4 * gp.run) * (1 - S.wade) * dx * dx) - S.tall) * decay(12 / Tn0, dt);
+    if (ch.human) S.tall += ((J || S.act || S.carry || S.stun > 0 || inp.guard || S.guard.x > 0.05 ? 0 : lerp(ch.tall, hipsAt(ch, gp.stride)[0] - ch.rootHeight, gp.moving * (1 - gp.run)) * (1 - S.crouch) * (1 - 0.4 * gp.run) * (1 - S.wade) * dx * dx) - S.tall) * decay(12 / Tn0, dt);
     var h = ch.rootHeight * (1 - ch.crouchDrop * S.crouch) * (1 - ch.runDrop * gp.run) + S.tall;
     var phiMid = gp.duty / 2 - gp.phases[0];
-    var c = Math.cos(2 * TAU * (S.phase - phiMid));
-    c = (c < 0 ? -1 : 1) * Math.pow(Math.abs(c), 1 - 0.6 * st.snap);
-    var bob = st.bounce * (1 + 0.15 * hb.bounce) * ch.bob * gp.moving * ((1 - gp.run) * gp.Aw - gp.run * gp.Ar) * c * (1 - 0.6 * S.wade);
+    function rise(ph) { var c0 = Math.cos(2 * TAU * (ph - phiMid)); return (c0 < 0 ? -1 : 1) * Math.pow(Math.abs(c0), 1 - 0.6 * st.snap); }
+    var c = rise(S.phase);
+    var bobA = st.bounce * (1 + 0.15 * hb.bounce) * ch.bob * gp.moving * ((1 - gp.run) * (ch.human ? lerp(gp.Aw, hipsAt(ch, gp.stride)[1], dx * dx * (1 - S.crouch)) : gp.Aw) - gp.run * gp.Ar) * (1 - 0.6 * S.wade), bob = bobA * c;
+    var bobL = ch.human ? (bobA * rise(-gp.phases[0]) - bob) * (1 - gp.run) : 0;      // how much lower a walker's hips will be when a foot comes down
     if (gp.gal > 1e-3) bob = lerp(bob, st.bounce * ch.bob * 0.075 * L * Math.cos(TAU * (S.phase - 0.95)), gp.gal);   // one rise and fall a stride, highest in flight
     var sway = 0.02 * L * ch.sway * (1 - gp.run) * gp.moving * Math.cos(TAU * (S.phase - phiMid)) * ch.legs[0].side;
     // idle: slow weight shifts; the planted feet stay put, so the knees and hips do the work
@@ -953,18 +972,20 @@ a { color: inherit; text-decoration-color: var(--accent); }
       if (ld.foot) {
         var F = ld.foot;
         if (!lg.swing) {
-          lg.strike *= Math.exp(-dt / (0.035 * gp.Tn));
-          var behind = (hip[0] - ball[0]) / L;
-          lg.alpha = lg.strike + F.heelLift * (ch.human ? smooth(lerp(0.12, 0.06, gp.run), lerp(0.44, 0.46, gp.run), behind) + 0.25 * smooth(0.44, 0.60, behind) : smooth(0.2, 0.62, behind)) * (0.4 + 0.6 * gp.moving);
+          lg.strike *= Math.exp(-dt / ((ch.human ? 0.026 : 0.035) * gp.Tn));
+          var behind = (hip[0] - ball[0]) / L, most = ch.human ? Math.max(lerp(0.42, (0.5 * gp.duty - 0.013) * gp.stride / L, 0.8), 0.2) : 1;
+          var was = lg.alpha; lg.alpha = lg.strike + (ch.human ? lerp(heelUp(behind, most, gp.moving), F.heelLift * (smooth(0.06, 0.46, behind) + 0.25 * smooth(0.44, 0.60, behind)), gp.run) : F.heelLift * smooth(0.2, 0.62, behind)) * (0.4 + 0.6 * gp.moving);
+          lg.turn = ch.human ? clamp((lg.alpha - was) / dt * gp.Tn, 0, 15) : 0;      // how fast it tips, for the swing to go on with
+          lg.roll = ch.human ? F.toe * toeRoll(behind, most) * gp.moving * (1 - gp.run) : 0;
         }
         var al = lg.alpha + (lg.swing ? 0 : TIPTOE * (S.actRise || 0)), rot = al - (lg.swing ? 0 : lg.slope);
         var ca = Math.cos(rot), sa = Math.sin(rot);
-        var b2 = [ball[0], ball[1] + Math.max(0, (F.fb + F.hb) * Math.sin(-al)), ball[2]];   // toes up: pivot on the heel
+        var up2 = lg.swing ? 0 : lg.roll, b2 = [ball[0] + (up2 ? F.toe - Math.sqrt(F.toe * F.toe - up2 * up2) : 0), ball[1] + Math.max(0, (F.fb + F.hb) * Math.sin(-al)) + up2, ball[2]];   // toes up: pivot on the heel
         ankle = [b2[0] - F.fb * ca + F.ah * sa, b2[1] + F.fb * sa + F.ah * ca, b2[2]];
         heel = [b2[0] - (F.fb + F.hb) * ca, b2[1] + (F.fb + F.hb) * sa, b2[2]];
         // the toes: flat on the ground while the heel comes up; in the air, in line with the foot
         var ta = rot > 0 ? (ch.human && lg.swing && !lg.swing.air ? rot * smooth(0, 0.25, lg.swing.s) : 0) : rot;
-        toe = ta === 0 ? [b2[0] + F.toe, b2[1], b2[2]] : [b2[0] + F.toe * Math.cos(ta), b2[1] - F.toe * Math.sin(ta), b2[2]];
+        toe = up2 ? [ball[0] + F.toe, ball[1], ball[2]] : ta === 0 ? [b2[0] + F.toe, b2[1], b2[2]] : [b2[0] + F.toe * Math.cos(ta), b2[1] - F.toe * Math.sin(ta), b2[2]];
         ball = b2;
         if (ch.human) {
           /* the foot keeps the way it was put down while the body turns over it, and swings round to the body's new way in the air; people's toes point a little out */
@@ -975,7 +996,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
       }
       footYaw[i] = fy; hips.push(hip); ankles.push({ ankle: ankle, heel: heel, toe: toe, ball: ball });
       if (!lg.swing) {
-        var Lmax = 0.985 * (ld.upper + ld.lower);
+        var Lmax = (ch.human ? lerp(0.9965, 0.9925, gp.run) : 0.985) * (ld.upper + ld.lower);
         var dh2 = Math.pow(ankle[0] - hip[0], 2) + Math.pow(ankle[2] - hip[2], 2);
         var top = ankle[1] + Math.sqrt(Math.max(Lmax * Lmax - dh2, 0));
         lg.over = hip[1] - top; lg.behind = hip[0] - ankle[0];
@@ -988,10 +1009,10 @@ a { color: inherit; text-decoration-color: var(--accent); }
            hips are already there and do not drop the moment it touches. */
         var sw3 = lg.swing, ws = sw3.air || sw3.tx == null || sw3.tz == null ? 0 : smooth(0.45, 1, sw3.s);
         if (ws > 0) {
-          var Lm2 = 0.985 * (ld.upper + ld.lower), hx3 = hip[0] + S.v * dx * (sw3.tRem || 0);
+          var Lm2 = (ch.human ? lerp(0.9965, 0.9925, gp.run) : 0.985) * (ld.upper + ld.lower), hx3 = hip[0] + S.v * dx * (sw3.tRem || 0);
           var px3 = ankle[0] + sw3.tx - lg.ball[0], py3 = ankle[1] + sw3.ty - lg.ball[1], pz3 = ankle[2] + sw3.tz - lg.ball[2];
           var d3 = Math.pow(px3 - hx3, 2) + Math.pow(pz3 - hip[2], 2);
-          need = Math.max(need, ws * (hip[1] - (py3 + Math.sqrt(Math.max(Lm2 * Lm2 - d3, 0)))));
+          need = Math.max(need, ws * (hip[1] + bobL - (py3 + Math.sqrt(Math.max(Lm2 * Lm2 - d3, 0)))));
         }
       }
       var raw = clamp((lg.ball[0] - hip[0]) / (0.5 * stanceTravel + 0.08 * L), -1, 1);
@@ -1005,7 +1026,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
         if (!lg.swing && lg.over > (ch.human ? 0.015 : 0.03) * L && lg.behind > 0 && down - 1 >= Math.max(1, (S.legs.length >> 1) - 1) && lg.psi < gp.duty - 0.02) {
           if (lg.psi > gp.duty - 0.2) {
             // close to its normal lift-off: simply start the real step a little early
-            lg.swing = { s: 0, psi0: lg.psi, early: true, start: lg.ball.slice(), alpha0: lg.alpha, manual: false, rate: 0, tx: lg.ball[0], ty: lg.ball[1], tz: lg.ball[2] };
+            lg.swing = { s: 0, psi0: lg.psi, early: true, start: lg.ball.slice(), alpha0: lg.alpha, roll0: lg.roll || 0, on: (lg.turn || 0) * (1 - gp.duty) * gp.period / gp.Tn, manual: false, rate: 0, tx: lg.ball[0], ty: lg.ball[1], tz: lg.ball[2] };
           } else {
             // far out of step (a gait change): one quick corrective step
             lg.swing = { s: 0, psi0: 0, start: lg.ball.slice(), alpha0: lg.alpha, manual: true, rate: 1 / Math.max(0.7 * (1 - gp.duty) * gp.period, 0.08 * gp.Tn), tx: lg.ball[0], ty: lg.ball[1], tz: lg.ball[2] };
@@ -1024,6 +1045,10 @@ a { color: inherit; text-decoration-color: var(--accent); }
     for (i = 0; i < S.legs.length; i++) {
       lg = S.legs[i]; ld = ch.legs[i];
       hips[i][1] -= S.reachDrop;
+      if (ch.human && lg.swing) {      // a leg in the air comes gently to its full length, and not with a snap
+        var an = ankles[i], full = ld.upper + ld.lower, r0 = len(sub(an.ankle, hips[i])) / full;
+        if (r0 > 0.985) { var in0 = mul(sub(hips[i], an.ankle), (r0 - 0.985 - 0.012 * (1 - Math.exp((0.985 - r0) / 0.012))) / r0 * (1 - smooth(0.88, 1, lg.swing.s))); ['ankle', 'heel', 'toe', 'ball'].forEach(function (q) { if (an[q]) an[q] = add(an[q], in0); }); }
+      }
       var k = ik2(hips[i], ankles[i].ankle, ld.upper, ld.lower, ch.human ? [1, 0, (ld.side > 0 ? 0.14 : -0.14) * gp.moving + 0.5 * footYaw[i]] : ld.pole);      // (a person's knees point a little out, and half-way to where the foot points)
       legs.push({
         hip: hips[i], knee: k.mid, ankle: k.end, heel: ankles[i].heel, toe: ankles[i].toe, ball: ankles[i].ball,
@@ -2065,7 +2090,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
   function civilian(id, label, kit) {
     var so = CHARACTERS.soldier, c = {}, k;
     for (k in so) c[k] = so[k];
-    c.id = id; c.label = label; c.vmax = 5.2; c.tall = 0.038;      // they stand straighter than a soldier does
+    c.id = id; c.label = label; c.vmax = 5.2; c.tall = 0.053;      // they stand straighter than a soldier does
     c.swim = { v: 1.4, density: 0.98 };
     c.mount = { type: 'held', kit: kit, civil: true, omega: so.mount.omega, aimOmega: so.mount.aimOmega, min: so.mount.min, max: so.mount.max, yaw: so.mount.yaw };
     return c;
@@ -6520,7 +6545,7 @@ var StageFilm = function (a) {
   var IDEAS = {
     life: { set: { speed: 1.35, n: 1, kit: 'hands', slow: false, close: false }, cam: [0.62, 0.05], f: { shot: 'life', turn: 'still', secs: 8, act: 'none', head: 'Same walk, with and without life', sub: 'Every step, glance and sway comes out a little different.' } },
     skin: { set: { speed: 1.4, n: 1, kit: 'hands', slow: false, close: false }, cam: [0.75, 0.08], f: { shot: 'skin', turn: 'still', secs: 8, act: 'none', head: 'No recorded motion', sub: 'Rules move a simple body. The model follows it.' } },
-    five: { set: { speed: 1.3, n: 5, kit: 'hands', slow: false, close: false }, cam: [0.10, 0.20], f: { shot: 'stage', turn: 'sway', secs: 9, act: 'none', head: 'Five people, one set of rules', sub: 'Each has a rhythm and a way of looking around.' } },
+    five: { set: { speed: 1.3, n: 5, kit: 'hands', slow: false, close: false }, cam: [-0.02, 0.20], f: { shot: 'stage', turn: 'sway', secs: 9, act: 'none', head: 'Five people, one set of rules', sub: 'Each has a rhythm and a way of looking around.' } },
     hands: { set: { speed: 0, n: 1, kit: 'hands', slow: false, close: true }, cam: [0.95, 0.16], f: { shot: 'stage', turn: 'still', secs: 8, act: 'take', head: 'A hand is never quite still', sub: 'It opens on the way, then closes to fit what it takes.' } },
     run: { set: { speed: 3.8, n: 1, kit: 'hands', slow: true, close: false }, cam: [1.05, 0.04], f: { shot: 'stage', turn: 'sway', secs: 8, act: 'none', head: 'A run, four times slower', sub: 'Shoulders, arms and head answer every step.' } }
   };

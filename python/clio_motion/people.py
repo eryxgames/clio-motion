@@ -12,29 +12,66 @@ from __future__ import annotations
 
 import math
 
-from .kernel import Spring, clamp, decay, lerp
+from .kernel import Spring, clamp, decay, lerp, smooth
 
 STRIDE, ARM, ARM_SIDE, ELBOW, ELBOW_SIDE, LEAN, TURN, CHIN, LOOK, WIDTH, BOUNCE, OUT, HIPS = range(13)
 N_HABITS = 13
 
 
 def humps(s, run):
-    a = math.sin(math.pi * math.pow(s, lerp(0.50, 0.68, run)))
-    b = math.sin(math.pi * math.pow(s, 2.7))
+    a = math.sin(math.pi * math.pow(s, lerp(0.40, 0.68, run)))
+    b = math.sin(math.pi * math.pow(s, lerp(2.1, 2.7, run)))
     return max(a, 0), max(b, 0)
 
 
 def swing_up(s, run, fr):
     """How high the ball of the foot is, as a share of the leg, s (0..1) of the way through its swing."""
     a, b = humps(s, run)
-    return lerp(0.070, clamp(0.12 + 0.10 * fr, 0, 0.40), run) * a * a * a + lerp(0.085, 0.10, run) * b * math.sqrt(b)
+    return lerp(0.046, clamp(0.12 + 0.10 * fr, 0, 0.40), run) * a * a * a + lerp(0.020, 0.10, run) * b * math.sqrt(b)
 
 
-def swing_foot(s, run, fr):
-    """How far the foot is tipped, toes down (radians)."""
-    a, b = humps(s, run)
+def swing_on(s, run):
+    """How far along the foot is, 0 to 1: it leaves slowly, is quickest half-way, and is all but still when it lands."""
+    return s * (lerp(0.15, 0.20, run) + s * (lerp(3.5, 1.54, run) + s * (lerp(-3.55, 0.02, run) + s * lerp(0.9, -0.76, run))))
+
+
+def swing_foot(s, run, fr, start, on, to, own):
+    """How far the foot is tipped, toes down (radians): from what it was at lift-off (start, still rising by `on` a
+    swing) to what it lands with (to)."""
+    more = on * s * (1 - 5 * s) * (1 - 5 * s) if s < 0.2 else 0
+    w = lerp(start + more, to * lerp(1.2, 1, smooth(0.88, 1, s)), smooth(0.05, 0.90, s))
+    if run <= 0:
+        return w
+    a, b = humps(s, 1)
     q = a * a
-    return lerp(1.05, clamp(1.15 + 0.30 * fr, 0, 1.95), run) * q * lerp(1, q, run) - lerp(0.35, 0.25, run) * b
+    r = (start + more) * (1 - smooth(0, 0.3, s)) + own * (clamp(1.15 + 0.30 * fr, 0, 1.95) * q * q - 0.25 * b) + to * smooth(0.7, 1, s)
+    return lerp(w, r, run)
+
+
+def heel_up(behind, most, moving):
+    """The heel of a walker's planted foot: how far it has come up (radians) when the hip is so far (in legs) in front of
+    the ball, of the most it will be in this stride."""
+    return 0.075 * moving * smooth(-0.15, 0.08, behind) + 1.15 * math.pow(clamp(behind / most, 0, 1.1), 2.4)
+
+
+# a person at ease stands with the ankles under the hips and the legs nearly straight: the feet are that much further
+# forward for each bit the hips are higher
+EASY = 1.3
+
+
+def toe_roll(behind, most):
+    """And then the foot goes over its toes: how much of the toes' length the ball of the foot is off the ground by."""
+    return 0.60 * smooth(0.80, 1.05, behind / most)
+
+
+def hips_at(ch, stride):
+    """How high a walker's hips are above the ground: in the middle, and half the way between lowest and highest."""
+    g = ch["legs"][0]
+    n, ah = g["upper"] + g["lower"], g["foot"]["ah"]
+    x = min(0.23 * stride, 0.5 * n)
+    hi = ah + 0.992 * n
+    lo = ah + 0.020 * n + math.sqrt(0.994 * n * n - x * x)
+    return 0.5 * (hi + lo) - g["attach"][1], max(0.5 * (hi - lo), 0)
 
 
 def rnd(S):

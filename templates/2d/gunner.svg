@@ -1,98 +1,98 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd" id="clio-motion-gunner" width="560" height="1062" viewBox="0 0 560 1062">
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd" id="clio-motion-gunner" width="560" height="1063" viewBox="0 0 560 1063">
  <title>CLIo Motion drawing template: Gunner</title>
  <sodipodi:namedview pagecolor="#ffffff" bordercolor="#999999" inkscape:document-units="px" showgrid="false"/>
  <g inkscape:groupmode="layer" id="clio-guides-gunner" inkscape:label="Guide: Gunner (locked, leave as it is)" sodipodi:insensitive="true">
-  <line x1="28" y1="743.07" x2="532" y2="743.07" stroke="#b9bec6" stroke-width="1"/>
+  <line x1="28" y1="744.06" x2="532" y2="744.06" stroke="#b9bec6" stroke-width="1"/>
   <g id="clio-figure" opacity="0.38">
-   <line x1="285.11" y1="212.17" x2="281.73" y2="324.93" stroke="rgb(42,48,46)" stroke-width="49.36" stroke-linecap="round"/>
-   <line x1="281.73" y1="324.93" x2="278.57" y2="429.91" stroke="rgb(65,74,71)" stroke-width="45.56" stroke-linecap="round"/>
-   <circle cx="278.57" cy="429.91" r="21.83" fill="rgb(22,25,25)"/>
-   <line x1="279.74" y1="391.03" x2="301.26" y2="560.82" stroke="rgb(42,48,46)" stroke-width="74.03" stroke-linecap="round"/>
-   <line x1="301.26" y1="560.82" x2="229.59" y2="711.95" stroke="rgb(42,48,46)" stroke-width="55.05" stroke-linecap="round"/>
-   <line x1="265.43" y1="636.39" x2="229.59" y2="711.95" stroke="rgb(65,74,71)" stroke-width="62.64" stroke-linecap="round"/>
-   <circle cx="301.26" cy="560.82" r="31.32" fill="rgb(65,74,71)"/>
-   <line x1="206.42" y1="727.62" x2="287.52" y2="727.62" stroke="rgb(65,74,71)" stroke-width="43.66" stroke-linecap="round"/>
-   <line x1="287.52" y1="729.56" x2="314.56" y2="729.56" stroke="rgb(65,74,71)" stroke-width="37.97" stroke-linecap="round"/>
-   <line x1="190.94" y1="108.16" x2="185.1" y2="302.57" stroke="rgb(59,63,69)" stroke-width="48.24" stroke-linecap="round"/>
-   <line x1="195.21" y1="302.87" x2="188.79" y2="516.73" stroke="rgb(25,29,28)" stroke-width="12.45" stroke-linecap="round"/>
-   <line x1="180.05" y1="302.42" x2="173.63" y2="516.27" stroke="rgb(25,29,28)" stroke-width="12.45" stroke-linecap="round"/>
-   <line x1="180.05" y1="302.42" x2="173.63" y2="516.27" stroke="rgb(25,29,28)" stroke-width="12.45" stroke-linecap="round"/>
-   <line x1="179.85" y1="477.54" x2="179.38" y2="493.09" stroke="rgb(59,63,69)" stroke-width="35.79" stroke-linecap="round"/>
-   <line x1="229.74" y1="241.64" x2="227.87" y2="303.85" stroke="rgb(25,29,28)" stroke-width="11.67" stroke-linecap="round"/>
-   <line x1="186.97" y1="240.36" x2="229.74" y2="241.64" stroke="rgb(25,29,28)" stroke-width="9.34" stroke-linecap="round"/>
-   <line x1="162.55" y1="146.22" x2="127.79" y2="137.4" stroke="rgb(25,29,28)" stroke-width="19.45" stroke-linecap="round"/>
-   <line x1="160.22" y1="223.99" x2="94.12" y2="222" stroke="rgb(57,62,54)" stroke-width="48.24" stroke-linecap="butt"/>
-   <line x1="203.46" y1="209.72" x2="204.89" y2="291.49" stroke="rgb(57,62,54)" stroke-width="128.14" stroke-linecap="round"/>
-   <line x1="279.74" y1="391.03" x2="279.74" y2="391.03" stroke="rgb(48,55,52)" stroke-width="93.02" stroke-linecap="round"/>
-   <line x1="280.32" y1="371.59" x2="282.66" y2="293.82" stroke="rgb(48,55,52)" stroke-width="115.8" stroke-linecap="round"/>
-   <line x1="282.66" y1="293.82" x2="284.76" y2="223.83" stroke="rgb(74,85,82)" stroke-width="140.48" stroke-linecap="round"/>
-   <line x1="285.11" y1="212.17" x2="285.11" y2="212.17" stroke="rgb(74,85,82)" stroke-width="70.24" stroke-linecap="round"/>
-   <circle cx="285.34" cy="204.39" r="38.92" fill="rgb(74,85,82)"/>
-   <circle cx="285.34" cy="204.39" r="38.92" fill="rgb(74,85,82)"/>
-   <circle cx="327.28" cy="110.07" r="9.34" fill="rgb(255,106,60)"/>
-   <circle cx="286.44" cy="114.74" r="44.74" fill="rgb(74,85,82)"/>
-   <circle cx="307.83" cy="123.29" r="29.56" fill="rgb(25,29,28)"/>
-   <circle cx="327.28" cy="110.07" r="9.34" fill="rgb(255,106,60)"/>
-   <line x1="279.74" y1="391.03" x2="301.26" y2="560.82" stroke="rgb(54,62,59)" stroke-width="74.03" stroke-linecap="round"/>
-   <line x1="301.26" y1="560.82" x2="229.59" y2="711.95" stroke="rgb(54,62,59)" stroke-width="55.05" stroke-linecap="round"/>
-   <line x1="265.43" y1="636.39" x2="229.59" y2="711.95" stroke="rgb(84,95,92)" stroke-width="62.64" stroke-linecap="round"/>
-   <circle cx="301.26" cy="560.82" r="31.32" fill="rgb(84,95,92)"/>
-   <line x1="206.42" y1="727.62" x2="287.52" y2="727.62" stroke="rgb(84,95,92)" stroke-width="43.66" stroke-linecap="round"/>
-   <line x1="287.52" y1="729.56" x2="314.56" y2="729.56" stroke="rgb(84,95,92)" stroke-width="37.97" stroke-linecap="round"/>
-   <circle cx="308.01" cy="356.85" r="14" fill="rgb(77,88,50)"/>
-   <line x1="285.11" y1="212.17" x2="281.73" y2="324.93" stroke="rgb(54,62,59)" stroke-width="49.36" stroke-linecap="round"/>
-   <line x1="281.73" y1="324.93" x2="278.57" y2="429.91" stroke="rgb(84,95,92)" stroke-width="45.56" stroke-linecap="round"/>
-   <circle cx="278.57" cy="429.91" r="21.83" fill="rgb(28,32,32)"/>
+   <line x1="284.56" y1="211.8" x2="281.18" y2="324.27" stroke="rgb(42,48,46)" stroke-width="49.23" stroke-linecap="round"/>
+   <line x1="281.18" y1="324.27" x2="278.04" y2="428.98" stroke="rgb(65,74,71)" stroke-width="45.44" stroke-linecap="round"/>
+   <circle cx="278.04" cy="428.98" r="21.77" fill="rgb(22,25,25)"/>
+   <line x1="279.2" y1="390.2" x2="304.48" y2="559.03" stroke="rgb(42,48,46)" stroke-width="73.84" stroke-linecap="round"/>
+   <line x1="304.48" y1="559.03" x2="240.28" y2="713.02" stroke="rgb(42,48,46)" stroke-width="54.91" stroke-linecap="round"/>
+   <line x1="272.38" y1="636.03" x2="240.28" y2="713.02" stroke="rgb(65,74,71)" stroke-width="62.48" stroke-linecap="round"/>
+   <circle cx="304.48" cy="559.03" r="31.24" fill="rgb(65,74,71)"/>
+   <line x1="217.17" y1="728.65" x2="298.06" y2="728.65" stroke="rgb(65,74,71)" stroke-width="43.55" stroke-linecap="round"/>
+   <line x1="298.06" y1="730.58" x2="325.02" y2="730.58" stroke="rgb(65,74,71)" stroke-width="37.87" stroke-linecap="round"/>
+   <line x1="190.63" y1="108.06" x2="184.81" y2="301.97" stroke="rgb(59,63,69)" stroke-width="48.11" stroke-linecap="round"/>
+   <line x1="194.89" y1="302.27" x2="188.49" y2="515.58" stroke="rgb(25,29,28)" stroke-width="12.42" stroke-linecap="round"/>
+   <line x1="179.76" y1="301.82" x2="173.36" y2="515.12" stroke="rgb(25,29,28)" stroke-width="12.42" stroke-linecap="round"/>
+   <line x1="179.76" y1="301.82" x2="173.36" y2="515.12" stroke="rgb(25,29,28)" stroke-width="12.42" stroke-linecap="round"/>
+   <line x1="179.57" y1="476.49" x2="179.1" y2="492.01" stroke="rgb(59,63,69)" stroke-width="35.7" stroke-linecap="round"/>
+   <line x1="229.33" y1="241.2" x2="227.47" y2="303.25" stroke="rgb(25,29,28)" stroke-width="11.64" stroke-linecap="round"/>
+   <line x1="186.67" y1="239.92" x2="229.33" y2="241.2" stroke="rgb(25,29,28)" stroke-width="9.31" stroke-linecap="round"/>
+   <line x1="162.31" y1="146.03" x2="127.64" y2="137.22" stroke="rgb(25,29,28)" stroke-width="19.4" stroke-linecap="round"/>
+   <line x1="159.99" y1="223.59" x2="94.06" y2="221.61" stroke="rgb(57,62,54)" stroke-width="48.11" stroke-linecap="butt"/>
+   <line x1="203.11" y1="209.36" x2="204.55" y2="290.92" stroke="rgb(57,62,54)" stroke-width="127.81" stroke-linecap="round"/>
+   <line x1="279.2" y1="390.2" x2="279.2" y2="390.2" stroke="rgb(48,55,52)" stroke-width="92.78" stroke-linecap="round"/>
+   <line x1="279.78" y1="370.81" x2="282.11" y2="293.25" stroke="rgb(48,55,52)" stroke-width="115.5" stroke-linecap="round"/>
+   <line x1="282.11" y1="293.25" x2="284.21" y2="223.44" stroke="rgb(74,85,82)" stroke-width="140.11" stroke-linecap="round"/>
+   <line x1="284.56" y1="211.8" x2="284.56" y2="211.8" stroke="rgb(74,85,82)" stroke-width="70.06" stroke-linecap="round"/>
+   <circle cx="284.79" cy="204.05" r="38.82" fill="rgb(74,85,82)"/>
+   <circle cx="284.79" cy="204.05" r="38.82" fill="rgb(74,85,82)"/>
+   <circle cx="326.62" cy="109.96" r="9.31" fill="rgb(255,106,60)"/>
+   <circle cx="285.88" cy="114.62" r="44.62" fill="rgb(74,85,82)"/>
+   <circle cx="307.22" cy="123.16" r="29.49" fill="rgb(25,29,28)"/>
+   <circle cx="326.62" cy="109.96" r="9.31" fill="rgb(255,106,60)"/>
+   <line x1="279.2" y1="390.2" x2="304.48" y2="559.03" stroke="rgb(54,62,59)" stroke-width="73.84" stroke-linecap="round"/>
+   <line x1="304.48" y1="559.03" x2="240.28" y2="713.02" stroke="rgb(54,62,59)" stroke-width="54.91" stroke-linecap="round"/>
+   <line x1="272.38" y1="636.03" x2="240.28" y2="713.02" stroke="rgb(84,95,92)" stroke-width="62.48" stroke-linecap="round"/>
+   <circle cx="304.48" cy="559.03" r="31.24" fill="rgb(84,95,92)"/>
+   <line x1="217.17" y1="728.65" x2="298.06" y2="728.65" stroke="rgb(84,95,92)" stroke-width="43.55" stroke-linecap="round"/>
+   <line x1="298.06" y1="730.58" x2="325.02" y2="730.58" stroke="rgb(84,95,92)" stroke-width="37.87" stroke-linecap="round"/>
+   <circle cx="307.4" cy="356.11" r="13.97" fill="rgb(77,88,50)"/>
+   <line x1="284.56" y1="211.8" x2="281.18" y2="324.27" stroke="rgb(54,62,59)" stroke-width="49.23" stroke-linecap="round"/>
+   <line x1="281.18" y1="324.27" x2="278.04" y2="428.98" stroke="rgb(84,95,92)" stroke-width="45.44" stroke-linecap="round"/>
+   <circle cx="278.04" cy="428.98" r="21.77" fill="rgb(28,32,32)"/>
   </g>
   <g id="clio-apart" opacity="0.38">
-   <line x1="110" y1="835.46" x2="304.5" y2="835.46" stroke="rgb(59,63,69)" stroke-width="48.24" stroke-linecap="round"/>
-   <line x1="304.5" y1="825.34" x2="518.45" y2="825.34" stroke="rgb(25,29,28)" stroke-width="12.45" stroke-linecap="round"/>
-   <line x1="304.5" y1="840.51" x2="518.45" y2="840.51" stroke="rgb(25,29,28)" stroke-width="12.45" stroke-linecap="round"/>
-   <line x1="304.5" y1="840.51" x2="518.45" y2="840.51" stroke="rgb(25,29,28)" stroke-width="12.45" stroke-linecap="round"/>
-   <line x1="479.55" y1="835.46" x2="495.11" y2="835.46" stroke="rgb(59,63,69)" stroke-width="35.79" stroke-linecap="round"/>
-   <line x1="242.26" y1="792.67" x2="304.5" y2="792.67" stroke="rgb(25,29,28)" stroke-width="11.67" stroke-linecap="round"/>
-   <line x1="242.26" y1="835.46" x2="242.26" y2="792.67" stroke="rgb(25,29,28)" stroke-width="9.34" stroke-linecap="round"/>
-   <line x1="148.9" y1="862.69" x2="141.12" y2="897.7" stroke="rgb(25,29,28)" stroke-width="19.45" stroke-linecap="round"/>
-   <line x1="226.7" y1="862.69" x2="226.7" y2="928.82" stroke="rgb(57,62,54)" stroke-width="48.24" stroke-linecap="butt"/>
+   <line x1="110" y1="836.42" x2="304" y2="836.42" stroke="rgb(59,63,69)" stroke-width="48.11" stroke-linecap="round"/>
+   <line x1="304" y1="826.34" x2="517.4" y2="826.34" stroke="rgb(25,29,28)" stroke-width="12.42" stroke-linecap="round"/>
+   <line x1="304" y1="841.47" x2="517.4" y2="841.47" stroke="rgb(25,29,28)" stroke-width="12.42" stroke-linecap="round"/>
+   <line x1="304" y1="841.47" x2="517.4" y2="841.47" stroke="rgb(25,29,28)" stroke-width="12.42" stroke-linecap="round"/>
+   <line x1="478.6" y1="836.42" x2="494.12" y2="836.42" stroke="rgb(59,63,69)" stroke-width="35.7" stroke-linecap="round"/>
+   <line x1="241.92" y1="793.74" x2="304" y2="793.74" stroke="rgb(25,29,28)" stroke-width="11.64" stroke-linecap="round"/>
+   <line x1="241.92" y1="836.42" x2="241.92" y2="793.74" stroke="rgb(25,29,28)" stroke-width="9.31" stroke-linecap="round"/>
+   <line x1="148.8" y1="863.58" x2="141.04" y2="898.5" stroke="rgb(25,29,28)" stroke-width="19.4" stroke-linecap="round"/>
+   <line x1="226.4" y1="863.58" x2="226.4" y2="929.54" stroke="rgb(57,62,54)" stroke-width="48.11" stroke-linecap="butt"/>
   </g>
   <g id="clio-bones" fill="none" stroke="#d6217f" stroke-width="1.4">
-   <circle id="clio-joint-head" cx="286.44" cy="114.74" r="44.74"/>
-   <line id="clio-bone-torso" x1="280.32" y1="371.59" x2="285.58" y2="196.61"/>
-   <circle id="clio-joint-torso" cx="280.32" cy="371.59" r="57.9"/>
-   <line id="clio-bone-pack" x1="203.46" y1="209.72" x2="204.89" y2="291.49"/>
-   <circle id="clio-joint-pack" cx="203.46" cy="209.72" r="64.07"/>
-   <line id="clio-bone-upperArm" x1="285.11" y1="212.17" x2="281.73" y2="324.93"/>
-   <circle id="clio-joint-upperArm" cx="285.11" cy="212.17" r="24.68"/>
-   <line id="clio-bone-forearm" x1="281.73" y1="324.93" x2="278.57" y2="429.91"/>
-   <circle id="clio-joint-forearm" cx="281.73" cy="324.93" r="22.78"/>
-   <line id="clio-bone-thigh" x1="279.74" y1="391.03" x2="301.26" y2="560.82"/>
-   <circle id="clio-joint-thigh" cx="279.74" cy="391.03" r="37.02"/>
-   <line id="clio-bone-shin" x1="301.26" y1="560.82" x2="229.59" y2="711.95"/>
-   <circle id="clio-joint-shin" cx="301.26" cy="560.82" r="27.53"/>
-   <line id="clio-bone-foot" x1="206.42" y1="727.62" x2="314.56" y2="727.62"/>
-   <circle id="clio-joint-foot" cx="206.42" cy="727.62" r="21.83"/>
-   <line id="clio-bone-weapon" x1="110" y1="835.46" x2="518.45" y2="835.46"/>
-   <circle id="clio-joint-weapon" cx="110" cy="835.46" r="24.12"/>
+   <circle id="clio-joint-head" cx="285.88" cy="114.62" r="44.62"/>
+   <line id="clio-bone-torso" x1="279.78" y1="370.81" x2="285.02" y2="196.29"/>
+   <circle id="clio-joint-torso" cx="279.78" cy="370.81" r="57.75"/>
+   <line id="clio-bone-pack" x1="203.11" y1="209.36" x2="204.55" y2="290.92"/>
+   <circle id="clio-joint-pack" cx="203.11" cy="209.36" r="63.9"/>
+   <line id="clio-bone-upperArm" x1="284.56" y1="211.8" x2="281.18" y2="324.27"/>
+   <circle id="clio-joint-upperArm" cx="284.56" cy="211.8" r="24.61"/>
+   <line id="clio-bone-forearm" x1="281.18" y1="324.27" x2="278.04" y2="428.98"/>
+   <circle id="clio-joint-forearm" cx="281.18" cy="324.27" r="22.72"/>
+   <line id="clio-bone-thigh" x1="279.2" y1="390.2" x2="304.48" y2="559.03"/>
+   <circle id="clio-joint-thigh" cx="279.2" cy="390.2" r="36.92"/>
+   <line id="clio-bone-shin" x1="304.48" y1="559.03" x2="240.28" y2="713.02"/>
+   <circle id="clio-joint-shin" cx="304.48" cy="559.03" r="27.45"/>
+   <line id="clio-bone-foot" x1="217.17" y1="728.65" x2="325.02" y2="728.65"/>
+   <circle id="clio-joint-foot" cx="217.17" cy="728.65" r="21.77"/>
+   <line id="clio-bone-weapon" x1="110" y1="836.42" x2="517.4" y2="836.42"/>
+   <circle id="clio-joint-weapon" cx="110" cy="836.42" r="24.06"/>
   </g>
   <g id="clio-labels" font-family="sans-serif" font-size="11" fill="#a3175f">
-   <text x="336.17" y="117.74">Head</text>
-   <text x="345.85" y="287.1">Torso</text>
-   <text x="273.24" y="253.6">Backpack</text>
-   <text x="313.1" y="271.55">Upper arm</text>
-   <text x="307.93" y="380.42">Forearm and hand</text>
-   <text x="332.52" y="478.92">Thigh</text>
-   <text x="297.95" y="639.39">Shin</text>
-   <text x="287.32" y="730.62">Foot</text>
-   <text x="343.34" y="838.46">Weapon</text>
+   <text x="335.5" y="117.62">Head</text>
+   <text x="345.15" y="286.55">Torso</text>
+   <text x="272.73" y="253.14">Backpack</text>
+   <text x="312.48" y="271.04">Upper arm</text>
+   <text x="307.33" y="379.63">Forearm and hand</text>
+   <text x="333.76" y="477.62">Thigh</text>
+   <text x="304.83" y="639.03">Shin</text>
+   <text x="297.87" y="731.65">Foot</text>
+   <text x="342.76" y="839.42">Weapon</text>
   </g>
-  <line id="clio-scale" x1="70" y1="978" x2="459" y2="978" stroke="#444a54" stroke-width="2"/>
+  <line id="clio-scale" x1="70" y1="979" x2="458" y2="979" stroke="#444a54" stroke-width="2"/>
   <g font-family="sans-serif" font-size="11" fill="#444a54">
-   <text id="clio-scale-length" x="467" y="982">1 m</text>
-   <text x="70" y="1000">Draw each part in the layer that has its name, over the figure.</text>
-   <text x="70" y="1014">The figure faces right. A line is a bone; the circle is its joint.</text>
-   <text x="70" y="1028">One drawing serves both sides. An empty layer keeps its plain shape.</text>
-   <text x="70" y="1042">Leave this guide layer in the file: it says where the bones are.</text>
+   <text id="clio-scale-length" x="466" y="983">1 m</text>
+   <text x="70" y="1001">Draw each part in the layer that has its name, over the figure.</text>
+   <text x="70" y="1015">The figure faces right. A line is a bone; the circle is its joint.</text>
+   <text x="70" y="1029">One drawing serves both sides. An empty layer keeps its plain shape.</text>
+   <text x="70" y="1043">Leave this guide layer in the file: it says where the bones are.</text>
   </g>
  </g>
  <g inkscape:groupmode="layer" id="clio-part-torso" inkscape:label="Torso"/>

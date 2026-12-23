@@ -6,7 +6,7 @@
   "L": 0.92,
   "rootHeight": 0.89,
   "crouchDrop": 0.4,
-  "runDrop": -0.015,
+  "runDrop": -0.022,
   "vmax": 6.5,
   "viewH": 2.25,
   "jumpH": 0.45,
@@ -98,7 +98,7 @@
    "frMax": 5
   },
   "human": true,
-  "tall": 0.015,
+  "tall": 0.022,
   "torso": {
    "len": 0.5,
    "neck": 0.13,
@@ -2281,7 +2281,7 @@
   "L": 0.92,
   "rootHeight": 0.89,
   "crouchDrop": 0.4,
-  "runDrop": -0.015,
+  "runDrop": -0.022,
   "vmax": 5.2,
   "viewH": 2.25,
   "jumpH": 0.45,
@@ -2373,7 +2373,7 @@
    "frMax": 5
   },
   "human": true,
-  "tall": 0.038,
+  "tall": 0.053,
   "torso": {
    "len": 0.5,
    "neck": 0.13,
@@ -2419,7 +2419,7 @@
   "L": 0.92,
   "rootHeight": 0.89,
   "crouchDrop": 0.4,
-  "runDrop": -0.015,
+  "runDrop": -0.022,
   "vmax": 5.2,
   "viewH": 2.25,
   "jumpH": 0.45,
@@ -2511,7 +2511,7 @@
    "frMax": 5
   },
   "human": true,
-  "tall": 0.038,
+  "tall": 0.053,
   "torso": {
    "len": 0.5,
    "neck": 0.13,
@@ -2557,7 +2557,7 @@
   "L": 0.92,
   "rootHeight": 0.89,
   "crouchDrop": 0.4,
-  "runDrop": -0.015,
+  "runDrop": -0.022,
   "vmax": 5.2,
   "viewH": 2.25,
   "jumpH": 0.45,
@@ -2649,7 +2649,7 @@
    "frMax": 5
   },
   "human": true,
-  "tall": 0.038,
+  "tall": 0.053,
   "torso": {
    "len": 0.5,
    "neck": 0.13,
@@ -2695,7 +2695,7 @@
   "L": 0.92,
   "rootHeight": 0.89,
   "crouchDrop": 0.4,
-  "runDrop": -0.015,
+  "runDrop": -0.022,
   "vmax": 5.2,
   "viewH": 2.25,
   "jumpH": 0.45,
@@ -2787,7 +2787,7 @@
    "frMax": 5
   },
   "human": true,
-  "tall": 0.038,
+  "tall": 0.053,
   "torso": {
    "len": 0.5,
    "neck": 0.13,
@@ -2833,7 +2833,7 @@
   "L": 0.92,
   "rootHeight": 0.89,
   "crouchDrop": 0.4,
-  "runDrop": -0.015,
+  "runDrop": -0.022,
   "vmax": 5,
   "viewH": 2.25,
   "jumpH": 0.45,
@@ -2925,7 +2925,7 @@
    "frMax": 5
   },
   "human": true,
-  "tall": 0.038,
+  "tall": 0.053,
   "torso": {
    "len": 0.5,
    "neck": 0.13,
@@ -2971,7 +2971,7 @@
   "L": 0.92,
   "rootHeight": 0.89,
   "crouchDrop": 0.4,
-  "runDrop": -0.015,
+  "runDrop": -0.022,
   "vmax": 5.4,
   "viewH": 2.25,
   "jumpH": 0.45,
@@ -3063,7 +3063,7 @@
    "frMax": 5
   },
   "human": true,
-  "tall": 0.015,
+  "tall": 0.022,
   "torso": {
    "len": 0.5,
    "neck": 0.13,
@@ -3222,7 +3222,7 @@
   "L": 0.92,
   "rootHeight": 0.89,
   "crouchDrop": 0.4,
-  "runDrop": -0.015,
+  "runDrop": -0.022,
   "vmax": 5.4,
   "viewH": 2.25,
   "jumpH": 0.45,
@@ -3314,7 +3314,7 @@
    "frMax": 5
   },
   "human": true,
-  "tall": 0.015,
+  "tall": 0.022,
   "torso": {
    "len": 0.5,
    "neck": 0.13,
