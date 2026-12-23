@@ -562,7 +562,7 @@ void cm_ground_core(cm_state *S, const cm_character *ch, const cm_input *inp, co
         }
         /* when the way is free again it is let go by degrees, and not at all when this foot is about to land */
         hx = tx - tx0; hz = tz - tz0;
-        if (hx * hx + hz * hz < sw->hold[0] * sw->hold[0] + sw->hold[1] * sw->hold[1]) { double keep = cm_lerp(exp(-20 / Tn0 * dt), 1, cm_smooth(0.35, 0.75, sw->s)); hx = cm_lerp(hx, sw->hold[0], keep); hz = cm_lerp(hz, sw->hold[1], keep); tx = tx0 + hx; tz = tz0 + hz; }
+        if (!sw->has_tread && hx * hx + hz * hz < sw->hold[0] * sw->hold[0] + sw->hold[1] * sw->hold[1]) { double keep = cm_lerp(exp(-20 / Tn0 * dt), 1, cm_smooth(0.35, 0.75, sw->s)); hx = cm_lerp(hx, sw->hold[0], keep); hz = cm_lerp(hz, sw->hold[1], keep); tx = tx0 + hx; tz = tz0 + hz; }
         sw->hold[0] = hx; sw->hold[1] = hz;
       }
       ty = cm_ter(&fr, tx, tz);

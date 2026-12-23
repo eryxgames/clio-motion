@@ -472,7 +472,7 @@ __asm__(".symver exp,exp@GLIBC_2.17"); __asm__(".symver pow,pow@GLIBC_2.17"); __
 __asm__(".symver log,log@GLIBC_2.17");
 #  endif
 #endif
-#define CM_VERSION "0.34.0"
+#define CM_VERSION "0.35.0"
 #define CM_NIN 82                                  /* how many numbers the inputs are */
 #define CM_NIN2 92                                 /* with the ones that came after 0.29 (cm_input_from_numbers_n) */
 #define CM_NIN3 94                                 /* and with the ones that came with 0.31: 92 dive (metres under the surface)  93 dart */

@@ -1169,7 +1169,7 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
             tx += sq * ux2; tz += sq * uz2;
           }
           var hx = tx - tx0, hz = tz - tz0;
-          if (sw.hold && hx * hx + hz * hz < sw.hold[0] * sw.hold[0] + sw.hold[1] * sw.hold[1]) { var keep = lerp(Math.exp(-20 / Tn0 * dt), 1, smooth(0.35, 0.75, sw.s)); hx = lerp(hx, sw.hold[0], keep); hz = lerp(hz, sw.hold[1], keep); tx = tx0 + hx; tz = tz0 + hz; }
+          if (sw.hold && sw.tread == null && hx * hx + hz * hz < sw.hold[0] * sw.hold[0] + sw.hold[1] * sw.hold[1]) { var keep = lerp(Math.exp(-20 / Tn0 * dt), 1, smooth(0.35, 0.75, sw.s)); hx = lerp(hx, sw.hold[0], keep); hz = lerp(hz, sw.hold[1], keep); tx = tx0 + hx; tz = tz0 + hz; }
           sw.hold = [hx, hz];
         }
         var ty = terrain(tx, tz), over = !!ch.jumpH && ty < S.gRef.x - fall;

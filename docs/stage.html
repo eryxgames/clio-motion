@@ -70,7 +70,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
   <button class="btn" id="bones" aria-pressed="false">Show the bones</button>
   <h2 id="filmPart">Video</h2>
   <div class="pair"><button class="btn" id="film" aria-pressed="false">Make a video</button></div>
-  <div class="seg" id="ideas" role="group" aria-label="Ready-made videos"><button data-v="life">Life off, life on</button><button data-v="skin">Under the skin</button><button data-v="five">Five people</button><button data-v="hands">A hand</button><button data-v="run">Slow run</button></div>
+  <div class="seg" id="ideas" role="group" aria-label="Ready-made videos"><button data-v="life">Life off, life on</button><button data-v="skin">Under the skin</button><button data-v="five">Five of them</button><button class="people" data-v="hands">A hand</button><button data-v="run">Slow run</button></div>
   <div id="filmMore" hidden>
     <div class="seg" id="shape" role="group" aria-label="Shape"><button data-v="4:5">Feed 4:5</button><button data-v="9:16">Story 9:16</button><button data-v="16:9">Wide 16:9</button></div>
     <label class="field"><span>Headline</span><input type="text" id="head" maxlength="60"></label>
@@ -79,7 +79,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
     <div class="seg" id="shot" role="group" aria-label="Picture"><button data-v="stage">As on the stage</button><button data-v="life">Life off and on</button><button data-v="skin">Model over rules</button></div>
     <p class="what">Camera</p>
     <div class="seg" id="swing" role="group" aria-label="Camera"><button data-v="still">Still</button><button data-v="sway">Sways</button><button data-v="round">All round</button></div>
-    <div class="seg" id="deed" role="group" aria-label="What happens"><button data-v="none">Just moves</button><button data-v="take">Takes an apple</button><button data-v="punch">Punches</button><button data-v="jump">Jumps</button><button data-v="hit">Is shoved</button></div>
+    <div class="seg" id="deed" role="group" aria-label="What happens"><button data-v="none">Just moves</button><button class="people" data-v="take">Takes an apple</button><button class="people" data-v="punch">Punches</button><button data-v="jump">Jumps</button><button data-v="hit">Is shoved</button></div>
     <p class="what">Name and background</p>
     <div class="seg" id="title" role="group" aria-label="Name"><button data-v="lab">eigensound lab</button><button data-v="page">Model Stage</button><button data-v="none">None</button></div>
     <div class="seg" id="back" role="group" aria-label="Background"><button data-v="light">Light</button><button data-v="dark">Dark</button></div>
@@ -880,7 +880,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
             tx += sq * ux2; tz += sq * uz2;
           }
           var hx = tx - tx0, hz = tz - tz0;
-          if (sw.hold && hx * hx + hz * hz < sw.hold[0] * sw.hold[0] + sw.hold[1] * sw.hold[1]) { var keep = lerp(Math.exp(-20 / Tn0 * dt), 1, smooth(0.35, 0.75, sw.s)); hx = lerp(hx, sw.hold[0], keep); hz = lerp(hz, sw.hold[1], keep); tx = tx0 + hx; tz = tz0 + hz; }
+          if (sw.hold && sw.tread == null && hx * hx + hz * hz < sw.hold[0] * sw.hold[0] + sw.hold[1] * sw.hold[1]) { var keep = lerp(Math.exp(-20 / Tn0 * dt), 1, smooth(0.35, 0.75, sw.s)); hx = lerp(hx, sw.hold[0], keep); hz = lerp(hz, sw.hold[1], keep); tx = tx0 + hx; tz = tz0 + hz; }
           sw.hold = [hx, hz];
         }
         var ty = terrain(tx, tz), over = !!ch.jumpH && ty < S.gRef.x - fall;
@@ -5779,7 +5779,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
    are further than all around them are fingertips; how far one has to go back before two of them join says how much of a
    finger each is. The one that joins first of all, from the side, is the thumb. Where fingers are modelled as one piece
    (a glove, a mitten) the block is parted by its width. The joints then lie along the middle of each finger, at the
-   places anatomy has them: a finger's three parts are as 45 : 26 : 21 (Buryanov and Kotiuk 2010, see notes). */
+   places anatomy has them: a finger's three parts are as 45 : 26 : 21 (Buryanov and Kotiuk 2010, see notes/life-and-models.md). */
 (function (root, factory) { if (typeof module === 'object' && module.exports) module.exports = factory(); else root.ClioFingers = factory(); })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
   function add(a, b) { return [a[0] + b[0], a[1] + b[1], a[2] + b[2]]; }
@@ -6079,10 +6079,10 @@ a { color: inherit; text-decoration-color: var(--accent); }
 
       function pose(p, S) {
         var q = new Array(n), t = new Array(n), up = p.up || p.u || [0, 1, 0], X = unit(p.axis || [Math.cos(p.heading), 0, Math.sin(p.heading)]), Z = unit(cross(X, up)), Rb = frame(X, Z), U = cross(Z, X), tm = S ? S.t : 0, v = S ? S.v || 0 : 0, om = S ? S.om || 0 : 0, moving = smooth(0.02, 0.25, v / Math.sqrt(GRAV * L)), life = S && S.lifeNow != null ? S.lifeNow : 1, Tn = 2 * PI * Math.sqrt(L / GRAV);
-        var ph = S && S.stats && S.stats.phases || ch.gait.walk.phases, phase = S ? S.phase : 0, C = S ? S.creature || (S.creature = { t: tm, link: {}, y: p.root[1] }) : { t: tm, link: {}, y: p.root[1] }, dt = clamp(tm - C.t, 0, 0.1); C.t = tm;
+        var ph = S && S.stats && S.stats.phases || ch.gait.walk.phases, phase = S ? S.phase : 0, C = S ? S.creature || (S.creature = { t: tm, link: {}, y: p.root[1] }) : { t: tm, link: {}, y: p.root[1] }, dt = clamp(tm - C.t, 0, 0.1), root = sub(p.root, [0, C.sink || 0, 0]), far = 0; C.t = tm;      // (sink: the hips give way when a foot is far out)
         // slow and never quite the same again: three waves whose lengths do not fit
         function drift(w, s) { return (Math.sin(w * tm + s) + 0.6 * Math.sin(1.618 * w * tm + 2.1 * s) + 0.4 * Math.sin(2.71 * w * tm + 3.7 * s)) / 2; }
-        function put(i, rot) { var a = parentOf[i]; q[i] = rot; t[i] = a >= 0 && t[a] ? add(t[a], turn(q[a], sub(p0[i], p0[a]))) : add(p.root, turn(rot, sub(p0[i], r0))); }
+        function put(i, rot) { var a = parentOf[i]; q[i] = rot; t[i] = a >= 0 && t[a] ? add(t[a], turn(q[a], sub(p0[i], p0[a]))) : add(root, turn(rot, sub(p0[i], r0))); }
         // ---- the spine: each girdle turns with its legs, the front leads into a turn, the back breathes
         var ys = sp.map(function (s, e) { var w = s.leg != null ? st.wave * moving * (four ? 1 : 0.45) * Math.cos(2 * PI * (phase + ph[s.leg] - 0.04)) : null; return w; });
         ys.forEach(function (y, e) { if (y == null) { var a = e - 1, b = e + 1; while (a >= 0 && ys[a] == null) a--; while (b < ys.length && ys[b] == null) b++; ys[e] = [a, b]; } });
@@ -6130,12 +6130,13 @@ a { color: inherit; text-decoration-color: var(--accent); }
               for (j = 2; j < (l.toes > 0 ? l.toes : m); j++) { Q[j] = qmul(tip, Q[j]); P[j] = add(A, turn(tip, sub(P[j], A))); } T = P[2];
             }
           }
-          var dv = sub(T, H), d = len(dv); if (S && d > most) C.over = Math.max(C.over || 0, d - most); d = clamp(d, 1.001 * Math.abs(l1 - l2), most); dv = unit(dv);
+          var dv = sub(T, H), d = len(dv); if (S && d > most) { C.over = Math.max(C.over || 0, d - most); } far = Math.max(far, d - 0.994 * most); d = clamp(d, 1.001 * Math.abs(l1 - l2), most); dv = unit(dv);
           // the first two: the knee stays on the side it is on in the file, turned with the leg
           var Qh = qmul(between(turn(q[l.from], l.d0), dv), q[l.from]), kn = unit(off(turn(Qh, l.k0), dv)), nn = cross(dv, kn), c = clamp((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d), -1, 1), K = add(H, add(mul(dv, l1 * c), mul(kn, l1 * Math.sqrt(1 - c * c)))), T1 = add(H, mul(dv, d));
           q[b[0]] = qmul(frame(sub(K, H), nn), qinv(l.f[0])); t[b[0]] = H; if (m > 1) { q[b[1]] = qmul(frame(sub(T1, K), nn), qinv(l.f[1])); t[b[1]] = K; }
           for (j = 2; j < m; j++) { q[b[j]] = Q[j]; t[b[j]] = j === 2 ? T1 : add(t[b[j - 1]], turn(Q[j - 1], sub(l.p[j], l.p[j - 1]))); }
         });
+        C.sink = clamp((C.sink || 0) + (far > 0 ? 1.5 * far * decay(60, dt) : -(C.sink || 0) * decay(5 / Tn, dt)), 0, 0.12 * L);
         g.order.forEach(function (i) { if (q[i]) return; var a = parentOf[i]; if (a >= 0 && q[a]) { q[i] = q[a]; t[i] = add(t[a], turn(q[a], sub(p0[i], p0[a]))); } else { q[i] = [0, 0, 0, 1]; t[i] = p0[i].slice(); } });
         return { q: q, t: t };
       }
@@ -7094,7 +7095,7 @@ var StageFilm = function (a) {
   }
   function view(o, q, c, u, D) {
     var s = SHAPES[f.shape], set = a.set, n = set.n, sc = a.scale(), tl = a.tall(), pw = q.w * s.w, x0 = Math.max(o.fig[0], q.x * s.w), x1 = Math.min(o.fig[2], (q.x + q.w) * s.w), h = o.fig[3] - o.fig[1];
-    var tall = set.close ? 0.62 : 2.02 * tl, wide = set.close ? 0.5 : (1.24 + 0.11 * set.speed) * tl, yaw = a.cam.yaw + (f.turn === 'sway' ? (n > 1 ? 0.2 : 0.32) * Math.sin(2 * Math.PI * u) : f.turn === 'round' ? 2 * Math.PI * u : 0), near = a.cam.dist / (n > 6 ? 9 : n > 1 ? 5.6 : 3.6);
+    var tall = set.close ? 0.62 : 2.02 * tl, wide = set.close ? 0.5 : a.long() ? 1.12 * a.long() * (Math.abs(Math.sin(a.cam.yaw)) + 0.45 * Math.abs(Math.cos(a.cam.yaw))) : (1.24 + 0.11 * set.speed) * tl, yaw = a.cam.yaw + (f.turn === 'sway' ? (n > 1 ? 0.2 : 0.32) * Math.sin(2 * Math.PI * u) : f.turn === 'round' ? 2 * Math.PI * u : 0), near = a.cam.dist / (n > 6 ? 9 : n > 1 ? 5.6 : 3.6);
     if (typeof D !== 'number') D = n > 1 && !set.close ? reach(D, c, yaw, a.cam.pit, (x1 - x0) / s.h, h / s.h) : sc * Math.max(tall / (h / s.h), wide / ((x1 - x0) / s.h)) / (2 * T);
     if (o.ask) return D; D *= near;
     return a.viewFrom(c, D, yaw, a.cam.pit, pw / s.h, (x0 + x1 - 2 * q.x * s.w) / pw - 1, 1 - (o.fig[1] + o.fig[3]) / s.h);
@@ -7183,7 +7184,15 @@ var StageFilm = function (a) {
   // ------------------------------------------------------------- the controls
   function put(k, v) { f[k] = v; at = null; if (k === 'ground') a.colours(); a.sync(); }
   function open(on) { f.on = on; at = null; document.body.classList.toggle('film', on); if (!on) { a.second(null); [a.cv, over].forEach(function (c) { c.removeAttribute('style'); }); } a.colours(); a.sync(); }
-  function pick(id) { var q = IDEAS[id], k; idea = id; for (k in q.set) a.set[k] = q.set[k]; for (k in q.f) f[k] = q.f[k]; a.cam.yaw = q.cam[0]; a.cam.pit = q.cam[1]; a.cam.dist = q.set.n > 1 ? 5.6 : 3.6; a.set.steer = 0; a.set.crouch = 0; a.set.guard = false; a.level(); a.recast(); at = null; if (f.on) a.colours(); else open(true); }
+  // the same films with a creature or a machine in them: its own pace, and words that fit it
+  var BEASTS = {
+    life: { pace: 0.35, head: 'Same walk, with and without life', sub: 'Tail, jaw and head go their own way.', cam: [0.85, 0.10] },
+    skin: { pace: 0.45, head: 'No recorded motion', sub: 'Its gait follows from the length and the places of its legs.', cam: [1.05, 0.10] },
+    five: { pace: 0.40, head: 'Five of them, one set of rules', sub: 'Each has a rhythm of its own.', cam: [0.55, 0.26] },
+    run: { pace: 0.95, head: 'At full speed, four times slower', sub: 'As fast as these legs can be brought round.', cam: [1.25, 0.08] }
+  };
+  function idea4(id) { var q = IDEAS[id], m = a.model(), w = m && m.creature && BEASTS[id], o = { set: {}, f: {}, cam: q.cam }, k; for (k in q.set) o.set[k] = q.set[k]; for (k in q.f) o.f[k] = q.f[k]; if (w) { o.set.speed = w.pace * m.character.vmax; o.set.seed = 7; o.f.head = w.head; o.f.sub = w.sub; o.cam = w.cam; } return o; }
+  function pick(id) { var q = idea4(id), k; idea = id; for (k in q.set) a.set[k] = q.set[k]; for (k in q.f) f[k] = q.f[k]; a.cam.yaw = q.cam[0]; a.cam.pit = q.cam[1]; a.cam.dist = q.set.n > 1 ? 5.6 : 3.6; a.set.steer = 0; a.set.crouch = 0; a.set.guard = false; a.level(); a.recast(); at = null; if (f.on) a.colours(); else open(true); }
   function colours() { var p = pal(); return { fog: rgb(p.air), floor: linear(rgb(p.floor)), line: linear(rgb(p.lines)), accent: rgb(p.accent) }; }
   function own() { idea = 'stage'; }
   return { f: f, get on() { return f.on; }, live: live, colours: colours, make: make, stop: function () { if (busy) busy.stop(); }, get busy() { return !!busy; }, pick: pick, open: open, put: put, own: own, get idea() { return idea; }, IDEAS: IDEAS, SHAPES: SHAPES };
@@ -7284,7 +7293,7 @@ var StageFilm = function (a) {
   }
   // a creature is framed by its length where it is longer than it is high
   function beast() { return !!(model && model.creature); }
-  function longNow() { var z = [1e9, -1e9]; model.glb.json.meshes.forEach(function (m) { m.primitives.forEach(function (p) { var a = model.glb.json.accessors[p.attributes.POSITION]; if (a.min) { z[0] = Math.min(z[0], a.min[2], a.min[0]); z[1] = Math.max(z[1], a.max[2], a.max[0]); } }); }); return z[1] - z[0]; }
+  function longNow() { if (model.long) return model.long; var z = [1e9, -1e9]; model.glb.json.meshes.forEach(function (m) { m.primitives.forEach(function (p) { var a = model.glb.json.accessors[p.attributes.POSITION]; if (a.min) { z[0] = Math.min(z[0], a.min[2]); z[1] = Math.max(z[1], a.max[2]); } }); }); model.ahead = 0.5 * (z[0] + z[1]); return (model.long = z[1] - z[0]); }
   function tallNow() { if (beast()) return model.span || (model.span = Math.max(model.height, 0.8 * longNow()) / 1.76); return model && model.height ? clamp(model.height / model.scale / 1.76, 0.8, 1.8) : 1; }
 
   // ------------------------------------------------------------- the model
@@ -7363,14 +7372,16 @@ var StageFilm = function (a) {
   function grab(t) {
     var s = model ? model.scale : 1; if (!t.cast[0].pose) step(t, DT);
     return t.cast.map(function (c, k) {
-      var held = [], bod = [], S = c.S, hq = c.pose.arms && c.pose.arms[0].hand;
+      var held = [], bod = [], ahead = beast() ? (longNow(), model.ahead) : 0, S = c.S, hq = c.pose.arms && c.pose.arms[0].hand;
       if (c.pose.item) itemShape(c.pose.item, s, held); if (!k && t.table) { var q = t.table, low = { mushroom: 0.046, teacup: 0.057, book: 0.083, apple: 0.040 }[q.item]; if (!c.pose.item) itemShape(q, s, held); held.push(q.at[0] * s, height(q.at[0], q.at[2]) * s, q.at[2] * s, 0.034 * s, q.at[0] * s, (q.at[1] - low - 0.033) * s, q.at[2] * s, 0, 0.13, 0.17, 0.16); }
-      if (!(model && model.creature)) R.buildPrims(c.pose, c.ch, { flash: false }).forEach(function (q) { if (!q.fx) capsule(/prop|gun|case|carry|item|kit|weapon|grenade/.test((q.part || '') + ' ' + (q.of || '') + ' ' + q.g) ? held : bod, q, s); });
-      return { scale: s, x: S.px * s, y: height(S.px, S.pz) * s, z: S.pz * s, body: new Float32Array(bod), held: new Float32Array(held), m: model ? model.pose(c.pose, S) : null, hand: hq ? [hq[0] * s, hq[1] * s, hq[2] * s] : null };
+      // a creature's plain body: a rod for each of its bones
+      var mv = model ? model.pose(c.pose, S) : null; if (beast()) model.animated.forEach(function (i) { var ends = model.nodes[i].children, a = mv.t[i]; ends.forEach(function (e) { if (/^Model$/.test(model.nodes[e].name)) return; var leg = /^Leg/.test(model.nodes[i].name); capsule(bod, { a: a, b: mv.t[e], r: (leg ? 0.055 : /^(Hips|Spine|Chest|Body)/.test(model.nodes[i].name) && !/^Leg/.test(model.nodes[e].name) ? 0.13 : 0.045) * model.character.L, col: leg ? '#d8602a' : '#8d9a93' }, s); }); });
+      else R.buildPrims(c.pose, c.ch, { flash: false }).forEach(function (q) { if (!q.fx) capsule(/prop|gun|case|carry|item|kit|weapon|grenade/.test((q.part || '') + ' ' + (q.of || '') + ' ' + q.g) ? held : bod, q, s); });
+      return { scale: s, x: (S.px + ahead * Math.cos(S.h)) * s, y: height(S.px, S.pz) * s, z: (S.pz + ahead * Math.sin(S.h)) * s, body: new Float32Array(bod), held: new Float32Array(held), m: mv, hand: hq ? [hq[0] * s, hq[1] * s, hq[2] * s] : null };
     });
   }
   function capsuleData(who, show) {
-    var parts = [], n = 0, aside = show === 'both' && model ? 1.0 * model.scale : 0; if (!model) show = 'simple';
+    var parts = [], n = 0, aside = show === 'both' && model ? (beast() ? 1.1 * tallNow() : 1.0) * model.scale : 0; if (!model) show = 'simple';
     function put(a, dz) { if (dz) { a = new Float32Array(a); for (var i = 2; i < a.length; i += 11) { a[i] += dz; a[i + 4] += dz; } } parts.push(a); n += a.length; }
     who.forEach(function (p) { put(p.held, 0); if (show !== 'model') put(p.body, aside); if (aside) put(p.held, aside); });
     var o = new Float32Array(n); n = 0; parts.forEach(function (a) { o.set(a, n); n += a.length; }); return o;
@@ -7426,8 +7437,8 @@ var StageFilm = function (a) {
   function frame() {
     if (Film && Film.on) return Film.live();
     var w = cv.clientWidth, h = cv.clientHeight, dpr = Math.min(window.devicePixelRatio || 1, 2); if (!w || !h) return; fit(Math.round(w * dpr), Math.round(h * dpr));
-    var s = model ? model.scale : 1, who = grab(tr), c0 = cast[0], tgt = [c0.S.px * s, ((c0.S.mode === 'ground' || !c0.S.mode ? height(c0.S.px, c0.S.pz) : (c0.pose ? c0.pose.root[1] - 0.6 : 0)) + (set.down ? 0.45 : cam.lift || (beast() ? 0.5 * model.height : 0.88 * tallNow()))) * s, c0.S.pz * s];
-    if (set.show === 'both') { tgt[2] += 0.5 * s; }
+    var s = model ? model.scale : 1, who = grab(tr), c0 = cast[0], tgt = [who[0].x, ((c0.S.mode === 'ground' || !c0.S.mode ? height(c0.S.px, c0.S.pz) : (c0.pose ? c0.pose.root[1] - 0.6 : 0)) + (set.down ? 0.45 : cam.lift || (beast() ? 0.5 * model.height : 0.88 * tallNow()))) * s, who[0].z];
+    if (set.show === 'both') { tgt[2] += 0.5 * (beast() ? 1.1 * tallNow() : 1) * s; }
     for (var i = 0; i < 3; i++) cam.at[i] += (tgt[i] - cam.at[i]) * (1 - Math.exp(-cam.dt * (i === 1 ? 5 : 26))); cam.dt = 0;
     if (Math.hypot(tgt[0] - cam.at[0], tgt[2] - cam.at[2]) > 3 * s) cam.at = tgt.slice();
     if (set.close && who[0].hand) cam.hand = who[0].hand;
@@ -7551,7 +7562,7 @@ var StageFilm = function (a) {
   // for tests and films: the clock in someone else's hands
   window.Stage = { set: set, cam: cam, show: show, hold: function (h) { held = h; }, advance: function (s) { while (s > 0) { advance(Math.min(s, 0.05)); s -= 0.05; } cam.hand = null; frame(); }, draw: frame, sync: sync, recast: recast, land: land, cast: function () { return cast; }, model: function () { return model; }, once: tell };
   Film = StageFilm({ set: set, cam: cam, cv: cv, fit: fit, grab: grab, paint: paint, viewFrom: viewFrom, troupe: troupe, run: run, lay: lay, putBack: putBack, box3: box3, recast: recast, colours: colours, sync: sync, tall: tallNow,
-    scale: function () { return model ? model.scale : 1; }, model: function () { return model; }, first: function () { return tr; }, second: function (t) { if (t !== undefined) tr2 = t; return tr2; }, flat: function () { return land.kind === 'flat'; }, level: function () { land.kind = 'flat'; }, hold: function (h) { held = filming = h; } });
+    scale: function () { return model ? model.scale : 1; }, long: function () { return beast() ? longNow() : 0; }, model: function () { return model; }, first: function () { return tr; }, second: function (t) { if (t !== undefined) tr2 = t; return tr2; }, flat: function () { return land.kind === 'flat'; }, level: function () { land.kind = 'flat'; }, hold: function (h) { held = filming = h; } });
   window.Stage.film = Film; $('mark').setAttribute('viewBox', '0 0 ' + EigensoundLogo.w + ' ' + EigensoundLogo.h); $('mark').firstElementChild.setAttribute('d', EigensoundLogo.d);
   seg('ideas', function () { return Film.on ? Film.idea : ''; }, function (v) { Film.pick(v); note(''); });
   [['shape', 'shape'], ['shot', 'shot'], ['swing', 'turn'], ['title', 'title'], ['back', 'ground'], ['deed', 'act']].forEach(function (q) { seg(q[0], function () { return Film.f[q[1]]; }, function (v) { Film.put(q[1], v); if (q[0] === 'shot' || q[0] === 'deed') Film.own(); }); });

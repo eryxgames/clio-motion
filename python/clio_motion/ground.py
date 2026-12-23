@@ -812,7 +812,7 @@ def step_ground(S, ch, inp, st, terrain_w, dt, upper=None):
                     tz += sq * uz2
                 # when the way is free again it is let go by degrees, and not at all when this foot is about to land
                 hx, hz = tx - tx0, tz - tz0
-                if hx * hx + hz * hz < sw.hold[0] * sw.hold[0] + sw.hold[1] * sw.hold[1]:
+                if sw.tread is None and hx * hx + hz * hz < sw.hold[0] * sw.hold[0] + sw.hold[1] * sw.hold[1]:
                     keep = lerp(math.exp(-20 / Tn0 * dt), 1, smooth(0.35, 0.75, sw.s))
                     hx, hz = lerp(hx, sw.hold[0], keep), lerp(hz, sw.hold[1], keep)
                     tx, tz = tx0 + hx, tz0 + hz

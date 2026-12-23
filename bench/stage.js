@@ -91,7 +91,7 @@
   }
   // a creature is framed by its length where it is longer than it is high
   function beast() { return !!(model && model.creature); }
-  function longNow() { var z = [1e9, -1e9]; model.glb.json.meshes.forEach(function (m) { m.primitives.forEach(function (p) { var a = model.glb.json.accessors[p.attributes.POSITION]; if (a.min) { z[0] = Math.min(z[0], a.min[2], a.min[0]); z[1] = Math.max(z[1], a.max[2], a.max[0]); } }); }); return z[1] - z[0]; }
+  function longNow() { if (model.long) return model.long; var z = [1e9, -1e9]; model.glb.json.meshes.forEach(function (m) { m.primitives.forEach(function (p) { var a = model.glb.json.accessors[p.attributes.POSITION]; if (a.min) { z[0] = Math.min(z[0], a.min[2]); z[1] = Math.max(z[1], a.max[2]); } }); }); model.ahead = 0.5 * (z[0] + z[1]); return (model.long = z[1] - z[0]); }
   function tallNow() { if (beast()) return model.span || (model.span = Math.max(model.height, 0.8 * longNow()) / 1.76); return model && model.height ? clamp(model.height / model.scale / 1.76, 0.8, 1.8) : 1; }
 
   // ------------------------------------------------------------- the model
@@ -170,14 +170,16 @@
   function grab(t) {
     var s = model ? model.scale : 1; if (!t.cast[0].pose) step(t, DT);
     return t.cast.map(function (c, k) {
-      var held = [], bod = [], S = c.S, hq = c.pose.arms && c.pose.arms[0].hand;
+      var held = [], bod = [], ahead = beast() ? (longNow(), model.ahead) : 0, S = c.S, hq = c.pose.arms && c.pose.arms[0].hand;
       if (c.pose.item) itemShape(c.pose.item, s, held); if (!k && t.table) { var q = t.table, low = { mushroom: 0.046, teacup: 0.057, book: 0.083, apple: 0.040 }[q.item]; if (!c.pose.item) itemShape(q, s, held); held.push(q.at[0] * s, height(q.at[0], q.at[2]) * s, q.at[2] * s, 0.034 * s, q.at[0] * s, (q.at[1] - low - 0.033) * s, q.at[2] * s, 0, 0.13, 0.17, 0.16); }
-      if (!(model && model.creature)) R.buildPrims(c.pose, c.ch, { flash: false }).forEach(function (q) { if (!q.fx) capsule(/prop|gun|case|carry|item|kit|weapon|grenade/.test((q.part || '') + ' ' + (q.of || '') + ' ' + q.g) ? held : bod, q, s); });
-      return { scale: s, x: S.px * s, y: height(S.px, S.pz) * s, z: S.pz * s, body: new Float32Array(bod), held: new Float32Array(held), m: model ? model.pose(c.pose, S) : null, hand: hq ? [hq[0] * s, hq[1] * s, hq[2] * s] : null };
+      // a creature's plain body: a rod for each of its bones
+      var mv = model ? model.pose(c.pose, S) : null; if (beast()) model.animated.forEach(function (i) { var ends = model.nodes[i].children, a = mv.t[i]; ends.forEach(function (e) { if (/^Model$/.test(model.nodes[e].name)) return; var leg = /^Leg/.test(model.nodes[i].name); capsule(bod, { a: a, b: mv.t[e], r: (leg ? 0.055 : /^(Hips|Spine|Chest|Body)/.test(model.nodes[i].name) && !/^Leg/.test(model.nodes[e].name) ? 0.13 : 0.045) * model.character.L, col: leg ? '#d8602a' : '#8d9a93' }, s); }); });
+      else R.buildPrims(c.pose, c.ch, { flash: false }).forEach(function (q) { if (!q.fx) capsule(/prop|gun|case|carry|item|kit|weapon|grenade/.test((q.part || '') + ' ' + (q.of || '') + ' ' + q.g) ? held : bod, q, s); });
+      return { scale: s, x: (S.px + ahead * Math.cos(S.h)) * s, y: height(S.px, S.pz) * s, z: (S.pz + ahead * Math.sin(S.h)) * s, body: new Float32Array(bod), held: new Float32Array(held), m: mv, hand: hq ? [hq[0] * s, hq[1] * s, hq[2] * s] : null };
     });
   }
   function capsuleData(who, show) {
-    var parts = [], n = 0, aside = show === 'both' && model ? 1.0 * model.scale : 0; if (!model) show = 'simple';
+    var parts = [], n = 0, aside = show === 'both' && model ? (beast() ? 1.1 * tallNow() : 1.0) * model.scale : 0; if (!model) show = 'simple';
     function put(a, dz) { if (dz) { a = new Float32Array(a); for (var i = 2; i < a.length; i += 11) { a[i] += dz; a[i + 4] += dz; } } parts.push(a); n += a.length; }
     who.forEach(function (p) { put(p.held, 0); if (show !== 'model') put(p.body, aside); if (aside) put(p.held, aside); });
     var o = new Float32Array(n); n = 0; parts.forEach(function (a) { o.set(a, n); n += a.length; }); return o;
@@ -233,8 +235,8 @@
   function frame() {
     if (Film && Film.on) return Film.live();
     var w = cv.clientWidth, h = cv.clientHeight, dpr = Math.min(window.devicePixelRatio || 1, 2); if (!w || !h) return; fit(Math.round(w * dpr), Math.round(h * dpr));
-    var s = model ? model.scale : 1, who = grab(tr), c0 = cast[0], tgt = [c0.S.px * s, ((c0.S.mode === 'ground' || !c0.S.mode ? height(c0.S.px, c0.S.pz) : (c0.pose ? c0.pose.root[1] - 0.6 : 0)) + (set.down ? 0.45 : cam.lift || (beast() ? 0.5 * model.height : 0.88 * tallNow()))) * s, c0.S.pz * s];
-    if (set.show === 'both') { tgt[2] += 0.5 * s; }
+    var s = model ? model.scale : 1, who = grab(tr), c0 = cast[0], tgt = [who[0].x, ((c0.S.mode === 'ground' || !c0.S.mode ? height(c0.S.px, c0.S.pz) : (c0.pose ? c0.pose.root[1] - 0.6 : 0)) + (set.down ? 0.45 : cam.lift || (beast() ? 0.5 * model.height : 0.88 * tallNow()))) * s, who[0].z];
+    if (set.show === 'both') { tgt[2] += 0.5 * (beast() ? 1.1 * tallNow() : 1) * s; }
     for (var i = 0; i < 3; i++) cam.at[i] += (tgt[i] - cam.at[i]) * (1 - Math.exp(-cam.dt * (i === 1 ? 5 : 26))); cam.dt = 0;
     if (Math.hypot(tgt[0] - cam.at[0], tgt[2] - cam.at[2]) > 3 * s) cam.at = tgt.slice();
     if (set.close && who[0].hand) cam.hand = who[0].hand;
@@ -358,7 +360,7 @@
   // for tests and films: the clock in someone else's hands
   window.Stage = { set: set, cam: cam, show: show, hold: function (h) { held = h; }, advance: function (s) { while (s > 0) { advance(Math.min(s, 0.05)); s -= 0.05; } cam.hand = null; frame(); }, draw: frame, sync: sync, recast: recast, land: land, cast: function () { return cast; }, model: function () { return model; }, once: tell };
   Film = StageFilm({ set: set, cam: cam, cv: cv, fit: fit, grab: grab, paint: paint, viewFrom: viewFrom, troupe: troupe, run: run, lay: lay, putBack: putBack, box3: box3, recast: recast, colours: colours, sync: sync, tall: tallNow,
-    scale: function () { return model ? model.scale : 1; }, model: function () { return model; }, first: function () { return tr; }, second: function (t) { if (t !== undefined) tr2 = t; return tr2; }, flat: function () { return land.kind === 'flat'; }, level: function () { land.kind = 'flat'; }, hold: function (h) { held = filming = h; } });
+    scale: function () { return model ? model.scale : 1; }, long: function () { return beast() ? longNow() : 0; }, model: function () { return model; }, first: function () { return tr; }, second: function (t) { if (t !== undefined) tr2 = t; return tr2; }, flat: function () { return land.kind === 'flat'; }, level: function () { land.kind = 'flat'; }, hold: function (h) { held = filming = h; } });
   window.Stage.film = Film; $('mark').setAttribute('viewBox', '0 0 ' + EigensoundLogo.w + ' ' + EigensoundLogo.h); $('mark').firstElementChild.setAttribute('d', EigensoundLogo.d);
   seg('ideas', function () { return Film.on ? Film.idea : ''; }, function (v) { Film.pick(v); note(''); });
   [['shape', 'shape'], ['shot', 'shot'], ['swing', 'turn'], ['title', 'title'], ['back', 'ground'], ['deed', 'act']].forEach(function (q) { seg(q[0], function () { return Film.f[q[1]]; }, function (v) { Film.put(q[1], v); if (q[0] === 'shot' || q[0] === 'deed') Film.own(); }); });

@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.35.0
+
+People on stairs, fingers for hands that have none, and creatures and machines with any number of legs.
+
+- **Stairs.** A person now sees the treads: each foot goes down whole on one, one tread a step, two when running up.
+  Going down, the front of the foot lands first, the weight comes down after it and is caught in the knee, and the pull
+  of the way down makes the body faster than it meant to go: it carries that on for a few steps where the stairs end.
+  In JavaScript, C and Python (`style.stairs`, 1 if left out; 0: treads are ground like any other). The flat interface,
+  C#, Unity and Python's `native` can lay a flight of steps (`cm_body_ground_steps`). `js/test/stairs_test.js`.
+- **Hands without finger bones get them** (`js/fingers.js`). Rigs from services such as Meshy end at the wrist, so nothing
+  could be held. The fingers are found on the hand's own surface, given bones, and close around a grip, a case, an apple.
+  Model Stage and `gaitbake --fit` do it by themselves; `node tools/fingers.js my.glb` writes a file with the bones for use
+  elsewhere. Tried on the library's own figure with its fingers taken out: the joints come back 5.5 mm from where they
+  were on average, in a hand of 190 mm.
+- **Creatures and machines on skeletons of their own** (`js/creature.js`): two legs or more a side, or one in the middle; a
+  spine that turns with the steps, tails and tongues as chains, a head that looks about, a jaw, pincers, a gun, a loose
+  shell. How long its steps are, how fast it can go and which leg follows which come from the lengths and the places of
+  its own legs. The skeletons come from [CLIo Rig](https://github.com/eryxgames/clio-rig), a new helper that gives a
+  shape without bones its skeleton and makes heavy models light. Drop one on Model Stage: it walks, and can be filmed.
+  In JavaScript only, for now; clips written into the file play anywhere.
+- **Four-legged bodies in tight turns**: a foot held back because another stood in its way was let go all at once when
+  that one lifted, sometimes as it landed (a jump of 17 cm). It is let go by degrees now, in all three languages.
+- **Model Stage**: normal maps were lit upside down along one direction; models made with them now look as they were
+  meant to.
+- **A field was added at the end of `cm_style`** in C, and several inside `cm_state`: code built against 0.34 has to be
+  compiled again. Start a style from `CM_STYLE`.
+
 ## 0.34.0
 
 People walk on straight legs, and Model Stage makes videos.

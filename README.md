@@ -57,9 +57,13 @@ made elsewhere (Meshy, Mixamo ...) dropped on the page walks at once.
 - Hit reactions and a ragdoll the body can be handed to at any moment.
 - People who are alive: a stride, hips, shoulders and arms as measured on walkers and runners, steps that
   differ from one another, eyes and head that go to things, and a number that makes each one somebody else.
+- People on stairs: a whole foot on each tread, the front of it first going down, and the speed gained on the way
+  carried on where the stairs end.
 - Models from elsewhere (Meshy, Mixamo, VRoid, Unreal ...) on their own skeletons: the model is measured, and the
-  motion is worked out for that body. Try one: [Model Stage](https://eryxgames.github.io/clio-motion/stage.html), which
+  motion is worked out for that body. Hands that come without finger bones are given them. Try one: [Model Stage](https://eryxgames.github.io/clio-motion/stage.html), which
   also records videos of it for posts and stories that repeat without a jump.
+- Creatures and machines with any number of legs, tails, tongues, jaws and pincers, on skeletons from
+  [CLIo Rig](https://github.com/eryxgames/clio-rig), which makes them for shapes that have none.
 - Baking: looping clips to a sprite sheet with an atlas, a 2D cutout (every part a picture, moved
   by the game), a skinned `.glb`, a `.glb` of rigid parts, and CLIo sprite frames.
 - Your own art on the same skeletons: a drawing template for Inkscape and a rig for Blender for
@@ -70,7 +74,7 @@ made elsewhere (Meshy, Mixamo ...) dropped on the page walks at once.
 
 | Folder | What it holds |
 |---|---|
-| `js/` | The reference implementation: `core.js` (motion), `rig.js` (looks), `bake.js` (clips and files), `drawing.js` (reads a drawn character), `cutout.js` (plays a 2D cutout), `fight.js` (example game code), `model.js` (moves a model made elsewhere), `glb.js` (reads and writes `.glb`), `figure.js` (a detailed person), tests. Guide: [`js/README.md`](js/README.md). |
+| `js/` | The reference implementation: `core.js` (motion), `rig.js` (looks), `bake.js` (clips and files), `drawing.js` (reads a drawn character), `cutout.js` (plays a 2D cutout), `fight.js` (example game code), `model.js` (moves a model made elsewhere; `fingers.js` gives its hands bones, `creature.js` is for bodies that are not people), `glb.js` (reads and writes `.glb`), `figure.js` (a detailed person), tests. Guide: [`js/README.md`](js/README.md). |
 | `tools/` | `gaitbake.js`, the command-line baker (also puts the clips on a model of your own); `templates.js`, which writes the templates; `blender/`, the Blender add-on; `godot/`, a cutout player for Godot 4; `clio/carry.py`, which puts the Python package into a checkout of CLIo; `spec.js` and `golden.js`, which write what the other versions are checked against. |
 | `templates/` | For artists: a drawing template for Inkscape (`2d/`) and a skeleton with a stand-in model for Blender (`3d/`), per character. Guide: [`templates/README.md`](templates/README.md). |
 | `spec/` | The characters and their rigs as data, test vectors for the numeric kernel, and recorded runs of whole characters with their skeletons. |
@@ -102,13 +106,13 @@ the bottom, each stage checked against the reference before the next one starts.
 
 Stage 1 agrees with the reference to the last bit or two on 1,935 recorded cases, in both languages
 (some of them are stage 5a's rule for placing a part's picture).
-Stage 2 reproduces 39 recorded runs (1,374 sampled poses of every character) to the ten digits they are
-recorded with. Stages 3 and 4 reproduce 157 whole-body runs (7,410 poses of all
+Stage 2 reproduces 40 recorded runs (1,446 sampled poses of every character) to the ten digits they are
+recorded with. Stages 3 and 4 reproduce 161 whole-body runs (7,716 poses of all
 twenty-five characters: every number of the pose, the count of each event, what the events carry, and
 the mode the body is in); thirteen of them are in water or of the bodies with no legs. Stage 5a
-reproduces the skeleton of every third of those poses (2,470:
+reproduces the skeleton of every third of those poses (2,572:
 the joints, the parts they carry, the draw order and shading, the moves). Stage 5b, in Python,
-records every clip of every character as the reference's baker does (732 clips, 10,114 poses),
+records every clip of every character as the reference's baker does (732 clips, 10,084 poses),
 and dresses people from the wardrobe as the reference does (45 looks).
 
 So the C and Python versions now do everything the reference does: every character whole on the
@@ -173,6 +177,7 @@ Python:
 A model of a person made elsewhere, on its own skeleton (Meshy, Mixamo ...):
 
     node tools/gaitbake.js person --fit my.glb --seed 7 --out out      # writes out/my_clio.glb
+    node tools/fingers.js my.glb                                      # only gives its hands finger bones: my_fingers.glb
 
 A model of your own (built on `templates/3d`, see [`templates/README.md`](templates/README.md)):
 

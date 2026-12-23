@@ -13,7 +13,7 @@
    are further than all around them are fingertips; how far one has to go back before two of them join says how much of a
    finger each is. The one that joins first of all, from the side, is the thumb. Where fingers are modelled as one piece
    (a glove, a mitten) the block is parted by its width. The joints then lie along the middle of each finger, at the
-   places anatomy has them: a finger's three parts are as 45 : 26 : 21 (Buryanov and Kotiuk 2010, see notes). */
+   places anatomy has them: a finger's three parts are as 45 : 26 : 21 (Buryanov and Kotiuk 2010, see notes/life-and-models.md). */
 (function (root, factory) { if (typeof module === 'object' && module.exports) module.exports = factory(); else root.ClioFingers = factory(); })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
   function add(a, b) { return [a[0] + b[0], a[1] + b[1], a[2] + b[2]]; }

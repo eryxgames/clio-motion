@@ -145,6 +145,59 @@ nearly 80 % of a house maid's day and nine a machinist's [9].
 Measured in `js/test/model_test.js`. Not done: fingers that stop at the surface of a thing of any size, two hands
 working on one thing, hands that talk, touching one's own face or clothes.
 
+## 5. Stairs
+
+What was wrong: to a walker's feet a flight of steps was uneven ground. They came down across the edges, one step took
+two treads or none, and going down looked like going up played backwards.
+
+What is known. People come down with the hips and knees far less bent than they go up (the hip by about 28° less), and
+with the ankle bent up further [16]. Which part of the foot lands first depends on the person and the speed: in one study
+of the descent of 17 cm steps people who landed on the front of the foot had less bending load on the knee [17], and in
+another young people are described as setting the toes down first [18]. Young people let the body come down fast and stop
+it at the landing; older people lower it under control all the way [19].
+
+What was made of it. Once a step the ground ahead is looked at in 40 places, and the edges in it are found to about a
+centimetre. A step goes to the tread that is as many on from the other foot as are taken in a stride: one walking, two
+running up. The stride is then two treads long and the steps come as often as feet can follow, so that people slow down on
+stairs by themselves: down at 0.83 m/s when 1.2 is asked, up at 0.55. Going down the ball of the foot lands near the
+edge with the foot tipped 22° forwards; the hips stay up on the leg behind and drop late; the landing pushes the trunk
+forwards a little and the knee gives. Up to 35 % of speed is gained on the way and lost again over the next second or so,
+which is what the body's own weight does to somebody coming down.
+
+Measured (`js/test/stairs_test.js`, six people each): every step down one tread; no foot across an edge; the knee's sharpest
+change of speed 26 g walking down (over 500 g before), 57 g up; nobody falls running down at a run asked at 4 m/s.
+The speeds and the 35 % are ours, set by eye; none of the papers was read in full.
+
+## 6. Fingers where there are none
+
+The hands of models rigged by Meshy have fingers in their shape and one bone for all of it. `js/fingers.js` measures, over
+the hand's own surface, how far each corner is from the wrist. The places further away than all around them are
+fingertips; how far back one has to go before two of them join says how much of a finger each is, and the one that joins
+from the side is the thumb. A glove whose fingers are one piece is parted by its width. The joints lie along the middle of
+each finger where anatomy has them [20]. Tried on two models from Meshy (707 to 877 faces a hand): on one all five
+tips were found, on the other the thumb and a block that was parted.
+
+What the hands do with them is as in part 4. The palm is still taken to be where the arm has it, not where the mesh has it.
+
+## 7. Creatures
+
+A body that is not a person's is described to the core by its legs alone: where each hangs, where it stands, how far it
+reaches. From these follow
+
+- the gait: four legs one after another and then a trot, pairs of three or more in two alternating sets, an odd number
+  round the body by every second one, so that the two beside a lifted leg are always down;
+- the stride: as far as every leg reaches from its place, and no further than leaves the feet of one side clear of each
+  other at every moment; the body carries itself up to 14 % lower than in the file if that lets it stride out;
+- the top speed: the lesser of what bodies of that leg length do (the Froude number) and what the legs can be brought
+  round for.
+
+The three models of CLIo Rig (`js/test/bodies_test.js` with the files as arguments), standing, walking, at top speed, turning and on rough ground: no foot slides by a hundredth of
+a millimetre from one 120th of a second to the next, no leg is asked for more than it has, and the sharpest change of speed of
+any joint is 39 to 76 g.
+
+What is ours and not measured on any animal: the spine's 6° of turn with the steps, the waves along tails and tongues, and
+the drift of head and jaw.
+
 ## Sources
 
 1. Fukuchi RK, Fukuchi CA, Duarte M (2017). A public dataset of running biomechanics and the effects of running
@@ -181,5 +234,20 @@ working on one thing, hands that talk, touching one's own face or clothes.
 15. Pinzone O, Schwartz MH, Thomason P, Baker R (2014). The comparison of normative reference data from different gait
     analysis services. Gait & Posture. [10.1016/j.gaitpost.2014.03.185](https://doi.org/10.1016/j.gaitpost.2014.03.185)
     (not read in full; its averages as given with [pyCGM2](https://github.com/pyCGM2/pyCGM2))
+
+16. Protopapadaki A, Drechsler WI, Cramp MC, Coutts FJ, Scott OM (2007). Hip, knee, ankle kinematics and kinetics during
+    stair ascent and descent in healthy young individuals. Clinical Biomechanics.
+    [10.1016/j.clinbiomech.2006.09.010](https://doi.org/10.1016/j.clinbiomech.2006.09.010) (not read in full)
+17. Jeon H-M, Choi E-B, Heo J-H, Eom G-M (2020). Influence of the initial foot contact strategy on knee joint moments
+    during stair and ramp descent. Scientific Reports 10:13922.
+    [10.1038/s41598-020-70933-y](https://doi.org/10.1038/s41598-020-70933-y) (found through PubMed; not read in full)
+18. Yang J, Yan S, Cao C (2024). Different dual-task paradigm reduce postural control ability and dynamic stability of
+    healthy young adults during stair descent. Applied Bionics and Biomechanics 2024:9942042.
+    [10.1155/2024/9942042](https://doi.org/10.1155/2024/9942042) (found through PubMed; not read in full)
+19. Foster RJ, Maganaris CN, Reeves ND, Buckley JG (2019). Centre of mass control is reduced in older people when
+    descending stairs at an increased riser height. Gait & Posture.
+    [10.1016/j.gaitpost.2019.08.004](https://doi.org/10.1016/j.gaitpost.2019.08.004) (not read in full)
+20. Buryanov A, Kotiuk V (2010). Proportions of hand segments. International Journal of Morphology 28(3).
+    [10.4067/s0717-95022010000300015](https://doi.org/10.4067/s0717-95022010000300015) (not read in full)
 
 Tools and models named: [Meshy's rigging page](https://docs.meshy.ai/), [UniRig](https://github.com/VAST-AI-Research/UniRig).

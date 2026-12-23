@@ -11,6 +11,9 @@ No dependencies beyond Node.js.
 | `js/rig.js` | Character looks: the parts of each rig, their colours, draw order, joints and image slots. |
 | `js/bake.js` | Records clips and writes sprite sheets, glTF and CLIo sprite frames. Runs in Node and in a browser. |
 | `js/fight.js` | Example game code: two characters in a fistfight, driven only through the core's inputs and events. |
+| `js/model.js` | Moves a model made elsewhere on its own skeleton: measures the body, live poses, and clips written into the file. |
+| `js/fingers.js` | Finger bones for hands that come without them. `model.js` calls it (`fingers: false` leaves the hands as they are). |
+| `js/creature.js` | The same as `model.js` for skeletons that [CLIo Rig](https://github.com/eryxgames/clio-rig) made: creatures and machines with any number of legs. `model.js` hands such files over by itself. |
 | `js/test/` | Tests without a screen; `node js/test/run.js` runs them all. |
 | `tools/gaitbake.js` | Command-line baker. |
 
@@ -158,7 +161,7 @@ second, stricter way that goes through joints:
 `B.rigData(ch)` is the rig as data: joints (name, parent, the template pose) and parts in their
 joints' frames. `tools/spec.js` writes it for every character and kit to `spec/rigs.json`, and
 the C and Python versions (`cm_skeleton_step`, `clio_motion.rig.skeleton`) are checked against
-this one on 1,192 recorded poses. `node js/test/skeleton_test.js` (part of the usual run) checks
+this one on 2,572 recorded poses. `node js/test/skeleton_test.js` (part of the usual run) checks
 this one against `buildPrims`: the same draw order and shading from three sides in every frame of
 every clip, parts within a few hundredths of a percent of leg length on average, and every
 joint's move bringing the template joint to where it is now. Where the two differ, a body is

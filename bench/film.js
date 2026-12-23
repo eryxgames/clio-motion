@@ -71,7 +71,7 @@ var StageFilm = function (a) {
   }
   function view(o, q, c, u, D) {
     var s = SHAPES[f.shape], set = a.set, n = set.n, sc = a.scale(), tl = a.tall(), pw = q.w * s.w, x0 = Math.max(o.fig[0], q.x * s.w), x1 = Math.min(o.fig[2], (q.x + q.w) * s.w), h = o.fig[3] - o.fig[1];
-    var tall = set.close ? 0.62 : 2.02 * tl, wide = set.close ? 0.5 : (1.24 + 0.11 * set.speed) * tl, yaw = a.cam.yaw + (f.turn === 'sway' ? (n > 1 ? 0.2 : 0.32) * Math.sin(2 * Math.PI * u) : f.turn === 'round' ? 2 * Math.PI * u : 0), near = a.cam.dist / (n > 6 ? 9 : n > 1 ? 5.6 : 3.6);
+    var tall = set.close ? 0.62 : 2.02 * tl, wide = set.close ? 0.5 : a.long() ? 1.12 * a.long() * (Math.abs(Math.sin(a.cam.yaw)) + 0.45 * Math.abs(Math.cos(a.cam.yaw))) : (1.24 + 0.11 * set.speed) * tl, yaw = a.cam.yaw + (f.turn === 'sway' ? (n > 1 ? 0.2 : 0.32) * Math.sin(2 * Math.PI * u) : f.turn === 'round' ? 2 * Math.PI * u : 0), near = a.cam.dist / (n > 6 ? 9 : n > 1 ? 5.6 : 3.6);
     if (typeof D !== 'number') D = n > 1 && !set.close ? reach(D, c, yaw, a.cam.pit, (x1 - x0) / s.h, h / s.h) : sc * Math.max(tall / (h / s.h), wide / ((x1 - x0) / s.h)) / (2 * T);
     if (o.ask) return D; D *= near;
     return a.viewFrom(c, D, yaw, a.cam.pit, pw / s.h, (x0 + x1 - 2 * q.x * s.w) / pw - 1, 1 - (o.fig[1] + o.fig[3]) / s.h);
@@ -160,7 +160,15 @@ var StageFilm = function (a) {
   // ------------------------------------------------------------- the controls
   function put(k, v) { f[k] = v; at = null; if (k === 'ground') a.colours(); a.sync(); }
   function open(on) { f.on = on; at = null; document.body.classList.toggle('film', on); if (!on) { a.second(null); [a.cv, over].forEach(function (c) { c.removeAttribute('style'); }); } a.colours(); a.sync(); }
-  function pick(id) { var q = IDEAS[id], k; idea = id; for (k in q.set) a.set[k] = q.set[k]; for (k in q.f) f[k] = q.f[k]; a.cam.yaw = q.cam[0]; a.cam.pit = q.cam[1]; a.cam.dist = q.set.n > 1 ? 5.6 : 3.6; a.set.steer = 0; a.set.crouch = 0; a.set.guard = false; a.level(); a.recast(); at = null; if (f.on) a.colours(); else open(true); }
+  // the same films with a creature or a machine in them: its own pace, and words that fit it
+  var BEASTS = {
+    life: { pace: 0.35, head: 'Same walk, with and without life', sub: 'Tail, jaw and head go their own way.', cam: [0.85, 0.10] },
+    skin: { pace: 0.45, head: 'No recorded motion', sub: 'Its gait follows from the length and the places of its legs.', cam: [1.05, 0.10] },
+    five: { pace: 0.40, head: 'Five of them, one set of rules', sub: 'Each has a rhythm of its own.', cam: [0.55, 0.26] },
+    run: { pace: 0.95, head: 'At full speed, four times slower', sub: 'As fast as these legs can be brought round.', cam: [1.25, 0.08] }
+  };
+  function idea4(id) { var q = IDEAS[id], m = a.model(), w = m && m.creature && BEASTS[id], o = { set: {}, f: {}, cam: q.cam }, k; for (k in q.set) o.set[k] = q.set[k]; for (k in q.f) o.f[k] = q.f[k]; if (w) { o.set.speed = w.pace * m.character.vmax; o.set.seed = 7; o.f.head = w.head; o.f.sub = w.sub; o.cam = w.cam; } return o; }
+  function pick(id) { var q = idea4(id), k; idea = id; for (k in q.set) a.set[k] = q.set[k]; for (k in q.f) f[k] = q.f[k]; a.cam.yaw = q.cam[0]; a.cam.pit = q.cam[1]; a.cam.dist = q.set.n > 1 ? 5.6 : 3.6; a.set.steer = 0; a.set.crouch = 0; a.set.guard = false; a.level(); a.recast(); at = null; if (f.on) a.colours(); else open(true); }
   function colours() { var p = pal(); return { fog: rgb(p.air), floor: linear(rgb(p.floor)), line: linear(rgb(p.lines)), accent: rgb(p.accent) }; }
   function own() { idea = 'stage'; }
   return { f: f, get on() { return f.on; }, live: live, colours: colours, make: make, stop: function () { if (busy) busy.stop(); }, get busy() { return !!busy; }, pick: pick, open: open, put: put, own: own, get idea() { return idea; }, IDEAS: IDEAS, SHAPES: SHAPES };
