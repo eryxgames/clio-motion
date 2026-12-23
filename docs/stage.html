@@ -6543,13 +6543,13 @@ var StageFilm = function (a) {
   var SHAPES = { '4:5': { w: 1080, h: 1350, box: [60, 58, 1020, 1292] }, '9:16': { w: 1080, h: 1920, box: [60, 300, 1020, 1580] }, '16:9': { w: 1920, h: 1080, box: [84, 66, 1836, 1014] } };
   var PALS = { light: { air: 'd5dcd7', floor: 'a9b3ab', lines: '7f8b83', accent: 'cf4f08', ink: '18201e' }, dark: { air: '131a19', floor: '3a4542', lines: '5d6b66', accent: 'ff7b2e', ink: 'e9eeea' } };
   var DISPLAY = '"Big Shoulders Display", "Arial Narrow", Impact, sans-serif', BODY = '"Instrument Sans", "Segoe UI", system-ui, sans-serif', SOURCE = 'CLIo Motion, Daniel Sandner. doi.org/10.5281/zenodo.25193046';
-  // films worth making: one thing shown in each, and said in one line
+  // films worth making: one thing shown in each, and said in one line (seed: a person who happens to look about within the few seconds)
   var IDEAS = {
-    life: { set: { speed: 1.35, n: 1, kit: 'hands', slow: false, close: false }, cam: [0.62, 0.05], f: { shot: 'life', turn: 'still', secs: 8, act: 'none', head: 'Same walk, with and without life', sub: 'Every step, glance and sway comes out a little different.' } },
-    skin: { set: { speed: 1.4, n: 1, kit: 'hands', slow: false, close: false }, cam: [0.75, 0.08], f: { shot: 'skin', turn: 'still', secs: 8, act: 'none', head: 'No recorded motion', sub: 'Rules move a simple body. The model follows it.' } },
-    five: { set: { speed: 1.3, n: 5, kit: 'hands', slow: false, close: false }, cam: [-0.02, 0.20], f: { shot: 'stage', turn: 'sway', secs: 9, act: 'none', head: 'Five people, one set of rules', sub: 'Each has a rhythm and a way of looking around.' } },
-    hands: { set: { speed: 0, n: 1, kit: 'hands', slow: false, close: true }, cam: [0.95, 0.16], f: { shot: 'stage', turn: 'still', secs: 8, act: 'take', head: 'A hand is never quite still', sub: 'It opens on the way, then closes to fit what it takes.' } },
-    run: { set: { speed: 3.8, n: 1, kit: 'hands', slow: true, close: false }, cam: [1.05, 0.04], f: { shot: 'stage', turn: 'sway', secs: 8, act: 'none', head: 'A run, four times slower', sub: 'Shoulders, arms and head answer every step.' } }
+    life: { set: { seed: 114, speed: 1.35, n: 1, kit: 'hands', slow: false, close: false }, cam: [0.62, 0.05], f: { shot: 'life', turn: 'still', secs: 8, act: 'none', head: 'Same walk, with and without life', sub: 'Every step, glance and sway comes out a little different.' } },
+    skin: { set: { seed: 204, speed: 1.4, n: 1, kit: 'hands', slow: false, close: false }, cam: [0.75, 0.08], f: { shot: 'skin', turn: 'still', secs: 8, act: 'none', head: 'No recorded motion', sub: 'Rules move a simple body. The model follows it.' } },
+    five: { set: { seed: 7, speed: 1.3, n: 5, kit: 'hands', slow: false, close: false }, cam: [-0.02, 0.20], f: { shot: 'stage', turn: 'sway', secs: 9, act: 'none', head: 'Five people, one set of rules', sub: 'Each has a rhythm and a way of looking around.' } },
+    hands: { set: { seed: 7, speed: 0, n: 1, kit: 'hands', slow: false, close: true }, cam: [0.95, 0.16], f: { shot: 'stage', turn: 'still', secs: 8, act: 'take', head: 'A hand is never quite still', sub: 'It opens on the way, then closes to fit what it takes.' } },
+    run: { set: { seed: 7, speed: 3.8, n: 1, kit: 'hands', slow: true, close: false }, cam: [1.05, 0.04], f: { shot: 'stage', turn: 'sway', secs: 8, act: 'none', head: 'A run, four times slower', sub: 'Shoulders, arms and head answer every step.' } }
   };
   var f = { on: false, shot: 'stage', shape: '4:5', secs: 8, loop: true, turn: 'still', title: 'lab', ground: 'light', act: 'none', head: '', sub: '', source: true }, over = $('over'), og = over.getContext('2d'), at = null, busy = null, made = null, idea = 'stage', spare = document.createElement('canvas').getContext('2d');
   function rgb(h) { return [0, 2, 4].map(function (i) { return parseInt(h.slice(i, i + 2), 16) / 255; }); }
@@ -6571,7 +6571,7 @@ var StageFilm = function (a) {
     var s = SHAPES[f.shape], k = W / s.w, p = pal(), o = layout(spare), b = o.b, ink = '#' + p.ink, wide = s.w > s.h, i; g.setTransform(k, 0, 0, k, 0, 0); g.textBaseline = 'alphabetic'; g.globalAlpha = 1;
     // the floor's lines are quieter under the words
     if (o.head || o.sub) { var c = rgb(p.air).map(function (x) { return Math.round(255 * x); }).join(','), y0 = o.top - 130, q = wide ? g.createRadialGradient(0, s.h, 0, 0, s.h, 0.62 * s.w) : g.createLinearGradient(0, y0, 0, o.top + 60); q.addColorStop(wide ? 1 : 0, 'rgba(' + c + ',0)'); q.addColorStop(wide ? 0 : 1, 'rgba(' + c + ',.86)'); if (wide) q.addColorStop(0.55, 'rgba(' + c + ',.7)'); g.fillStyle = q; if (wide) g.fillRect(0, 0, 0.62 * s.w, s.h); else g.fillRect(0, y0, s.w, s.h - y0); }
-    if (a.set.close && f.title !== 'none') { var c1 = rgb(p.air).map(function (x) { return Math.round(255 * x); }).join(','), q1 = g.createLinearGradient(0, 0, 0, b[1] + 230); [[0, 0.92], [0.55, 0.84], [1, 0]].forEach(function (e) { q1.addColorStop(e[0], 'rgba(' + c1 + ',' + e[1] + ')'); }); g.fillStyle = q1; g.fillRect(0, 0, s.w, b[1] + 230); }
+    if (a.set.close && f.title !== 'none') { var c1 = rgb(p.air).map(function (x) { return Math.round(255 * x); }).join(','), q1 = g.createLinearGradient(0, 0, 0, b[1] + 230); [[0, 0.98], [0.55, 0.88], [1, 0]].forEach(function (e) { q1.addColorStop(e[0], 'rgba(' + c1 + ',' + e[1] + ')'); }); g.fillStyle = q1; g.fillRect(0, 0, s.w, b[1] + 230); }
     var cols = panels();
     if (f.shot === 'life') {
       var mid = (cols[0].x + cols[0].w) * s.w; g.fillStyle = ink; g.globalAlpha = 0.28; g.fillRect(mid - 1.5, wide ? 0 : o.fig[1] - 10, 3, wide ? s.h : o.fig[3] - o.fig[1] + 74); g.globalAlpha = 1; g.textAlign = 'center'; g.font = '700 46px ' + DISPLAY;
