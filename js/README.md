@@ -14,6 +14,8 @@ No dependencies beyond Node.js.
 | `js/model.js` | Moves a model made elsewhere on its own skeleton: measures the body, live poses, and clips written into the file. |
 | `js/fingers.js` | Finger bones for hands that come without them. `model.js` calls it (`fingers: false` leaves the hands as they are). |
 | `js/creature.js` | The same as `model.js` for skeletons that [CLIo Rig](https://github.com/eryxgames/clio-rig) made: creatures and machines with any number of legs. `model.js` hands such files over by itself. |
+| `js/foley.js` | What a movement sounds like: marks in (a foot lands, lifts, a blow), sounds out, live or mixed into a loop. Needs `vendor/ballistic/engine.js`. |
+| `js/soundsheet.js` | A film's cue sheet made into its sound, its log and its .wav. |
 | `js/test/` | Tests without a screen; `node js/test/run.js` runs them all. |
 | `tools/gaitbake.js` | Command-line baker. |
 
@@ -548,3 +550,21 @@ when its health runs out, and gets up again after a few seconds.
   onto a hang. The weapons are put away for it.
 - Turning round out of a run makes the body dip for a moment.
 - There are no Unity, Godot or Unreal wrappers yet.
+
+## Sound
+
+    require('./vendor/ballistic/engine.js');
+    const Foley = require('./js/foley.js')(globalThis.BFX);
+    const foley = Foley.make({ nature: 'insect', floor: 'dirt', space: 'forest', mass: 40, legs: 6 });
+
+    // in the loop of a game: tell it what happened, play what it answers
+    for (const e of foley.hear({ t: now, type: 'land', leg: 2, nr: 2, nrs: 3, down: 0.6, speed: 0.8, x: 0.1, far: 5, floor: 'gravel' })) {
+      const s = foley.sound(e.key, e.i);      // { ch: samples at 48 kHz, hit: where in it the moment is }, made once and kept
+      play(s.ch, { at: e.t - s.hit / e.rate, gain: e.gain * foley.level(e.key), pan: 0.6 * e.x, rate: e.rate });
+    }
+
+`floor` in a mark is what is under that foot, so that a body can walk from wood onto gravel. `foley.echo()` is the space as an
+impulse response. `foley.score(marks, seconds)` and `foley.mix(events, seconds)` make a loop of it. A film's sound from its
+cue sheet:
+
+    node tools/foley.js film.cues.json --video film.mp4 --nature beast --floor concrete --space cave

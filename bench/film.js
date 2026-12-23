@@ -19,7 +19,7 @@ var StageFilm = function (a) {
     hands: { set: { seed: 7, speed: 0, n: 1, kit: 'hands', slow: false, close: true }, cam: [0.95, 0.16], f: { shot: 'stage', turn: 'still', secs: 8, act: 'take', head: 'A hand is never quite still', sub: 'It opens on the way, then closes to fit what it takes.' } },
     run: { set: { seed: 7, speed: 3.8, n: 1, kit: 'hands', slow: true, close: false }, cam: [1.05, 0.04], f: { shot: 'stage', turn: 'sway', secs: 8, act: 'none', head: 'A run, four times slower', sub: 'Shoulders, arms and head answer every step.' } }
   };
-  var f = { on: false, shot: 'stage', shape: '4:5', secs: 8, loop: true, turn: 'still', title: 'lab', ground: 'light', act: 'none', head: '', sub: '', source: true }, over = $('over'), og = over.getContext('2d'), at = null, busy = null, made = null, idea = 'stage', spare = document.createElement('canvas').getContext('2d');
+  var f = { on: false, shot: 'stage', shape: '4:5', secs: 8, loop: true, turn: 'still', title: 'lab', ground: 'light', act: 'none', head: '', sub: '', source: true, sound: true }, over = $('over'), og = over.getContext('2d'), at = null, busy = null, made = null, idea = 'stage', spare = document.createElement('canvas').getContext('2d');
   function rgb(h) { return [0, 2, 4].map(function (i) { return parseInt(h.slice(i, i + 2), 16) / 255; }); }
   function linear(c) { return c.map(function (x) { return Math.pow(x, 2.2); }); }
   function pal() { return PALS[f.ground]; }
@@ -114,13 +114,14 @@ var StageFilm = function (a) {
   }
   // the simulated part: for each panel its people and its camera, frame by frame
   async function simulate(tell, stop) {
-    var ps = panels(), want = Math.round(f.secs * FPS), seam = Math.round((a.set.speed > 0 ? 1.0 : 0.8) * FPS), dt = (a.set.slow ? 0.25 : 1) / FPS, act = a.set.slow ? 'none' : f.act, fades = f.loop && !(a.flat() && a.set.steer === 0), exact = f.loop && !fades, free = exact && act === 'none' ? Math.round(1.2 * FPS) : 0, all = [], N = 0, i, k, n;
+    var ps = panels(), want = Math.round(f.secs * FPS), seam = Math.round((a.set.speed > 0 ? 1.0 : 0.8) * FPS), dt = (a.set.slow ? 0.25 : 1) / FPS, act = a.set.slow ? 'none' : f.act, fades = f.loop && !(a.flat() && a.set.steer === 0), exact = f.loop && !fades, logs = [], step = dt / Math.sqrt(a.scale()), free = exact && act === 'none' ? Math.round(1.2 * FPS) : 0, all = [], N = 0, i, k, n;
     if (act === 'take' && a.set.speed > 0) act = 'none';
     var slack = Math.max(0.15 * want, 0.45 / dt); seam = Math.round(Math.min(seam * (a.set.slow ? 2 : 1), 0.4 * want)); var len = exact ? Math.ceil(want + slack) + seam + free + 4 : want + (fades ? 15 : 0) + 1, ev = {}; function on(sec, g) { ev[Math.round(sec * FPS)] = g; }
     if (act === 'take') { on(1.1, function (t) { a.lay(t, 0); }); on(Math.max(3.4, 0.62 * f.secs - 0.3), a.putBack); } if (act === 'punch') on(1.1, a.box3); if (act === 'jump') on(1.1, function (t) { t.once.jump = true; }); if (act === 'hit') on(1.1, function (t) { t.once.hit = { impulse: [-1.0, 0, 1.3] }; });
     for (k = 0; k < ps.length; k++) {
       var t = a.troupe(ps[k].life), fr = []; if (act === 'take') a.lay(t, 0, true);
       for (i = 0; i < 4 * FPS; i++) { a.run(t, 1 / FPS); if (i % 40 === 39) { await rest(); if (stop()) return null; } }
+      t.log = []; t.clock = 0; t.cast.forEach(function (c) { c.up = null; }); logs.push(t.log);
       for (i = 0; i < len; i++) { if (ev[i]) ev[i](t); a.run(t, dt); fr.push(a.grab(t)); if (i % 12 === 0) { tell('Moving', (k + i / len) / ps.length); await rest(); if (stop()) return null; } }
       all.push(fr);
     }
@@ -129,9 +130,24 @@ var StageFilm = function (a) {
     for (i = 0; i < order.length; i++) {
       k = order[i]; var L = exact ? ClioTake.loop(all[k], { want: want, slack: slack, free: free, seam: seam, N: N || undefined, match: i ? out[order[0]].who[0][0] : undefined }) : null, who = [], j; if (L) n = N = L.N; for (j = 0; j < n + (fades ? 15 : 0); j++) who.push(L ? ClioTake.at(all[k], L, j) : all[k][j]);
       var path = who.map(middle), D = L ? L.D : 0, eyes; if (L && !a.set.close) { var m = [0, 0, 0]; path.forEach(function (p, e) { m[0] += (p[0] - D * e / n) / n; m[1] += p[1] / n; m[2] += p[2] / n; }); eyes = path.map(function (p, e) { return [m[0] + D * e / n, m[1], m[2]]; }); } else eyes = smoothed(path, D, !!L);
-      var d = Math.abs(D) / a.scale(), far = 0, lay = layout(spare); lay.ask = true; for (j = 0; j < n; j += 5) far = Math.max(far, view(lay, ps[k], eyes[j], j / n, who[j])); out[k] = { far: far, who: who, eyes: eyes, cell: d ? d / (5 * Math.max(1, Math.round(d / 5))) : 1, loop: L };
+      var d = Math.abs(D) / a.scale(), far = 0, lay = layout(spare); lay.ask = true; for (j = 0; j < n; j += 5) far = Math.max(far, view(lay, ps[k], eyes[j], j / n, who[j])); out[k] = { cues: cues(logs[k], L, n, step, k), far: far, who: who, eyes: eyes, cell: d ? d / (5 * Math.max(1, Math.round(d / 5))) : 1, loop: L };
     }
     return { panels: out, N: n, fades: fades, exact: exact };
+  }
+  // the marks of one panel, moved to where they fall in the loop. In the seam the end of the take turns into its beginning: up to the middle of it the marks are the end's
+  function cues(log, L, n, step, panel) {
+    var out = [], g = a.scale(); log.forEach(function (e) {
+      var F = e.t / step - 1, w = L && L.who[e.who], j = L ? (F - w.s) * L.N / w.n : F, x = e.at[0] * g, z = e.at[2] * g; if (L) { var half = 0.5 * L.seam; if (j < half) return; if (j >= L.N) { j -= L.N; if (j >= half) return; x -= w.dx; z -= w.dz; } } if (j < 0 || j >= n) return;
+      if (L) { var u = j / L.N; x += -w.x0 - (w.dx - L.D) * u; z += -w.z0 - w.dz * u; }
+      var o = {}; for (var q in e) o[q] = e[q]; o.t = j / FPS; o.at = [x, e.at[1] * g, z]; o.panel = panel; out.push(o);
+    }); return out.sort(function (p, q) { return p.t - q.t; });
+  }
+  // the cue sheet of a film: the marks with where on the picture they are, 
+  function sheet(S) {
+    var ps = panels(), o = layout(spare), s = SHAPES[f.shape], m = a.model(), list = []; S.panels.forEach(function (p, k) { p.cues.forEach(function (e) {
+      var j = Math.min(S.N - 1, Math.round(e.t * FPS)), v = view(o, ps[k], p.eyes[j], j / S.N, p.far), q = e.at, M4 = v.vp, x = M4[0] * q[0] + M4[4] * q[1] + M4[8] * q[2] + M4[12], w = M4[3] * q[0] + M4[7] * q[1] + M4[11] * q[2] + M4[15]; e.x = +((2 * (ps[k].x + ps[k].w * (0.5 + 0.5 * x / w)) - 1)).toFixed(3); e.far = +w.toFixed(3); ['t', 'down', 'speed'].forEach(function (z) { if (e[z] != null) e[z] = +e[z].toFixed(4); }); e.at = q.map(function (z) { return +z.toFixed(3); }); list.push(e); }); });
+    return { format: 'clio-cues', version: 1, film: { idea: idea, shape: f.shape, shot: shot(), head: f.head, slow: a.set.slow ? 4 : 1, speed: a.set.speed, seed: a.set.seed, land: a.heard().film.land, fps: FPS, frames: S.N, seconds: S.N / FPS, loops: S.exact }, model: a.heard().model,
+      panels: ps.map(function (q) { return { x: q.x, w: q.w, life: q.life }; }), cues: list.sort(function (p, q) { return p.t - q.t; }), sweep: shot() === 'skin' ? Array.from({ length: S.N }, function (_, i) { return +sweep(i / S.N).toFixed(4); }) : null };
   }
   async function make(o) {
     o = o || {}; var s = SHAPES[f.shape], quit = false, tell = function (what, k) { if (o.tell) o.tell(what, k); }, stop = function () { return quit; }, cfg, enc, frames = [], info = null, err = null, i;
@@ -153,7 +169,8 @@ var StageFilm = function (a) {
         tell('Drawing', i / S.N); while (enc.encodeQueueSize > 3) await new Promise(function (r) { setTimeout(r, 4); }); await rest(); if (err) throw err; if (quit) return null;
       }
       await enc.flush(); if (err) throw err; if (!info) throw new Error('the encoder gave no description of its stream');
-      return { bytes: ClioMp4({ width: s.w, height: s.h, fps: FPS, avcC: info.avcC, color: info.color, frames: frames }), secs: S.N / FPS, loops: S.exact, fades: S.fades, name: 'clio-motion_' + idea + '_' + f.shape.replace(':', 'x') + '.mp4' };
+      var name = 'clio-motion_' + idea + '_' + f.shape.replace(':', 'x') + '.mp4', marks = sheet(S), snd = null; if (f.sound && a.sound()) { tell('Making the sound', 1); await rest(); snd = await a.sound().film(marks, { file: name }); if (quit) return null; }
+      return { bytes: ClioMp4({ width: s.w, height: s.h, fps: FPS, avcC: info.avcC, color: info.color, frames: frames, audio: snd && snd.track, meta: { title: f.head || 'CLIo Motion', artist: snd ? snd.log.author : '', comment: snd ? snd.comment : 'Motion: CLIo Motion, doi.org/10.5281/zenodo.25193046.' } }), secs: S.N / FPS, cues: marks, sound: snd, loops: S.exact, fades: S.fades, name: name };
     } finally { if (enc && enc.state !== 'closed') enc.close(); busy = null; a.hold(false); }
   }
 

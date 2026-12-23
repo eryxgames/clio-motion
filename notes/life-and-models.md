@@ -209,6 +209,33 @@ What is left are knees that brush the thigh behind them in tight turns, and the 
 What is ours and not measured on any animal: the spine's 6° of turn with the steps, the waves along tails and tongues, and
 the drift of head and jaw.
 
+## 8. Sound
+
+What went wrong first. A trial put servos, cloth, breath and air around every step and then raised the loudness in several
+passes. Before the passes the steps of a walking person stood 35 dB above what was between them; after them they stood 5 dB
+below it. A listener called the result cacophony, and it was.
+
+What was made of it.
+
+- Marks, not layers. The core already says when a foot lands and lifts, and when something is hit, taken or put down. Those
+  are the only things that set a sound off. Still bodies are silent.
+- Levels against the step. Each sound is measured when it is made: its loudest 30 ms, weighted as in ITU-R BS.1770 and without
+  what lies under 120 Hz, which a telephone does not play. All others are then set 10 to 33 dB under the step.
+- A thud is kept within 5 dB of the rest of its step for the same reason: a shoe on concrete came out as three quarters thud.
+- No compression. The whole is turned to -21 LUFS or as near as the peaks allow, and only the tips of the hardest blows are
+  held, by 5 dB at the most.
+- One space for all: a few early answers and a tail that loses its high tones first, the same for every sound of a scene.
+
+Bodies. A claw is a thin hollow tube, much damped, that touches down with two or three tips a few milliseconds apart. Shell
+plates slip while the leg swings, most in the middle, where the joints turn fastest. Wet skin slaps down and lets air
+go in bubbles: one of radius a rings near 3.26 / a Hz [21] and rises a little as it goes, with the damping van den Doel
+gives [22]. A breath is noise through a throat as long as the body is large, and falls in with the stride, a whole number of
+strides to each: running mammals do that [23]. Which number, and all the levels, are ours.
+
+Measured on four films (`js/test/foley_test.js` does the same on made-up walks): steps 11 to 35 dB above what is between
+them, each within a thousandth of a second of its landing, and the page and the command line give the same samples.
+Whether it sounds right was not measured; that takes ears.
+
 ## Sources
 
 1. Fukuchi RK, Fukuchi CA, Duarte M (2017). A public dataset of running biomechanics and the effects of running
@@ -260,5 +287,12 @@ the drift of head and jaw.
     [10.1016/j.gaitpost.2019.08.004](https://doi.org/10.1016/j.gaitpost.2019.08.004) (not read in full)
 20. Buryanov A, Kotiuk V (2010). Proportions of hand segments. International Journal of Morphology 28(3).
     [10.4067/s0717-95022010000300015](https://doi.org/10.4067/s0717-95022010000300015) (not read in full)
+
+21. Minnaert M (1933). On musical air-bubbles and the sounds of running water. Philosophical Magazine.
+    [10.1080/14786443309462277](https://doi.org/10.1080/14786443309462277) (not read in full)
+22. van den Doel K (2005). Physically based models for liquid sounds. ACM Transactions on Applied Perception.
+    [10.1145/1101530.1101554](https://doi.org/10.1145/1101530.1101554) (not read in full)
+23. Bramble DM, Carrier DR (1983). Running and breathing in mammals. Science.
+    [10.1126/science.6849136](https://doi.org/10.1126/science.6849136) (not read in full)
 
 Tools and models named: [Meshy's rigging page](https://docs.meshy.ai/), [UniRig](https://github.com/VAST-AI-Research/UniRig).

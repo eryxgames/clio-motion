@@ -62,6 +62,8 @@ made elsewhere (Meshy, Mixamo ...) dropped on the page walks at once.
 - Models from elsewhere (Meshy, Mixamo, VRoid, Unreal ...) on their own skeletons: the model is measured, and the
   motion is worked out for that body. Hands that come without finger bones are given them. Try one: [Model Stage](https://eryxgames.github.io/clio-motion/stage.html), which
   also records videos of it for posts and stories that repeat without a jump.
+- The sound of the movement: steps, breath, shell, hide, hydraulics, set off by what the body does and by what it treads on,
+  live on Model Stage and in its videos. Made, not recorded.
 - Creatures and machines with any number of legs, tails, tongues, jaws and pincers, on skeletons from
   [CLIo Rig](https://github.com/eryxgames/clio-rig), which makes them for shapes that have none.
 - Baking: looping clips to a sprite sheet with an atlas, a 2D cutout (every part a picture, moved
@@ -74,14 +76,15 @@ made elsewhere (Meshy, Mixamo ...) dropped on the page walks at once.
 
 | Folder | What it holds |
 |---|---|
-| `js/` | The reference implementation: `core.js` (motion), `rig.js` (looks), `bake.js` (clips and files), `drawing.js` (reads a drawn character), `cutout.js` (plays a 2D cutout), `fight.js` (example game code), `model.js` (moves a model made elsewhere; `fingers.js` gives its hands bones, `creature.js` is for bodies that are not people), `glb.js` (reads and writes `.glb`), `figure.js` (a detailed person), tests. Guide: [`js/README.md`](js/README.md). |
-| `tools/` | `gaitbake.js`, the command-line baker (also puts the clips on a model of your own); `templates.js`, which writes the templates; `blender/`, the Blender add-on; `godot/`, a cutout player for Godot 4; `clio/carry.py`, which puts the Python package into a checkout of CLIo; `spec.js` and `golden.js`, which write what the other versions are checked against. |
+| `js/` | The reference implementation: `core.js` (motion), `rig.js` (looks), `bake.js` (clips and files), `drawing.js` (reads a drawn character), `cutout.js` (plays a 2D cutout), `fight.js` (example game code), `model.js` (moves a model made elsewhere; `fingers.js` gives its hands bones, `creature.js` is for bodies that are not people), `glb.js` (reads and writes `.glb`), `figure.js` (a detailed person), `foley.js` (what the movement sounds like; `soundsheet.js` does it for a film), tests. Guide: [`js/README.md`](js/README.md). |
+| `tools/` | `gaitbake.js`, the command-line baker (also puts the clips on a model of your own); `templates.js`, which writes the templates; `blender/`, the Blender add-on; `godot/`, a cutout player for Godot 4; `clio/carry.py`, which puts the Python package into a checkout of CLIo; `spec.js` and `golden.js`, which write what the other versions are checked against; `foley.js`, the sound of a film from its cue sheet. |
 | `templates/` | For artists: a drawing template for Inkscape (`2d/`) and a skeleton with a stand-in model for Blender (`3d/`), per character. Guide: [`templates/README.md`](templates/README.md). |
 | `spec/` | The characters and their rigs as data, test vectors for the numeric kernel, and recorded runs of whole characters with their skeletons. |
 | `c/` | The C99 library. |
 | `python/` | The pure-Python version (standard library only), for CLIo. |
 | `bench/` | Gait Bench's and Model Stage's sources; `python bench/build.py` builds `docs/index.html` and `docs/stage.html`. |
 | `examples/` | Two pages to open in a browser: a drawn character run live in 2D, and a cutout played. (`c/examples/` and `python/examples/`: a character drawn live from C and from Python.) |
+| `vendor/ballistic/` | The engine of [Ballistic Foley Lab](https://github.com/eigensoundlab/ballistic), unchanged: steps on floors. |
 | `docs/` | The two built pages, for GitHub Pages. |
 | `notes/` | Design notes, and what was read and measured. |
 

@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.36.0
+
+The sound of a movement, live on Model Stage and in its videos.
+
+- **Every sound has a cause in the motion** (`js/foley.js`): a foot that lands or lifts, a breath in step with the stride, a
+  jump, a blow, a fall, a thing taken or put down. Nothing sounds by itself. What it sounds like comes from where it
+  happens: what the body is made of (person, beast, insect, soft and wet, light or heavy machine), what it treads on (ten
+  floors; left alone, it goes with the ground: stairs are wood, hills are grass), where that is (room, hall, street,
+  forest, cave, open field) and what it weighs.
+- **Sounds for bodies that are not people**: claw tips tapping, shell plates slipping over each other as a leg swings, hide,
+  wet skin with its bubbles, breath through a throat as long as the body is large, hydraulics and gear motors that work
+  only while a leg moves.
+- **The step comes first.** All else is set so many decibels below it, measured on each sound as it is made. The mix is
+  turned up or down as a whole and never squeezed.
+- **Model Stage**: a Sound part with all of this to choose while the figure moves. "Make a video" puts the sound into the
+  .mp4 (AAC where the browser has it, as Chrome and Edge do on Windows and macOS; Opus elsewhere) and offers it as a .wav
+  with a mark at every step.
+- **A sound log** with each video: every sound, when it comes and how it was made, enough to make it again. The .mp4 and
+  the .wav say in their own metadata what made them.
+- `tools/foley.js`: the same sound, sample for sample, from a film's cue sheet on the command line.
+- Steps on floors are made by the engine of [Ballistic Foley Lab](https://github.com/eigensoundlab/ballistic), carried
+  unchanged in `vendor/ballistic`. No recordings are used.
+
 ## 0.35.0
 
 People on stairs, fingers for hands that have none, and creatures and machines with any number of legs.

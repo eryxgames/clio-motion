@@ -5,5 +5,8 @@ Licensed under the Apache License, Version 2.0 (see the LICENSE file).
 
 Part of the CLIo family: https://github.com/eryxgames/CLIo
 
+vendor/ballistic/engine.js is the engine of Ballistic Foley Lab 0.1.0 (https://github.com/eigensoundlab/ballistic,
+commit 8ba1a10), Copyright 2026 Daniel Sandner, Apache License 2.0, unchanged. Its own LICENSE and NOTICE are beside it.
+
 The eigensound lab logo (bench/logo.js, and in docs/stage.html) is a mark of eigensound lab
 and is not licensed under the Apache License.

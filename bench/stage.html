@@ -84,10 +84,10 @@ a { color: inherit; text-decoration-color: var(--accent); }
     <div class="seg" id="title" role="group" aria-label="Name"><button data-v="lab">eigensound lab</button><button data-v="page">Model Stage</button><button data-v="none">None</button></div>
     <div class="seg" id="back" role="group" aria-label="Background"><button data-v="light">Light</button><button data-v="dark">Dark</button></div>
     <div class="row"><label for="secs">Length</label><input type="range" id="secs" min="3" max="20" step="1"><output id="secsOut" for="secs"></output></div>
-    <div class="pair"><button class="btn" id="loop" aria-pressed="true">Loop</button><button class="btn" id="slow2" aria-pressed="false">Quarter speed</button><button class="btn" id="source" aria-pressed="true">Source line</button></div>
+    <div class="pair"><button class="btn" id="loop" aria-pressed="true">Loop</button><button class="btn" id="slow2" aria-pressed="false">Quarter speed</button><button class="btn" id="source" aria-pressed="true">Source line</button><button class="btn" id="withSound" aria-pressed="true">With sound</button></div>
     <div class="pair"><button class="btn main" id="roll">Record the video</button></div>
     <div id="barRow" hidden><progress id="bar" max="1" value="0"></progress><span class="soft" id="barText" role="status"></span></div>
-    <div id="done" hidden><video id="clip" loop muted playsinline controls></video><div class="pair"><button class="btn main" id="clipSave">Save the video</button></div><p class="soft" id="clipSay" role="status"></p></div>
+    <div id="done" hidden><video id="clip" loop muted playsinline controls></video><div class="pair"><button class="btn main" id="clipSave">Save the video</button><button class="btn" id="wavSave">Save the sound</button><button class="btn" id="logSave">Save the sound log</button></div><p class="soft" id="clipSay" role="status"></p></div>
     <p class="soft">Turn the view with a drag, come closer with a scroll or a pinch: the film is taken from there, at 1080 pixels and 30 pictures a second. A loop comes out a little longer or shorter than asked, so that its last step runs into its first.</p>
   </div>
   <h2>Move</h2>
@@ -102,6 +102,20 @@ a { color: inherit; text-decoration-color: var(--accent); }
   <p class="soft">How much one step differs from the next, how often the eyes and the head go to something, how the weight shifts when standing. With a mouse, the model looks at the pointer.</p>
   <div class="pair"><button class="btn" id="other">Somebody else</button><span class="soft" id="who"></span></div>
   <div class="seg" id="many" role="group" aria-label="How many"><button data-v="1">One</button><button data-v="5">Five</button><button data-v="15">Fifteen</button></div>
+  <h2 id="soundPart">Sound</h2>
+  <div class="pair"><button class="btn" id="sound" aria-pressed="false">Sound on</button><span class="soft" id="heardAs"></span><span class="soft" id="soundSay" role="status"></span></div>
+  <p class="what">What it is made of</p>
+  <div class="seg" id="madeOf" role="group" aria-label="What it is made of"><button data-v="auto">By the model</button><button data-v="person">Person</button><button data-v="beast">Beast</button><button data-v="insect">Insect</button><button data-v="soft">Soft and wet</button><button data-v="servo">Light machine</button><button data-v="hydraulic">Heavy machine</button></div>
+  <p class="what">What it walks on</p>
+  <div class="seg" id="tread" role="group" aria-label="What it walks on"><button data-v="auto">By the ground</button><button data-v="concrete">Concrete</button><button data-v="wood">Wood</button><button data-v="metal">Metal</button><button data-v="gravel">Gravel</button><button data-v="dirt">Earth</button><button data-v="grass">Grass</button><button data-v="snow">Snow</button><button data-v="sand">Sand</button><button data-v="water">Water</button><button data-v="mud">Mud</button></div>
+  <p class="what">Where it is</p>
+  <div class="seg" id="space" role="group" aria-label="Where it is"><button data-v="dry">Nowhere</button><button data-v="room">Room</button><button data-v="hall">Hall</button><button data-v="street">Street</button><button data-v="forest">Forest</button><button data-v="cave">Cave</button><button data-v="open">Open field</button></div>
+  <div class="row"><label for="volume">Volume</label><input type="range" id="volume" min="0" max="1" step="0.05"><output id="volumeOut" for="volume"></output></div>
+  <div class="row"><label for="mass">Weight</label><input type="range" id="mass" min="0" max="4" step="0.02"><output id="massOut" for="mass"></output></div>
+  <div class="row"><label for="stir">Body</label><input type="range" id="stir" min="0" max="1" step="0.05"><output id="stirOut" for="stir"></output></div>
+  <div class="row" id="breathRow"><label for="breath">Breath</label><input type="range" id="breath" min="0" max="1" step="0.05"><output id="breathOut" for="breath"></output></div>
+  <div class="row"><label for="echo">Place</label><input type="range" id="echo" min="0" max="1" step="0.05"><output id="echoOut" for="echo"></output></div>
+  <p class="soft">Every sound is set off by the movement: a foot that lands or lifts, a breath in step, a blow. The step comes first; Body, Breath and Place say how much of the rest is heard. A video gets the sound that is set here. Steps are made with <a href="https://eigensoundlab.github.io/ballistic/">Ballistic Foley Lab</a>; nothing is a recording.</p>
   <div class="people">
   <h2>In the hands</h2>
   <div class="seg" id="kit" role="group" aria-label="In the hands"><button data-v="hands">Nothing</button><button data-v="case">A case</button><button data-v="trolley">A case on wheels</button><button data-v="rifle">A rifle</button><button data-v="pistols">Two pistols</button><button data-v="sword">Sword and shield</button></div>
@@ -151,6 +165,18 @@ a { color: inherit; text-decoration-color: var(--accent); }
 </script>
 <script>
 /*__FILM__*/
+</script>
+<script>
+/*__BALLISTIC__*/
+</script>
+<script>
+/*__FOLEY__*/
+</script>
+<script>
+/*__SHEET__*/
+</script>
+<script>
+/*__SOUND__*/
 </script>
 <script>
 /*__STAGE__*/

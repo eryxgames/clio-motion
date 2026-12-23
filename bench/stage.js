@@ -136,6 +136,18 @@
   // a troupe: the people, what is asked of them next, and what lies ready to be taken. A film may need two of them
   function troupe(life) { var t = { cast: [], once: {}, guardT: 0, punches: [], table: null, life: life, acc: 0 }, k; for (k = 0; k < set.n; k++) t.cast.push(person(k)); return t; }
   function recast() { tr = troupe(null); cast = tr.cast; tr2 = null; set.down = false; land.at = null; sync(); }
+  // what a foley artist would mark: every foot as it lifts and lands, and whatever else the core reports, at the moment it happens
+  function hear(t, k, S, dt) {
+    function mark(o) { if (t.log) t.log.push(o); else if (t === tr) { var g = model ? model.scale : 1, q = o.at; if (vp) { var x = vp[0] * q[0] * g + vp[4] * q[1] * g + vp[8] * q[2] * g + vp[12], w = vp[3] * q[0] * g + vp[7] * q[1] * g + vp[11] * q[2] * g + vp[15]; o.x = clamp(x / (w || 1), -1, 1); o.far = Math.max(1, w); } Sound.mark(o); } }
+    var c = t.cast[k], up = c.up || (c.up = []), v = c.vy || (c.vy = []), at = t.clock + dt;
+    S.events.forEach(function (e) { if (e.type !== 'land') { var o = { t: at, who: k, speed: S.v }; for (var q in e) if (typeof e[q] !== 'object' || q === 'pos') o[q] = e[q]; o.at = e.pos || [S.px, S.y || 0, S.pz]; mark(o); } });
+    // the moment somebody who goes down reaches the floor
+    var y0 = c.pose.root && c.pose.root[1] - height(c.pose.root[0], c.pose.root[2]); if (y0 != null) { if (y0 < 0.42 * c.ch.L && !c.fell) { c.fell = true; mark({ t: at, who: k, type: 'fall', speed: S.v, at: c.pose.root.slice() }); } else if (y0 > 0.6 * c.ch.L) c.fell = false; }
+    S.legs.forEach(function (l, i) {
+      var p = c.pose.legs[i], b = p.ball || p.ankle, air = !!l.swing && !p.planted, y = b[1]; if (up[i] != null && air !== up[i]) mark({ t: at, who: k, type: air ? 'lift' : 'land', leg: i, side: c.ch.legs[i].side, at: b.slice(), down: air ? 0 : Math.max(0, -(v[i] || 0)), speed: S.v, stands: S.legs.filter(function (q, e) { return c.pose.legs[e].planted; }).length });
+      if (c.y0 && c.y0[i] != null) { var w = (y - c.y0[i]) / dt; v[i] = Math.min(w, 0.8 * (v[i] || 0)); } (c.y0 || (c.y0 = []))[i] = y; up[i] = air;
+    });
+  }
   function step(t, dt) {
     var life = t.life == null ? set.life : t.life, once = t.once; STYLE.life = life;
     t.cast.forEach(function (c, k) {
@@ -144,12 +156,12 @@
       for (e in once) if (e !== 'pickup' || !k) inp[e] = once[e];
       if (t.guardT > 0 || set.guard) inp.guard = true;
       if (!filming && set.watch && set.n === 1 && lookNow()) inp[beast() ? 'aim' : 'look'] = lookNow();
-      c.pose = M.step(S, c.ch, inp, STYLE, env, dt); S.events.length = 0; S.lifeNow = life;
+      c.pose = M.step(S, c.ch, inp, STYLE, env, dt); if (t.log || Sound && Sound.on && !filming) hear(t, k, S, dt); S.events.length = 0; S.lifeNow = life;
     });
-    t.once = {}; t.guardT = Math.max(0, t.guardT - dt); if (t.punches.length && t.guardT < 2.0 - 0.35 * (3 - t.punches.length)) t.once.punch = t.punches.shift();
+    t.clock = (t.clock || 0) + dt; t.once = {}; t.guardT = Math.max(0, t.guardT - dt); if (t.punches.length && t.guardT < 2.0 - 0.35 * (3 - t.punches.length)) t.once.punch = t.punches.shift();
   }
   function run(t, dt) { t.acc += dt / Math.sqrt(model ? model.scale : 1); while (t.acc >= DT - 1e-9) { step(t, DT); t.acc -= DT; } if (t.cast.length && !t.cast[0].pose) step(t, DT); }
-  var filming = false;
+  var filming = false, Sound = null;
   function lookNow() { if (!ptr.on || set.down) return null; return ptr.at; }
 
   // ------------------------------------------------------------- a frame
@@ -357,22 +369,33 @@
   $('own').addEventListener('click', function () { var f = window.StageFigure; if (f) show(f(), 'Figure'); });
 
   new MutationObserver(colours).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] }); if (window.matchMedia) matchMedia('(prefers-color-scheme: dark)').addEventListener('change', colours);
+  // ------------------------------------------------------------- the sound
+  function heardNow() { var m = model; return { film: { land: land.kind, seed: set.seed, slow: set.slow ? 4 : 1 }, model: m ? { name: m.label || null, kind: m.kind || 'person', legs: m.legs ? m.legs.map(function (l) { return l.name; }) : ['R', 'L'], height: m.height, leg: m.character ? m.character.L * m.scale : null } : null }; }
+  Sound = StageSound({ sheet: heardNow, tell: function (t) { $('soundSay').textContent = t; }, sync: function () { sync(); } });
+  act('sound', function () { Sound.toggle(); });
+  [['madeOf', 'nature'], ['tread', 'floor'], ['space', 'space']].forEach(function (q) { seg(q[0], function () { return Sound.set[q[1]]; }, function (v) { Sound.put(q[1], v); }); });
+  [['volume', 'volume'], ['stir', 'body'], ['breath', 'breath'], ['echo', 'room']].forEach(function (q) { $(q[0]).addEventListener('input', function () { Sound.put(q[1], +this.value); }); segs.push(function () { var v = Sound.set[q[1]]; $(q[0]).value = v; $(q[0] + 'Out').textContent = v <= 0 ? 'off' : Math.round(100 * v) + '%'; }); });
+  $('mass').addEventListener('change', function () { Sound.put('mass', Math.round(Math.pow(10, +this.value))); }); $('mass').addEventListener('input', function () { $('massOut').textContent = Math.round(Math.pow(10, +this.value)) + ' kg'; });
+  segs.push(function () { var w = Sound.where(), n = Sound.Foley.NATURES[w.nature].name + ' on ' + w.floor + '.'; press($('sound'), Sound.on); $('sound').textContent = Sound.on ? 'Sound is on' : 'Sound on'; $('mass').value = Math.log(w.mass) / Math.LN10; $('massOut').textContent = w.mass + ' kg'; $('heardAs').textContent = n; $('breathRow').hidden = !Sound.Foley.NATURES[w.nature].breath; Sound.refresh(); });
   // for tests and films: the clock in someone else's hands
-  window.Stage = { set: set, cam: cam, show: show, hold: function (h) { held = h; }, advance: function (s) { while (s > 0) { advance(Math.min(s, 0.05)); s -= 0.05; } cam.hand = null; frame(); }, draw: frame, sync: sync, recast: recast, land: land, cast: function () { return cast; }, model: function () { return model; }, once: tell };
+  window.Stage = { set: set, cam: cam, show: show, hold: function (h) { held = h; }, advance: function (s) { while (s > 0) { advance(Math.min(s, 0.05)); s -= 0.05; } cam.hand = null; frame(); }, draw: frame, sync: sync, recast: recast, land: land, cast: function () { return cast; }, model: function () { return model; }, once: tell, sound: Sound };
   Film = StageFilm({ set: set, cam: cam, cv: cv, fit: fit, grab: grab, paint: paint, viewFrom: viewFrom, troupe: troupe, run: run, lay: lay, putBack: putBack, box3: box3, recast: recast, colours: colours, sync: sync, tall: tallNow,
-    scale: function () { return model ? model.scale : 1; }, long: function () { return beast() ? longNow() : 0; }, model: function () { return model; }, first: function () { return tr; }, second: function (t) { if (t !== undefined) tr2 = t; return tr2; }, flat: function () { return land.kind === 'flat'; }, level: function () { land.kind = 'flat'; }, hold: function (h) { held = filming = h; } });
+    scale: function () { return model ? model.scale : 1; }, long: function () { return beast() ? longNow() : 0; }, model: function () { return model; }, first: function () { return tr; }, second: function (t) { if (t !== undefined) tr2 = t; return tr2; }, sound: function () { return Sound; }, heard: heardNow, flat: function () { return land.kind === 'flat'; }, level: function () { land.kind = 'flat'; }, hold: function (h) { held = filming = h; } });
   window.Stage.film = Film; $('mark').setAttribute('viewBox', '0 0 ' + EigensoundLogo.w + ' ' + EigensoundLogo.h); $('mark').firstElementChild.setAttribute('d', EigensoundLogo.d);
   seg('ideas', function () { return Film.on ? Film.idea : ''; }, function (v) { Film.pick(v); note(''); });
   [['shape', 'shape'], ['shot', 'shot'], ['swing', 'turn'], ['title', 'title'], ['back', 'ground'], ['deed', 'act']].forEach(function (q) { seg(q[0], function () { return Film.f[q[1]]; }, function (v) { Film.put(q[1], v); if (q[0] === 'shot' || q[0] === 'deed') Film.own(); }); });
   ['head', 'sub'].forEach(function (k) { $(k).addEventListener('input', function () { Film.f[k] = this.value; }); segs.push(function () { if ($(k).value !== Film.f[k]) $(k).value = Film.f[k]; }); });
   $('secs').addEventListener('input', function () { Film.put('secs', +this.value); }); segs.push(function () { $('secs').value = Film.f.secs; $('secsOut').textContent = Film.f.secs + ' s'; });
-  act('loop', function () { Film.put('loop', !Film.f.loop); }); act('source', function () { Film.put('source', !Film.f.source); }); act('slow2', function () { set.slow = !set.slow; }); act('film', function () { Film.open(!Film.on); if (Film.on) $('filmPart').scrollIntoView({ block: 'start', behavior: 'smooth' }); });
-  segs.push(function () { press($('loop'), Film.f.loop); press($('source'), Film.f.source); press($('slow2'), set.slow); press($('film'), Film.on); $('film').textContent = Film.on ? 'Back to the stage' : 'Make a video'; $('filmMore').hidden = !Film.on; document.querySelector('.title').dataset.t = Film.f.title; $('deed').hidden = set.slow; });
-  var clip = null, clipUrl = null; function step2(t, k) { $('bar').value = k; $('barText').textContent = t; }
+  act('loop', function () { Film.put('loop', !Film.f.loop); }); act('source', function () { Film.put('source', !Film.f.source); }); act('slow2', function () { set.slow = !set.slow; }); act('withSound', function () { Film.put('sound', !Film.f.sound); }); act('film', function () { Film.open(!Film.on); if (Film.on) $('filmPart').scrollIntoView({ block: 'start', behavior: 'smooth' }); });
+  segs.push(function () { press($('loop'), Film.f.loop); press($('source'), Film.f.source); press($('slow2'), set.slow); press($('withSound'), Film.f.sound); press($('film'), Film.on); $('film').textContent = Film.on ? 'Back to the stage' : 'Make a video'; $('filmMore').hidden = !Film.on; document.querySelector('.title').dataset.t = Film.f.title; $('deed').hidden = set.slow; });
+  var clip = null, clipUrl = null, sounded = null;
+  function also(id, ext, type, get) { $(id).addEventListener('click', function () { if (clip && sounded) handOver(clip.file.replace(/\.mp4$/, ext), new Blob([get(sounded)], { type: type })).then(function (t) { if (t) $('clipSay').textContent = t; }, function (e) { $('clipSay').textContent = 'Not saved: ' + (e && e.message || 'declined') + '.'; }); }); }
+  also('wavSave', '.wav', 'audio/wav', function (r) { return r.wavBytes(); }); also('logSave', '.sound.json', 'application/json', function (r) { return JSON.stringify(r.log, null, 1); });
+  function step2(t, k) { $('bar').value = k; $('barText').textContent = t; }
   $('roll').addEventListener('click', function () {
     if (Film.busy) { Film.stop(); return; } var bt = this; $('barRow').hidden = false; $('done').hidden = true; bt.textContent = 'Stop'; step2('Moving', 0);
     Film.make({ tell: function (t, k) { step2(t === 'Drawing' ? 'Drawing, ' + Math.round(100 * k) + '%' : t, k); } }).then(function (r) {
-      if (r) { clip = new Blob([r.bytes], { type: 'video/mp4' }); clip.file = r.name; if (clipUrl) URL.revokeObjectURL(clipUrl); clipUrl = URL.createObjectURL(clip); $('clip').src = clipUrl; var pl = $('clip').play(); if (pl) pl.catch(function () { }); $('done').hidden = false; $('clipSave').hidden = !canSave; $('clipSay').textContent = r.secs.toFixed(1) + ' s, ' + (clip.size / 1048576).toFixed(1) + ' MB' + (r.loops ? ', repeats without a jump' : r.fades ? ', its end fades into its beginning' : '') + '. No sound: add yours in the app you post from.' + (canSave ? '' : ' Saving is not offered in this view; open the page in a browser.'); }
+      if (r) { clip = new Blob([r.bytes], { type: 'video/mp4' }); clip.file = r.name; if (clipUrl) URL.revokeObjectURL(clipUrl); clipUrl = URL.createObjectURL(clip); sounded = r.sound; $('clip').src = clipUrl; $('clip').muted = !(r.sound && r.sound.track); var pl = $('clip').play(); if (pl) pl.catch(function () { $('clip').muted = true; var again = $('clip').play(); if (again) again.catch(function () { }); }); $('done').hidden = false; $('clipSave').hidden = !canSave; $('wavSave').hidden = $('logSave').hidden = !canSave || !r.sound; $('clipSay').textContent = r.secs.toFixed(1) + ' s, ' + (clip.size / 1048576).toFixed(1) + ' MB' + (r.loops ? ', repeats without a jump' : r.fades ? ', its end fades into its beginning' : '') + '. ' + (!r.sound ? 'No sound.' : !r.sound.track ? 'This browser cannot put sound into a video: save the sound and add it where you post or edit.' : r.sound.track.kind === 'opus' ? 'Its sound is Opus, which this browser has instead of AAC. Some apps do not take that: save the sound as well.' : 'With sound.') + (canSave ? '' : ' Saving is not offered in this view; open the page in a browser.'); }
     }, function (e) { $('done').hidden = true; note('No video: ' + (e && e.message || e) + '.', true); }).then(function () { $('barRow').hidden = true; bt.textContent = 'Record the video'; });
   });
   $('clipSave').addEventListener('click', function () { if (clip) handOver(clip.file, clip).then(function (t) { if (t) $('clipSay').textContent = t; }, function (e) { $('clipSay').textContent = 'Not saved: ' + (e && e.message || 'declined') + '.'; }); });
