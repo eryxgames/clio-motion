@@ -2,18 +2,22 @@
 // Copyright 2026 Daniel Sandner. Licensed under the Apache License, Version 2.0 (see LICENSE). SPDX-License-Identifier: Apache-2.0
 /* Bodies on skeletons of their own (js/creature.js): made here with four, five, six and eight legs, a tail, a tongue, a
    jaw and pincers, uneven as a body caught in the middle of a step. Feet stay where they are put, no leg is asked to reach
-   further than it can, nothing jumps, and clips written into the file play back the same.
+   further than it can, nothing jumps, thick legs do not go through each other, and clips written into the file play back the same.
      node js/test/bodies_test.js [rigged.glb ...]      tries those files too (CLIo Rig writes them) */
 const M = require('../core.js'), R = require('../rig.js'), G = require('../glb.js'), B = require('../bake.js')(M, R), Models = require('../model.js')(M, G), fs = require('fs');
 let bad = 0; function ok(c, t) { console.log((c ? 'ok    ' : 'FAIL  ') + t); if (!c) bad++; }
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]), G0 = 9.81;
 
 // a skeleton as a .glb: bones [name, parent's name, x y z in the world], one small face hung on each
-function make(name, kind, bones) {
+function make(name, kind, bones, thick) {
   const J = [], at = {}, idx = {}, pos = [], jo = [], we = [], ix = [], chunks = []; let size = 0; const views = [], acc = [];
   bones.forEach((b, i) => { at[b[0]] = b[2]; idx[b[0]] = i; const p = b[1] ? at[b[1]] : [0, 0, 0]; J.push({ name: b[0], translation: b[2].map((x, k) => x - p[k]) }); if (b[1]) (J[idx[b[1]]].children = J[idx[b[1]]].children || []).push(i); });
   const real = bones.map((b, i) => i).filter((i) => !/_end$/.test(bones[i][0])), ibm = new Float32Array(16 * real.length);
-  real.forEach((i, e) => { const p = bones[i][2]; for (const d of [0, 5, 10, 15]) ibm[16 * e + d] = 1; for (let k = 0; k < 3; k++) ibm[16 * e + 12 + k] = -p[k]; for (const d of [[0.01, 0, 0], [0, 0.01, 0], [0, 0, 0.01]]) { ix.push(pos.length / 3); pos.push(...p.map((x, k) => x + d[k])); jo.push(e, 0, 0, 0); we.push(1, 0, 0, 0); } });
+  real.forEach((i, e) => { const p = bones[i][2]; for (const d of [0, 5, 10, 15]) ibm[16 * e + d] = 1; for (let k = 0; k < 3; k++) ibm[16 * e + 12 + k] = -p[k]; for (const d of [[0.01, 0, 0], [0, 0.01, 0], [0, 0, 0.01]]) { ix.push(pos.length / 3); pos.push(...p.map((x, k) => x + d[k])); jo.push(e, 0, 0, 0); we.push(1, 0, 0, 0); }
+    // legs as thick as `thick` says: rings of corners round each of their bones
+    const kid = thick && /^Leg/.test(bones[i][0]) && bones.find((b) => b[1] === bones[i][0]); if (kid) { const d = kid[2].map((x, k) => x - p[k]), l = Math.hypot(...d), u = d.map((x) => x / l), a = Math.abs(u[0]) < 0.8 ? [1, 0, 0] : [0, 0, 1], c = [u[1] * a[2] - u[2] * a[1], u[2] * a[0] - u[0] * a[2], u[0] * a[1] - u[1] * a[0]], cl = Math.hypot(...c), v = c.map((x) => x / cl), w = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], r = thick * (/_1$/.test(bones[i][0]) ? 1 : 0.6);
+      for (let h = 0; h < 9; h++) for (let g = 0; g < 9; g++) { const t = 2 * Math.PI * g / 9; ix.push(pos.length / 3); pos.push(...p.map((x, k) => x + d[k] * h / 8 + r * (Math.cos(t) * v[k] + Math.sin(t) * w[k]))); jo.push(e, 0, 0, 0); we.push(1, 0, 0, 0); } }
+  });
   const put = (arr, type, comp, count, more) => { const b = Buffer.from(arr.buffer, arr.byteOffset, arr.byteLength); views.push({ buffer: 0, byteOffset: size, byteLength: b.length }); chunks.push(b, Buffer.alloc((4 - b.length % 4) % 4)); size += b.length + (4 - b.length % 4) % 4; acc.push(Object.assign({ bufferView: views.length - 1, componentType: comp, count, type }, more)); return acc.length - 1; };
   const lo = [9, 9, 9], hi = [-9, -9, -9]; pos.forEach((x, i) => { lo[i % 3] = Math.min(lo[i % 3], x); hi[i % 3] = Math.max(hi[i % 3], x); }); const n = pos.length / 3;
   const prim = { attributes: { POSITION: put(Float32Array.from(pos), 'VEC3', 5126, n, { min: lo, max: hi }), JOINTS_0: put(Uint8Array.from(jo), 'VEC4', 5121, n), WEIGHTS_0: put(Float32Array.from(we), 'VEC4', 5126, n) }, indices: put(Uint16Array.from(ix), 'SCALAR', 5123, ix.length) }, inv = put(ibm, 'MAT4', 5126, real.length);
@@ -34,13 +38,16 @@ const round = (n, c) => [['Body', null, [0, 0.7, 0]], ['Shell', 'Body', [0, 0.9,
 
 function trial(name, bytes) {
   const m = Models.open(bytes), ch = m.character, L = ch.L, hz = 120, dt = 1 / hz, legs = m.legs, flat = () => 0, rough = (x, z = 0) => 0.08 * L * Math.sin(1.6 * x / L * 0.6 + 1) + 0.06 * L * Math.sin(1.2 * z / L * 0.7);
-  if (!m.creature) return ok(false, name + ': not taken for a creature'); let off = 0, slip = 0, g = 0, nan = 0, low = 1e9, still = 0, tailMoves = 0;
+  if (!m.creature) return ok(false, name + ': not taken for a creature'); const pairs = []; legs.forEach((a, i) => legs.forEach((b, j) => { if (j > i) a.balls.forEach((x) => b.balls.forEach((y) => pairs.push([i, x, j, y, Math.min(x.r + y.r, dist(x.c, y.c))]))); }));
+  const spin = (q, v) => { const c = [q[1] * v[2] - q[2] * v[1], q[2] * v[0] - q[0] * v[2], q[0] * v[1] - q[1] * v[0]].map((x) => 2 * x); return [0, 1, 2].map((k) => v[k] + q[3] * c[k] + q[(k + 1) % 3] * c[(k + 2) % 3] - q[(k + 2) % 3] * c[(k + 1) % 3]); }; let into = 0;
+  let off = 0, slip = 0, g = 0, nan = 0, low = 1e9, still = 0, tailMoves = 0;
   for (const [v, steer, T] of [[0, 0, flat], [0.35, 0, flat], [1, 0, flat], [0.6, 0.6, flat], [0.6, 0, rough]]) {
     const env = { terrain: T }, S = M.createState(ch, env), P = [], last = []; let y0 = null, y1 = null;
     for (let i = 0; i < hz * 9; i++) {
       const p = M.step(S, ch, { speed: v * ch.vmax, steer }, { bounce: 1, stride: 1, arm: 1, lean: 1, step: 1, snap: 0.3, life: 1 }, env, dt), mv = m.pose(p, S); S.events.length = 0; mv.q.forEach((q, e) => { if (q.concat(mv.t[e]).some((x) => !(Math.abs(x) < 1e6))) nan++; });
       P.push(mv.t); if (P.length > 3) P.shift(); if (i < 2 * hz) { S.creature.over = 0; continue; }      // (after the first steps)
       for (const b of m.animated) { const a = P[2][b], c = P[1][b], d = P[0][b]; g = Math.max(g, Math.hypot(...[0, 1, 2].map((k) => a[k] - 2 * c[k] + d[k])) * hz * hz / G0 / 1); }
+      if (pairs.length && i % 4 === 0) { const at = legs.map((l) => l.balls.map((b) => { const j = l.bones[b.j], r = spin(mv.q[j], b.s); return mv.t[j].map((x, k) => x + r[k]); })); legs.forEach((l, i) => l.balls.forEach((b, k) => { b.nr = k; })); for (const [a, x, b, y, d] of pairs) into = Math.max(into, d - dist(at[a][x.nr], at[b][y.nr])); }
       legs.forEach((l, e) => {      // the point of the foot that is to be on the ground, as its bone carries it
         const j = l.bones[l.toes > 0 ? l.toes : l.bones.length - 1], u = mv.q[j], d = [0, 1, 2].map((k) => l.c0[k] - m.rest0[j][k]), c = [u[1] * d[2] - u[2] * d[1], u[2] * d[0] - u[0] * d[2], u[0] * d[1] - u[1] * d[0]].map((x) => 2 * x), q = [0, 1, 2].map((k) => mv.t[j][k] + d[k] + u[3] * c[k] + [u[1] * c[2] - u[2] * c[1], u[2] * c[0] - u[0] * c[2], u[0] * c[1] - u[1] * c[0]][k]);
         low = Math.min(low, q[1] - T(q[0], q[2])); if (p.legs[e].planted) { off = Math.max(off, Math.abs(q[1] - T(q[0], q[2])) - (T === rough ? 0.004 * L : 0)); if (last[e]) slip = Math.max(slip, Math.hypot(q[0] - last[e][0], q[2] - last[e][2])); last[e] = q; } else last[e] = null; });
@@ -50,12 +57,13 @@ function trial(name, bytes) {
   }
   ok(!nan && still < 0.015 * L, `${name}: ${legs.length} legs, up to ${ch.vmax.toFixed(1)} m/s; no leg is asked to reach further than it can (${(1000 * still).toFixed(1)} mm)`);
   ok(off < 0.006 * L && slip < 0.004 * L && low > -0.012 * L, `${name}: standing, walking, at full speed, turning and on rough ground the feet keep the ground (${(1000 * off).toFixed(1)} mm) and do not slide (${(1000 * slip).toFixed(2)} mm in a step of the clock)`);
+  if (pairs.length) ok(into < 0.075 * L, `${name}: no leg goes through another, turning and on rough ground as well (${(1000 * into).toFixed(0)} mm at most, legs up to ${(2000 * Math.max(...legs.map((l) => Math.max(...l.balls.map((b) => b.r))))).toFixed(0)} mm thick)`);
   ok(g < 190, `${name}: nothing jumps (${g.toFixed(0)} g at the sharpest)`);
   if (m.nodes.some((q) => q.name === 'Tail_end')) ok(tailMoves > 0.02, `${name}: standing, the tail is not still (${(100 * tailMoves).toFixed(0)} cm from side to side)`);
   const clips = m.record(B, { frames: 12, fps: 12, seed: 0, clips: ['idle', 'walk'] }), file = m.bake(clips), k = Models.open(file), g2 = k.glb; let far = 0;
   clips.forEach((c, ci) => c.frames.forEach((p, f) => { const w = m.matrices(m.pose(p, c.loop ? { t: c.duration * f / c.frames.length, v: c.speed || 0, phase: f / c.frames.length, stats: { run: 0 }, lifeNow: 0 } : null)); const x = G.worldOf(g2, G.sample(g2, ci, c.duration * f / c.frames.length)); m.animated.forEach((i) => { if (!/^(Tail|Tongue|Shell)/.test(m.nodes[i].name)) far = Math.max(far, dist(w[i].slice(12, 15), x[i].slice(12, 15))); }); }));
   ok(clips.length === 2 && k.creature && far < 0.004, `${name}: idle and walk written into the file (${(file.length / 1024).toFixed(0)} KB) and played back, ${(1000 * far).toFixed(1)} mm apart at most`);
 }
-for (const f of [['four legs, tail, tongue and pincers', make('Four', 'creature', four)], ['six legs', make('Six', 'creature', six)], ['a machine on five', make('Five', 'machine', round(5, true))], ['a machine on eight', make('Eight', 'machine', round(8))]]) trial(f[0], f[1]);
+for (const f of [['four legs, tail, tongue and pincers', make('Four', 'creature', four)], ['six legs', make('Six', 'creature', six)], ['six thick legs', make('Thick', 'creature', six, 0.06)], ['four thick legs', make('Thick four', 'creature', four, 0.05)], ['a machine on five', make('Five', 'machine', round(5, true))], ['a machine on eight', make('Eight', 'machine', round(8))]]) trial(f[0], f[1]);
 for (const f of process.argv.slice(2)) trial(f.split(/[\\/]/).pop(), fs.readFileSync(f));
 console.log(bad ? 'creatures: ' + bad + ' FAILED' : 'creatures: all passed'); process.exit(bad ? 1 : 0);

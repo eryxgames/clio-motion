@@ -186,14 +186,25 @@ reaches. From these follow
 
 - the gait: four legs one after another and then a trot, pairs of three or more in two alternating sets, an odd number
   round the body by every second one, so that the two beside a lifted leg are always down;
-- the stride: as far as every leg reaches from its place, and no further than leaves the feet of one side clear of each
-  other at every moment; the body carries itself up to 14 % lower than in the file if that lets it stride out;
+- the stride: as far as every leg reaches from its place, and no further than leaves the legs clear of each other at
+  every moment; the body carries itself up to 14 % lower than in the file if that lets it stride out;
 - the top speed: the lesser of what bodies of that leg length do (the Froude number) and what the legs can be brought
   round for.
 
 The three models of CLIo Rig (`js/test/bodies_test.js` with the files as arguments), standing, walking, at top speed, turning and on rough ground: no foot slides by a hundredth of
 a millimetre from one 120th of a second to the next, no leg is asked for more than it has, and the sharpest change of speed of
-any joint is 39 to 76 g.
+any joint is 49 to 76 g.
+
+Legs that do not go through each other. At first only the feet were kept apart. On the six-legged model the hips of one side are
+16 cm from each other and the legs 9 cm thick, the hind knee points forwards and the middle one back, and in two frames
+of three one leg was up to 4 cm inside the next. Now each leg is taken as a row of balls as thick as its surface. When the
+model is opened the walk is played through on them, slowly, fast, standing and in a turn, and what may be changed is changed
+until no two balls are closer than touching (or than they are in the file): where the feet stand, how far the knees
+point outwards, how low the body is, how long the stride is, and with six legs or more the order of the steps, which
+may run from the front to the back along each side with half a turn between the sides. That takes about a second. For the six-legged
+model it chose just that, with the knees 48 to 66° outwards, and a top speed of 1.1 m/s in place of 1.4. Counted on the meshes, from the
+corners of one leg that lie more than 2 mm inside another: 542 at the worst moment before, 15 after; on the four-legged one 470 before, 22 after.
+What is left are knees that brush the thigh behind them in tight turns, and the hind knees the belly, by about a centimetre.
 
 What is ours and not measured on any animal: the spine's 6° of turn with the steps, the waves along tails and tongues, and
 the drift of head and jaw.

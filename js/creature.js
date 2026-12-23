@@ -59,12 +59,19 @@
       var head = chain('Head') || chain('Neck'), jaw = chain('Jaw'), gun = chain('Gun'), shell = chain('Shell'), pin = [chain('PincerR'), chain('PincerL')].filter(Boolean), tails = ['Tail', 'Tongue', 'Tail1', 'Tail2', 'Tail3', 'Tongue1', 'Tongue2'].map(chain).filter(Boolean);
       var ground = 1e9; legs.forEach(function (l) { ground = Math.min(ground, l.end[1]); }); ground = Math.min(ground, 0) < -0.02 ? ground : 0;
 
-      // the sole of each foot: the lowest corner that hangs from the leg's last bones (a foot may be in the air in the file)
-      var sole = {}; nodes.forEach(function (nd) { if (nd.mesh == null || nd.skin == null) return; g.json.meshes[nd.mesh].primitives.forEach(function (pr) {
-        var a = pr.attributes; if (a.JOINTS_0 == null) return; var v = g.array(a.POSITION), J = g.array(a.JOINTS_0), W = g.array(a.WEIGHTS_0), sk = skins[nd.skin], m0 = G.mul(rest[sk.joints[0]], Array.prototype.slice.call(sk.ibm, 0, 16));
-        for (var e = 0; e < v.length / 3; e++) { var b = 0, w = 0; for (var c = 0; c < 4; c++) if (W[4 * e + c] > w) { w = W[4 * e + c]; b = J[4 * e + c]; } var y = m0[1] * v[3 * e] + m0[5] * v[3 * e + 1] + m0[9] * v[3 * e + 2] + m0[13], i = sk.joints[b]; if (!(y > sole[i])) sole[i] = y; }
+      // the sole of each foot: the lowest corner that hangs from the leg's last bones (a foot may be in the air in the file);
+      // and some of the corners of each bone, for how thick the legs are
+      var sole = {}, skin = {}; nodes.forEach(function (nd) { if (nd.mesh == null || nd.skin == null) return; g.json.meshes[nd.mesh].primitives.forEach(function (pr) {
+        var a = pr.attributes; if (a.JOINTS_0 == null) return; var v = g.array(a.POSITION), J = g.array(a.JOINTS_0), W = g.array(a.WEIGHTS_0), N = a.NORMAL != null ? g.array(a.NORMAL) : null, sk = skins[nd.skin], m0 = G.mul(rest[sk.joints[0]], Array.prototype.slice.call(sk.ibm, 0, 16)), some = Math.max(1, Math.floor(v.length / 3 / 30000));
+        for (var e = 0; e < v.length / 3; e++) {
+          var b = 0, w = 0; for (var c = 0; c < 4; c++) if (W[4 * e + c] > w) { w = W[4 * e + c]; b = J[4 * e + c]; }
+          var x = v[3 * e], y0 = v[3 * e + 1], z = v[3 * e + 2], y = m0[1] * x + m0[5] * y0 + m0[9] * z + m0[13], i = sk.joints[b]; if (!(y > sole[i])) sole[i] = y;
+          if (e % some || w <= 0.5 * (W[4 * e] + W[4 * e + 1] + W[4 * e + 2] + W[4 * e + 3])) continue; (skin[i] = skin[i] || []).push({ p: [m0[2] * x + m0[6] * y0 + m0[10] * z + m0[14], y, -(m0[0] * x + m0[4] * y0 + m0[8] * z + m0[12])],
+            n: N && unit([m0[2] * N[3 * e] + m0[6] * N[3 * e + 1] + m0[10] * N[3 * e + 2], m0[1] * N[3 * e] + m0[5] * N[3 * e + 1] + m0[9] * N[3 * e + 2], -(m0[0] * N[3 * e] + m0[4] * N[3 * e + 1] + m0[8] * N[3 * e + 2])]) });
+        }
       }); });
       // ---- the legs: what of each is solved for, where it touches the ground, how far it reaches
+      var L0 = 0; legs.forEach(function (l) { L0 += len(sub(p0[l.bones[0]], l.end)) / legs.length; });
       legs.forEach(function (l) {
         var b = l.bones, m = b.length; l.p = b.map(function (q) { return p0[q]; }).concat([l.end]); l.two = Math.min(2, m); l.toes = m > 3 ? m - 1 : -1;      // (toes: a last bone that lies on the ground)
         var t = l.toes > 0 ? l.p[l.toes] : l.end, floor = Math.min(l.end[1], t[1]); for (var fb = 2; fb < m; fb++) if (sole[b[fb]] < floor) floor = sole[b[fb]]; l.c0 = [t[0], floor, t[2]]; l.l1 = len(sub(l.p[1], l.p[0])); l.l2 = m > 1 ? len(sub(l.p[2], l.p[1])) : 0;
@@ -72,7 +79,7 @@
         var T = l.p[2], A = l.toes > 0 ? l.p[l.toes] : l.c0; l.r = m > 2 ? len(sub(T, A)) : 0; l.most = 0.985 * (l.l1 + l.l2); l.least = 1.02 * Math.abs(l.l1 - l.l2); l.reach = 0.95 * (l.l1 + l.l2) + 0.95 * l.r + (l.toes > 0 ? 0.6 * (A[1] - floor) : 0); l.h = l.p[0][1] - floor;
         // which way its knee points: off the line from hip to ankle
         var d = unit(sub(T, l.p[0])), kn = off(sub(l.p[1], l.p[0]), d); l.d0 = d; l.k0 = len(kn) > 1e-4 ? unit(kn) : unit(off([0, 1, 0], d), [1, 0, 0]); l.n0 = cross(d, l.k0);
-        l.f = [frame(sub(l.p[1], l.p[0]), l.n0), m > 1 ? frame(sub(T, l.p[1]), l.n0) : null];
+        l.f = [frame(sub(l.p[1], l.p[0]), l.n0), m > 1 ? frame(sub(T, l.p[1]), l.n0) : null]; l.knee = 0; l.balls = balls(l, skin, p0, L0); l.outward = cross(d, l.k0)[2] * (l.side === 'L' ? -1 : 1) >= 0 ? 1 : -1;      // (outward: which way round the knee has to go to point away from the body)
       });
       // pairs are made even: a model may stand in the middle of a step
       var hip = {}; legs.forEach(function (l) { var o2 = legs.filter(function (q) { return q !== l && q.nr === l.nr && q.side !== l.side && l.side !== 'C' && q.side !== 'C'; })[0], a = l.p[0], c = l.c0, b = o2 ? o2.p[0] : a, e = o2 ? o2.c0 : c, s = l.side === 'C' ? 0 : l.side === 'R' ? 1 : -1; hip[l.name] = { x: 0.5 * (a[0] + b[0]), y: 0.5 * (a[1] - c[1] + b[1] - e[1]) + ground, z: s * 0.5 * (Math.abs(a[2]) + Math.abs(b[2])), cx: 0.5 * (c[0] + e[0]), cz: s ? s * 0.5 * (Math.abs(c[2]) + Math.abs(e[2])) : 0.5 * (c[2] + e[2]), reach: Math.min(l.reach, o2 ? o2.reach : 1e9) }; });
@@ -90,6 +97,7 @@
         return { name: l.name, side: l.side === 'L' ? -1 : 1, attach: [h.x - r0[0], h.y - r0[1], h.z], rest: [h.x + dx - r0[0], h.z + dz], upper: 0.5 * reach, lower: 0.5 * reach, pole: [0, 1, 0], foot: null };
       });
       ch.gait = gait(legs, ch); var tall = ch.rootHeight, low; for (low = 0; low <= st.low + 1e-9; low += 0.02) { ch.rootHeight = tall * (1 - low); ch.room = room(ch, ch.rootHeight); if (ch.room.travel > 0.75 * L) break; }
+      var clear = o.clear === false ? null : settle();
       ch.vmax = Math.min(Math.sqrt(ch.gait.frMax * GRAV * L), ch.room.travel / ((ch.gait.run || ch.gait.walk).duty[1] * 0.27 * 2 * PI * Math.sqrt(L / GRAV)));      // (and no faster than its legs can be brought round)
       var lo = 1e9, hi = -1e9; g.nodes.forEach(function (nd) { if (nd.mesh == null) return; g.json.meshes[nd.mesh].primitives.forEach(function (pr) { var a = g.json.accessors[pr.attributes.POSITION]; if (a.min && nd.skin != null) { lo = Math.min(lo, a.min[1]); hi = Math.max(hi, a.max[1]); } }); });
 
@@ -98,6 +106,91 @@
       var sp = spine.map(function (q) { var r = null; legs.forEach(function (l, e) { if (l.from === q && l.side === 'R') r = e; }); return { i: q, leg: r }; });
       var pinAxis = pin.length > 1 ? unit(cross(sub(pin[0].end, p0[pin[0].bones[0]]), sub(pin[1].end, p0[pin[1].bones[0]]))) : [0, 0, 1];
       var gape = jaw && head ? Math.acos(clamp(dot(unit(sub(jaw.end, p0[jaw.bones[0]])), unit(sub(head.end, p0[head.bones[0]]))), -1, 1)) : 0.4;
+
+      /* Legs that do not go through each other. Each leg is a row of balls as thick as its surface; the walk is played through
+         on them, and the places of the feet, the way the knees point, the order of the steps, the height and the stride are
+         changed until no two balls come closer than they may: than touching, or than they are in the file. */
+      function settle() {
+        var N = legs.length, pairs = [], nrs = [], best, now, i, j;
+        legs.forEach(function (l) { if (nrs.indexOf(l.nr) < 0 && l.side !== 'C') nrs.push(l.nr); });
+        for (i = 0; i < N; i++) for (j = i + 1; j < N; j++) legs[i].balls.forEach(function (a, x) { legs[j].balls.forEach(function (b, y) { pairs.push([i, x, j, y, Math.min(a.r + b.r + 0.02 * L, len(sub(a.c, b.c)))]); }); });
+        // the body, as corners of its surface and which way they face
+        var hull = [], cell = {}; for (var e in skin) if (BODY.test(nodes[e].name) || /^Tail_1$/.test(nodes[e].name)) skin[e].forEach(function (c) { if (!c.n) return; var k = c.p.map(function (x) { return Math.round(x / (0.11 * L)); }).join(); if (!cell[k]) { cell[k] = 1; hull.push([c.p, c.n]); } });
+        function gap(c, of) { var m = 1e9, w = null; for (var i = 0; i < of.length; i++) { var h = of[i][0], a = c[0] - h[0], b = c[1] - h[1], d = c[2] - h[2], q = a * a + b * b + d * d; if (q < m) { m = q; w = of[i]; } } if (!w) return 1e9; m = Math.sqrt(m); a = dot(sub(c, w[0]), w[1]); return a < -0.5 * m ? a : m; }      // (behind the nearest corner, and not merely beside it: inside)
+        var hulls = legs.map(function (l) { var s = l.side === 'L' ? -1 : l.side === 'R' ? 1 : 0, h = l.p[0]; return hull.filter(function (q) { return (!s || s * q[0][2] > -0.05 * L) && q[0][1] < h[1] + 0.15 * L && Math.abs(q[0][0] - h[0]) < 0.9 * L; }); });
+        legs.forEach(function (l, i) { l.balls.forEach(function (b) { b.g = b.j ? Math.min(b.r, gap(b.c, hulls[i])) : -1e9; }); });
+        var first = { high: ch.rootHeight / tall, travel: ch.room.travel, lag: 0, at: {}, wave: 0 }; nrs.forEach(function (nr) { first.at[nr] = { out: 0, fore: 0, knee: 0 }; });
+        var rest1 = ch.legs.map(function (l) { return l.rest.slice(); }), gait1 = ch.gait, many = !gait1.run && N > 4 && N % 2 === 0;
+        var sway = st.wave * (four ? 1 : 0.45), lead = legs.map(function (l, i) { var r = i; legs.forEach(function (o, e) { if (o.from === l.from && o.side === 'R') r = e; }); return r; });      // (the spine turns with the right leg of each girdle)
+        var bend = legs.map(function (l) { var e = spine.indexOf(l.from); return kind === 'machine' || e < 0 || spine.length < 2 ? 0 : e / (spine.length - 1) - 0.4; });
+
+        function lay(w) {      // puts a choice into the character
+          ch.legs.forEach(function (cl, i) { var l = legs[i], a = w.at[l.nr], s = l.side === 'L' ? -1 : 1; if (l.side === 'C' || !a) return; cl.rest = [rest1[i][0] + a.fore, rest1[i][1] + s * a.out]; l.knee = a.knee * l.outward; });
+          ch.rootHeight = tall * w.high; ch.gait = !w.wave ? gait1 : { walk: { phases: legs.map(function (l) { return frac((nrs.indexOf(l.nr)) * -w.lag + (l.side === 'R' ? 0 : 0.5)); }), duty: [0.76, 0.64] }, run: null, frRun: gait1.frRun, frMax: gait1.frMax };
+        }
+        function along(psi, du, T) { if (psi < du) return [T * (0.5 - psi / du), 0]; var s = (psi - du) / (1 - du), u = s * s * (3 - 2 * s); return [T * (u - 0.5), Math.sin(PI * s)]; }
+        function cost(w, fine, few) {
+          lay(w); var c = 0, most = 0, un = [0, 0, 0, 1], turns = fine ? 24 : few ? 8 : 12, R = room(ch, ch.rootHeight, true), T = w.travel, sets = [[ch.gait.walk, 0, T], [ch.gait.walk, 1, T]]; if (ch.gait.run) sets[1] = [ch.gait.run, 1, T]; if (T > R) c += 40 * Math.pow((T - R) / L, 2);
+          sets.concat([[ch.gait.walk, 0, 0], [ch.gait.run || ch.gait.walk, 0, 0.9 * T, 0.35]]).forEach(function (g) {      // (slow, fast, standing, and in a turn)
+            var du = g[0].duty[g[1]], T = g[2], es = T ? turns : 1; for (var e = 0; e < es; e++) {
+              var at = legs.map(function (l, i) {
+                var cl = ch.legs[i], a = T ? along(frac(e / es + g[0].phases[i]), du, T) : [0, 0], w = a[1], f = g[3] ? -g[3] * a[0] / T : 0, fx = cl.rest[0] + a[0], fz = cl.rest[1], cf = Math.cos(f), sf = Math.sin(f), qf = T ? about([0, 1, 0], (g[3] ? -0.7 * g[3] * bend[i] : 0) + sway * Math.cos(2 * PI * (e / es + g[0].phases[lead[i]] - 0.04))) : un, fr = p0[l.from], hh = add(fr, turn(qf, sub(l.p[0], fr))), H = [hh[0] - r0[0], hh[1] - r0[1] + ch.rootHeight, hh[2]], k = limb(l, H, qf, [cf * fx + sf * fz, w * st.lift * L, cf * fz - sf * fx], un, [0, 0, 1], w * w, false);
+                if (k.over > 0) c += 40 * Math.pow(k.over / L, 2); return l.balls.map(function (b) { return add(k.t[b.j], turn(k.q[b.j], b.s)); });
+              });
+              for (var i = 0; i < pairs.length; i++) { var q = pairs[i], x = at[q[0]][q[1]], y = at[q[2]][q[3]], d = q[4], a = x[0] - y[0], b = x[1] - y[1], z = x[2] - y[2], r = a * a + b * b + z * z; if (r < d * d) { r = d - Math.sqrt(r); if (r > most) most = r; c += r * r / (L * L) * 100 / es; } }
+              if (fine || !(e % 2)) legs.forEach(function (l, i) { if (l.side === 'L') return; l.balls.forEach(function (b, k) { if (!b.j) return; var c1 = at[i][k], r = b.g - gap([c1[0] + r0[0], c1[1] + r0[1] - ch.rootHeight, c1[2]], hulls[i]); if (r > 0) { c += 1.5 * r * r / (L * L) * 100 / es; } }); });
+              // it has to stand on what is down: the middle of the body inside the feet
+              if (N > 4 && T) { var f = ch.legs.map(function (cl, i) { var p = frac(e / es + g[0].phases[i]); return p < du ? [cl.rest[0] + along(p, du, T)[0], cl.rest[1]] : null; }).filter(Boolean), m = inside(f); if (m < 0.04 * L) c += Math.pow((0.04 * L - m) / L, 2) * 10; }
+            }
+          });
+          nrs.forEach(function (nr) { var a = w.at[nr]; c += 0.10 * Math.pow(a.out / L, 2) + 0.10 * Math.pow(a.fore / L, 2) + 0.004 * a.knee * a.knee; }); c += 0.4 * Math.pow(Math.max(0, 0.75 * L - T) / L, 2) + 0.05 * Math.pow(1 - w.high, 2);
+          return { c: c, most: most };
+        }
+        function inside(f) { var m = 1e9; if (f.length < 3) return -L; for (var a = 0; a < 24; a++) { var x = Math.cos(a * PI / 12), y = Math.sin(a * PI / 12), h = -1e9; f.forEach(function (q) { h = Math.max(h, q[0] * x + q[1] * y); }); m = Math.min(m, h); } return m; }
+        function copy(w) { var c = { high: w.high, travel: w.travel, lag: w.lag, wave: w.wave, at: {} }; nrs.forEach(function (nr) { var a = w.at[nr]; c.at[nr] = { out: a.out, fore: a.fore, knee: a.knee }; }); return c; }
+        // one knob after another, a step up or down, longer steps while it helps and shorter ones when it does not
+        function search(w, few, rounds) {
+          var fine = few ? 1 : 0.5, knobs = [['travel', 0.10 * L * fine, 0.12 * L, 1.2 * L], ['high', 0.03, 1 - st.low, 1]], v = cost(w, false, few).c, k, tries = 1; if (w.wave) knobs.push(['lag', 0.05, 0.08, 0.42]);
+          nrs.forEach(function (nr) { knobs.push(['out', 0.06 * L * fine, -0.15 * L, 0.45 * L, nr], ['fore', 0.06 * L * fine, -0.4 * L, 0.4 * L, nr], ['knee', 0.25 * fine, -0.5, 1.2, nr]); });
+          for (k = 0; k < rounds; k++) knobs.forEach(function (q) {
+            var dir = q[5] || 1; for (var s = 0; s < 2; s++) { var t = copy(w), o = q[4] != null ? t.at[q[4]] : t, x = clamp(o[q[0]] + dir * q[1], q[2], q[3]); if (x !== o[q[0]]) { o[q[0]] = x; var c = cost(t, false, few).c; tries++; if (c < v - 1e-7) { v = c; w = t; q[5] = dir; q[1] *= 1.3; return; } } dir = -dir; } q[1] *= 0.5;
+          });
+          return { w: w, v: v, tries: tries };
+        }
+        now = cost(first, true); if (now.most < 0.012 * L) { lay(first); return { before: now.most, after: now.most, tries: 1 }; }
+        // from several places, since the first answer found is seldom the best: knees as in the file or turned out, both orders of the steps
+        var starts = [], tries = 0; [0, 0.5, 0.9].forEach(function (knee) { [0, 1].forEach(function (wave) { if (wave && !many) return; var w = copy(first); w.wave = wave; w.lag = 0.2; w.travel = 0.6 * L; nrs.forEach(function (nr) { w.at[nr].knee = knee; }); starts.push(w); }); });
+        starts.map(function (w) { var r = search(w, true, 5); tries += r.tries; return r; }).sort(function (a, b) { return a.v - b.v; }).slice(0, 2).forEach(function (r) { r = search(r.w, false, 9); tries += r.tries; if (!best || r.v < best.v) best = r; }); best.tries = tries;
+        var end = cost(best.w, true); while (end.most > 0.03 * L && best.w.travel > 0.2 * L) { best.w.travel *= 0.94; end = cost(best.w, true); }
+        lay(best.w); ch.room = room(ch, ch.rootHeight); ch.room.travel = best.w.travel;
+        return { before: now.most, after: end.most, cost: best.v, tries: best.tries, choice: best.w };
+      }
+
+      /* One leg: hung at H from a body turned by qf, its foot at `at`, turned by Qg; Z: the body's side; wave: how far it is
+         through the air; l.knee: how far the knee is turned round the line from hip to ankle. */
+      function limb(l, H, qf, at, Qg, Z, wave, air) {
+        var m = l.bones.length;
+        var u0 = turn(Qg, unit(sub(l.c0, l.p[0]))), u1 = unit(sub(at, H)), sweep = between(u0, u1), Q = [], O = { q: [], t: [], over: 0, far: 0 }, P = [], j, prev = at;
+        // from the ground up: what is beyond the ankle
+        for (j = m - 1; j >= 2; j--) {
+          var ks = j === l.toes ? 0 : l.toes > 0 ? 0.45 : 0.5, curl = j === l.toes ? -0.75 * wave : -0.35 * wave * (kind === 'machine' ? 0.4 : 1); if (air) curl = -0.4;
+          Q[j] = qmul(about(Z, curl), qmul(part(sweep, ks), Qg)); if (j === l.toes) { P[j] = add(at, turn(Q[j], sub(l.p[j], l.c0))); prev = P[j]; } else P[j] = add(prev, turn(Q[j], sub(l.p[j], j === m - 1 ? l.c0 : l.p[j + 1]))), prev = P[j];
+        }
+        var T = m > 2 ? P[2] : at, l1 = l.l1, l2 = l.l2 || 1e-6, most = 0.9995 * (l1 + l2);
+        if (m > 2) {      // too far off, or too near, for the first two: the rest tips over the point it stands on until they are not
+          var A = l.toes > 0 ? P[l.toes] : at, ah = sub(H, A), D = len(ah), at0 = sub(T, A), want = clamp(len(sub(T, H)), l.least, l.most);
+          if (Math.abs(want - len(sub(T, H))) > 1e-9 && l.r > 1e-6) {
+            var ux = unit(ah), uy = unit(off(at0, ux), turn(qf, l.k0)), ca = clamp((l.r * l.r + D * D - want * want) / (2 * l.r * D), -1, 1), to = add(mul(ux, ca), mul(uy, Math.sqrt(1 - ca * ca))), tip = between(unit(at0), to);
+            for (j = 2; j < (l.toes > 0 ? l.toes : m); j++) { Q[j] = qmul(tip, Q[j]); P[j] = add(A, turn(tip, sub(P[j], A))); } T = P[2];
+          }
+        }
+        var dv = sub(T, H), d = len(dv); O.over = d - most; O.far = d - 0.994 * most; d = clamp(d, 1.001 * Math.abs(l1 - l2), most); dv = unit(dv);
+        // the first two: the knee stays on the side it is on in the file, turned with the leg
+        var Qh = qmul(between(turn(qf, l.d0), dv), qf), kn = unit(off(turn(Qh, l.k0), dv)); if (l.knee) kn = turn(about(dv, l.knee), kn); var nn = cross(dv, kn), c = clamp((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d), -1, 1), K = add(H, add(mul(dv, l1 * c), mul(kn, l1 * Math.sqrt(1 - c * c)))), T1 = add(H, mul(dv, d));
+        O.q[0] = qmul(frame(sub(K, H), nn), qinv(l.f[0])); O.t[0] = H; if (m > 1) { O.q[1] = qmul(frame(sub(T1, K), nn), qinv(l.f[1])); O.t[1] = K; }
+        for (j = 2; j < m; j++) { O.q[j] = Q[j]; O.t[j] = j === 2 ? T1 : add(O.t[j - 1], turn(Q[j - 1], sub(l.p[j], l.p[j - 1]))); }
+        return O;
+      }
 
       function pose(p, S) {
         var q = new Array(n), t = new Array(n), up = p.up || p.u || [0, 1, 0], X = unit(p.axis || [Math.cos(p.heading), 0, Math.sin(p.heading)]), Z = unit(cross(X, up)), Rb = frame(X, Z), U = cross(Z, X), tm = S ? S.t : 0, v = S ? S.v || 0 : 0, om = S ? S.om || 0 : 0, moving = smooth(0.02, 0.25, v / Math.sqrt(GRAV * L)), life = S && S.lifeNow != null ? S.lifeNow : 1, Tn = 2 * PI * Math.sqrt(L / GRAV);
@@ -138,36 +231,26 @@
           }
           // a planted foot keeps the way it was put down; in the air it comes round to the body's
           var hd = lg && lg.hd != null && S.h != null ? clamp(wrap(lg.hd - S.h), -0.7, 0.7) * (sw ? air ? 0 : 1 - smooth(0, 0.7, s) : 1) : 0, Qg = qmul(about(U, -hd), Rb);
-          var u0 = turn(Qg, unit(sub(l.c0, l.p[0]))), u1 = unit(sub(at, H)), sweep = between(u0, u1), wave = sw ? Math.pow(Math.sin(PI * clamp(s, 0, 1)), 2) : 0, Q = [], P = [], j, prev = at;
-          // from the ground up: what is beyond the ankle
-          for (j = m - 1; j >= 2; j--) {
-            var ks = j === l.toes ? 0 : l.toes > 0 ? 0.45 : 0.5, curl = j === l.toes ? -0.75 * wave : -0.35 * wave * (kind === 'machine' ? 0.4 : 1); if (air) curl = -0.4;
-            Q[j] = qmul(about(Z, curl), qmul(part(sweep, ks), Qg)); if (j === l.toes) { P[j] = add(at, turn(Q[j], sub(l.p[j], l.c0))); prev = P[j]; } else P[j] = add(prev, turn(Q[j], sub(l.p[j], j === m - 1 ? l.c0 : l.p[j + 1]))), prev = P[j];
-          }
-          var T = m > 2 ? P[2] : at, l1 = l.l1, l2 = l.l2 || 1e-6, most = 0.9995 * (l1 + l2);
-          if (m > 2) {      // too far off, or too near, for the first two: the rest tips over the point it stands on until they are not
-            var A = l.toes > 0 ? P[l.toes] : at, ah = sub(H, A), D = len(ah), at0 = sub(T, A), want = clamp(len(sub(T, H)), l.least, l.most);
-            if (Math.abs(want - len(sub(T, H))) > 1e-9 && l.r > 1e-6) {
-              var ux = unit(ah), uy = unit(off(at0, ux), kneeSide(q[l.from], l)), ca = clamp((l.r * l.r + D * D - want * want) / (2 * l.r * D), -1, 1), to = add(mul(ux, ca), mul(uy, Math.sqrt(1 - ca * ca))), tip = between(unit(at0), to);
-              for (j = 2; j < (l.toes > 0 ? l.toes : m); j++) { Q[j] = qmul(tip, Q[j]); P[j] = add(A, turn(tip, sub(P[j], A))); } T = P[2];
-            }
-          }
-          var dv = sub(T, H), d = len(dv); if (S && d > most) { C.over = Math.max(C.over || 0, d - most); } far = Math.max(far, d - 0.994 * most); d = clamp(d, 1.001 * Math.abs(l1 - l2), most); dv = unit(dv);
-          // the first two: the knee stays on the side it is on in the file, turned with the leg
-          var Qh = qmul(between(turn(q[l.from], l.d0), dv), q[l.from]), kn = unit(off(turn(Qh, l.k0), dv)), nn = cross(dv, kn), c = clamp((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d), -1, 1), K = add(H, add(mul(dv, l1 * c), mul(kn, l1 * Math.sqrt(1 - c * c)))), T1 = add(H, mul(dv, d));
-          q[b[0]] = qmul(frame(sub(K, H), nn), qinv(l.f[0])); t[b[0]] = H; if (m > 1) { q[b[1]] = qmul(frame(sub(T1, K), nn), qinv(l.f[1])); t[b[1]] = K; }
-          for (j = 2; j < m; j++) { q[b[j]] = Q[j]; t[b[j]] = j === 2 ? T1 : add(t[b[j - 1]], turn(Q[j - 1], sub(l.p[j], l.p[j - 1]))); }
+          var w = limb(l, H, q[l.from], at, Qg, Z, sw ? Math.pow(Math.sin(PI * clamp(s, 0, 1)), 2) : 0, air); if (S && w.over > 0) C.over = Math.max(C.over || 0, w.over); far = Math.max(far, w.far);
+          for (var j = 0; j < m; j++) { q[b[j]] = w.q[j]; t[b[j]] = w.t[j]; }
         });
         C.sink = clamp((C.sink || 0) + (far > 0 ? 1.5 * far * decay(60, dt) : -(C.sink || 0) * decay(5 / Tn, dt)), 0, 0.12 * L);
         g.order.forEach(function (i) { if (q[i]) return; var a = parentOf[i]; if (a >= 0 && q[a]) { q[i] = q[a]; t[i] = add(t[a], turn(q[a], sub(p0[i], p0[a]))); } else { q[i] = [0, 0, 0, 1]; t[i] = p0[i].slice(); } });
         return { q: q, t: t };
       }
-      function kneeSide(qf, l) { return turn(qf, l.k0); }
       var animated = g.order.filter(function (i) { return has[i] || legs.concat(tails, pin, [head, jaw, gun, shell].filter(Boolean)).some(function (c) { return c.bones.indexOf(i) >= 0; }); });
-      var model = { glb: g, nodes: nodes, skins: skins, rest: rest, order: g.order, rest0: p0, character: ch, scale: 1, base: 'creature', kind: kind, creature: true, toCharacter: toCharacter, fromCharacter: fromCharacter, bones: { hips: spine[0], arm: [{ fingers: [] }, { fingers: [] }], leg: [{}, {}], spine: spine.slice(1), neck: [], head: head ? head.bones[0] : null, eyes: [null, null] }, animated: animated, legs: legs, missing: [], byShape: false, height: hi > lo ? hi - lo : null, label: ex.name || null,
+      var model = { glb: g, nodes: nodes, skins: skins, rest: rest, order: g.order, rest0: p0, character: ch, scale: 1, base: 'creature', kind: kind, creature: true, toCharacter: toCharacter, fromCharacter: fromCharacter, bones: { hips: spine[0], arm: [{ fingers: [] }, { fingers: [] }], leg: [{}, {}], spine: spine.slice(1), neck: [], head: head ? head.bones[0] : null, eyes: [null, null] }, animated: animated, legs: legs, clear: clear, missing: [], byShape: false, height: hi > lo ? hi - lo : null, label: ex.name || null,
         measures: { hipY: r0[1] - ground, L: L, legs: legs.length }, pose: pose, state: function (env) { return M.createState(ch, env); } };
       model.matrices = function (moves, fr) { var F = fr === 'world' ? null : fromCharacter, out = new Array(n); for (var i = 0; i < n; i++) { var m = G.mat([0, 0, 0], moves.q[i], [1, 1, 1]), d = sub(moves.t[i], turn(moves.q[i], p0[i])); m[12] = d[0]; m[13] = d[1]; m[14] = d[2]; m = G.mul(m, G.mul(toCharacter, rest[i])); out[i] = F ? G.mul(F, m) : m; } return out; };
       return model;
+    }
+
+    // a leg's surface as a row of balls: along each bone, where its corners are and how far from their middle most of them lie
+    function balls(l, skin, p0, L) {
+      var o = []; l.bones.forEach(function (b, j) {
+        var a = l.p[j], d = sub(l.p[j + 1], a), ln = len(d), x = unit(d), n = clamp(Math.round(ln / (0.10 * L)), 1, 4), part = []; (skin[b] || []).forEach(function (c) { var e = Math.floor(clamp(dot(sub(c.p, a), x) / (ln || 1), 0, 0.999) * n); (part[e] = part[e] || []).push(c.p); });
+        for (var e = 0; e < n; e++) { var q = part[e]; if (!q || q.length < 4) continue; var c = [0, 0, 0]; q.forEach(function (p) { c = add(c, mul(p, 1 / q.length)); }); var r = q.map(function (p) { return len(off(sub(p, c), x)); }).sort(function (u, v) { return u - v; })[Math.floor(0.7 * q.length)]; o.push({ j: j, c: c, s: sub(c, p0[b]), r: r }); }
+      }); return o;
     }
 
     /* Which leg steps when. Four: one after another, hind foot before the fore foot of the same side, then a trot. Six or
@@ -181,9 +264,10 @@
     }
     /* How far a foot may be carried back while it is down: as far as every leg reaches, from as far in front of its place to
        as far behind it, and no further than leaves the feet of one side clear of each other at every moment of the stride. */
-    function room(ch, high) {
+    function room(ch, high, only) {
       var L = ch.L, n = ch.legs.length, reach = 1e9, far = 0, lo = 0.05 * L, hi = 2 * L, it, i, j, e, ph = ch.gait.walk.phases, du = ch.gait.walk.duty[1], clear = 2 * ch.thick + 0.02 * L;
       ch.legs.forEach(function (l) { var y = l.attach[1] + high, z = l.rest[1] - l.attach[2], x = Math.abs(l.rest[0] - l.attach[0]), w = Math.sqrt(Math.max(Math.pow(0.92 * 2 * l.upper, 2) - y * y - z * z, 0)); reach = Math.min(reach, 2 * Math.max(w - x, 0.1 * L)); far = Math.max(far, Math.hypot(l.rest[0], l.rest[1])); });
+      if (only) return Math.min(reach, hi);
       function along(psi, T) { psi = frac(psi); if (psi < du) return T * (0.5 - psi / du); var s = (psi - du) / (1 - du); s = s * s * (3 - 2 * s); return T * (s - 0.5); }
       for (it = 0; it < 18; it++) { var T = 0.5 * (lo + hi), ok = T < reach; for (e = 0; ok && e < 48; e++) for (i = 0; ok && i < n; i++) for (j = i + 1; j < n; j++) { var a = ch.legs[i], b = ch.legs[j]; if (Math.hypot(a.rest[0] + along(e / 48 + ph[i], T) - b.rest[0] - along(e / 48 + ph[j], T), a.rest[1] - b.rest[1]) < clear) { ok = false; break; } } if (ok) lo = T; else hi = T; }
       var sets = []; ph.forEach(function (p) { if (!sets.some(function (q) { return Math.abs(wrap(2 * PI * (p - q))) < 0.1; })) sets.push(p); });

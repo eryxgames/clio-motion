@@ -17,7 +17,8 @@ People on stairs, fingers for hands that have none, and creatures and machines w
 - **Creatures and machines on skeletons of their own** (`js/creature.js`): two legs or more a side, or one in the middle; a
   spine that turns with the steps, tails and tongues as chains, a head that looks about, a jaw, pincers, a gun, a loose
   shell. How long its steps are, how fast it can go and which leg follows which come from the lengths and the places of
-  its own legs. The skeletons come from [CLIo Rig](https://github.com/eryxgames/clio-rig), a new helper that gives a
+  its own legs. Thick legs that stand close together do not go through each other: the walk is laid out so that they are
+  clear all the way up, not only at the feet. The skeletons come from [CLIo Rig](https://github.com/eryxgames/clio-rig), a new helper that gives a
   shape without bones its skeleton and makes heavy models light. Drop one on Model Stage: it walks, and can be filmed.
   In JavaScript only, for now; clips written into the file play anywhere.
 - **Four-legged bodies in tight turns**: a foot held back because another stood in its way was let go all at once when
