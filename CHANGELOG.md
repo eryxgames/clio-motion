@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.38.0
+
+Down is no longer the end of it: people get up again. And wings for those who have none.
+
+- **Getting up again** (`js/rise.js`): `Rise.up(S, ch, env)` once he lies there, or in one go with the push,
+  `Fall.knock(S, ch, env, { push, up: 1.5 })`. From his back he sits up on one arm and comes forward over his feet; from his
+  front he goes by hands and knees and one foot set forward; from his side whichever is nearer, or as he is told. Where hands,
+  knees and feet take hold follows from how he lies and how long his limbs are. What he leans on stays where it is, no bone
+  stretches, nothing goes through the ground; hills and stairs too. About three seconds, or longer when `pace` says he is
+  hurt. The end of it goes over into the core's own standing, so he walks on without a stop. Pushed over halfway, he
+  falls again.
+- **What he dropped he picks up again**, one thing after another, each with the hand it belongs in; `fetch: false` leaves
+  it on the ground.
+- **Wings for a body that has none** (`js/winged.js`), of skin or of feathers, worked out from a kind and a span. Folded on
+  the back they follow the body a little late. To take off he crouches, they open, and the first beat lifts him; in the air
+  he lies the flatter the faster he goes; to land he rears up, beats against the air and walks on. For any person's model on
+  Model Stage, and in place of the plain wings for the dragon of Gait Bench, where the plain ones stay as an option.
+- **A bat** (`js/bat.js`), made from nothing: body, ears, skin and 41 bones in a .glb of half a megabyte. On Model Stage as
+  "Our bat"; other programs open it as a file.
+- **Sound**: hands, knees and feet that are put down and not dropped, clothes that shift, the breath it costs; feathers, a
+  brighter rush than skin, and the dry slide of them as a wing opens or closes; both feet as they land.
+- A body that comes to rest on hands and knees after a fall now sinks down, where it used to stay for nine seconds; a
+  dropped shield lies flat.
+- Two more films ready to be made on Model Stage: "Up again" and "On wings".
+- JavaScript only, all of it. The recorded runs, C and Python are as they were.
+
 ## 0.37.0
 
 A walk that keeps no clock's time, a body that a force knocks down, things in the hands, and wings with joints.

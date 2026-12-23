@@ -283,6 +283,22 @@ Measured on 72 pushes from all sides (`js/test/knock_test.js`): all go down, all
 stretches by more than 8 mm; pushed while standing they end up the way they were pushed; in 9 of 10 a hand is first on the
 ground; knocked out, the head hits harder. Very hard blows turn a body right over.
 
+### Up again
+
+Grown people do not all get up the same way, and one person not always the same way twice. Asked to stand up from the back,
+a quarter of 32 young adults used one and the same combination, straight up through sitting and squatting [35]. In another
+study the most common way was to push with one arm and reach with the other, the trunk coming forward with a turn, and to
+come up through a squat with one foot behind the other [36]. Older people, filmed with markers, sat up, or sat sideways, or
+rolled over [37]. From lying to walking away it takes people of 20 to 50 about 3.7 s, those over 60 about 5.7 s [38].
+
+So there are two ways here: from the back over the seat with one arm pushing and the feet a little apart, and by hands and
+knees with one foot set forward. Which one is a matter of how far he would have to roll and which way he wants to face. The
+places for hands, knees and feet are laid out first, from where he lies and how long his limbs are; trunk, head and limbs
+then go from key to key, each at its own time, the head first and the chest before the hips. In each step what bears weight
+is held, and bones, ground and body are put right around it. The timing is ours, set so that the whole comes near the
+measured one: 2.7 to 3.9 s over 72 falls, half of them within 3.2 s. A check that we did not aim for: once he is off his back or his front, his centre of mass is
+within 9 cm of the area he stands on in 19 of 20 moments, though nothing in the method asks for it.
+
 ## 11. Wings
 
 How often a bird beats its wings when it cruises can be told from its weight, span, wing area, gravity and the density of the
@@ -293,6 +309,14 @@ over [34]. Here the wing is up to 22 % shorter going up, comes forward going dow
 
 A model on a stage is small, and would beat like a small animal. It is therefore shown as if it were five times its size
 (`big`), and time runs as the square root of that. The body hangs from a lift that comes and goes, which gives how far it bobs.
+
+### On a body that has none
+
+`js/winged.js` puts such wings on a person. No person could fly on them: what is kept is the beat that the formula gives for
+their span, the elbow and wrist that draw in on the way up, and a body that lies the flatter the faster it goes, as those of
+birds and bats do. What is ours: the shapes of the wings, how they fold on a back that stands upright, the crouch before and
+the rearing up at the end. A feather points between two fingers of the wing, so that a closing hand stacks them. The skin is
+laid from finger to finger in each step and bellied by the load; it cannot tear, for it has no weights.
 
 ## Sources
 
@@ -377,5 +401,16 @@ A model on a stage is small, and would beat like a small animal. It is therefore
     of the Royal Society B 279. [10.1098/rspb.2012.0346](https://doi.org/10.1098/rspb.2012.0346) (found through PubMed; not read in full)
 34. Hedenström A, Johansson LC (2015). Bat flight: aerodynamics, kinematics and flight morphology. Journal of Experimental
     Biology 218. [10.1242/jeb.031203](https://doi.org/10.1242/jeb.031203) (found through PubMed; not read in full)
+
+35. VanSant AF (1988). Rising from a supine position to erect stance: description of adult movement and a developmental
+    hypothesis. Physical Therapy 68(2). [10.1093/ptj/68.2.185](https://doi.org/10.1093/ptj/68.2.185) (found through PubMed; not read in full)
+36. King LA, VanSant AF (1995). The effect of solid ankle-foot orthoses on movement patterns used in a supine-to-stand rising
+    task. Physical Therapy 75(11). [10.1093/ptj/75.11.952](https://doi.org/10.1093/ptj/75.11.952) (found through PubMed; not read in full)
+37. Burton E, Hill KD, Davey P, Ng YL, Williams SA (2023). The biomechanics of healthy older adults rising from the floor
+    independently. International Journal of Environmental Research and Public Health 20(4).
+    [10.3390/ijerph20043507](https://doi.org/10.3390/ijerph20043507) (found through PubMed; not read in full)
+38. Schwickert L et al. (2016). Model development to study strategies of younger and older adults getting up from the floor.
+    Aging Clinical and Experimental Research 28(2). [10.1007/s40520-015-0397-1](https://doi.org/10.1007/s40520-015-0397-1)
+    (found through PubMed; not read in full)
 
 Tools and models named: [Meshy's rigging page](https://docs.meshy.ai/), [UniRig](https://github.com/VAST-AI-Research/UniRig).

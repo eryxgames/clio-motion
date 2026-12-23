@@ -70,6 +70,8 @@ made elsewhere (Meshy, Mixamo ...) dropped on the page walks at once.
 - Creatures and machines with any number of legs, tails, tongues, jaws and pincers, and creatures that fly on wings with
   joints, on skeletons from
   [CLIo Rig](https://github.com/eryxgames/clio-rig), which makes them for shapes that have none.
+- People who are knocked down by a push and get up again, by the way they happen to lie, and pick up what they dropped.
+- Wings of skin or feathers for a body that has none: folded, opened, a take-off, flight, and a landing on foot.
 - Baking: looping clips to a sprite sheet with an atlas, a 2D cutout (every part a picture, moved
   by the game), a skinned `.glb`, a `.glb` of rigid parts, and CLIo sprite frames.
 - Your own art on the same skeletons: a drawing template for Inkscape and a rig for Blender for
@@ -95,7 +97,7 @@ made elsewhere (Meshy, Mixamo ...) dropped on the page walks at once.
 ## What is ported
 
 The JavaScript version does everything above. Creatures and machines from CLIo Rig, their wings, fingers, the fall from a
-push, the things in the hands and the sound are in JavaScript only so far. The C and Python versions are being built up from
+push and getting up from it, wings for people, the things in the hands and the sound are in JavaScript only so far. The C and Python versions are being built up from
 the bottom, each stage checked against the reference before the next one starts.
 
 | Stage | JavaScript | C | Python |
@@ -245,9 +247,9 @@ a pose; the Python recorder has to give the same.
 ## Planned
 
 - Unity and Godot run and mended in the engines; Unreal, on top of the live skeleton.
-- Jointed wings for the dragon, a bat and a winged person in Gait Bench (models have them: `js/wings.js`), with the present
-  wing kept as the simple rig; a flier that lands, folds them and walks.
-- The fall from a push in C and Python, and getting up again.
+- A flier from CLIo Rig that lands, folds its wings and walks on them, as bats do.
+- The fall from a push, getting up again and jointed wings in C and Python.
+- A winged person saved as a .glb with the wings on the skeleton.
 - Models from elsewhere: four-legged ones, hair and skirts that swing, and the same in C for Unity and Godot.
 - A release of the shared library for every machine (the workflow is written; it has not run
   yet), and `--get-motion` in CLIo to fetch it.

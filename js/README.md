@@ -16,6 +16,9 @@ No dependencies beyond Node.js.
 | `js/creature.js` | The same as `model.js` for skeletons that [CLIo Rig](https://github.com/eryxgames/clio-rig) made: creatures and machines with any number of legs. `model.js` hands such files over by itself. |
 | `js/wings.js` | Wings with joints: a beat, and a flight that follows from weight and span. `creature.js` uses it for models with wings. |
 | `js/fall.js` | A person knocked down by a force. Adds itself to the core. |
+| `js/rise.js` | And getting up again, however he lies. Needs `fall.js` before it. |
+| `js/winged.js` | Wings of skin or feathers for a body that has none: their corners in every step, take-off, flight and landing. |
+| `js/bat.js` | A bat as a .glb, made from formulas. |
 | `js/props.js` | The things people hold, as meshes to the core's measures. |
 | `js/foley.js` | What a movement sounds like: marks in (a foot lands, lifts, a blow), sounds out, live or mixed into a loop. Needs `vendor/ballistic/engine.js`. |
 | `js/soundsheet.js` | A film's cue sheet made into its sound, its log and its .wav. |
@@ -547,8 +550,9 @@ when its health runs out, and gets up again after a few seconds.
 - The ragdoll (`die`) moves in the forward-up plane; each joint keeps its sideways offset. That suits
   side-view games and baked clips. For people in three dimensions there is `js/fall.js` (below); for other bodies give the
   skinned skeleton to the engine's own physics.
-- `js/fall.js` knows the ground, not walls or other people, and has no way of getting up: the game blends to `stand`.
+- `js/fall.js` and `js/rise.js` know the ground, not walls or other people: he may get up through a table.
 - A flier from CLIo Rig is always in the air; it does not land or fold its wings yet, though the wings can (`fold: 1`).
+  Wings from `js/winged.js` pass through what is worn on the back, and a person takes off with empty hands only.
 - The skeleton is not set up for humanoid retargeting (no T-pose, simplified spine).
 - Ledge: the soldier only; the edge must be straight across the way the body faces; there is no
   shuffle along a ledge, no jump up to catch one (the game places the grab), and no climb down
@@ -567,6 +571,29 @@ when its health runs out, and gets up again after a few seconds.
 A person of 75 kg: some 60 N s a shove in a crowd, 120 a real one, 250 a tackle. `at` is a place in the world or `head`,
 `chest`, `hips`, `knees`; `out: true` knocks him out, and nothing is done to save him; `steady: 2` makes him twice as hard to
 topple.
+
+## Up again
+
+    const Rise = require('./js/rise.js')(M);              // after fall.js
+    Fall.knock(S, ch, env, { push: [240, 0, 0], up: 1.5, rise: { to: 0 } });     // he gets up when he has lain still for 1.5 s
+    Rise.up(S, ch, env, { to: 1.57, way: 'knees', pace: 0.7 });                  // or when the game says so
+
+`to` is the heading he would like to have in the end, `way` is `sit` or `knees` (left out: by how he lies), `pace` 1 is a
+grown person. `S.mode` is `rise` meanwhile and then `ground`. In `S.events`: `rise` with the way, `set` for each hand, knee
+and foot put down, `up`, and `fetched` for each thing he takes back. `S.lost` holds what still lies on the ground, drawn with
+the pose's props; `fetch: false` leaves it there. Knock him again at any time.
+
+## Wings for a body that has none
+
+    const Wings = require('./js/wings.js')(M), Winged = require('./js/winged.js')(M, Wings);
+    Winged.wear(S, ch, { kind: 'feathers', span: 4.6 });  // or 'dragon', 'bat'; null takes them off
+    M.step(S, ch, { speed: 3, height: 0.8 }, style, env, dt);
+    const [right, left] = Winged.dress(S, ch, env, dt);   // after each step: { p, n: corners and normals, joints }
+    Winged.takeOff(S, ch, env);  Winged.land(S, ch, env); // people; S.mode is 'soar' in the air
+
+`Winged.form(kind)` has what stays the same for the graphics card: `index` and `color`. The corners are laid anew from the
+joints in each step, in the world's own measure, so there are no weights and nothing to skin. For a character of the core that
+flies (`ch.fly`) `dress` follows the core's flight and leaves its pose alone.
 
 ## Sound
 

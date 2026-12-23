@@ -95,6 +95,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
   <div class="row"><label for="speed">Speed</label><input type="range" id="speed" min="0" max="6.5" step="0.05"><output id="speedOut" for="speed"></output></div>
   <div class="row"><label for="steer">Turn</label><input type="range" id="steer" min="-1" max="1" step="0.25"><output id="steerOut" for="steer"></output></div>
   <div class="row"><label for="crouch">Crouch</label><input type="range" id="crouch" min="0" max="1" step="0.02"><output id="crouchOut" for="crouch"></output></div>
+  <div class="row" id="highRow" hidden><label for="high">Height</label><input type="range" id="high" min="0" max="4" step="0.1"><output id="highOut" for="high"></output></div>
   <div class="seg" id="ground" role="group" aria-label="Ground"><button data-v="flat">Flat</button><button data-v="rough">Rough</button><button data-v="stairs">Stairs</button><button data-v="hills">Hills</button></div>
   <div class="pair"><button class="btn" id="jump">Jump</button><button class="btn" id="hit">Shove</button><button class="btn people" id="punch">Punch</button><button class="btn people" id="drop" aria-pressed="false">Knock down</button></div>
   <div class="people">
@@ -110,7 +111,6 @@ a { color: inherit; text-decoration-color: var(--accent); }
   <h2>Wings</h2>
   <div class="seg" id="wear" role="group" aria-label="Wings"><button data-v="">None</button><button data-v="feathers">Feathers</button><button data-v="dragon">Dragon's</button><button data-v="bat">Bat's</button></div>
   <div class="pair"><button class="btn" id="soar">Take off</button></div>
-  <div class="row" id="highRow" hidden><label for="high">Height</label><input type="range" id="high" min="0" max="4" step="0.1"><output id="highOut" for="high"></output></div>
   <p class="soft">For people of any make. On the ground they lie folded on the back; in the air speed, turn and height do what they say.</p>
   </div>
   <h2>Life</h2>
@@ -6893,7 +6893,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
    goes, his legs trailing; to land he rears up, beats against the air, and walks on.
 
      var Winged = ClioWinged(ClioMotion, ClioWings(ClioMotion));
-     Winged.wear(S, ch, { kind: 'feathers', span: 4.6 })     // kinds: 'bat', 'dragon' (skin), 'feathers'; null takes them off
+     Winged.wear(S, ch, { kind: 'feathers', span: 4.6 })     // kinds: 'bat', 'dragon' (skin), 'feathers'; null takes them off, once he is down
      Winged.takeOff(S, ch, env);  Winged.land(S, ch, env)    // people only; meanwhile ClioMotion.step as ever: speed, steer, height
      var two = Winged.dress(S, ch, env, dt)                  // after each step: the wings now, [right, left], each
          { joints: { arm: [shoulder, elbow, wrist], fingers: [[root, middle, tip], ...] }, p, n: corners and normals, form }
@@ -7009,7 +7009,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
 
     // ------------------------------------------------------------ whose they are, and how they lie now
     function wear(S, ch, o) {
-      if (!o) { S.wear = null; if (S.mode === 'soar') { M.stand(S, ch, null); } return null; } var span = o.span || (ch.human ? 2.7 * ch.L / 0.92 * 1.75 : 2 * (ch.fly ? ch.fly.w1 + ch.fly.w2 : 2)), kind = BONES[o.kind] ? o.kind : 'bat';
+      if (!o) { if (S.mode === 'soar') return S.wear; S.wear = S.wings = null; return null; } var span = o.span || (ch.human ? 2.7 * ch.L / 0.92 * 1.75 : 2 * (ch.fly ? ch.fly.w1 + ch.fly.w2 : 2)), kind = BONES[o.kind] ? o.kind : 'bat';
       return S.wear = { kind: kind, span: span, size: span / 2, open: 0, vo: 0, flap: [0, 0], sweep: [0, 0], roll: [0, 0], last: null, big: o.big || 2.2 };
     }
     // the place on the back where they grow, and the ways of the chest
@@ -8407,7 +8407,7 @@ var StageFilm = function (a) {
     run: { set: { seed: 7, speed: 3.8, n: 1, kit: 'hands', slow: true, close: false }, cam: [1.05, 0.04], f: { shot: 'stage', turn: 'sway', secs: 8, act: 'none', head: 'A run, four times slower', sub: 'Shoulders, arms and head answer every step.' } },
     fall: { set: { seed: 7, speed: 2.6, n: 1, kit: 'hands', slow: true, close: false, blow: { push: 220, from: 'back', at: 'chest', out: false, up: false } }, cam: [1.15, 0.10], f: { shot: 'stage', turn: 'sway', secs: 8, act: 'knock', head: 'Nobody animated this fall', sub: 'One push, and muscles that try to save him.' } },
     up: { set: { seed: 7, speed: 1.3, n: 1, kit: 'hands', slow: false, close: false, blow: { push: 240, from: 'front', at: 'chest', out: false, up: true, way: '', pace: 1 } }, cam: [0.95, 0.12], f: { shot: 'stage', turn: 'sway', secs: 9, act: 'knock', head: 'Down, and up again', sub: 'How he gets up follows from how he fell.' } },
-    wings: { set: { seed: 7, speed: 2.4, n: 1, kit: 'hands', slow: false, close: false, wear: 'feathers', high: 0.7 }, cam: [0.62, 0.06], f: { shot: 'stage', turn: 'sway', secs: 11, act: 'soar', head: 'Wings worked out, not animated', sub: 'Folded on the back, open to leave the ground.' } }
+    wings: { set: { seed: 7, speed: 2.4, n: 1, kit: 'hands', slow: false, close: false, wear: 'feathers', high: 0.7 }, cam: [0.62, 0.06], f: { shot: 'stage', turn: 'sway', secs: 12, act: 'soar', head: 'Wings, worked out live', sub: 'They fold on the back and open to leave the ground.' } }
   };
   var f = { on: false, shot: 'stage', shape: '4:5', secs: 8, loop: true, turn: 'still', title: 'lab', ground: 'light', act: 'none', head: '', sub: '', source: true, sound: true }, over = $('over'), og = over.getContext('2d'), at = null, busy = null, made = null, idea = 'stage', spare = document.createElement('canvas').getContext('2d');
   function rgb(h) { return [0, 2, 4].map(function (i) { return parseInt(h.slice(i, i + 2), 16) / 255; }); }
@@ -13383,7 +13383,7 @@ root.BFX = { qrCode: qrCode, qrSvg: qrSvg, packPlan: packPlan, unpackPlan: unpac
      o { nature, floor, space, mass, body, breath, room, seed, lufs, focus: 'all' or 'lead', file, date, author }              */
 (function (root, factory) { if (typeof module === 'object' && module.exports) module.exports = factory(); else root.ClioSoundSheet = factory(); })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
-  var FLOOR = { flat: 'concrete', rough: 'dirt', stairs: 'wood', hills: 'grass' }, VERSION = '0.37.0';
+  var FLOOR = { flat: 'concrete', rough: 'dirt', stairs: 'wood', hills: 'grass' }, VERSION = '0.38.0';
   return function (Foley) {
     // what a model is likely to be made of, by its name and kind
     function guess(m) { if (!m || m.kind === 'person') return 'person'; if (m.kind === 'machine') return (m.legs || []).length > 4 || m.height > 1.4 ? 'hydraulic' : 'servo'; return (m.legs || []).length > 4 ? 'insect' : 'beast'; }
@@ -13634,7 +13634,7 @@ var StageSound = function (a) {
       for (e in once) if (e !== 'pickup' || !k) inp[e] = once[e];
       if (t.guardT > 0 || set.guard) inp.guard = true;
       if (!filming && set.watch && set.n === 1 && lookNow()) inp[beast() ? 'aim' : 'look'] = lookNow();
-      if (S.wear) inp.height = set.high; c.pose = M.step(S, c.ch, inp, STYLE, env, dt); c.pose = S.pose; if (S.wear) { S.lifeNow = life; c.wings = Winged.dress(S, c.ch, env, dt); } if (t.log || Sound && Sound.on && !filming) hear(t, k, S, dt); if (!k && t === tr) S.events.forEach(function (e) { if (e.type === 'rise' && set.down) { set.down = false; sync(); } if (e.type === 'alight' || e.type === 'jump') sync(); }); S.events.length = 0; S.lifeNow = life;
+      if (S.wear || S.mode === 'wings') inp.height = set.high; c.pose = M.step(S, c.ch, inp, STYLE, env, dt); c.pose = S.pose; if (S.wear) { S.lifeNow = life; c.wings = Winged.dress(S, c.ch, env, dt); } if (t.log || Sound && Sound.on && !filming) hear(t, k, S, dt); if (!k && t === tr) S.events.forEach(function (e) { if (e.type === 'rise' && set.down) { set.down = false; sync(); } if (e.type === 'alight' || e.type === 'jump') sync(); }); S.events.length = 0; S.lifeNow = life;
     });
     t.clock = (t.clock || 0) + dt; t.once = {}; t.guardT = Math.max(0, t.guardT - dt); if (t.punches.length && t.guardT < 2.0 - 0.35 * (3 - t.punches.length)) t.once.punch = t.punches.shift();
   }
@@ -13686,7 +13686,7 @@ var StageSound = function (a) {
       // a creature's plain body: a rod for each of its bones
       var mv = model ? model.pose(c.pose, S) : null; if (beast()) model.animated.forEach(function (i) { var ends = model.nodes[i].children, a = mv.t[i]; ends.forEach(function (e) { if (/^Model$/.test(model.nodes[e].name)) return; var leg = /^Leg/.test(model.nodes[i].name); capsule(bod, { a: a, b: mv.t[e], r: (leg ? 0.055 : /^(Hips|Spine|Chest|Body)/.test(model.nodes[i].name) && !/^Leg/.test(model.nodes[e].name) ? 0.13 : 0.045) * model.character.L, col: leg ? '#d8602a' : '#8d9a93' }, s); }); });
       else R.buildPrims(c.pose, c.ch, { flash: false }).forEach(function (q) { if (!q.fx && !(/^prop\d/.test(q.g) && c.pose.props)) capsule(/prop|gun|case|carry|item|kit|weapon|grenade/.test((q.part || '') + ' ' + (q.of || '') + ' ' + q.g) ? held : bod, q, s); });
-      return { scale: s, x: (S.px + ahead * Math.cos(S.h)) * s, y: (Math.max(height(S.px, S.pz), S.mode === 'soar' ? c.pose.root[1] - 1.02 * c.ch.L : -1e9) - (S.mode === 'fall' || S.mode === 'rise' ? 0.34 * clamp(1 - (c.pose.root[1] - height(S.px, S.pz)) / (0.95 * c.ch.L), 0, 1) : 0)) * s, z: (S.pz + ahead * Math.sin(S.h)) * s, body: new Float32Array(bod), held: new Float32Array(held), m: mv, things: Props.places(c.pose.props), wings: S.wear && c.wings ? c.wings.map(function (w) { return { kind: w.form.kind, p: w.p, n: w.n }; }) : null, hand: hq ? [hq[0] * s, hq[1] * s, hq[2] * s] : null };
+      return { scale: s, x: (S.px + ahead * Math.cos(S.h)) * s, y: (S.mode === 'wings' && S.air ? S.air.y - 0.86 * tallNow() : Math.max(height(S.px, S.pz), S.mode === 'soar' ? c.pose.root[1] - 1.02 * c.ch.L : -1e9) - (S.mode === 'fall' || S.mode === 'rise' ? 0.34 * clamp(1 - (c.pose.root[1] - height(S.px, S.pz)) / (0.95 * c.ch.L), 0, 1) : 0)) * s, z: (S.pz + ahead * Math.sin(S.h)) * s, body: new Float32Array(bod), held: new Float32Array(held), m: mv, things: Props.places(c.pose.props), wings: S.wear && c.wings ? c.wings.map(function (w) { return { kind: w.form.kind, p: w.p, n: w.n }; }) : null, hand: hq ? [hq[0] * s, hq[1] * s, hq[2] * s] : null };
     });
   }
   function capsuleData(who, show) {
@@ -13746,7 +13746,7 @@ var StageSound = function (a) {
   function frame() {
     if (Film && Film.on) return Film.live();
     var w = cv.clientWidth, h = cv.clientHeight, dpr = Math.min(window.devicePixelRatio || 1, 2); if (!w || !h) return; fit(Math.round(w * dpr), Math.round(h * dpr));
-    var s = model ? model.scale : 1, who = grab(tr), c0 = cast[0], tgt = [who[0].x, ((c0.S.mode === 'ground' || c0.S.mode === 'wings' || c0.S.mode === 'fall' || c0.S.mode === 'rise' || !c0.S.mode ? height(c0.S.px, c0.S.pz) : (c0.pose ? c0.pose.root[1] - (c0.S.mode === 'soar' ? 0.95 * c0.ch.L : 0.6) : 0)) + (set.down ? 0.45 : cam.lift || (beast() ? 0.5 * model.height : 0.88 * tallNow()))) * s, who[0].z];
+    var s = model ? model.scale : 1, who = grab(tr), c0 = cast[0], tgt = [who[0].x, c0.S.mode === 'wings' && c0.S.air ? c0.S.air.y * s : ((c0.S.mode === 'ground' || c0.S.mode === 'fall' || c0.S.mode === 'rise' || !c0.S.mode ? height(c0.S.px, c0.S.pz) : (c0.pose ? c0.pose.root[1] - (c0.S.mode === 'soar' ? 0.95 * c0.ch.L : 0.6) : 0)) + (set.down ? 0.45 : cam.lift || (beast() ? 0.5 * model.height : 0.88 * tallNow()))) * s, who[0].z];
     if (set.show === 'both') { tgt[2] += 0.5 * (beast() ? 1.1 * tallNow() : 1) * s; }
     for (var i = 0; i < 3; i++) cam.at[i] += (tgt[i] - cam.at[i]) * (1 - Math.exp(-cam.dt * (i === 1 ? 5 : 26))); cam.dt = 0;
     if (Math.hypot(tgt[0] - cam.at[0], tgt[2] - cam.at[2]) > 3 * s) cam.at = tgt.slice();
@@ -13811,7 +13811,7 @@ var StageSound = function (a) {
   function flying() { return cast[0] && (cast[0].S.mode === 'soar' || cast[0].S.wear && cast[0].S.wear.up != null); }
   function flight(t, down) { t.cast.forEach(function (c) { if (down) Winged.land(c.S); else Winged.takeOff(c.S, c.ch, env); }); }
   act('soar', function () { if (set.kit !== 'hands') { set.kit = 'hands'; note('With empty hands: they are needed for balance.'); } var d = flying(); if (!d) cam.dist = Math.max(cam.dist, 6.4); [tr, tr2].forEach(function (t) { if (t) flight(t, d); }); });
-  $('high').addEventListener('input', function () { set.high = +this.value; sync(); }); segs.push(function () { $('high').value = set.high; $('highOut').textContent = set.high.toFixed(1) + ' m'; $('soar').disabled = !set.wear; $('soar').textContent = flying() ? 'Land' : 'Take off'; $('highRow').hidden = !set.wear; }); act('hit', function () { var h = cast[0].S.h + 2.4; tell('hit', { impulse: [1.6 * Math.cos(h), 0, 1.6 * Math.sin(h)] }); });
+  $('high').addEventListener('input', function () { set.high = +this.value; sync(); }); segs.push(function () { $('high').value = set.high; $('highOut').textContent = set.high.toFixed(1) + ' m'; $('soar').disabled = !set.wear; $('soar').textContent = flying() ? 'Land' : 'Take off'; $('highRow').hidden = !set.wear && !(model && model.flies); }); act('hit', function () { var h = cast[0].S.h + 2.4; tell('hit', { impulse: [1.6 * Math.cos(h), 0, 1.6 * Math.sin(h)] }); });
   act('fists', function () { set.guard = !set.guard; });
   // something small at hip height in front, taken with the right hand; pressed again, it is put back
   var things = ['apple', 'teacup', 'book', 'mushroom'], nth = 0; function front(S, x, z, y) { var c = Math.cos(S.h), s = Math.sin(S.h), px = S.px + x * c - z * s, pz = S.pz + x * s + z * c; return [px, height(px, pz) + y, pz]; }

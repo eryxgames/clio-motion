@@ -6,7 +6,7 @@
    goes, his legs trailing; to land he rears up, beats against the air, and walks on.
 
      var Winged = ClioWinged(ClioMotion, ClioWings(ClioMotion));
-     Winged.wear(S, ch, { kind: 'feathers', span: 4.6 })     // kinds: 'bat', 'dragon' (skin), 'feathers'; null takes them off
+     Winged.wear(S, ch, { kind: 'feathers', span: 4.6 })     // kinds: 'bat', 'dragon' (skin), 'feathers'; null takes them off, once he is down
      Winged.takeOff(S, ch, env);  Winged.land(S, ch, env)    // people only; meanwhile ClioMotion.step as ever: speed, steer, height
      var two = Winged.dress(S, ch, env, dt)                  // after each step: the wings now, [right, left], each
          { joints: { arm: [shoulder, elbow, wrist], fingers: [[root, middle, tip], ...] }, p, n: corners and normals, form }
@@ -122,7 +122,7 @@
 
     // ------------------------------------------------------------ whose they are, and how they lie now
     function wear(S, ch, o) {
-      if (!o) { S.wear = null; if (S.mode === 'soar') { M.stand(S, ch, null); } return null; } var span = o.span || (ch.human ? 2.7 * ch.L / 0.92 * 1.75 : 2 * (ch.fly ? ch.fly.w1 + ch.fly.w2 : 2)), kind = BONES[o.kind] ? o.kind : 'bat';
+      if (!o) { if (S.mode === 'soar') return S.wear; S.wear = S.wings = null; return null; } var span = o.span || (ch.human ? 2.7 * ch.L / 0.92 * 1.75 : 2 * (ch.fly ? ch.fly.w1 + ch.fly.w2 : 2)), kind = BONES[o.kind] ? o.kind : 'bat';
       return S.wear = { kind: kind, span: span, size: span / 2, open: 0, vo: 0, flap: [0, 0], sweep: [0, 0], roll: [0, 0], last: null, big: o.big || 2.2 };
     }
     // the place on the back where they grow, and the ways of the chest
