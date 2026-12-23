@@ -3212,6 +3212,7 @@
 
   var api;                                       // what this file hands out: fall.js adds itself to it
   function step(S, ch, inp, st, env, dt) {
+    if (ch.own) { ch.own(S, ch, inp, st, env, dt); return S.pose; }      // a body with a way of its own to go (js/wings.js)
     if (S.mode === 'fall') { api.fall.step(S, ch, inp, st, env, dt); return S.pose; }
     if (api.fall) S.asked = { inp: inp, st: st };      // (what a body was at when it was knocked down)
     if (S.shove) { inp = api.fall.before(S, ch, inp, env, dt); if (S.mode === 'fall') { api.fall.step(S, ch, inp, st, env, dt); return S.pose; } }

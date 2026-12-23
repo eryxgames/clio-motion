@@ -257,7 +257,7 @@
   function frame() {
     if (Film && Film.on) return Film.live();
     var w = cv.clientWidth, h = cv.clientHeight, dpr = Math.min(window.devicePixelRatio || 1, 2); if (!w || !h) return; fit(Math.round(w * dpr), Math.round(h * dpr));
-    var s = model ? model.scale : 1, who = grab(tr), c0 = cast[0], tgt = [who[0].x, ((c0.S.mode === 'ground' || !c0.S.mode ? height(c0.S.px, c0.S.pz) : (c0.pose ? c0.pose.root[1] - 0.6 : 0)) + (set.down ? 0.45 : cam.lift || (beast() ? 0.5 * model.height : 0.88 * tallNow()))) * s, who[0].z];
+    var s = model ? model.scale : 1, who = grab(tr), c0 = cast[0], tgt = [who[0].x, ((c0.S.mode === 'ground' || c0.S.mode === 'wings' || c0.S.mode === 'fall' || !c0.S.mode ? height(c0.S.px, c0.S.pz) : (c0.pose ? c0.pose.root[1] - 0.6 : 0)) + (set.down ? 0.45 : cam.lift || (beast() ? 0.5 * model.height : 0.88 * tallNow()))) * s, who[0].z];
     if (set.show === 'both') { tgt[2] += 0.5 * (beast() ? 1.1 * tallNow() : 1) * s; }
     for (var i = 0; i < 3; i++) cam.at[i] += (tgt[i] - cam.at[i]) * (1 - Math.exp(-cam.dt * (i === 1 ? 5 : 26))); cam.dt = 0;
     if (Math.hypot(tgt[0] - cam.at[0], tgt[2] - cam.at[2]) > 3 * s) cam.at = tgt.slice();
@@ -386,7 +386,7 @@
 
   new MutationObserver(colours).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] }); if (window.matchMedia) matchMedia('(prefers-color-scheme: dark)').addEventListener('change', colours);
   // ------------------------------------------------------------- the sound
-  function heardNow() { var m = model; return { film: { land: land.kind, seed: set.seed, slow: set.slow ? 4 : 1 }, model: m ? { name: m.label || null, kind: m.kind || 'person', legs: m.legs ? m.legs.map(function (l) { return l.name; }) : ['R', 'L'], height: m.height, leg: m.character ? m.character.L * m.scale : null, kit: set.kit, soldier: !beast() && m.base === 'soldier' } : { kind: 'person', legs: ['R', 'L'], height: 1.75, leg: 0.92, kit: set.kit, soldier: !(M.KITS[set.kit].civil || set.kit === 'hands') } }; }
+  function heardNow() { var m = model; return { film: { land: land.kind, seed: set.seed, slow: set.slow ? 4 : 1 }, model: m ? { name: m.label || null, kind: m.kind || 'person', legs: m.legs ? m.legs.map(function (l) { return l.name; }) : ['R', 'L'], height: m.height, leg: m.character ? m.character.L * m.scale : null, kit: set.kit, mass: m.mass ? Math.round(m.mass) : undefined, soldier: !beast() && m.base === 'soldier' } : { kind: 'person', legs: ['R', 'L'], height: 1.75, leg: 0.92, kit: set.kit, soldier: !(M.KITS[set.kit].civil || set.kit === 'hands') } }; }
   Sound = StageSound({ sheet: heardNow, tell: function (t) { $('soundSay').textContent = t; }, sync: function () { sync(); } });
   act('sound', function () { Sound.toggle(); });
   [['madeOf', 'nature'], ['shoe', 'shoe'], ['tread', 'floor'], ['space', 'space']].forEach(function (q) { seg(q[0], function () { return Sound.set[q[1]]; }, function (v) { Sound.put(q[1], v); }); });

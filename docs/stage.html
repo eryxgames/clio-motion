@@ -3352,6 +3352,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
 
   var api;                                       // what this file hands out: fall.js adds itself to it
   function step(S, ch, inp, st, env, dt) {
+    if (ch.own) { ch.own(S, ch, inp, st, env, dt); return S.pose; }      // a body with a way of its own to go (js/wings.js)
     if (S.mode === 'fall') { api.fall.step(S, ch, inp, st, env, dt); return S.pose; }
     if (api.fall) S.asked = { inp: inp, st: st };      // (what a body was at when it was knocked down)
     if (S.shove) { inp = api.fall.before(S, ch, inp, env, dt); if (S.mode === 'fall') { api.fall.step(S, ch, inp, st, env, dt); return S.pose; } }
@@ -6435,6 +6436,123 @@ a { color: inherit; text-decoration-color: var(--accent); }
 </script>
 <script>
 // Copyright 2026 Daniel Sandner. Licensed under the Apache License, Version 2.0 (see LICENSE). SPDX-License-Identifier: Apache-2.0
+/* CLIo Motion - a creature on wings with joints
+   A wing is an arm: shoulder, elbow, wrist, and fingers that hold the skin. It does not swing like a board. Going down it is
+   stretched, comes forward and turns its edge down; going up it is drawn in at the elbow and the wrist, so that it meets less
+   air; the hand is later than the arm, and the fingers bend under the load. How fast it beats follows from weight and span
+   (Pennycuick 1996), how far from the speed (animals that fly or swim keep the Strouhal number between 0.2 and 0.4: Taylor,
+   Nudds and Thomas 2003), how far the body bobs from the lift that comes and goes; see notes/life-and-models.md, 9.
+
+     var Wings = ClioWings(ClioMotion);
+     var W = Wings.rig(side, p0, bones)      a wing of a skeleton: p0 the places of its joints at rest, in the character's space (x
+                                             forward, y up, z right); bones { arm: [upper, fore, hand], fingers: [[first, second, tip], ...] }
+     W.pose(a) -> { bone: quaternion }       a: { flap, hand, sweep, twist, fold, bend: 0 at rest for all but flap and hand, which are
+                                             heights above the level, rad }
+     Wings.stroke(ph, o) -> a                one beat: ph 0 at the top, o { amp, slow 0..1, glide 0..1, side: how much more or less }
+     Wings.step(S, ch, inp, st, env, dt)     a step of the flight: ch.wing { span, area, mass, big, r: how high the body is, vmax }   */
+(function (root, make) { if (typeof module === 'object' && module.exports) module.exports = make(); else root.ClioWings = make(); })(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+  var PI = Math.PI, TAU = 2 * PI, G = 9.81;
+  function add(a, b) { return [a[0] + b[0], a[1] + b[1], a[2] + b[2]]; }
+  function sub(a, b) { return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; }
+  function mul(a, k) { return [a[0] * k, a[1] * k, a[2] * k]; }
+  function dot(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
+  function cross(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
+  function len(a) { return Math.sqrt(dot(a, a)); }
+  function unit(a) { var l = len(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }
+  function clamp(x, a, b) { return x < a ? a : x > b ? b : x; }
+  function lerp(a, b, t) { return a + (b - a) * t; }
+  function smooth(a, b, x) { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }
+  function frac(x) { return x - Math.floor(x); }
+  function decay(k, dt) { return 1 - Math.exp(-k * dt); }
+  function about(axis, angle) { var s = Math.sin(angle / 2); return [axis[0] * s, axis[1] * s, axis[2] * s, Math.cos(angle / 2)]; }
+  function qmul(a, b) { return [a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0], a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3], a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]]; }
+  function turn(q, v) { var t = mul(cross(q, v), 2); return add(add(v, mul(t, q[3])), cross(q, t)); }
+  function between(a, b) { return Math.acos(clamp(dot(unit(a), unit(b)), -1, 1)); }
+
+  return function (M) {
+    // ------------------------------------------------------------ the joints of one wing
+    function rig(side, p0, B) {
+      var s = side === 'L' ? -1 : 1, S = p0[B.arm[0]], E = p0[B.arm[1]], W = p0[B.arm[2]], tips = B.fingers.map(function (f) { return p0[f[f.length - 1]]; }), roots = B.fingers.map(function (f) { return p0[f[0]]; }), k;
+      var far = tips.reduce(function (a, t) { return len(sub(t, S)) > len(sub(a, S)) ? t : a; }, tips[0]), last = tips.reduce(function (a, t) { return len(sub(t, S)) < len(sub(a, S)) ? t : a; }, tips[0]);
+      // how high the arm and the hand stand at rest, and the two planes they lie in, both seen from above
+      function up(n) { n = unit(n); return n[1] < 0 ? mul(n, -1) : n; }
+      function height(a, b) { var d = sub(b, a); return Math.atan2(d[1], d[2] * s); }
+      var mid = [0, 0, 0]; tips.forEach(function (t) { mid = add(mid, mul(t, 1 / tips.length)); }); var hA = height(S, W), hH = height(W, mul(add(far, mid), 0.5)), nA = up(cross(sub(W, S), sub(last, S))), nH = up(cross(sub(far, W), sub(last, W)));
+      // folding: the forearm back along the upper arm, the fingers back along the forearm. How far each has to go, and which way round
+      function way(n, from, to) { return dot(cross(from, to), n) < 0 ? -1 : 1; }
+      var elbow = PI - between(sub(E, S), sub(W, E)), eW = way(nA, sub(W, E), sub(S, E)) * Math.max(elbow - 0.55, 0), back = sub(E, W), fold = tips.map(function (t, i) { var d = sub(t, roots[i]); return way(nH, d, back) * Math.max(between(d, back) - 0.12 - 0.035 * (tips.length - 1 - i), 0); }), hand = 0.55 * fold.reduce(function (a, b) { return Math.abs(b) > Math.abs(a) ? b : a; }, 0);
+      var bendAx = tips.map(function (t, i) { return unit(cross(sub(t, roots[i]), nH)); }), spanAx = unit(sub(W, S)); bendAx = bendAx.map(function (a, i) { return turn(about(a, 0.1), sub(tips[i], roots[i]))[1] > sub(tips[i], roots[i])[1] ? a : mul(a, -1); });      // (positive: the tip goes up)
+      function pose(a) {
+        var o = {}, X = [1, 0, 0], q = qmul(about([0, 1, 0], s * -a.sweep), about(X, -s * (a.flap - hA))); q = qmul(q, about(spanAx, s * a.twist)); o[B.arm[0]] = q;
+        var f = qmul(q, about(nA, a.fold * eW)); o[B.arm[1]] = f; var h = qmul(f, qmul(about(X, -s * ((a.hand - hH) - (a.flap - hA))), about(nH, a.fold * hand))); o[B.arm[2]] = h;
+        B.fingers.forEach(function (b, i) { var g = qmul(h, qmul(about(nH, a.fold * (fold[i] - hand)), about(bendAx[i], 0.45 * a.bend))); o[b[0]] = g; for (k = 1; k < b.length - 1; k++) o[b[k]] = g = qmul(g, about(bendAx[i], a.bend / (b.length - 2))); });
+        return o;
+      }
+      return { side: side, arm: B.arm, fingers: B.fingers, span: Math.abs(far[2]), root: S, pose: pose, rest: { arm: hA, hand: hH } };
+    }
+
+    // ------------------------------------------------------------ one beat
+    var DOWN = 0.54;      // of a beat is the way down
+    function stroke(ph, o) {
+      // the phase, slower on the way down; the hand a tenth of a beat behind
+      function warp(p) { p = frac(p); return p < DOWN ? 0.5 * p / DOWN : 0.5 + 0.5 * (p - DOWN) / (1 - DOWN); } function c(p) { return Math.cos(TAU * warp(p)); } function lift(p) { p = frac(p); return p < DOWN ? Math.sin(PI * p / DOWN) : 0; } function rise(p) { p = frac(p); return p > DOWN ? Math.pow(Math.sin(PI * (p - DOWN) / (1 - DOWN)), 2) : 0; }
+      var A = o.amp, slow = o.slow, g = o.glide || 0, r = rise(ph - 0.03), rh = rise(ph - 0.09), tremble = o.tremble || 0;
+      return {
+        flap: lerp(0.10 + 0.05 * slow + A * c(ph), 0.10 + tremble, g), hand: lerp(0.02 + 1.12 * A * c(ph - 0.10) - 0.42 * A * rh, 0.03 + 0.6 * tremble, g),
+        sweep: lerp(0.02 + (0.12 + 0.22 * slow) * c(ph), 0.05, g), twist: lerp(-(0.24 - 0.10 * slow) * lift(ph) + (0.10 + 0.40 * slow) * r, 0.02, g),
+        fold: lerp(0.03 + (0.30 + 0.12 * slow) * r, 0.05 + 0.3 * Math.max(0, tremble), g), bend: lerp(0.30 * A * lift(ph - 0.05) - 0.24 * A * rh, 0.06, g)
+      };
+    }
+
+    // ------------------------------------------------------------ the flight
+    /* The measures of a flier of span b (m) and wing area s, shown as if it were `big` times that size, so that a monster that
+       fits on a table still beats its wings like a monster: time runs as the square root of the size. */
+    function measures(ch) {
+      var w = ch.wing, b = w.span * w.big, s = w.area * w.big * w.big, m = w.mass || Math.pow(b / 1.2, 2.8), f = Math.pow(m, 3 / 8) * Math.sqrt(G) * Math.pow(b, -23 / 24) * Math.pow(s, -1 / 3) * Math.pow(1.225, -3 / 8), v = Math.sqrt(2 * m * G / (1.225 * s * 0.9));
+      return { beat: f, cruise: 1.25 * v / w.big, g: G / w.big, mass: m };      // (beats a second as shown; metres a second in the model's own measure)
+    }
+    function rnd(S) { S.wrng = (S.wrng * 1664525 + 1013904223) >>> 0; return S.wrng / 4294967296; }
+    function step(S, ch, inp, st, env, dt) {
+      var w = ch.wing, W = S.air, K = ch.wingK || (ch.wingK = measures(ch)), life = st.life || 0, span = w.span;
+      if (!W || S.mode !== 'wings') { S.wrng = ((S.seed || 0) * 2654435761 + 12345) >>> 0; W = S.air = { vy: 0, effort: 0.9, glide: 0, amp: 0.7, beats: 0, next: 5 + Math.floor(4 * rnd(S)), rest: 0, k: 1, a: 1, drift: [0, 0], push: [0, 0], roll: [0, 0], nod: 0, bank: 0, y: null, slow: 1 }; S.mode = 'wings'; S.phase = 0.2; for (var e = 0; e < 3; e++) rnd(S); }
+      S.t += dt; var top = w.vmax, vT = clamp(inp.speed || 0, 0, top), cruise = Math.min(K.cruise, 0.75 * top);
+      // the course
+      var he = inp.heading != null ? Math.atan2(Math.sin(inp.heading - S.h), Math.cos(inp.heading - S.h)) : 0, omT = inp.heading != null ? clamp(1.6 * he, -1, 1) : 0.9 * clamp(inp.steer || 0, -1, 1); S.om += (omT - S.om) * decay(1.8, dt); S.h += S.om * dt; S.h = Math.atan2(Math.sin(S.h), Math.cos(S.h));
+      var acc = 1.6 * K.g * (0.6 + 0.4 * W.effort), was = S.v; S.v += clamp(vT - S.v, -acc * dt, acc * dt); S.a += ((S.v - was) / dt - S.a) * decay(6, dt);
+      // how hard it has to work: most to hang still, least at its own pace, more again when it hurries or climbs
+      var u = S.v / cruise, need = (u < 1 ? 0.34 + 0.66 * Math.pow(1 - u, 1.6) : 0.34 + 0.22 * Math.pow(u - 1, 2)) + clamp(1.2 * W.vy / cruise, -0.3, 0.6) + clamp(0.5 * S.a / K.g, -0.15, 0.5); W.effort += (clamp(need, 0.05, 1.25) - W.effort) * decay(3, dt); W.slow += (clamp(1 - u, 0, 1) - W.slow) * decay(3, dt);
+      // some beats, then a glide, as those do who can: only when there is speed to spare
+      if (W.rest > 0) { W.rest -= dt; if (W.effort > 0.62) W.rest = 0; } W.glide += ((W.rest > 0 ? 1 : 0) - W.glide) * decay(W.rest > 0 ? 5 : 9, dt);
+      var f = K.beat * (0.80 + 0.32 * W.effort) * W.k, p0 = S.phase; S.phase = W.rest > 0 && (p0 < 0.12 || p0 > 0.97) ? p0 : frac(p0 + f * dt);
+      if (S.phase < p0) {      // the top: another beat begins
+        W.beats++; W.drift[0] = 0.85 * W.drift[0] + 0.55 * (2 * rnd(S) - 1); W.k = 1 + 0.05 * life * W.drift[0]; W.a = 1 + 0.10 * life * (2 * rnd(S) - 1); W.drift[1] = 0.8 * W.drift[1] + 0.6 * (2 * rnd(S) - 1);
+        if (life > 0 && W.beats >= W.next && W.effort < 0.55 && vT > 0.4 * cruise) { W.rest = (0.9 + 1.4 * rnd(S)) / Math.sqrt(K.beat); W.beats = 0; W.next = 4 + Math.floor(5 * rnd(S)); } else S.events.push({ type: 'beat', hard: W.amp * f * span, last: DOWN / f, pos: [S.px, S.y || 1, S.pz] });
+      }
+      // how far the wings go: so that the tips draw their wave at a Strouhal number of about 0.3; more, the slower it flies
+      var tip = 0.45 * span, St = 0.3 * S.v / (f * 2 * tip), want = clamp(Math.max(St, lerp(0.42, 0.95, smooth(0.35, 1.0, W.effort))), 0.35, 1.0); W.amp += (want * W.a - W.amp) * decay(3, dt);
+      // the height: over the ground by as much as it was given, a little restless
+      var ground = env.terrain(S.px, S.pz), high = ground + w.r + (inp.height || 0) + (inp.crouch ? -0.25 * inp.crouch * w.r : 0) + 0.028 * span * life * (Math.sin(0.43 * S.t + (S.seed || 0)) + 0.6 * Math.sin(0.27 * S.t + 2 * (S.seed || 0))); if (inp.jump) W.vy += 1.6 * Math.sqrt(K.g * span);
+      if (W.y == null) W.y = high; var vyT = clamp(1.4 * (high - W.y), -0.5 * cruise, 0.45 * cruise) - 0.10 * cruise * W.glide; W.vy += (vyT - W.vy) * decay(2.2, dt); W.y = Math.max(W.y + W.vy * dt, ground + 0.75 * w.r);
+      // the body hangs from a lift that comes and goes: lowest in the middle of the way down
+      var H = 0.85 * K.g / Math.pow(TAU * f, 2) * clamp(W.effort + 0.3, 0, 1.2) * (1 - W.glide), heave = -H * Math.cos(TAU * (S.phase - 0.5 * DOWN));
+      if (inp.hit) { var J = inp.hit.impulse, hc0 = Math.cos(S.h), hs0 = Math.sin(S.h); W.roll[1] += 1.6 * (J[2] * hc0 - J[0] * hs0) / Math.sqrt(w.big); W.push[0] += 0.5 * J[0]; W.push[1] += 0.5 * (J[2] || 0); W.effort = 1.2; W.rest = 0; S.events.push({ type: 'hit', pos: [S.px, S.y, S.pz] }); }
+      W.push[0] *= Math.exp(-1.8 * dt); W.push[1] *= Math.exp(-1.8 * dt); W.roll[1] += (-14 * W.roll[0] - 3.4 * W.roll[1]) * dt; W.roll[0] += W.roll[1] * dt;
+      // it leans into a turn, rears up when it hangs still, dips its nose to gather speed
+      var bT = clamp(Math.atan(S.v * S.om / K.g), -0.75, 0.75) + 0.03 * life * W.drift[1] + clamp(W.roll[0], -0.9, 0.9); W.bank += (bT - W.bank) * decay(3.2, dt); var nT = 0.02 + 0.50 * smooth(0.25, 1, W.slow) + clamp(0.8 * W.vy / Math.max(S.v, 0.5 * cruise), -0.35, 0.35) - clamp(0.22 * S.a / K.g, -0.25, 0.2); W.nod += (nT - W.nod) * decay(2.4, dt);
+      var nod = W.nod + 0.05 * (1 - W.glide) * W.amp * Math.sin(TAU * (S.phase - 0.12)), ch1 = Math.cos(S.h), sh1 = Math.sin(S.h); S.px += (S.v * ch1 + W.push[0]) * dt; S.pz += (S.v * sh1 + W.push[1]) * dt; S.x += S.v * dt; S.y = S.lastY = W.y + heave; S.standing = S.v < 0.05;
+      var cn = Math.cos(nod), sn = Math.sin(nod), cb = Math.cos(W.bank), sb = Math.sin(W.bank), ax = [cn * ch1, sn, cn * sh1], up0 = [-sn * ch1, cn, -sn * sh1], rt = [-sh1, 0, ch1], up = [up0[0] * cb + rt[0] * sb, up0[1] * cb + rt[1] * sb, up0[2] * cb + rt[2] * sb];
+      var tr = 0.03 * life * (Math.sin(2.1 * S.t) + Math.sin(3.4 * S.t + 1)), lean = clamp(W.bank, -0.6, 0.6), look = inp.aim || inp.look, gaze = null; if (look) { var d = sub(look, [S.px, S.y, S.pz]); if (dot(d, ax) > 0) gaze = unit(d); }
+      function one(s) { var in1 = lean * s, a = stroke(S.phase, { amp: W.amp * (1 - 0.18 * in1), slow: W.slow, glide: W.glide, tremble: tr * s }); a.fold += 0.10 * Math.max(0, in1); a.flap += 0.10 * in1; return a; }
+      S.local = S.pose = { kind: 'wings', root: [S.px, S.y, S.pz], axis: ax, up: up, heading: S.h, legs: [], gaze: gaze, wing: { R: one(1), L: one(-1) }, nod: nod, flying: true };
+      S.stats = { Fr: 0, stride: S.v / f, period: 1 / f, duty: DOWN, run: 0, phases: [0], v: S.v, gait: W.glide > 0.6 ? 'Gliding' : S.v < 0.12 * cruise ? 'Hanging in the air' : 'Flying', steps: 60 * f, air: 1, heading: S.h, turn: S.om, glide: W.glide };
+      return S.pose;
+    }
+    return { rig: rig, stroke: stroke, step: step, measures: measures, DOWN: DOWN };
+  };
+});
+
+// Copyright 2026 Daniel Sandner. Licensed under the Apache License, Version 2.0 (see LICENSE). SPDX-License-Identifier: Apache-2.0
 /* Creatures and machines on skeletons of their own: any number of legs, a spine, a tail, a tongue, a neck, a jaw, pincers,
    a gun, a loose shell. The core walks the body (js/core.js); this measures the skeleton, makes a character of it, and
    puts the core's pose on its bones. js/model.js hands over to it when a file has such a skeleton (CLIo Rig writes them).
@@ -6451,9 +6569,10 @@ a { color: inherit; text-decoration-color: var(--accent); }
    A leg may have two bones or more. The first two are solved for; the rest keep the ground: toes lie flat and curl in the
    air, what is above them tips as the leg goes back, a claw leans half as far as the leg does. Tails and tongues are
    chains: each link takes up its neighbour's turn a little later, and waves run along them in step with the feet. */
-(function (root, factory) { if (typeof module === 'object' && module.exports) module.exports = factory(); else root.ClioCreature = factory(); })(typeof self !== 'undefined' ? self : this, function () {
+(function (root, factory) { if (typeof module === 'object' && module.exports) module.exports = factory(require('./wings.js')); else root.ClioCreature = factory(root.ClioWings); })(typeof self !== 'undefined' ? self : this, function (MakeWings) {
   'use strict';
   return function (M, G) {
+    var Wings = MakeWings && MakeWings(M);
     var PI = Math.PI, GRAV = 9.81;
     function add(a, b) { return [a[0] + b[0], a[1] + b[1], a[2] + b[2]]; }
     function sub(a, b) { return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; }
@@ -6478,7 +6597,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
     function frame(x, z) { x = unit(x); z = unit(off(z, x), [0, 0, 1]); var y = cross(z, x); return G.quat([x[0], x[1], x[2], 0, y[0], y[1], y[2], 0, z[0], z[1], z[2], 0, 0, 0, 0, 1]); }
 
     var LEG = /^(Leg([RLC])(\d+))_(\d+)$/, BODY = /^(Body|Hips|Spine\d*|Chest)$/;
-    function is(g) { var n = g.nodes, legs = 0, body = 0; n.forEach(function (q) { if (LEG.test(q.name)) legs++; if (BODY.test(q.name)) body++; }); return legs >= 4 && body >= 1; }
+    function is(g) { var n = g.nodes, legs = 0, body = 0, wings = 0; n.forEach(function (q) { if (LEG.test(q.name)) legs++; if (BODY.test(q.name)) body++; if (/^Wing[RL]_1$/.test(q.name)) wings++; }); return (legs >= 4 || wings === 2 && !!Wings) && body >= 1; }
 
     /* How it carries itself, by kind: tuck: how far its feet stand under the hips from where the file has them (0: where the
        file has them); low: how much lower than in the file it may carry itself, to stride out; wave: how far the spine turns with the steps; look: how much the head goes about; lift, bob, sway: as in the core */
@@ -6494,6 +6613,9 @@ a { color: inherit; text-decoration-color: var(--accent); }
       var spine = g.order.filter(function (q) { return BODY.test(nodes[q].name); }), legNames = {}; nodes.forEach(function (q) { var m = LEG.exec(q.name); if (m) legNames[m[1]] = m; });
       var legs = Object.keys(legNames).sort().map(function (q) { var c = chain(q), m = legNames[q]; c.side = m[2]; c.nr = +m[3]; return c; });
       var head = chain('Head') || chain('Neck'), jaw = chain('Jaw'), gun = chain('Gun'), shell = chain('Shell'), pin = [chain('PincerR'), chain('PincerL')].filter(Boolean), tails = ['Tail', 'Tongue', 'Tail1', 'Tail2', 'Tail3', 'Tongue1', 'Tongue2'].map(chain).filter(Boolean);
+      // what else hangs from it: feelers, stumps, arms that do not walk; and wings, each an arm, a hand and fingers
+      var hangs = []; nodes.forEach(function (q) { var m = /^((Feeler|Stub|Arm)[RLC]?\d*)(_1)?$/.exec(q.name); if (m && !hangs.some(function (c) { return c.name === m[1]; })) { var c = chain(m[1]); if (c) { c.kind = m[2]; hangs.push(c); } } });
+      var wings = !Wings ? [] : ['R', 'L'].filter(function (s) { return name['Wing' + s + '_1'] != null; }).map(function (s) { var w = 'Wing' + s, f = [], i = 1; while (name[w + '_F' + i + '_1'] != null) { var c = [name[w + '_F' + i + '_1'], name[w + '_F' + i + '_2'], name[w + '_F' + i + '_end']].filter(function (x) { return x != null; }); f.push(c); i++; } return Wings.rig(s, p0, { arm: [name[w + '_1'], name[w + '_2'], name[w + '_3']], fingers: f }); }), flies = wings.length === 2 && legs.length < 4;
       var ground = 1e9; legs.forEach(function (l) { ground = Math.min(ground, l.end[1]); }); ground = Math.min(ground, 0) < -0.02 ? ground : 0;
 
       // the sole of each foot: the lowest corner that hangs from the leg's last bones (a foot may be in the air in the file);
@@ -6508,6 +6630,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
         }
       }); });
       // ---- the legs: what of each is solved for, where it touches the ground, how far it reaches
+      if (!flies) {
       var L0 = 0; legs.forEach(function (l) { L0 += len(sub(p0[l.bones[0]], l.end)) / legs.length; });
       legs.forEach(function (l) {
         var b = l.bones, m = b.length; l.p = b.map(function (q) { return p0[q]; }).concat([l.end]); l.two = Math.min(2, m); l.toes = m > 3 ? m - 1 : -1;      // (toes: a last bone that lies on the ground)
@@ -6536,6 +6659,13 @@ a { color: inherit; text-decoration-color: var(--accent); }
       ch.gait = gait(legs, ch); var tall = ch.rootHeight, low; for (low = 0; low <= st.low + 1e-9; low += 0.02) { ch.rootHeight = tall * (1 - low); ch.room = room(ch, ch.rootHeight); if (ch.room.travel > 0.75 * L) break; }
       var clear = o.clear === false ? null : settle();
       ch.vmax = Math.min(Math.sqrt(ch.gait.frMax * GRAV * L), ch.room.travel / ((ch.gait.run || ch.gait.walk).duty[1] * 0.27 * 2 * PI * Math.sqrt(L / GRAV)));      // (and no faster than its legs can be brought round)
+      } else {
+        // a body that lives in the air: no legs for the core, a way of its own to go, and measures from its wings
+        var span = wings[0].span + wings[1].span, area = 0, low0 = 1e9, k2; wings.forEach(function (w) { var tips = w.fingers.map(function (f) { return p0[f[f.length - 1]]; }), a = [p0[w.arm[2]]].concat(tips), S0 = p0[w.arm[0]], i2; for (i2 = 0; i2 + 1 < a.length; i2++) area += 0.5 * len(cross(sub(a[i2], S0), sub(a[i2 + 1], S0))); });
+        span += 0.35 * (len(sub(p0[wings[0].arm[2]], p0[wings[0].arm[0]])) + len(sub(p0[wings[1].arm[2]], p0[wings[1].arm[0]])));      // (in the file they may be held up)
+        for (k2 in sole) low0 = Math.min(low0, sole[k2]); ground = Math.min(low0, 0) < 1e8 ? low0 : 0; var r0 = mul(p0[spine[0]], 1 / spine.length); spine.slice(1).forEach(function (q) { r0 = add(r0, mul(p0[q], 1 / spine.length)); }); r0[2] = 0; var L = 0.25 * span, ch = {}, k3; for (k3 in M.CHARACTERS.spider) ch[k3] = M.CHARACTERS.spider[k3];
+        legs = []; ch.id = 'creature'; ch.kind = 'wings'; ch.label = ex.name || 'Creature'; ch.L = L; ch.legs = []; ch.rootHeight = r0[1] - ground; ch.jumpH = 0; ch.thick = 0.05 * L; ch.viewH = 2.2 * L; ch.wing = { span: span, area: area, big: o.big || ex.big || 5, r: r0[1] - ground + 0.12 * span, vmax: 1.6 * span }; ch.vmax = ch.wing.vmax; ch.own = Wings.step; var clear = null, four = false;
+      }
       var lo = 1e9, hi = -1e9; g.nodes.forEach(function (nd) { if (nd.mesh == null) return; g.json.meshes[nd.mesh].primitives.forEach(function (pr) { var a = g.json.accessors[pr.attributes.POSITION]; if (a.min && nd.skin != null) { lo = Math.min(lo, a.min[1]); hi = Math.max(hi, a.max[1]); } }); });
 
       var parentOf = nodes.map(function (q) { return q.parent; }), has = {}; spine.forEach(function (q) { has[q] = 1; });
@@ -6636,7 +6766,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
         function drift(w, s) { return (Math.sin(w * tm + s) + 0.6 * Math.sin(1.618 * w * tm + 2.1 * s) + 0.4 * Math.sin(2.71 * w * tm + 3.7 * s)) / 2; }
         // ---- the weight on the legs: the body gives a little under every foot that takes its share, leans to where a foot is
         // missing, dips its nose when it brakes, and rocks once before it stands. A machine on stiff joints rings longer than an animal
-        var W = C.w || (C.w = { y: [0, 0], roll: [0, 0], nod: [0, 0], hr: [0, 0], hn: [0, 0], up: [], v: v, a: 0, look: [0, 0], next: 0, from: [0, 0], to: [0, 0], at: 0 }), robot = kind === 'machine', soft = life * (robot ? 1 : 0.45), om0 = (robot ? 27 : 24) / Tn, zeta = robot ? 0.26 : 0.55;
+        var W = C.w || (C.w = { y: [0, 0], roll: [0, 0], nod: [0, 0], hr: [0, 0], hn: [0, 0], up: [], v: v, a: 0, look: [0, 0], next: 0, from: [0, 0], to: [0, 0], at: 0 }), robot = kind === 'machine', soft = p.wing ? 0 : life * (robot ? 1 : 0.45), om0 = (robot ? 27 : 24) / Tn, wing = p.wing, zeta = robot ? 0.26 : 0.55;
         if (dt > 0 && soft > 0 && p.legs.length === legs.length) {
           var lean = 0, tip = 0, pace = clamp(0.35 + 0.65 * v / (0.5 * ch.vmax), 0.35, 1.3); W.a += ((v - W.v) / dt - W.a) * decay(14 / Tn, dt); W.v = v;
           legs.forEach(function (l, e) {
@@ -6657,7 +6787,10 @@ a { color: inherit; text-decoration-color: var(--accent); }
         ys.forEach(function (y, e) { if (y == null) { var a = e - 1, b = e + 1; while (a >= 0 && ys[a] == null) a--; while (b < ys.length && ys[b] == null) b++; ys[e] = [a, b]; } });
         ys = ys.map(function (y) { if (typeof y === 'number') return y; var a = typeof ys[y[0]] === 'number' ? ys[y[0]] : null, b = typeof ys[y[1]] === 'number' ? ys[y[1]] : null; return a == null && b == null ? 0 : a == null ? b : b == null ? a : 0.5 * (a + b); });
         var lead = kind === 'machine' ? 0 : -clamp(0.30 * om * Math.sqrt(L / 0.5), -0.4, 0.4), breath = st.still * life * Math.sin(2 * PI * tm / (2.6 * Tn / 1.4)) * 0.012;
-        sp.forEach(function (s, e) { var f = sp.length > 1 ? e / (sp.length - 1) - 0.4 : 0; put(s.i, qmul(qmul(about(U, ys[e] + lead * f), about(Z, breath * (e ? 1 : -0.5))), Rb)); });
+        sp.forEach(function (s, e) { var f = sp.length > 1 ? e / (sp.length - 1) - 0.4 : 0; // on the wing the back gives with every beat, the hips a little after the shoulders
+          var give = wing ? 0.075 * wing.R.flap * 0 + 0.05 * (1 - (S && S.air ? S.air.glide : 0)) * (S && S.air ? S.air.amp : 0.5) * Math.sin(2 * PI * (phase - 0.16 * (1 - e / Math.max(sp.length - 1, 1)))) * (e - 0.5 * (sp.length - 1)) : 0;
+          put(s.i, qmul(qmul(about(U, ys[e] + lead * f), about(Z, breath * (e ? 1 : -0.5) + give)), Rb)); });
+        if (wing) wings.forEach(function (w) { var o = w.pose(wing[w.side]), a = nodes[w.arm[0]].parent; w.arm.forEach(function (b) { put(b, qmul(q[a], o[b])); }); w.fingers.forEach(function (f) { f.forEach(function (b) { if (o[b]) put(b, qmul(q[a], o[b])); }); }); });
         // ---- the head stays level and looks about; the jaw works with the breath
         var g0 = p.gaze || p.mounts && p.mounts[0] && p.mounts[0].dir || X, gy = Math.atan2(-dot(g0, Z), dot(g0, X)), gp = Math.asin(clamp(dot(g0, U), -1, 1));
         if (head) head.bones.forEach(function (b, e) { var s = (e + 1) / head.bones.length, idle = st.look * life * (1 - 0.6 * moving); put(b, qmul(qmul(about(U, s * (0.7 * clamp(gy, -0.9, 0.9) + 1.3 * lead + 0.30 * idle * drift(0.9, 1) + (robot ? life * (1 - 0.55 * moving) * W.look[0] : 0))), about(Z, s * (0.7 * clamp(gp, -0.6, 0.6) + 0.10 * idle * drift(0.7, 4) + 0.02 * moving * Math.sin(4 * PI * phase)) + (robot ? s * life * (1 - 0.55 * moving) * W.look[1] : 0) + s * soft * W.hn[0])), qmul(about(X, s * soft * W.hr[0]), Rb))); });
@@ -6673,6 +6806,19 @@ a { color: inherit; text-decoration-color: var(--accent); }
             put(c.bones[e], qmul(qmul(about(U, y), about(Z, z)), par));
           }
         });
+        // ---- what hangs: it trails with the speed, swings after the body when that turns, tips or bobs, and is never quite still
+        if (hangs.length) {
+          var vy = dt > 0 ? (p.root[1] - (C.hy == null ? p.root[1] : C.hy)) / dt : 0; C.hy = p.root[1]; C.hv = (C.hv || 0) + (vy - (C.hv || 0)) * decay(20 / Tn, dt); var fwd = clamp(v / (ch.vmax || 1), 0, 1), gain = clamp((S && S.a || 0) * 0.05, -0.2, 0.2);
+          hangs.forEach(function (c, h) {
+            var par = q[c.from], m = c.bones.length, bx = turn(par, [1, 0, 0]), yaw = Math.atan2(-bx[2], bx[0]), tilt = Math.asin(clamp(bx[1], -1, 1)), s = C.link[c.name] || (C.link[c.name] = { a: c.bones.map(function () { return yaw; }), n: c.bones.map(function () { return tilt; }), v: c.bones.map(function () { return 0; }) }), a = yaw, b = tilt, u = C.hv, e, w = (c.kind === 'Feeler' ? 6 : 11) / Tn, d0 = c.d0 || (c.d0 = unit(sub(c.end, p0[c.bones[0]]))), down = Math.max(0, -d0[1]), long = c.kind === 'Feeler' ? 1 : c.kind === 'Arm' ? 0.55 : 0.3;
+            for (e = 0; e < m; e++) {
+              s.a[e] += wrap(a - s.a[e]) * decay(w, dt); s.n[e] += (b - s.n[e]) * decay(w, dt); s.v[e] += (u - s.v[e]) * decay(1.5 * w, dt); a = s.a[e]; b = s.n[e]; u = s.v[e]; var r = (e + 1) / m, id = 1.7 * h;
+              var y2 = clamp(wrap(s.a[e] - yaw), -0.9, 0.9) * long + long * life * 0.16 * r * drift(0.55, id - 1.6 * r), z2 = -down * long * (0.95 * fwd * (0.4 + 0.6 * r) + gain) + clamp(s.n[e] - tilt, -0.6, 0.6) * long - clamp(0.55 * (s.v[e] - C.hv) / Math.sqrt(GRAV * L) * 3, -0.35, 0.35) * r * long + long * life * 0.13 * r * drift(0.7, id + 4 - 1.9 * r);
+              if (c.kind === 'Arm') z2 += e === 1 ? 0.35 * fwd : e === 2 ? -0.25 * fwd + 0.10 * life * drift(0.8, id) : 0;
+              put(c.bones[e], qmul(qmul(about(U, y2), about(Z, z2)), par));
+            }
+          });
+        }
         pin.forEach(function (c, e) { var w = 0.10 + 0.16 * life * smooth(0.1, 0.8, drift(1.1, 2.2)) - 0.10 * life; c.bones.forEach(function (b, i) { put(b, qmul(q[parentOf[b]], about(pinAxis, (e ? 1 : -1) * w * (i ? 0.6 : 1)))); }); });
         // ---- the legs
         legs.forEach(function (l, e) {
@@ -6692,9 +6838,9 @@ a { color: inherit; text-decoration-color: var(--accent); }
         g.order.forEach(function (i) { if (q[i]) return; var a = parentOf[i]; if (a >= 0 && q[a]) { q[i] = q[a]; t[i] = add(t[a], turn(q[a], sub(p0[i], p0[a]))); } else { q[i] = [0, 0, 0, 1]; t[i] = p0[i].slice(); } });
         return { q: q, t: t };
       }
-      var animated = g.order.filter(function (i) { return has[i] || legs.concat(tails, pin, [head, jaw, gun, shell].filter(Boolean)).some(function (c) { return c.bones.indexOf(i) >= 0; }); });
+      var animated = g.order.filter(function (i) { return has[i] || legs.concat(tails, hangs, wings.map(function (w) { return { bones: w.arm.concat.apply(w.arm, w.fingers.map(function (f) { return f.slice(0, 2); })) }; }), pin, [head, jaw, gun, shell].filter(Boolean)).some(function (c) { return c.bones.indexOf(i) >= 0; }); });
       var model = { glb: g, nodes: nodes, skins: skins, rest: rest, order: g.order, rest0: p0, character: ch, scale: 1, base: 'creature', kind: kind, creature: true, toCharacter: toCharacter, fromCharacter: fromCharacter, bones: { hips: spine[0], arm: [{ fingers: [] }, { fingers: [] }], leg: [{}, {}], spine: spine.slice(1), neck: [], head: head ? head.bones[0] : null, eyes: [null, null] }, animated: animated, legs: legs, clear: clear, missing: [], byShape: false, height: hi > lo ? hi - lo : null, label: ex.name || null,
-        measures: { hipY: r0[1] - ground, L: L, legs: legs.length }, pose: pose, state: function (env) { return M.createState(ch, env); } };
+        wings: wings, flies: flies, mass: flies ? Wings.measures(ch).mass : null, measures: { hipY: r0[1] - ground, L: L, legs: legs.length }, pose: pose, state: function (env) { return M.createState(ch, env); } };
       model.matrices = function (moves, fr) { var F = fr === 'world' ? null : fromCharacter, out = new Array(n); for (var i = 0; i < n; i++) { var m = G.mat([0, 0, 0], moves.q[i], [1, 1, 1]), d = sub(moves.t[i], turn(moves.q[i], p0[i])); m[12] = d[0]; m[13] = d[1]; m[14] = d[2]; m = G.mul(m, G.mul(toCharacter, rest[i])); out[i] = F ? G.mul(F, m) : m; } return out; };
       return model;
     }
@@ -12579,7 +12725,7 @@ root.BFX = { qrCode: qrCode, qrSvg: qrSvg, packPlan: packPlan, unpackPlan: unpac
     // what a model is likely to be made of, by its name and kind
     function guess(m) { if (!m || m.kind === 'person') return 'person'; if (m.kind === 'machine') return (m.legs || []).length > 4 || m.height > 1.4 ? 'hydraulic' : 'servo'; return (m.legs || []).length > 4 ? 'insect' : 'beast'; }
     function legs(m) { return m && m.kind !== 'person' && m.legs ? m.legs.map(function (n) { return +n.replace(/^\D*/, '') || 1; }) : null; }
-    function where(m, land, o) { var nature = o.nature && o.nature !== 'auto' ? o.nature : guess(m), nr = legs(m); return { nature: nature, floor: o.floor && o.floor !== 'auto' ? o.floor : FLOOR[land] || 'concrete', space: o.space || 'room', mass: o.mass || (m && m.kind !== 'person' ? Foley.weigh(nature, m.leg || 0.5 * (m.height || 1), nr.length) : nature === 'person' ? 72 : 90), legs: nr ? nr.length : 2, seed: o.seed || 1, slow: !!o.slow, shoe: o.shoe && o.shoe !== 'auto' ? o.shoe : m && m.soldier ? 'boot' : 'hard', kit: o.kit || m && m.kit || 'hands', air: o.air, body: o.body, breath: o.breath, room: o.room }; }
+    function where(m, land, o) { var nature = o.nature && o.nature !== 'auto' ? o.nature : guess(m), nr = legs(m); return { nature: nature, floor: o.floor && o.floor !== 'auto' ? o.floor : FLOOR[land] || 'concrete', space: o.space || 'room', mass: o.mass || m && m.mass || (m && m.kind !== 'person' ? Foley.weigh(nature, m.leg || 0.5 * (m.height || 1), nr.length) : nature === 'person' ? 72 : 90), legs: nr && nr.length ? nr.length : 2, seed: o.seed || 1, slow: !!o.slow, shoe: o.shoe && o.shoe !== 'auto' ? o.shoe : m && m.soldier ? 'boot' : 'hard', kit: o.kit || m && m.kit || 'hands', air: o.air, body: o.body, breath: o.breath, room: o.room }; }
     function make(sheet, o) {
       o = o || {}; var f = sheet.film, m = sheet.model, w = where(m, f.land, Object.assign({}, o, { seed: o.seed || f.seed || 1, slow: f.slow > 1 })), F = Foley.make(w), nr = legs(m), nrs = nr ? Math.max.apply(null, nr) : 0, two = sheet.panels && sheet.panels.length > 1, main = two ? sheet.panels.reduce(function (b, p, i) { return p.life > sheet.panels[b].life ? i : b; }, 0) : 0;
       // one figure leads: of two pictures the livelier one, of several people the first; the others are heard softly or not at all
@@ -12924,7 +13070,7 @@ var StageSound = function (a) {
   function frame() {
     if (Film && Film.on) return Film.live();
     var w = cv.clientWidth, h = cv.clientHeight, dpr = Math.min(window.devicePixelRatio || 1, 2); if (!w || !h) return; fit(Math.round(w * dpr), Math.round(h * dpr));
-    var s = model ? model.scale : 1, who = grab(tr), c0 = cast[0], tgt = [who[0].x, ((c0.S.mode === 'ground' || !c0.S.mode ? height(c0.S.px, c0.S.pz) : (c0.pose ? c0.pose.root[1] - 0.6 : 0)) + (set.down ? 0.45 : cam.lift || (beast() ? 0.5 * model.height : 0.88 * tallNow()))) * s, who[0].z];
+    var s = model ? model.scale : 1, who = grab(tr), c0 = cast[0], tgt = [who[0].x, ((c0.S.mode === 'ground' || c0.S.mode === 'wings' || c0.S.mode === 'fall' || !c0.S.mode ? height(c0.S.px, c0.S.pz) : (c0.pose ? c0.pose.root[1] - 0.6 : 0)) + (set.down ? 0.45 : cam.lift || (beast() ? 0.5 * model.height : 0.88 * tallNow()))) * s, who[0].z];
     if (set.show === 'both') { tgt[2] += 0.5 * (beast() ? 1.1 * tallNow() : 1) * s; }
     for (var i = 0; i < 3; i++) cam.at[i] += (tgt[i] - cam.at[i]) * (1 - Math.exp(-cam.dt * (i === 1 ? 5 : 26))); cam.dt = 0;
     if (Math.hypot(tgt[0] - cam.at[0], tgt[2] - cam.at[2]) > 3 * s) cam.at = tgt.slice();
@@ -13053,7 +13199,7 @@ var StageSound = function (a) {
 
   new MutationObserver(colours).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] }); if (window.matchMedia) matchMedia('(prefers-color-scheme: dark)').addEventListener('change', colours);
   // ------------------------------------------------------------- the sound
-  function heardNow() { var m = model; return { film: { land: land.kind, seed: set.seed, slow: set.slow ? 4 : 1 }, model: m ? { name: m.label || null, kind: m.kind || 'person', legs: m.legs ? m.legs.map(function (l) { return l.name; }) : ['R', 'L'], height: m.height, leg: m.character ? m.character.L * m.scale : null, kit: set.kit, soldier: !beast() && m.base === 'soldier' } : { kind: 'person', legs: ['R', 'L'], height: 1.75, leg: 0.92, kit: set.kit, soldier: !(M.KITS[set.kit].civil || set.kit === 'hands') } }; }
+  function heardNow() { var m = model; return { film: { land: land.kind, seed: set.seed, slow: set.slow ? 4 : 1 }, model: m ? { name: m.label || null, kind: m.kind || 'person', legs: m.legs ? m.legs.map(function (l) { return l.name; }) : ['R', 'L'], height: m.height, leg: m.character ? m.character.L * m.scale : null, kit: set.kit, mass: m.mass ? Math.round(m.mass) : undefined, soldier: !beast() && m.base === 'soldier' } : { kind: 'person', legs: ['R', 'L'], height: 1.75, leg: 0.92, kit: set.kit, soldier: !(M.KITS[set.kit].civil || set.kit === 'hands') } }; }
   Sound = StageSound({ sheet: heardNow, tell: function (t) { $('soundSay').textContent = t; }, sync: function () { sync(); } });
   act('sound', function () { Sound.toggle(); });
   [['madeOf', 'nature'], ['shoe', 'shoe'], ['tread', 'floor'], ['space', 'space']].forEach(function (q) { seg(q[0], function () { return Sound.set[q[1]]; }, function (v) { Sound.put(q[1], v); }); });
