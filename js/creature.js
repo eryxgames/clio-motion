@@ -32,6 +32,7 @@
     function frac(x) { return x - Math.floor(x); }
     function wrap(a) { return a - 2 * PI * Math.round(a / (2 * PI)); }
     function decay(k, dt) { return 1 - Math.exp(-k * dt); }
+    function spring(s, to, w, z, dt) { s[1] += (w * w * (to - s[0]) - 2 * z * w * s[1]) * dt; s[0] += s[1] * dt; }
     function qmul(a, b) { return [a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0], a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3], a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]]; }
     function qinv(q) { return [-q[0], -q[1], -q[2], q[3]]; }
     function turn(q, v) { var t = mul(cross(q, v), 2); return add(add(v, mul(t, q[3])), cross(q, t)); }
@@ -87,7 +88,7 @@
       var L = 0; legs.forEach(function (l) { L += 0.5 * (hip[l.name].y - ground + hip[l.name].reach) / legs.length; });
       // ---- the character: the core's plainest body with many legs, with these legs under it
       var four = legs.length <= 4, ch = {}, base = M.CHARACTERS[four ? 'quad' : 'spider']; for (k in base) ch[k] = base[k]; delete ch.saddle; delete ch.room;
-      ch.id = 'creature'; ch.label = ex.name || 'Creature'; ch.L = L; ch.rootHeight = r0[1] - ground; ch.crouchDrop = 0.25; ch.runDrop = 0.02; ch.jumpH = four ? 0.5 : 0.15; ch.bob = st.bob; ch.sway = st.sway; ch.liftWalk = st.lift; ch.liftRun = 1.15 * st.lift; ch.runStride = 1.05; ch.thick = st.thick * L; ch.viewH = 2.2 * L;
+      ch.id = 'creature'; ch.loose = kind === 'machine' ? 0.6 : legs.length > 4 ? 1.6 : 1.15; ch.label = ex.name || 'Creature'; ch.L = L; ch.rootHeight = r0[1] - ground; ch.crouchDrop = 0.25; ch.runDrop = 0.02; ch.jumpH = four ? 0.5 : 0.15; ch.bob = st.bob; ch.sway = st.sway; ch.liftWalk = st.lift; ch.liftRun = 1.15 * st.lift; ch.runStride = 1.05; ch.thick = st.thick * L; ch.viewH = 2.2 * L;
       // on four legs a hind foot comes down where the fore foot stood: just outside it, so that neither waits for the other
       if (four) legs.forEach(function (l) { var f = legs.filter(function (q) { return q.side === l.side && q.nr === l.nr - 1; })[0], out = f && Math.abs(hip[f.name].cz) + 2 * ch.thick + 0.03 * L; if (f && Math.abs(hip[l.name].cz) < out) hip[l.name].cz = (hip[l.name].cz < 0 ? -1 : 1) * out; });
       ch.legs = legs.map(function (l) {
@@ -197,6 +198,23 @@
         var ph = S && S.stats && S.stats.phases || ch.gait.walk.phases, phase = S ? S.phase : 0, C = S ? S.creature || (S.creature = { t: tm, link: {}, y: p.root[1] }) : { t: tm, link: {}, y: p.root[1] }, dt = clamp(tm - C.t, 0, 0.1), root = sub(p.root, [0, C.sink || 0, 0]), far = 0; C.t = tm;      // (sink: the hips give way when a foot is far out)
         // slow and never quite the same again: three waves whose lengths do not fit
         function drift(w, s) { return (Math.sin(w * tm + s) + 0.6 * Math.sin(1.618 * w * tm + 2.1 * s) + 0.4 * Math.sin(2.71 * w * tm + 3.7 * s)) / 2; }
+        // ---- the weight on the legs: the body gives a little under every foot that takes its share, leans to where a foot is
+        // missing, dips its nose when it brakes, and rocks once before it stands. A machine on stiff joints rings longer than an animal
+        var W = C.w || (C.w = { y: [0, 0], roll: [0, 0], nod: [0, 0], hr: [0, 0], hn: [0, 0], up: [], v: v, a: 0, look: [0, 0], next: 0, from: [0, 0], to: [0, 0], at: 0 }), robot = kind === 'machine', soft = life * (robot ? 1 : 0.45), om0 = (robot ? 27 : 24) / Tn, zeta = robot ? 0.26 : 0.55;
+        if (dt > 0 && soft > 0 && p.legs.length === legs.length) {
+          var lean = 0, tip = 0, pace = clamp(0.35 + 0.65 * v / (0.5 * ch.vmax), 0.35, 1.3); W.a += ((v - W.v) / dt - W.a) * decay(14 / Tn, dt); W.v = v;
+          legs.forEach(function (l, e) {
+            var lg = S && S.legs && S.legs[e], air = !!(lg && lg.swing) && !p.legs[e].planted, sd = l.side === 'R' ? 1 : -1, x = clamp((l.p[0][0] - r0[0]) / L, -1, 1), part = 2 / legs.length;
+            if (W.up[e] && !air) { W.y[1] -= (robot ? 1.9 : 0.34) * part * pace * L / Tn; W.roll[1] += sd * (robot ? 0.34 : 0.22) * part * pace / Tn; W.nod[1] -= x * (robot ? 0.34 : 0.20) * part * pace / Tn; W.hn[1] -= 0.16 * part * pace / Tn; }
+            if (air) { lean += sd * part; tip += x * part; } W.up[e] = air;
+          });
+          spring(W.y, 0, om0, zeta, dt); spring(W.roll, 0.011 * lean, om0, zeta, dt); spring(W.nod, -0.012 * tip + clamp(0.055 * W.a / GRAV * 4, -0.05, 0.05), 0.7 * om0, zeta, dt);
+          // the head is held level, and is late: what the body did is made good a moment after, and a little too much
+          spring(W.hr, -0.85 * W.roll[0], 0.8 * om0, 0.5, dt); spring(W.hn, -0.85 * W.nod[0], 0.8 * om0, 0.5, dt);
+        }
+        root = add(root, mul(U, soft * W.y[0])); var tilt = soft > 0 ? qmul(about(X, soft * W.roll[0]), about(Z, soft * W.nod[0])) : null; var Rg = Rb; if (tilt) Rb = qmul(tilt, Rb);      // (the feet keep to the ground)
+        // a machine looks about as one does: still, then quickly somewhere else, then still again; and its drives put it right now and then
+        if (robot && dt > 0 && life > 0) { if (tm > W.next) { W.from = W.look.slice(); W.to = [0.42 * drift(3.1, 1), 0.10 * drift(2.3, 4)]; W.at = tm; W.next = tm + (1.4 + 1.3 * Math.abs(drift(5, 7))) * Tn / 1.4; } var gone = smooth(0, 1, (tm - W.at) / (0.28 * Tn / 1.4)); W.look = [0, 1].map(function (k) { return W.from[k] + (W.to[k] - W.from[k]) * gone; }); }
         function put(i, rot) { var a = parentOf[i]; q[i] = rot; t[i] = a >= 0 && t[a] ? add(t[a], turn(q[a], sub(p0[i], p0[a]))) : add(root, turn(rot, sub(p0[i], r0))); }
         // ---- the spine: each girdle turns with its legs, the front leads into a turn, the back breathes
         var ys = sp.map(function (s, e) { var w = s.leg != null ? st.wave * moving * (four ? 1 : 0.45) * Math.cos(2 * PI * (phase + ph[s.leg] - 0.04)) : null; return w; });
@@ -206,9 +224,9 @@
         sp.forEach(function (s, e) { var f = sp.length > 1 ? e / (sp.length - 1) - 0.4 : 0; put(s.i, qmul(qmul(about(U, ys[e] + lead * f), about(Z, breath * (e ? 1 : -0.5))), Rb)); });
         // ---- the head stays level and looks about; the jaw works with the breath
         var g0 = p.gaze || p.mounts && p.mounts[0] && p.mounts[0].dir || X, gy = Math.atan2(-dot(g0, Z), dot(g0, X)), gp = Math.asin(clamp(dot(g0, U), -1, 1));
-        if (head) head.bones.forEach(function (b, e) { var s = (e + 1) / head.bones.length, idle = st.look * life * (1 - 0.6 * moving); put(b, qmul(qmul(about(U, s * (0.7 * clamp(gy, -0.9, 0.9) + 1.3 * lead + 0.30 * idle * drift(0.9, 1))), about(Z, s * (0.7 * clamp(gp, -0.6, 0.6) + 0.10 * idle * drift(0.7, 4) + 0.02 * moving * Math.sin(4 * PI * phase)))), Rb)); });
+        if (head) head.bones.forEach(function (b, e) { var s = (e + 1) / head.bones.length, idle = st.look * life * (1 - 0.6 * moving); put(b, qmul(qmul(about(U, s * (0.7 * clamp(gy, -0.9, 0.9) + 1.3 * lead + 0.30 * idle * drift(0.9, 1) + (robot ? life * (1 - 0.55 * moving) * W.look[0] : 0))), about(Z, s * (0.7 * clamp(gp, -0.6, 0.6) + 0.10 * idle * drift(0.7, 4) + 0.02 * moving * Math.sin(4 * PI * phase)) + (robot ? s * life * (1 - 0.55 * moving) * W.look[1] : 0) + s * soft * W.hn[0])), qmul(about(X, s * soft * W.hr[0]), Rb))); });
         if (jaw) put(jaw.bones[0], qmul(q[jaw.from], about([0, 0, 1], gape * (0.16 + life * (0.09 * Math.sin(2 * PI * tm / (1.9 * Tn)) + 0.10 * drift(0.6, 2)) - 0.10 * smooth(0.5, 1, v / ch.vmax)))));
-        if (gun) put(gun.bones[0], qmul(qmul(about(Z, 0.8 * clamp(gp, -0.6, 0.8) + 0.05 * life * drift(0.5, 3)), about(U, 0)), q[gun.from]));
+        if (gun) put(gun.bones[0], qmul(qmul(about(Z, 0.8 * clamp(gp, -0.6, 0.8) + 0.05 * life * drift(0.5, 3) + soft * W.hn[0]), about(U, robot && !head ? life * (1 - 0.55 * moving) * W.look[0] : 0)), q[gun.from]));
         if (shell) { C.y += (p.root[1] - C.y) * decay(16 / Tn, dt); var sag = clamp((C.y - p.root[1]) / L, -0.03, 0.03); put(shell.bones[0], qmul(about(Z, -0.5 * sag), q[shell.from])); t[shell.bones[0]] = add(t[shell.bones[0]], mul(U, 0.35 * sag * L)); }
         // ---- chains: each link turns after the one before it, and waves run out along it
         tails.forEach(function (c) {
@@ -230,7 +248,7 @@
             if (sw && !air) at = add(at, mul(k.o, 1 - smooth(0.45, 0.98, s)));
           }
           // a planted foot keeps the way it was put down; in the air it comes round to the body's
-          var hd = lg && lg.hd != null && S.h != null ? clamp(wrap(lg.hd - S.h), -0.7, 0.7) * (sw ? air ? 0 : 1 - smooth(0, 0.7, s) : 1) : 0, Qg = qmul(about(U, -hd), Rb);
+          var hd = lg && lg.hd != null && S.h != null ? clamp(wrap(lg.hd - S.h), -0.7, 0.7) * (sw ? air ? 0 : 1 - smooth(0, 0.7, s) : 1) : 0, Qg = qmul(about(U, -hd), Rg);
           var w = limb(l, H, q[l.from], at, Qg, Z, sw ? Math.pow(Math.sin(PI * clamp(s, 0, 1)), 2) : 0, air); if (S && w.over > 0) C.over = Math.max(C.over || 0, w.over); far = Math.max(far, w.far);
           for (var j = 0; j < m; j++) { q[b[j]] = w.q[j]; t[b[j]] = w.t[j]; }
         });

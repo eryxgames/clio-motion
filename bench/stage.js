@@ -2,7 +2,7 @@
 /* Model Stage: a model from elsewhere (.glb, with a skeleton) moved live by the motion core. */
 (function () {
   'use strict';
-  var M = MotionCore, R = GaitRig, G = ClioGlb, B = GaitBake(M, R), Models = ClioModel(M, G);
+  var M = MotionCore, R = GaitRig, G = ClioGlb, B = GaitBake(M, R), Models = ClioModel(M, G), Fall = ClioFall(M);
   function $(id) { return document.getElementById(id); }
   function clamp(x, a, b) { return x < a ? a : x > b ? b : x; }
   function note(t, bad) { $('note').textContent = t; $('note').classList.toggle('bad', !!bad); }
@@ -125,7 +125,7 @@
   }
 
   // ------------------------------------------------------------- who is on the stage
-  var set = { speed: 1.4, steer: 0, life: 1, crouch: 0, n: 1, show: 'model', kit: 'hands', seed: 7, watch: true, slow: false, paused: false, down: false, bones: false }, env = { terrain: height }, tr = null, tr2 = null, cast = [], STYLE = { bounce: 1, stride: 1, arm: 1, lean: 1, step: 1, snap: 0.3, life: 1 };
+  var set = { speed: 1.4, steer: 0, life: 1, crouch: 0, n: 1, show: 'model', kit: 'hands', seed: 7, watch: true, slow: false, paused: false, down: false, bones: false, blow: { push: 220, from: 'front', at: 'chest', out: false } }, env = { terrain: height }, tr = null, tr2 = null, cast = [], STYLE = { bounce: 1, stride: 1, arm: 1, lean: 1, step: 1, snap: 0.3, life: 1 };
   var cam = { yaw: 0.75, pit: 0.12, dist: 3.6, at: [0, 0.9, 0], dt: 0 };
   function person(k) {
     var ch = model ? model.character : M.CHARACTERS[M.KITS[set.kit].civil || set.kit === 'hands' ? 'person' : 'soldier'], S = M.createState(ch, env); M.setSeed(S, set.seed + 31 * k);
@@ -142,7 +142,7 @@
     var c = t.cast[k], up = c.up || (c.up = []), v = c.vy || (c.vy = []), at = t.clock + dt;
     S.events.forEach(function (e) { if (e.type !== 'land') { var o = { t: at, who: k, speed: S.v }; for (var q in e) if (typeof e[q] !== 'object' || q === 'pos') o[q] = e[q]; o.at = e.pos || [S.px, S.y || 0, S.pz]; mark(o); } });
     // the moment somebody who goes down reaches the floor
-    var y0 = c.pose.root && c.pose.root[1] - height(c.pose.root[0], c.pose.root[2]); if (y0 != null) { if (y0 < 0.42 * c.ch.L && !c.fell) { c.fell = true; mark({ t: at, who: k, type: 'fall', speed: S.v, at: c.pose.root.slice() }); } else if (y0 > 0.6 * c.ch.L) c.fell = false; }
+    var y0 = S.mode !== 'fall' && c.pose.root && c.pose.root[1] - height(c.pose.root[0], c.pose.root[2]); if (y0 != null) { if (y0 < 0.42 * c.ch.L && !c.fell) { c.fell = true; mark({ t: at, who: k, type: 'fall', speed: S.v, at: c.pose.root.slice() }); } else if (y0 > 0.6 * c.ch.L) c.fell = false; }
     S.legs.forEach(function (l, i) {
       var p = c.pose.legs[i], b = p.ball || p.ankle, air = !!l.swing && !p.planted, y = b[1]; if (up[i] != null && air !== up[i]) mark({ t: at, who: k, type: air ? 'lift' : 'land', leg: i, side: c.ch.legs[i].side, at: b.slice(), down: air ? 0 : Math.max(0, -(v[i] || 0)), speed: S.v, stands: S.legs.filter(function (q, e) { return c.pose.legs[e].planted; }).length });
       if (c.y0 && c.y0[i] != null) { var w = (y - c.y0[i]) / dt; v[i] = Math.min(w, 0.8 * (v[i] || 0)); } (c.y0 || (c.y0 = []))[i] = y; up[i] = air;
@@ -313,7 +313,13 @@
   function putBack(t) { var S = t.cast[0].S, near = t.table && Math.hypot(t.table.at[0] - S.px, t.table.at[2] - S.pz) < 0.75; if (!near) t.table = null; t.once.place = { at: near ? t.table.at : front(S, 0.5, 0.12, 0.92) }; }
   act('take', function () { var S = cast[0].S; if (S.v > 0.3 || set.speed > 0) { set.speed = 0; return note('Standing still first: press it again.'); } var had = S.item; [tr, tr2].forEach(function (t) { if (t) { if (had) putBack(t); else lay(t, nth); } }); if (!had) nth++; });
   act('hands', function () { set.close = !set.close; if (!set.close) { cam.hand = null; } });
-  act('drop', function () { if (set.down) up(); else { var h = cast[0].S.h; tell('die', { impulse: [2.4 * Math.cos(h + 2.8), 1.0, 2.4 * Math.sin(h + 2.8)] }); set.down = true; } });
+  // knocked down by a force: how hard, from where, and where it lands
+  var WAY = { front: Math.PI, back: 0, left: Math.PI / 2, right: -Math.PI / 2 };
+  function blow(t, who) { var c = t.cast[who || 0], b = set.blow, w = c.S.h + WAY[b.from] + 0.22 * Math.sin(7.3 * (t.clock || 0) + set.seed); return Fall.knock(c.S, c.ch, env, { push: [b.push * Math.cos(w), 0.03 * b.push, b.push * Math.sin(w)], at: b.at, out: b.out }); }
+  act('drop', function () { if (set.down) return up(); var said = null; [tr, tr2].forEach(function (t) { if (t) said = blow(t) || said; }); if (said === 'falls' || said === 'staggers') set.down = true; else if (said) note(said === 'sways' ? 'Too light: he only sways.' : 'He takes a few steps and stays up. Push harder.'); });
+  seg('from', function () { return set.blow.from; }, function (v) { set.blow.from = v; }); seg('where', function () { return set.blow.at; }, function (v) { set.blow.at = v; });
+  $('push').addEventListener('input', function () { set.blow.push = +this.value; sync(); }); segs.push(function () { var p = set.blow.push; $('push').value = p; $('pushOut').textContent = p + ' N s'; $('pushIs').textContent = p < 90 ? 'a nudge' : p < 160 ? 'a shove' : p < 300 ? 'a tackle' : p < 450 ? 'a horse kicks' : 'a car'; press($('out'), set.blow.out); });
+  act('out', function () { set.blow.out = !set.blow.out; });
   function box3(t) { t.guardT = 2.4; t.punches = ['jab', 'cross', 'hook']; }
   act('punch', function () { box3(tr); if (tr2) box3(tr2); }); act('other', function () { set.seed = 1 + Math.floor(Math.random() * 998); [tr, tr2].forEach(function (t) { if (t) t.cast.forEach(function (c, k) { M.setSeed(c.S, set.seed + 31 * k); }); }); });
   act('pause', function () { set.paused = !set.paused; }); act('slow', function () { set.slow = !set.slow; }); act('bones', function () { set.bones = !set.bones; });
@@ -370,16 +376,16 @@
 
   new MutationObserver(colours).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] }); if (window.matchMedia) matchMedia('(prefers-color-scheme: dark)').addEventListener('change', colours);
   // ------------------------------------------------------------- the sound
-  function heardNow() { var m = model; return { film: { land: land.kind, seed: set.seed, slow: set.slow ? 4 : 1 }, model: m ? { name: m.label || null, kind: m.kind || 'person', legs: m.legs ? m.legs.map(function (l) { return l.name; }) : ['R', 'L'], height: m.height, leg: m.character ? m.character.L * m.scale : null } : null }; }
+  function heardNow() { var m = model; return { film: { land: land.kind, seed: set.seed, slow: set.slow ? 4 : 1 }, model: m ? { name: m.label || null, kind: m.kind || 'person', legs: m.legs ? m.legs.map(function (l) { return l.name; }) : ['R', 'L'], height: m.height, leg: m.character ? m.character.L * m.scale : null, kit: set.kit, soldier: !beast() && m.base === 'soldier' } : { kind: 'person', legs: ['R', 'L'], height: 1.75, leg: 0.92, kit: set.kit, soldier: !(M.KITS[set.kit].civil || set.kit === 'hands') } }; }
   Sound = StageSound({ sheet: heardNow, tell: function (t) { $('soundSay').textContent = t; }, sync: function () { sync(); } });
   act('sound', function () { Sound.toggle(); });
-  [['madeOf', 'nature'], ['tread', 'floor'], ['space', 'space']].forEach(function (q) { seg(q[0], function () { return Sound.set[q[1]]; }, function (v) { Sound.put(q[1], v); }); });
-  [['volume', 'volume'], ['stir', 'body'], ['breath', 'breath'], ['echo', 'room']].forEach(function (q) { $(q[0]).addEventListener('input', function () { Sound.put(q[1], +this.value); }); segs.push(function () { var v = Sound.set[q[1]]; $(q[0]).value = v; $(q[0] + 'Out').textContent = v <= 0 ? 'off' : Math.round(100 * v) + '%'; }); });
+  [['madeOf', 'nature'], ['shoe', 'shoe'], ['tread', 'floor'], ['space', 'space']].forEach(function (q) { seg(q[0], function () { return Sound.set[q[1]]; }, function (v) { Sound.put(q[1], v); }); });
+  [['volume', 'volume'], ['stir', 'body'], ['breath', 'breath'], ['air', 'air'], ['echo', 'room']].forEach(function (q) { $(q[0]).addEventListener('input', function () { Sound.put(q[1], +this.value); }); segs.push(function () { var v = Sound.set[q[1]]; $(q[0]).value = v; $(q[0] + 'Out').textContent = v <= 0 ? 'off' : Math.round(100 * v) + '%'; }); });
   $('mass').addEventListener('change', function () { Sound.put('mass', Math.round(Math.pow(10, +this.value))); }); $('mass').addEventListener('input', function () { $('massOut').textContent = Math.round(Math.pow(10, +this.value)) + ' kg'; });
-  segs.push(function () { var w = Sound.where(), n = Sound.Foley.NATURES[w.nature].name + ' on ' + w.floor + '.'; press($('sound'), Sound.on); $('sound').textContent = Sound.on ? 'Sound is on' : 'Sound on'; $('mass').value = Math.log(w.mass) / Math.LN10; $('massOut').textContent = w.mass + ' kg'; $('heardAs').textContent = n; $('breathRow').hidden = !Sound.Foley.NATURES[w.nature].breath; Sound.refresh(); });
+  segs.push(function () { var w = Sound.where(), n = Sound.Foley.NATURES[w.nature].name + ' on ' + w.floor + '.'; press($('sound'), Sound.on); $('sound').textContent = Sound.on ? 'Sound is on' : 'Sound on'; $('mass').value = Math.log(w.mass) / Math.LN10; $('massOut').textContent = w.mass + ' kg'; $('heardAs').textContent = n; $('breathRow').hidden = !(Sound.Foley.NATURES[w.nature].breath || w.nature === 'person'); $('shoeRow').hidden = w.nature !== 'person'; Sound.refresh(); });
   // for tests and films: the clock in someone else's hands
   window.Stage = { set: set, cam: cam, show: show, hold: function (h) { held = h; }, advance: function (s) { while (s > 0) { advance(Math.min(s, 0.05)); s -= 0.05; } cam.hand = null; frame(); }, draw: frame, sync: sync, recast: recast, land: land, cast: function () { return cast; }, model: function () { return model; }, once: tell, sound: Sound };
-  Film = StageFilm({ set: set, cam: cam, cv: cv, fit: fit, grab: grab, paint: paint, viewFrom: viewFrom, troupe: troupe, run: run, lay: lay, putBack: putBack, box3: box3, recast: recast, colours: colours, sync: sync, tall: tallNow,
+  Film = StageFilm({ set: set, cam: cam, cv: cv, fit: fit, grab: grab, paint: paint, viewFrom: viewFrom, troupe: troupe, run: run, lay: lay, putBack: putBack, box3: box3, blow: blow, recast: recast, colours: colours, sync: sync, tall: tallNow,
     scale: function () { return model ? model.scale : 1; }, long: function () { return beast() ? longNow() : 0; }, model: function () { return model; }, first: function () { return tr; }, second: function (t) { if (t !== undefined) tr2 = t; return tr2; }, sound: function () { return Sound; }, heard: heardNow, flat: function () { return land.kind === 'flat'; }, level: function () { land.kind = 'flat'; }, hold: function (h) { held = filming = h; } });
   window.Stage.film = Film; $('mark').setAttribute('viewBox', '0 0 ' + EigensoundLogo.w + ' ' + EigensoundLogo.h); $('mark').firstElementChild.setAttribute('d', EigensoundLogo.d);
   seg('ideas', function () { return Film.on ? Film.idea : ''; }, function (v) { Film.pick(v); note(''); });

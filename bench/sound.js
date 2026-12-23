@@ -8,7 +8,7 @@
                   has no encoder that an .mp4 can hold                                                                              */
 var StageSound = function (a) {
   'use strict';
-  var B = window.BFX, Foley = ClioFoley(B), Sheet = ClioSoundSheet(Foley), SR = Foley.SR, set = { nature: 'auto', floor: 'auto', space: 'room', mass: 0, body: 0.5, breath: 0.5, room: 0.5, volume: 0.6 }, me = { on: false, set: set, Foley: Foley, Sheet: Sheet };
+  var B = window.BFX, Foley = ClioFoley(B), Sheet = ClioSoundSheet(Foley), SR = Foley.SR, set = { nature: 'auto', floor: 'auto', space: 'room', mass: 0, shoe: 'auto', body: 0.5, breath: 0.5, air: 0.5, room: 0.5, volume: 0.6 }, me = { on: false, set: set, Foley: Foley, Sheet: Sheet };
   var ac = null, out = null, wet = null, echo = null, place = null, F = null, key = '', kept = {}, busy = [], nr = null, nrs = 0;
   function db(x) { return Math.pow(10, x / 20); }
   function buffer(L, R) { var b = ac.createBuffer(R ? 2 : 1, L.length, SR); b.copyToChannel(L, 0); if (R) b.copyToChannel(R, 1); return b; }
@@ -16,11 +16,10 @@ var StageSound = function (a) {
   me.where = function () { var q = now(); return Sheet.where(q.m, q.land, Object.assign({}, set, { mass: set.mass || undefined, seed: q.seed, slow: q.slow > 1 })); };
   // a new place, body or floor: its sounds are made in the pauses between two pictures, the steps first
   function settle() {
-    var w = me.where(), k = JSON.stringify([w.nature, w.floor, w.space, w.mass, w.legs, w.seed, w.body, w.breath, w.room, w.slow]); if (k === key && F) return; key = k; F = Foley.make(w); kept = {}; var m = now().m; nr = Sheet.legs(m); nrs = nr ? Math.max.apply(null, nr) : 0;
+    var w = me.where(), k = JSON.stringify([w.nature, w.floor, w.space, w.mass, w.legs, w.seed, w.shoe, w.kit, w.body, w.breath, w.air, w.room, w.slow]); if (k === key && F) return; key = k; F = Foley.make(w); kept = {}; var m = now().m; nr = Sheet.legs(m); nrs = nr ? Math.max.apply(null, nr) : 0;
     var E = F.echo(); if (echo) echo.disconnect(); echo = null; if (E) { echo = ac.createConvolver(); echo.normalize = false; echo.buffer = buffer(E.L, E.R); wet.connect(echo); echo.connect(out); }
     if (place) { place.stop(); place = null; } var T = F.tone(6 * SR); if (T) { place = ac.createBufferSource(); place.buffer = buffer(T.L, T.R); place.loop = true; place.connect(out); place.start(); }
-    var N = Foley.NATURES[w.nature], list = N.touch.map(function (q) { return /floor|squelch|heel/.test(q[0]) ? q[0] + '/' + w.floor : q[0]; }); if (N.swing) [0.2, 0.28, 0.4].forEach(function (t) { list.push(N.swing[0] + '/' + t); }); if (N.lift) list.push(N.lift[0]);
-    busy = []; for (var i = 0; i < 6; i++) list.forEach(function (q) { busy.push([q, i]); }); a.tell('Making the sounds'); more(k);
+    busy = F.first(); a.tell('Making the sounds'); more(k);
   }
   function more(k) { if (k !== key) return; var t = performance.now(); while (busy.length && performance.now() - t < 10) { var q = busy.shift(); take(q[0], q[1]); } if (busy.length) setTimeout(function () { more(k); }, 6); else a.tell(''); }
   function take(k, i) { var id = k + '#' + i; return kept[id] || (kept[id] = { b: buffer(F.sound(k, i).ch), hit: F.sound(k, i).hit, g: F.level(k) }); }
@@ -33,8 +32,8 @@ var StageSound = function (a) {
   me.mark = function (m) {
     if (!me.on || !F || ac.state !== 'running') return; var q = Object.assign({}, m), t0 = ac.currentTime + 0.005; q.t = t0; q.lead = m.who ? 0.3 : 1; if (nr) { q.nr = nr[m.leg]; q.nrs = nrs; }
     F.hear(q).forEach(function (e) {
-      var s = take(e.key, e.i), n = ac.createBufferSource(), g = ac.createGain(), p = ac.createStereoPanner ? ac.createStereoPanner() : null, at = t0 - s.hit / e.rate; n.buffer = s.b; n.playbackRate.value = e.rate; g.gain.value = e.gain * s.g; n.connect(g);
-      if (p) { p.pan.value = Math.max(-0.7, Math.min(0.7, 0.6 * e.x)); g.connect(p); g = p; } g.connect(out); g.connect(wet); if (at < ac.currentTime) n.start(0, (ac.currentTime - at) * e.rate); else n.start(at); me.played = (me.played || 0) + 1;
+      var s = take(e.key, e.i), n = ac.createBufferSource(), g = ac.createGain(), p = ac.createStereoPanner ? ac.createStereoPanner() : null, at = e.t - s.hit / e.rate, sd = ac.createGain(); n.buffer = s.b; n.playbackRate.value = e.rate; g.gain.value = e.gain * s.g; if (e.cut) { var lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 0.5; lp.frequency.value = e.cut; n.connect(lp); lp.connect(g); } else n.connect(g);
+      if (p) { p.pan.value = Math.max(-0.7, Math.min(0.7, 0.6 * e.x)); g.connect(p); g = p; } g.connect(out); sd.gain.value = e.send || 1; g.connect(sd); sd.connect(wet); if (at < ac.currentTime) n.start(0, (ac.currentTime - at) * e.rate); else n.start(at); me.played = (me.played || 0) + 1;
     });
   };
 

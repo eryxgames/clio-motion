@@ -9542,6 +9542,118 @@
      }
     ]
    ]
+  },
+  {
+   "id": "hyena_walks_alive",
+   "character": "hyena",
+   "seconds": 9,
+   "seed": 4,
+   "style": {
+    "life": 1
+   },
+   "script": [
+    [
+     0,
+     {
+      "speed": 1.5
+     }
+    ],
+    [
+     5,
+     {
+      "speed": 3.2
+     }
+    ],
+    [
+     7,
+     {
+      "speed": 0
+     }
+    ]
+   ],
+   "stage": 3
+  },
+  {
+   "id": "scorpion_walks_alive",
+   "character": "scorpion",
+   "seconds": 7,
+   "seed": 9,
+   "style": {
+    "life": 1
+   },
+   "script": [
+    [
+     0,
+     {
+      "speed": 0.7
+     }
+    ],
+    [
+     4,
+     {
+      "steer": 0.4
+     }
+    ],
+    [
+     5.5,
+     {
+      "speed": 0,
+      "steer": 0
+     }
+    ]
+   ],
+   "stage": 3
+  },
+  {
+   "id": "mech_walks_alive",
+   "character": "mech",
+   "seconds": 9,
+   "seed": 2,
+   "style": {
+    "life": 1
+   },
+   "script": [
+    [
+     0,
+     {
+      "speed": 1.6
+     }
+    ],
+    [
+     6,
+     {
+      "speed": 0
+     }
+    ]
+   ],
+   "stage": 3
+  },
+  {
+   "id": "person_runs_up_the_stairs",
+   "character": "person",
+   "seconds": 7,
+   "seed": 5,
+   "style": {
+    "life": 1
+   },
+   "script": [
+    [
+     0,
+     {
+      "speed": 3.2
+     }
+    ]
+   ],
+   "ground": {
+    "steps": {
+     "x": 2.2,
+     "rise": 0.18,
+     "deep": 0.28,
+     "n": 8,
+     "top": 1.6
+    }
+   },
+   "stage": 3
   }
  ]
 }

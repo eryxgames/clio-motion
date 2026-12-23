@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import math
 
-from .kernel import G, Spring, clamp, decay, lerp, smooth
+from .kernel import G, Spring, clamp, decay, frac, lerp, smooth
 
 STRIDE, ARM, ARM_SIDE, ELBOW, ELBOW_SIDE, LEAN, TURN, CHIN, LOOK, WIDTH, BOUNCE, OUT, HIPS = range(13)
 N_HABITS = 13
@@ -210,7 +210,56 @@ def set_seed(S, seed):
     S.vary_now = [0.0] * 8
     S.look = Look()
     S.rest = Rest()
+    S.beat = Beat()
+    for i in range(8):
+        x = 2 * rnd(S) - 1
+        S.beat.own[i] = x if S.seed else 0.0
     return S
+
+
+class Beat:
+    """The rhythm of the steps: the pace now, how it drifts, and for each leg how much sooner or later it steps, by habit,
+    next time and now, how far beside its place it comes down and how high it is lifted."""
+
+    __slots__ = ("on", "k", "slow", "own", "to", "off", "at", "high")
+
+    def __init__(self):
+        self.on, self.k, self.slow = False, 1.0, [0.0, 0.0]
+        self.own, self.to, self.off, self.high = [0.0] * 8, [0.0] * 8, [0.0] * 8, [0.0] * 8
+        self.at = [(0.0, 0.0)] * 8
+
+
+def new_beat(S, i):
+    """A foot has come down: when, where and how its next step will differ (see the reference, js/core.js)."""
+    b = S.beat
+    if i < 2:                                               # (twice a stride, however many legs)
+        b.slow[0] = 0.90 * b.slow[0] + 0.755 * (2 * rnd(S) - 1)
+        b.slow[1] = 0.985 * b.slow[1] + 0.30 * (2 * rnd(S) - 1)
+    b.to[i] = 0.008 * b.own[i] + 0.014 * (2 * rnd(S) - 1)
+    x = 2 * rnd(S) - 1
+    b.at[i] = (x, 2 * rnd(S) - 1)
+    b.high[i] = 2 * rnd(S) - 1
+
+
+def loose_of(ch):
+    n = len(ch["legs"])
+    return ch.get("loose") or (0.85 if ch.get("human") else 1.2 if n < 4 else 1.5 if n == 4 else 2)
+
+
+def beat(ch, S, gp, life, dt):
+    """No body keeps time like a clock: the pace drifts, and each step comes a little sooner or later than its turn."""
+    b, n, a = S.beat, len(ch["legs"]), life * loose_of(ch) * (1 - S.tread.on)      # (on stairs the treads set the time)
+    if not n or (a <= 0 and not b.on):
+        return
+    b.on = True
+    kd = decay(4.5 / gp["period"], dt)
+    b.k += (1 + 0.015 * a * (b.slow[0] + b.slow[1] - (0 if ch.get("human") else 1.2)) - b.k) * kd
+    k = b.k if ch.get("human") else min(b.k, 1)             # (never longer than legs that were measured to reach so far)
+    gp["period"] *= k
+    gp["stride"] *= k
+    for i in range(n):
+        b.off[i] += (a * b.to[i] - b.off[i]) * kd
+        gp["phases"][i] = frac(gp["phases"][i] + b.off[i] + 1)
 
 
 def new_step(S):

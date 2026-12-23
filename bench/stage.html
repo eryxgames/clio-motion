@@ -79,7 +79,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
     <div class="seg" id="shot" role="group" aria-label="Picture"><button data-v="stage">As on the stage</button><button data-v="life">Life off and on</button><button data-v="skin">Model over rules</button></div>
     <p class="what">Camera</p>
     <div class="seg" id="swing" role="group" aria-label="Camera"><button data-v="still">Still</button><button data-v="sway">Sways</button><button data-v="round">All round</button></div>
-    <div class="seg" id="deed" role="group" aria-label="What happens"><button data-v="none">Just moves</button><button class="people" data-v="take">Takes an apple</button><button class="people" data-v="punch">Punches</button><button data-v="jump">Jumps</button><button data-v="hit">Is shoved</button></div>
+    <div class="seg" id="deed" role="group" aria-label="What happens"><button data-v="none">Just moves</button><button class="people" data-v="take">Takes an apple</button><button class="people" data-v="punch">Punches</button><button data-v="jump">Jumps</button><button data-v="hit">Is shoved</button><button class="people" data-v="knock">Is knocked down</button></div>
     <p class="what">Name and background</p>
     <div class="seg" id="title" role="group" aria-label="Name"><button data-v="lab">eigensound lab</button><button data-v="page">Model Stage</button><button data-v="none">None</button></div>
     <div class="seg" id="back" role="group" aria-label="Background"><button data-v="light">Light</button><button data-v="dark">Dark</button></div>
@@ -97,6 +97,13 @@ a { color: inherit; text-decoration-color: var(--accent); }
   <div class="row"><label for="crouch">Crouch</label><input type="range" id="crouch" min="0" max="1" step="0.02"><output id="crouchOut" for="crouch"></output></div>
   <div class="seg" id="ground" role="group" aria-label="Ground"><button data-v="flat">Flat</button><button data-v="rough">Rough</button><button data-v="stairs">Stairs</button><button data-v="hills">Hills</button></div>
   <div class="pair"><button class="btn" id="jump">Jump</button><button class="btn" id="hit">Shove</button><button class="btn people" id="punch">Punch</button><button class="btn people" id="drop" aria-pressed="false">Knock down</button></div>
+  <div class="people">
+    <p class="what">Knocked down by</p>
+    <div class="row"><label for="push">Push</label><input type="range" id="push" min="40" max="600" step="10"><output id="pushOut" for="push"></output></div>
+    <div class="seg" id="from" role="group" aria-label="From where"><button data-v="front">From the front</button><button data-v="back">From behind</button><button data-v="left">From the left</button><button data-v="right">From the right</button></div>
+    <div class="seg" id="where" role="group" aria-label="Where it lands"><button data-v="head">Head</button><button data-v="chest">Chest</button><button data-v="hips">Hips</button><button data-v="knees">Knees</button></div>
+    <div class="pair"><button class="btn" id="out" aria-pressed="false">Knocked out</button><span class="soft" id="pushIs"></span></div>
+  </div>
   <h2>Life</h2>
   <div class="row"><label for="life">Life</label><input type="range" id="life" min="0" max="1" step="0.05"><output id="lifeOut" for="life"></output></div>
   <p class="soft">How much one step differs from the next, how often the eyes and the head go to something, how the weight shifts when standing. With a mouse, the model looks at the pointer.</p>
@@ -106,6 +113,8 @@ a { color: inherit; text-decoration-color: var(--accent); }
   <div class="pair"><button class="btn" id="sound" aria-pressed="false">Sound on</button><span class="soft" id="heardAs"></span><span class="soft" id="soundSay" role="status"></span></div>
   <p class="what">What it is made of</p>
   <div class="seg" id="madeOf" role="group" aria-label="What it is made of"><button data-v="auto">By the model</button><button data-v="person">Person</button><button data-v="beast">Beast</button><button data-v="insect">Insect</button><button data-v="soft">Soft and wet</button><button data-v="servo">Light machine</button><button data-v="hydraulic">Heavy machine</button></div>
+  <div id="shoeRow"><p class="what">On the feet</p>
+  <div class="seg" id="shoe" role="group" aria-label="On the feet"><button data-v="auto">By the model</button><button data-v="bare">Bare</button><button data-v="soft">Soft soles</button><button data-v="hard">Hard heels</button><button data-v="boot">Boots</button><button data-v="armour">Armour</button></div></div>
   <p class="what">What it walks on</p>
   <div class="seg" id="tread" role="group" aria-label="What it walks on"><button data-v="auto">By the ground</button><button data-v="concrete">Concrete</button><button data-v="wood">Wood</button><button data-v="metal">Metal</button><button data-v="gravel">Gravel</button><button data-v="dirt">Earth</button><button data-v="grass">Grass</button><button data-v="snow">Snow</button><button data-v="sand">Sand</button><button data-v="water">Water</button><button data-v="mud">Mud</button></div>
   <p class="what">Where it is</p>
@@ -114,6 +123,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
   <div class="row"><label for="mass">Weight</label><input type="range" id="mass" min="0" max="4" step="0.02"><output id="massOut" for="mass"></output></div>
   <div class="row"><label for="stir">Body</label><input type="range" id="stir" min="0" max="1" step="0.05"><output id="stirOut" for="stir"></output></div>
   <div class="row" id="breathRow"><label for="breath">Breath</label><input type="range" id="breath" min="0" max="1" step="0.05"><output id="breathOut" for="breath"></output></div>
+  <div class="row"><label for="air">Air</label><input type="range" id="air" min="0" max="1" step="0.05"><output id="airOut" for="air"></output></div>
   <div class="row"><label for="echo">Place</label><input type="range" id="echo" min="0" max="1" step="0.05"><output id="echoOut" for="echo"></output></div>
   <p class="soft">Every sound is set off by the movement: a foot that lands or lifts, a breath in step, a blow. The step comes first; Body, Breath and Place say how much of the rest is heard. A video gets the sound that is set here. Steps are made with <a href="https://eigensoundlab.github.io/ballistic/">Ballistic Foley Lab</a>; nothing is a recording.</p>
   <div class="people">
@@ -137,6 +147,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
 /*__BAKE__*/
 </script>
 <script>
+/*__FALL__*/
 /*__GLB__*/
 </script>
 <script>

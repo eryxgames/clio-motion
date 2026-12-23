@@ -131,6 +131,7 @@ typedef struct {
   int has_blob; double blob_r, blob_stiff, blob_damp, blob_give, blob_hop;
   /* a person: walks and runs as people do; how much higher than root_height the hips are held when nothing else is asked of them */
   int human; double tall;
+  double loose;                                /* how loosely the body keeps time when it lives (cm_style.life); 0: by its legs */
 } cm_character;
 
 /* The built-in characters (clio_motion_characters.c, written by tools/spec.js from the reference). */
@@ -327,6 +328,9 @@ typedef struct cm_state {
      eyes and the head are; the leg rested on; how tall the body stands; whether it is aiming, eased */
   unsigned seed, rng;
   double habit[CM_HABITS], vary[8], vary_now[8], stride_k, aim_k, tall;
+  /* the rhythm of the steps: the pace now, how it drifts, and for each leg how much sooner or later it steps, by habit, next
+     time and now, how far beside its place it comes down and how high it is lifted */
+  struct { int on; double k, slow[2], own[CM_MAX_LEGS], to[CM_MAX_LEGS], off[CM_MAX_LEGS], at[CM_MAX_LEGS][2], high[CM_MAX_LEGS]; } beat;
   struct { double t, wait, yaw, pitch, eye[2]; cm_spring head[2]; } look;
   struct { double t, wait; int side; cm_spring x; } rest;
   /* stairs, as a person feels them once a step: the edges ahead (where, how much up or down, the height before), the

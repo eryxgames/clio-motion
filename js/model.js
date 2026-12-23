@@ -399,8 +399,8 @@
         var q = new Array(n), t = new Array(n), c, k, i, set = {}, place = {};
         var u = pose.u || Y, hd = pose.heading || 0, fw = [Math.cos(hd), 0, Math.sin(hd)], rt = [-fw[2], 0, fw[0]], side = pose.side || rt, legs = pose.legs, run = S && S.stats ? S.stats.run || 0 : 0;
         // ---- the hips: they turn and tip with the legs, and lean a third as much as the back
-        var hs = legs.length > 1 ? unit(sub(legs[0].hip, legs[1].hip), rt) : rt, grounded = !pose.climbing && !pose.swimming && !pose.down && Math.abs(u[1]) > 0.5, hu = unit(off(grounded ? unit(add(mul(Y, 0.65), mul(u, 0.35))) : u, hs)), hf = cross(hu, hs);
-        var qh = frame(cross(hu, hs), hs), cu = unit(sub(mul(u, 1.25), mul(hu, 0.25))), cs = unit(off(side, cu)), breath = 0;
+        var hs = legs.length > 1 ? unit(sub(legs[0].hip, legs[1].hip), rt) : rt, grounded = !pose.climbing && !pose.swimming && !pose.down && Math.abs(u[1]) > 0.5, hu = unit(off(pose.hu || (grounded ? unit(add(mul(Y, 0.65), mul(u, 0.35))) : u), hs)), hf = cross(hu, hs);
+        var qh = frame(cross(hu, hs), hs), cu = pose.cu || unit(sub(mul(u, 1.25), mul(hu, 0.25))), cs = unit(off(side, cu)), breath = 0;
         // breathing: the chest opens and the shoulders lift; faster and deeper the harder it works
         if (S && !pose.down) { var br = S.breath || (S.breath = { at: 0, t: null }); if (br.t != null && S.t > br.t) br.at += (S.t - br.t) * lerp(0.25, 0.75, clamp(run + 0.15 * (S.v || 0), 0, 1)); br.t = S.t; breath = Math.sin(2 * PI * br.at) * lerp(0.012, 0.03, run); }
         var qc = qmul(frame(cross(cu, cs), cs), about(Z, breath));
@@ -425,7 +425,8 @@
             var fd = unit(sub(L.ball, L.heel)), flat = [fd[0], 0, fd[2]], fl = len(flat), kf = cross(Y, hin); kf = unit([kf[0], 0, kf[2]], fw);
             // past the vertical the sole looks back: the foot's own way is then the other way round
             if (dot(flat, kf) < 0) flat = mul(flat, -1); flat = fl > 0.02 ? unit(mix(kf, unit(flat), smooth(0.1, 0.4, fl)), kf) : kf;
-            var fs = [-flat[2], 0, flat[0]], td = unit(sub(L.toe, L.ball)), qf = frame(fd, fs), qt = frame(td, fs);
+            // lying down there is no level to go by: the foot lies across the hinge of the knee
+            var fs = L.across && pose.down ? unit(off(L.across, fd)) : [-flat[2], 0, flat[0]], td = unit(sub(L.toe, L.ball)), qf = frame(fd, fs), qt = frame(td, fs);
             set[l.foot] = qmul(qf, R0['f' + k]); if (l.toe != null) set[l.toe] = qmul(dot(td, fd) > 0.2 ? qt : qf, R0['f' + k]);
           } else set[l.foot] = set[l.lower];
         }

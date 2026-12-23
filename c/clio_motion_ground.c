@@ -58,8 +58,24 @@ void cm_set_seed(cm_state *s, unsigned seed) {
   s->seed = seed & 0xFFFFFFFFu; s->rng = ((s->seed * 2654435761u) ^ 0x5bd1e995u) & 0xFFFFFFFFu;
   for (i = 0; i < CM_HABITS + 3; i++) { double x = 2 * cm_rnd(s) - 1; if (i >= 3) s->habit[i - 3] = s->seed ? x : 0; }      /* (the first few of a new row are thrown away) */
   memset(s->vary, 0, sizeof s->vary); memset(s->vary_now, 0, sizeof s->vary_now); memset(&s->look, 0, sizeof s->look); memset(&s->rest, 0, sizeof s->rest);
+  memset(&s->beat, 0, sizeof s->beat); s->beat.k = 1;
+  for (i = 0; i < CM_MAX_LEGS; i++) { double x = 2 * cm_rnd(s) - 1; s->beat.own[i] = s->seed ? x : 0; }
 }
 static void new_step(cm_state *s) { int i; for (i = 0; i < 8; i++) s->vary[i] = 0.75 * s->vary[i] + 0.66 * (2 * cm_rnd(s) - 1); }
+/* The rhythm of a walk: no body keeps time like a clock. The pace drifts, and each step comes a little sooner or later than
+   its turn, one leg by habit always so (see the reference, js/core.js). */
+static void new_beat(cm_state *s, int i) {
+  if (i < 2) { s->beat.slow[0] = 0.90 * s->beat.slow[0] + 0.755 * (2 * cm_rnd(s) - 1); s->beat.slow[1] = 0.985 * s->beat.slow[1] + 0.30 * (2 * cm_rnd(s) - 1); }      /* (twice a stride, however many legs) */
+  s->beat.to[i] = 0.008 * s->beat.own[i] + 0.014 * (2 * cm_rnd(s) - 1);
+  s->beat.at[i][0] = 2 * cm_rnd(s) - 1; s->beat.at[i][1] = 2 * cm_rnd(s) - 1; s->beat.high[i] = 2 * cm_rnd(s) - 1;
+}
+static double loose_of(const cm_character *ch) { return ch->loose > 0 ? ch->loose : ch->human ? 0.85 : ch->legs < 4 ? 1.2 : ch->legs == 4 ? 1.5 : 2; }
+static void beat(const cm_character *ch, cm_state *S, cm_gait_params *gp, double life, double dt) {
+  double a = life * loose_of(ch) * (1 - S->tread.on), kd, k;      /* (on stairs the treads set the time) */ int i, n = ch->legs;
+  if (!n || (a <= 0 && !S->beat.on)) return;
+  S->beat.on = 1; kd = cm_decay(4.5 / gp->period, dt); S->beat.k += (1 + 0.015 * a * (S->beat.slow[0] + S->beat.slow[1] - (ch->human ? 0 : 1.2)) - S->beat.k) * kd; k = ch->human ? S->beat.k : fmin(S->beat.k, 1); gp->period *= k; gp->stride *= k;      /* (never longer than legs that were measured to reach so far) */
+  for (i = 0; i < n; i++) { S->beat.off[i] += (a * S->beat.to[i] - S->beat.off[i]) * kd; gp->phases[i] = cm_frac(gp->phases[i] + S->beat.off[i] + 1); }
+}
 void cm_event_push(cm_state *s, const cm_event *e) { if (s->n_events < CM_MAX_EVENTS) s->events[s->n_events++] = *e; }
 static void event(cm_state *s, int type, int leg, int side, double x, double y, double z, double hd) {
   cm_event e;
@@ -310,7 +326,7 @@ void cm_ground_core(cm_state *S, const cm_character *ch, const cm_input *inp, co
   S->a += (dv / dt - S->a) * cm_decay(30 / Tn0, dt);
   S->v += dv;
   cm_gait_params_step(&ch->gait, &S->gait, S->v, S->crouch, ch->human ? st->stride * S->stride_k : st->stride, dt, &gp);
-  gait_room(ch, S, &gp, fabs(dz));
+  gait_room(ch, S, &gp, fabs(dz)); beat(ch, S, &gp, st->life, dt);
   if (S->tread.on > 0.01 && S->tread.deep > 0) { gp.stride = cm_lerp(gp.stride, 2 * S->tread.many * S->tread.deep, S->tread.on * stairs); gp.period = fmax(gp.stride / fmax(S->v, 1e-4), 0.25 * gp.Tn); gp.stride = gp.period * S->v; }
   duty = gp.duty; period = gp.period; fall = FALL * L * (1 + 0.9 * S->tread.on * stairs);      /* (on stairs the body is always some way above or below the next tread) */
 
@@ -508,7 +524,7 @@ void cm_ground_core(cm_state *S, const cm_character *ch, const cm_input *inp, co
     sw = &lg->swing;
     if (sw->active) {
       int done = 0, up, over;
-      double on0, t_rem, vL, lead, fwd, ang, ca, sa, rr[2], rx, rz, ch2, sh2, tx, tz, ty, e, bx, bz, dist, lift, ey, eY, by;
+      double on0, t_rem, vL, lead, fwd, ang, ca, sa, rr[2], rx, rz, ch2, sh2, tx, tz, ty, e, bx, bz, dist, lift, own2, ey, eY, by;
       if (sw->manual) { sw->s += sw->rate * dt; if (sw->s >= 1) { sw->s = 1; done = 1; } }
       else if (psi < duty && !sw->early) { sw->s = 1; done = 1; }
       else { sw->s = fmax(sw->s, (psi - sw->psi0) / (1 - sw->psi0)); if (psi >= duty) sw->early = 0; }
@@ -524,6 +540,7 @@ void cm_ground_core(cm_state *S, const cm_character *ch, const cm_input *inp, co
       /* where the foot's place under the body will be when it lands: the body will have moved on and turned */
       fwd = S->v * t_rem + 0.5 * S->a * t_rem * t_rem * (standing ? 0 : 1); ang = S->om * t_rem; ca = cos(ang); sa = sin(ang);
       rest_of(ch, i, stK, fmax(S->tall, 0) * (1 - gp.moving), rr); rx = rr[0] + lead * dx; rz = rr[1] + lead * dz + lane[i]; ch2 = cos(ang / 2); sh2 = sin(ang / 2);
+      own2 = ch->human ? 0 : st->life * loose_of(ch); if (own2 > 0 && !standing) { rx += 0.008 * L * own2 * S->beat.at[i][0]; rz += 0.006 * L * own2 * S->beat.at[i][1]; }
       /* on the move a person's feet come down nearer the middle line than they stand, as near as the legs are thick; no two steps quite alike */
       if (ch->human) rz = cm_lerp(rz, (ld->side > 0 ? 1 : -1) * fmax(cm_lerp(0.66, 0.56, gp.run) * fabs(rr[1]) + 0.012 * hb[CM_HABIT_WIDTH] + 0.017 * vn[1], 0.95 * ch->thick),
         gp.moving * dx * dx * (1 - 0.7 * cm_clamp(fabs(S->om) / 1.5, 0, 1)));
@@ -538,7 +555,8 @@ void cm_ground_core(cm_state *S, const cm_character *ch, const cm_input *inp, co
       if (standing && mvs > 1e-4) { double ahead = t_rem + 0.09 * gp.Tn; tx += mvl[0] * ahead; tz += mvl[1] * ahead; }   /* drifting: step to where the body is going */
       if (stairs > 0 && !standing && S->tread.n && ld->has_foot) {
         int way = S->tread.way ? S->tread.way : cm_ter(&fr, tx, tz) < sw->start[1] - 0.05 * L ? -1 : 1;
-        if (!sw->has_tread) { int jo = 1 - i, seen = n == 2 && !S->leg[jo].swing.active; double snap = pick_tread(S, tx, &ld->foot, way, L, seen, seen ? S->leg[jo].ball[0] : 0); S->tread.off = cm_clamp((snap - tx) / gp.stride, -0.5, 0.5); sw->has_tread = 1; sw->tread = snap; }
+        /* (chosen again when the body has slowed down meanwhile, and would not get there) */
+        if (!sw->has_tread || (way > 0 && sw->s < 0.5 && fabs(sw->tread - tx) > 0.5 * L)) { int jo = 1 - i, seen = n == 2 && !S->leg[jo].swing.active; double snap = pick_tread(S, tx, &ld->foot, way, L, seen, seen ? S->leg[jo].ball[0] : 0); S->tread.off = cm_clamp((snap - tx) / gp.stride, -0.5, 0.5); sw->has_tread = 1; sw->tread = snap; }
         tx = cm_lerp(tx, sw->tread, stairs * (1 - cm_clamp(1.5 * fabs(S->om), 0, 1)) * cm_clamp(2.6 - fabs(sw->tread - tx) / (0.3 * L), 0, 1));
       }
       /* not onto another foot, nor across it: a target inside another foot's clearance is drawn back toward this leg's
@@ -572,6 +590,7 @@ void cm_ground_core(cm_state *S, const cm_character *ch, const cm_input *inp, co
         double ux = S->x + rr[0], lo = 0, hi = 1, um;
         int it;
         for (it = 0; it < 8; it++) { um = 0.5 * (lo + hi); if (cm_ter(&fr, cm_lerp(ux, tx, um), cm_lerp(rr[1], tz, um)) > S->g_ref.x + fall) hi = um; else lo = um; }
+        um = sqrt((tx - ux) * (tx - ux) + (tz - rr[1]) * (tz - rr[1])); if (ld->has_foot && stairs > 0 && um > 1e-6) lo = fmax(0, lo - ld->foot.toe / um);      /* (with its toes this side of it too) */
         tx = cm_lerp(ux, tx, lo); tz = cm_lerp(rr[1], tz, lo); ty = cm_ter(&fr, tx, tz);
       }
       if (over) ty = S->g_ref.x;                             /* nothing there to step on: the foot goes out over the drop */
@@ -597,7 +616,7 @@ void cm_ground_core(cm_state *S, const cm_character *ch, const cm_input *inp, co
         }
       }
       dist = sqrt(pow(tx - sw->start[0], 2) + pow(tz - sw->start[2], 2));
-      lift = L * cm_lerp(ch->lift_walk, ch->lift_run, S->gait.run) * st->step * cm_clamp(dist / (0.3 * L), 0.2, 1) * (sw->manual ? 0.7 : 1);
+      lift = L * cm_lerp(ch->lift_walk, ch->lift_run, S->gait.run) * st->step * cm_clamp(dist / (0.3 * L), 0.2, 1) * (sw->manual ? 0.7 : 1) * (1 + 0.12 * own2 * S->beat.high[i]);
       up = ty > sw->start[1];
       ey = up ? 1 - pow(1 - sw->s, 3) : pow(sw->s, 3);       /* rise early onto a ledge, drop late off one */
       if (stairs > 0) ey = cm_lerp(ey, up ? cm_smooth(0, 0.68, sw->s) : cm_smooth(0.28, 1, sw->s), stairs);      /* (a person sets the foot down, and does not stamp) */
@@ -620,6 +639,7 @@ void cm_ground_core(cm_state *S, const cm_character *ch, const cm_input *inp, co
         lg->strike = lg->alpha; lg->slope = ld->has_foot ? slope_at(&fr, bx, 0.5 * ld->foot.fb) : 0;
         lg->ref_y = gy;
         if (life > 0) new_step(S);
+        if (st->life > 0) new_beat(S, i);
         if (stairs > 0 && sw->start[1] - gy > 0.05 * L && !sw->manual) { double fell = sqrt(2 * G * fmin(sw->start[1] - gy, 0.4 * L)) * stairs; S->lean.v += 0.20 * fell; S->rise.v += 0.6 * fell; }      /* and is caught */
         cm_to_w(&fr, lg->ball, wl);
         event(S, CM_EV_LAND, i, ld->side, wl[0], gy, wl[2], S->h);

@@ -79,7 +79,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
     <div class="seg" id="shot" role="group" aria-label="Picture"><button data-v="stage">As on the stage</button><button data-v="life">Life off and on</button><button data-v="skin">Model over rules</button></div>
     <p class="what">Camera</p>
     <div class="seg" id="swing" role="group" aria-label="Camera"><button data-v="still">Still</button><button data-v="sway">Sways</button><button data-v="round">All round</button></div>
-    <div class="seg" id="deed" role="group" aria-label="What happens"><button data-v="none">Just moves</button><button class="people" data-v="take">Takes an apple</button><button class="people" data-v="punch">Punches</button><button data-v="jump">Jumps</button><button data-v="hit">Is shoved</button></div>
+    <div class="seg" id="deed" role="group" aria-label="What happens"><button data-v="none">Just moves</button><button class="people" data-v="take">Takes an apple</button><button class="people" data-v="punch">Punches</button><button data-v="jump">Jumps</button><button data-v="hit">Is shoved</button><button class="people" data-v="knock">Is knocked down</button></div>
     <p class="what">Name and background</p>
     <div class="seg" id="title" role="group" aria-label="Name"><button data-v="lab">eigensound lab</button><button data-v="page">Model Stage</button><button data-v="none">None</button></div>
     <div class="seg" id="back" role="group" aria-label="Background"><button data-v="light">Light</button><button data-v="dark">Dark</button></div>
@@ -97,6 +97,13 @@ a { color: inherit; text-decoration-color: var(--accent); }
   <div class="row"><label for="crouch">Crouch</label><input type="range" id="crouch" min="0" max="1" step="0.02"><output id="crouchOut" for="crouch"></output></div>
   <div class="seg" id="ground" role="group" aria-label="Ground"><button data-v="flat">Flat</button><button data-v="rough">Rough</button><button data-v="stairs">Stairs</button><button data-v="hills">Hills</button></div>
   <div class="pair"><button class="btn" id="jump">Jump</button><button class="btn" id="hit">Shove</button><button class="btn people" id="punch">Punch</button><button class="btn people" id="drop" aria-pressed="false">Knock down</button></div>
+  <div class="people">
+    <p class="what">Knocked down by</p>
+    <div class="row"><label for="push">Push</label><input type="range" id="push" min="40" max="600" step="10"><output id="pushOut" for="push"></output></div>
+    <div class="seg" id="from" role="group" aria-label="From where"><button data-v="front">From the front</button><button data-v="back">From behind</button><button data-v="left">From the left</button><button data-v="right">From the right</button></div>
+    <div class="seg" id="where" role="group" aria-label="Where it lands"><button data-v="head">Head</button><button data-v="chest">Chest</button><button data-v="hips">Hips</button><button data-v="knees">Knees</button></div>
+    <div class="pair"><button class="btn" id="out" aria-pressed="false">Knocked out</button><span class="soft" id="pushIs"></span></div>
+  </div>
   <h2>Life</h2>
   <div class="row"><label for="life">Life</label><input type="range" id="life" min="0" max="1" step="0.05"><output id="lifeOut" for="life"></output></div>
   <p class="soft">How much one step differs from the next, how often the eyes and the head go to something, how the weight shifts when standing. With a mouse, the model looks at the pointer.</p>
@@ -106,6 +113,8 @@ a { color: inherit; text-decoration-color: var(--accent); }
   <div class="pair"><button class="btn" id="sound" aria-pressed="false">Sound on</button><span class="soft" id="heardAs"></span><span class="soft" id="soundSay" role="status"></span></div>
   <p class="what">What it is made of</p>
   <div class="seg" id="madeOf" role="group" aria-label="What it is made of"><button data-v="auto">By the model</button><button data-v="person">Person</button><button data-v="beast">Beast</button><button data-v="insect">Insect</button><button data-v="soft">Soft and wet</button><button data-v="servo">Light machine</button><button data-v="hydraulic">Heavy machine</button></div>
+  <div id="shoeRow"><p class="what">On the feet</p>
+  <div class="seg" id="shoe" role="group" aria-label="On the feet"><button data-v="auto">By the model</button><button data-v="bare">Bare</button><button data-v="soft">Soft soles</button><button data-v="hard">Hard heels</button><button data-v="boot">Boots</button><button data-v="armour">Armour</button></div></div>
   <p class="what">What it walks on</p>
   <div class="seg" id="tread" role="group" aria-label="What it walks on"><button data-v="auto">By the ground</button><button data-v="concrete">Concrete</button><button data-v="wood">Wood</button><button data-v="metal">Metal</button><button data-v="gravel">Gravel</button><button data-v="dirt">Earth</button><button data-v="grass">Grass</button><button data-v="snow">Snow</button><button data-v="sand">Sand</button><button data-v="water">Water</button><button data-v="mud">Mud</button></div>
   <p class="what">Where it is</p>
@@ -114,6 +123,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
   <div class="row"><label for="mass">Weight</label><input type="range" id="mass" min="0" max="4" step="0.02"><output id="massOut" for="mass"></output></div>
   <div class="row"><label for="stir">Body</label><input type="range" id="stir" min="0" max="1" step="0.05"><output id="stirOut" for="stir"></output></div>
   <div class="row" id="breathRow"><label for="breath">Breath</label><input type="range" id="breath" min="0" max="1" step="0.05"><output id="breathOut" for="breath"></output></div>
+  <div class="row"><label for="air">Air</label><input type="range" id="air" min="0" max="1" step="0.05"><output id="airOut" for="air"></output></div>
   <div class="row"><label for="echo">Place</label><input type="range" id="echo" min="0" max="1" step="0.05"><output id="echoOut" for="echo"></output></div>
   <p class="soft">Every sound is set off by the movement: a foot that lands or lifts, a breath in step, a blow. The step comes first; Body, Breath and Place say how much of the rest is heard. A video gets the sound that is set here. Steps are made with <a href="https://eigensoundlab.github.io/ballistic/">Ballistic Foley Lab</a>; nothing is a recording.</p>
   <div class="people">
@@ -206,7 +216,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
       fight: { stance: [[-0.17, 0.05], [0.16, -0.03]] }       // on guard: right foot back, left foot forward
     },
     mech: {
-      id: 'mech', label: 'Heavy mech', kind: 'mech', L: 2.6, rootHeight: 2.8, crouchDrop: 0.32, runDrop: 0.04,
+      id: 'mech', label: 'Heavy mech', kind: 'mech', loose: 0.6, L: 2.6, rootHeight: 2.8, crouchDrop: 0.32, runDrop: 0.04,
       vmax: 5.4, viewH: 6.4, jumpH: 0.16, bob: 1.1, sway: 1, liftWalk: 0.09, liftRun: 0.18, runStride: 1.1,
       legs: [
         leg('R', 1, [0, 0, 0.60], [0.10, 0.62], 1.35, 1.50, [-1, 0.1, 0], MECH_FOOT),
@@ -279,7 +289,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
       mount: { type: 'jaw', n: 1, rate: 2, kick: 0, rise: 0, omega: 30, aimOmega: 10, min: -0.8, max: 0.6, yaw: 1.1, bodyKick: 0 }
     },
     spider: {
-      id: 'spider', label: 'Spider mech', kind: 'hex', L: 1.0, rootHeight: 0.95, crouchDrop: 0.45, runDrop: 0,
+      id: 'spider', label: 'Spider mech', kind: 'hex', loose: 0.7, L: 1.0, rootHeight: 0.95, crouchDrop: 0.45, runDrop: 0,
       saddle: { at: [-0.50, 0.40], stirrup: [0.22, -0.40, 0.30], hands: [0.32, 0.14, 0.17], reins: null },      // a seat behind the turret, footrests, two handles
       vmax: 2.6, viewH: 3.4, jumpH: 0.3, bob: 0.45, sway: 0.3, liftWalk: 0.26, liftRun: 0.26, runStride: 1,
       legs: [
@@ -489,11 +499,27 @@ a { color: inherit; text-decoration-color: var(--accent); }
     for (var i = 0; i < HABITS.length + 3; i++) { var x = 2 * rnd(S) - 1; if (i >= 3) S.habit[HABITS[i - 3]] = S.seed ? x : 0; }      // (the first few of a new row are thrown away)
     for (i = 0; i < 8; i++) S.vary[i] = S.varyNow[i] = 0;
     S.look = newLook(); S.rest = { t: 0, wait: 0, side: 0, x: sp(0) };
+    S.beat = { on: false, k: 1, slow: [0, 0], own: [], to: [], off: [], at: [], high: [] }; for (i = 0; i < 8; i++) { x = 2 * rnd(S) - 1; S.beat.own.push(S.seed ? x : 0); S.beat.to.push(0); S.beat.off.push(0); S.beat.at.push([0, 0]); S.beat.high.push(0); }
     return S;
   }
   function newLook() { return { t: 0, wait: 0, yaw: 0, pitch: 0, eye: [0, 0], head: [sp(0), sp(0)] }; }
   // a foot has come down: a new set of small differences for the steps to come, each partly what it was before
   function newStep(S) { for (var i = 0; i < 8; i++) S.vary[i] = 0.75 * S.vary[i] + 0.66 * (2 * rnd(S) - 1); }
+
+  /* The rhythm of a walk. No body keeps time like a clock: the pace drifts, over some ten steps and over some fifty, and each
+     step comes a little sooner or later than its turn, one leg by habit always so; a step on more than two legs is also set
+     down a little beside its place, now higher, now lower. st.life (0..1) says how much of it there is, ch.loose how loosely
+     the body keeps time: a person least, more with more legs, which have less to lose by it, and a machine half as much. */
+  function newBeat(S, i) {
+    var b = S.beat; if (i < 2) { b.slow[0] = 0.90 * b.slow[0] + 0.755 * (2 * rnd(S) - 1); b.slow[1] = 0.985 * b.slow[1] + 0.30 * (2 * rnd(S) - 1); }      // (twice a stride, however many legs)
+    b.to[i] = 0.008 * b.own[i] + 0.014 * (2 * rnd(S) - 1); b.at[i] = [2 * rnd(S) - 1, 2 * rnd(S) - 1]; b.high[i] = 2 * rnd(S) - 1;
+  }
+  function beat(ch, S, gp, life, dt) {
+    var b = S.beat, n = ch.legs.length, i, a = life * looseOf(ch) * (1 - S.tread.on), kd; if (!n || a <= 0 && !b.on) return;      // (on stairs the treads set the time)
+    b.on = true; kd = decay(4.5 / gp.period, dt); b.k += (1 + 0.015 * a * (b.slow[0] + b.slow[1] - (ch.human ? 0 : 1.2)) - b.k) * kd; var k = ch.human ? b.k : Math.min(b.k, 1); gp.period *= k; gp.stride *= k;      // (never longer than legs that were measured to reach so far)
+    for (i = 0; i < n; i++) { b.off[i] += (a * b.to[i] - b.off[i]) * kd; gp.phases[i] = frac(gp.phases[i] + b.off[i] + 1); }
+  }
+  function looseOf(ch) { return ch.loose || (ch.human ? 0.85 : ch.legs.length < 4 ? 1.2 : ch.legs.length === 4 ? 1.5 : 2); }
 
   /* Where a person looks. Most of the time ahead along the way, now and then at the ground nearby or at something to
      the side; the eyes go first and the head follows part of the way. A turn is looked into before it is made. The head
@@ -539,7 +565,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
      Feet, though, are remembered in the world, so a planted foot stays put while the body turns. */
   function wrapPi(a) { a = (a + Math.PI) % TAU; if (a < 0) a += TAU; return a - Math.PI; }
   function frameNow(S) { return { ox: S.x, px: S.px, pz: S.pz, c: Math.cos(S.h), s: Math.sin(S.h), h: S.h }; }
-  function frameOf(S) { return S.mode === 'ladder' || S.mode === 'ledge' ? S.ladFrame : S.mode === 'ragdoll' ? S.rag.frame : frameNow(S); }
+  function frameOf(S) { return S.mode === 'ladder' || S.mode === 'ledge' ? S.ladFrame : S.mode === 'ragdoll' ? S.rag.frame : S.mode === 'fall' ? S.fall.frame : frameNow(S); }
   function l2w(fr, p) { var x = p[0] - fr.ox, z = p[2] || 0; return [fr.px + x * fr.c - z * fr.s, p[1], fr.pz + x * fr.s + z * fr.c]; }
   function w2l(fr, p) { var x = p[0] - fr.px, z = (p[2] || 0) - fr.pz; return [fr.ox + x * fr.c + z * fr.s, p[1], -x * fr.s + z * fr.c]; }
   var DIR_KEYS = { gaze: 1, look: 1, hside: 1, u: 1, f: 1, dir: 1, axis: 1, up: 1, side: 1, t1: 1, t2: 1 };
@@ -661,7 +687,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
     }
     S.a += (dv / dt - S.a) * decay(30 / Tn0, dt);
     S.v += dv;
-    var gp = gaitParams(ch, S, st, dt); gaitRoom(ch, S, gp, Math.abs(dz));
+    var gp = gaitParams(ch, S, st, dt); gaitRoom(ch, S, gp, Math.abs(dz)); beat(ch, S, gp, st.life || 0, dt);
     if (Tr.on > 0.01 && Tr.deep > 0) { gp.stride = lerp(gp.stride, 2 * Tr.many * Tr.deep, Tr.on * stairs); gp.period = Math.max(gp.stride / Math.max(S.v, 1e-4), 0.25 * gp.Tn); gp.stride = gp.period * S.v; }
     // jump: crouch (prep), leave the ground on a ballistic arc (air), absorb the landing with a spring (land)
     var J = S.jump, n = S.legs.length;
@@ -857,7 +883,8 @@ a { color: inherit; text-decoration-color: var(--accent); }
         }
         // where the foot's place under the body will be when it lands: the body will have moved on and turned
         var fwd = S.v * tRem + 0.5 * S.a * tRem * tRem * (standing ? 0 : 1), ang = S.om * tRem, ca = Math.cos(ang), sa = Math.sin(ang);
-        var rr = restOf(i), rx = rr[0] + lead * dx, rz = rr[1] + lead * dz + lane[i], ch2 = Math.cos(ang / 2), sh2 = Math.sin(ang / 2);
+        var rr = restOf(i), rx = rr[0] + lead * dx, rz = rr[1] + lead * dz + lane[i], own2 = ch.human ? 0 : (st.life || 0) * looseOf(ch), ch2 = Math.cos(ang / 2), sh2 = Math.sin(ang / 2);
+        if (own2 > 0 && !standing) { rx += 0.008 * L * own2 * S.beat.at[i][0]; rz += 0.006 * L * own2 * S.beat.at[i][1]; }
         // on the move a person's feet come down nearer the middle line than they stand, as near as the legs are thick; no two steps quite alike
         if (ch.human) rz = lerp(rz, (ld.side > 0 ? 1 : -1) * Math.max(lerp(0.66, 0.56, gp.run) * Math.abs(rr[1]) + 0.012 * hb.width + 0.017 * vn[1], 0.95 * ch.thick), gp.moving * dx * dx * (1 - 0.7 * clamp(Math.abs(S.om) / 1.5, 0, 1)));
         if (dz) {
@@ -870,7 +897,8 @@ a { color: inherit; text-decoration-color: var(--accent); }
         var tx = S.x + fwd * (dx * ch2 - dz * sh2) + rx * ca - rz * sa, tz = fwd * (dx * sh2 + dz * ch2) + rx * sa + rz * ca;
         if (standing && mvs > 1e-4) { var ahead = tRem + 0.09 * gp.Tn; tx += mvl[0] * ahead; tz += mvl[1] * ahead; }   // drifting: step to where the body is going
         if (stairs > 0 && !standing && Tr.edges.length && ld.foot) {
-          var way = Tr.way || (terrain(tx, tz) < sw.start[1] - 0.05 * L ? -1 : 1); if (sw.tread == null) { sw.tread = pickTread(Tr, tx, ld.foot, way, L, n === 2 && !S.legs[1 - i].swing ? S.legs[1 - i].ball[0] : null); Tr.off = clamp((sw.tread - tx) / gp.stride, -0.5, 0.5); }
+          var way = Tr.way || (terrain(tx, tz) < sw.start[1] - 0.05 * L ? -1 : 1); if (sw.tread == null || way > 0 && sw.s < 0.5 && Math.abs(sw.tread - tx) > 0.5 * L) {      // (chosen again when the body has slowed down meanwhile, and would not get there)
+            sw.tread = pickTread(Tr, tx, ld.foot, way, L, n === 2 && !S.legs[1 - i].swing ? S.legs[1 - i].ball[0] : null); Tr.off = clamp((sw.tread - tx) / gp.stride, -0.5, 0.5); }
           tx = lerp(tx, sw.tread, stairs * (1 - clamp(1.5 * Math.abs(S.om), 0, 1)) * clamp(2.6 - Math.abs(sw.tread - tx) / (0.3 * L), 0, 1));
         }
         /* Not onto another foot, nor across it. Any foot that will be on the ground when this one comes down - one
@@ -902,6 +930,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
           // nor onto what is too high to step up onto in one: the foot comes down this side of the rise, as far on as it can
           var ux = S.x + rr[0], lo = 0, hi = 1, um, it;
           for (it = 0; it < 8; it++) { um = 0.5 * (lo + hi); if (terrain(lerp(ux, tx, um), lerp(rr[1], tz, um)) > S.gRef.x + fall) hi = um; else lo = um; }
+          um = Math.sqrt((tx - ux) * (tx - ux) + (tz - rr[1]) * (tz - rr[1])); if (ld.foot && stairs > 0 && um > 1e-6) lo = Math.max(0, lo - ld.foot.toe / um);      // (with its toes this side of it too)
           tx = lerp(ux, tx, lo); tz = lerp(rr[1], tz, lo); ty = terrain(tx, tz);
         }
         if (over) ty = S.gRef.x;                                   // nothing there to step on: the foot goes out over the drop, and the body follows it down
@@ -926,7 +955,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
           }
         }
         var dist = Math.sqrt(Math.pow(tx - sw.start[0], 2) + Math.pow(tz - sw.start[2], 2));
-        var lift = L * lerp(ch.liftWalk, ch.liftRun, S.run) * st.step * clamp(dist / (0.3 * L), 0.2, 1) * (sw.manual ? 0.7 : 1);
+        var lift = L * lerp(ch.liftWalk, ch.liftRun, S.run) * st.step * clamp(dist / (0.3 * L), 0.2, 1) * (sw.manual ? 0.7 : 1) * (1 + 0.12 * own2 * S.beat.high[i]);
         var up = ty > sw.start[1];
         var ey = up ? 1 - Math.pow(1 - sw.s, 3) : Math.pow(sw.s, 3);    // rise early onto a ledge, drop late off one
         if (stairs > 0) ey = lerp(ey, up ? smooth(0, 0.68, sw.s) : smooth(0.28, 1, sw.s), stairs);      // (a person sets the foot down, and does not stamp)
@@ -949,6 +978,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
           lg.strike = lg.alpha; lg.slope = ld.foot ? slopeAt(terrain, bx, 0.5 * ld.foot.fb) : 0;
           lg.refY = gy;
           if (life > 0) newStep(S);
+          if (st.life > 0) newBeat(S, i);
           if (stairs > 0 && sw.start[1] - gy > 0.05 * L && !sw.manual) { var fell = Math.sqrt(2 * G * Math.min(sw.start[1] - gy, 0.4 * L)) * stairs; S.lean.v += 0.20 * fell; S.rise.v += 0.6 * fell; }      // and is caught
           var wl = toW(lg.ball); S.events.push({ type: 'land', leg: i, x: wl[0], y: gy, z: wl[2], hd: S.h, side: ld.side });
         } else { lg.ball = [bx, by, bz]; lg.refY = stairs > 0 && !over ? lerp(ty, lerp(sw.start[1], ty, ty < sw.start[1] ? smooth(0.10 - 0.2 * gp.run, 0.95 - 0.3 * gp.run, sw.s) : smooth(-0.10, 0.60, sw.s)), stairs) : ty; }      // (down a step the weight stays on the leg behind, and comes down late)
@@ -3318,9 +3348,13 @@ a { color: inherit; text-decoration-color: var(--accent); }
     S.carry = null; S.item = null; S.actCrouch = 0; S.actBack = 0; S.actRise = 0; S.hopWant = 0;
     if (S.act && S.act.name !== 'reload') S.act = null;
   }
-  function stand(S, ch, env) { S.rag = null; leaveLadder(S, ch, env); }
+  function stand(S, ch, env) { S.rag = null; S.fall = null; S.shove = null; leaveLadder(S, ch, env); }
 
+  var api;                                       // what this file hands out: fall.js adds itself to it
   function step(S, ch, inp, st, env, dt) {
+    if (S.mode === 'fall') { api.fall.step(S, ch, inp, st, env, dt); return S.pose; }
+    if (api.fall) S.asked = { inp: inp, st: st };      // (what a body was at when it was knocked down)
+    if (S.shove) { inp = api.fall.before(S, ch, inp, env, dt); if (S.mode === 'fall') { api.fall.step(S, ch, inp, st, env, dt); return S.pose; } }
     if (ch.fish) { stepFish(S, ch, inp, st, env, dt); return S.pose; }
     if (ch.worm) { stepWorm(S, ch, inp, st, env, dt); return S.pose; }
     if (ch.blob) { stepBlob(S, ch, inp, st, env, dt); return S.pose; }
@@ -3348,12 +3382,13 @@ a { color: inherit; text-decoration-color: var(--accent); }
     return b;
   }
 
-  return {
+  api = {
     G: G, CHARACTERS: CHARACTERS, createState: createState, setSeed: setSeed, step: step, enterLadder: enterLadder, leaveLadder: leaveLadder, stand: stand, place: place, enterSwim: enterSwim, leaveSwim: leaveSwim, enterFly: enterFly, leaveFly: leaveFly, grabLedge: grabLedge, mountUp: mountUp, dismount: dismount,
     // the numeric kernel on its own, for the ports in other languages to be checked against
     kernel: { clamp: clamp, lerp: lerp, frac: frac, smooth: smooth, decay: decay, spring: spring, ease: ease, idleNoise: idleNoise, idlePeriod: idlePeriod, gaitParams: gaitParams, reachChain: reachChain }, frameOf: frameOf, l2w: l2w, w2l: w2l, wrapPi: wrapPi,
     blendPose: blendPose, ik2: ik2, PROPS: PROPS, KITS: KITS, kitFits: kitFits, kitsOf: kitsOf, CRATE: CRATE, PUNCH: PUNCH, SWINGS: SWINGS, lob: lob, startReload: startReload, LAD_PH: LAD_PH, LAD_DUTY: LAD_DUTY, idlePeriod: idlePeriod
   };
+  return api;
 });
 
 </script>
@@ -5483,6 +5518,286 @@ a { color: inherit; text-decoration-color: var(--accent); }
 </script>
 <script>
 // Copyright 2026 Daniel Sandner. Licensed under the Apache License, Version 2.0 (see LICENSE). SPDX-License-Identifier: Apache-2.0
+/* CLIo Motion - knocked down by a force
+   A person is pushed: so many newton-seconds, that way, there. A light push he sways with, a harder one costs him a few
+   steps, and past what steps can save he goes down. Going down is worked out, not played: sixteen masses with a person's
+   shares of the weight, joints that bend only as far as joints do, muscles that pull with a person's strength, the ground
+   and its friction. The muscles do what people do: for a tenth of a second nothing, then they try to save him - a step
+   that way, arms out towards the ground, hips and knees bent, chin on the chest going backwards - and once he is down
+   they let go. Knocked out, they let go at once.
+
+     var Fall = ClioFall(ClioMotion);                    // from then on ClioMotion.step knows the way down
+     Fall.knock(S, ch, env, { push: [260, 0, 0] })       // N s, in the world; 'sways', 'steps', 'staggers' or 'falls'
+         push   how hard and which way: for a person of 75 kg some 60 a shove in a crowd, 120 a real one, 250 a tackle, 500 a car
+         at     where: [x, y, z] in the world, or 'head', 'chest', 'hips', 'knees'                     (chest)
+         out    knocked out: nothing is done to save him                                              (false)
+         mass   kg                                                                                      (75)
+         steady how well he stands: 1 as people do, 2 twice as well, 0 not at all                          (1)
+     ClioMotion.step(...) as ever; S.mode is 'fall' till ClioMotion.stand(S, ch, env)
+     S.events: { type: 'knock', hard (m/s), pos } for the push, 'die' when he goes, and { type: 'thud', part, hard (m/s), share (of the weight), pos } for each part that meets the ground
+
+   The older way down (inp.die) stays as it is, for side views, for every other body and in the C and Python versions. */
+(function (root, make) { if (typeof module === 'object' && module.exports) module.exports = make(); else root.ClioFall = make(); })(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+  var G = 9.81, Y = [0, 1, 0];
+  function add(a, b) { return [a[0] + b[0], a[1] + b[1], a[2] + b[2]]; }
+  function sub(a, b) { return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; }
+  function mul(a, k) { return [a[0] * k, a[1] * k, a[2] * k]; }
+  function mad(a, b, k) { return [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k]; }
+  function dot(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
+  function cross(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
+  function len(a) { return Math.sqrt(dot(a, a)); }
+  function unit(a, d) { var l = len(a); return l > 1e-9 ? [a[0] / l, a[1] / l, a[2] / l] : d || [1, 0, 0]; }
+  function off(a, n) { return mad(a, n, -dot(a, n)); }                       // what of a is square to n
+  function clamp(x, a, b) { return x < a ? a : x > b ? b : x; }
+  function lerp(a, b, t) { return a + (b - a) * t; }
+  function mix(a, b, t) { return [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)]; }
+  function smooth(a, b, x) { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }
+  function turned(v, k, a) { var c = Math.cos(a), s = Math.sin(a), d = dot(k, v) * (1 - c), w = cross(k, v); return [v[0] * c + w[0] * s + k[0] * d, v[1] * c + w[1] * s + k[1] * d, v[2] * c + w[2] * s + k[2] * d]; }
+
+  // the masses: right before left, as a pose has its limbs
+  var HIP = 0, BELLY = 2, SHO = 3, HEAD = 5, ELB = 6, HAND = 8, KNEE = 10, ANK = 12, TOE = 14, N0 = 16;
+  var SHARE = [0.10, 0.10, 0.16, 0.12, 0.12, 0.08, 0.025, 0.025, 0.018, 0.018, 0.074, 0.074, 0.037, 0.037, 0.0115, 0.0115];      // of the weight (after Winter's tables: trunk 50 %, head 8, arm 5, leg 16)
+  var ROUND = [0.105, 0.105, 0.105, 0.088, 0.088, 0.10, 0.045, 0.045, 0.032, 0.032, 0.058, 0.058, 0.07, 0.07, 0.03, 0.03];         // m, for legs of 0.92 m
+  var GRIP = [0.5, 0.5, 0.5, 0.5, 0.5, 0.45, 0.5, 0.5, 0.65, 0.65, 0.55, 0.55, 0.8, 0.8, 0.8, 0.8];
+  var PART = ['hip', 'hip', 'back', 'shoulder', 'shoulder', 'head', 'elbow', 'elbow', 'hand', 'hand', 'knee', 'knee', 'foot', 'foot', 'foot', 'foot'];
+  var PELVIS = [0, 1, 2], CHEST = [2, 3, 4];
+  // what a joint can pull with (N m, for 75 kg)
+  var PULL = { hip: 170, knee: 140, ankle: 80, spine: 190, shoulder: 62, elbow: 45, neck: 26 };
+
+  return function (M) {
+    // ------------------------------------------------------------ the push, and what it does
+    function massOf(ch, b) { return b && b.mass || ch.mass || 75; }
+    function placeOf(S, ch, at) {
+      if (Array.isArray(at)) return at; var p = S.pose, m;
+      if (at === 'head') return p.head; if (at === 'hips') return p.root; if (at === 'knees') { m = mix(p.legs[0].knee, p.legs[1].knee, 0.5); return m; } return p.chest;
+    }
+    function knock(S, ch, env, b) {
+      if (!ch.human || !S.pose || !S.pose.arms || S.mode === 'fall' || S.mode === 'ragdoll') return null;
+      var m = massOf(ch, b), J = b.push, sc = Math.sqrt(ch.L / 0.92), dv = len(J) / m * sc, at = placeOf(S, ch, b.at || 'chest'), high = clamp((at[1] - env.terrain(at[0], at[2])) / (1.05 * ch.L), 0, 1.8);
+      // high up a push tips him over sooner; low down it takes the feet from under him; going that way already, there is less to stop him with
+      var hc = Math.cos(S.h), hs = Math.sin(S.h), way = len(J) > 0 ? (J[0] * hc + J[2] * hs) / len(J) : 0, how = dv / sc * (high < 0.6 ? 1.5 - 0.6 * high : 0.72 + 0.28 * high) * (1 + 0.16 * Math.max(0, way * S.v)) * (S.v > 0.3 ? 1.1 : 1), can = 1.45 * (b.steady == null ? 1 : b.steady), over = how / Math.max(can, 1e-6);
+      if (b.out) over = Math.max(over, 1); S.events.push({ type: 'knock', hard: dv, pos: at.slice() });
+      if (over < 1 && S.mode === 'ground') { S.shove = { hit: { impulse: [J[0] / m * 1.4, 0, J[2] / m * 1.4] } }; return over < 0.35 ? 'sways' : 'steps'; }
+      var late = b.out || S.mode !== 'ground' ? 0 : 0.20 * clamp(2 - over, 0, 1);
+      if (late > 0.02) { S.shove = { hit: { impulse: [J[0] / m * 1.1, 0, J[2] / m * 1.1] }, wait: late, blow: Object.assign({}, b, { push: mul(J, 0.92), at: b.at }) }; return 'staggers'; }
+      down(S, ch, env, b); return 'falls';
+    }
+
+    // ------------------------------------------------------------ from the pose to the masses
+    function points(p) {
+      var o = [], k; for (k = 0; k < 2; k++) o[HIP + k] = p.legs[k].hip.slice(); o[BELLY] = mix(p.root, p.chest, 0.45);
+      for (k = 0; k < 2; k++) { o[SHO + k] = p.arms[k].shoulder.slice(); o[ELB + k] = p.arms[k].elbow.slice(); o[HAND + k] = p.arms[k].hand.slice(); o[KNEE + k] = p.legs[k].knee.slice(); o[ANK + k] = p.legs[k].ankle.slice(); o[TOE + k] = mix(p.legs[k].ball, p.legs[k].toe, 0.6); }
+      o[HEAD] = p.head.slice(); return o;
+    }
+    function down(S, ch, env, b) {
+      var p0 = S.pose, dt = 1 / 240, m = massOf(ch, b), g = ch.L / 0.92, i, k;
+      // one short step more shows how fast each part is going
+      var a = points(p0), props = (p0.props || []).map(function (w) { return { o: w.o.slice(), m: w.muzzle.slice() }; }), ev = S.events.length, was = S.asked || {}, one = { speed: S.v, kit: S.kit, armed: ch.id === 'soldier' }; ['steer', 'heading', 'dir', 'crouch', 'aim', 'look', 'guard', 'armed', 'kit'].forEach(function (k) { if (was.inp && was.inp[k] != null) one[k] = was.inp[k]; }); S.shove = null;
+      M.step(S, ch, one, was.st || { bounce: 1, stride: 1, arm: 1, lean: 1, step: 1, snap: 0.3 }, env, dt); S.events.length = ev;
+      var p = S.pose, c = points(p), F = { P: [], B: [], t: 0, still: 0, asleep: false, m: m, g: g, out: !!b.out, frame: { ox: 0, px: 0, pz: 0, c: 1, s: 0, h: 0 }, tone: 1, met: 0, h0: S.h, rods: [], worn: [], rest: {}, hurt: b.at || 'chest', seed: 0 };
+      for (i = 0; i < N0; i++) { var v = mul(sub(c[i], a[i]), 1 / dt), l = len(v); if (l > 9) v = mul(v, 9 / l); F.P.push({ p: c[i], q: c[i].slice(), v: v, m: SHARE[i] * m, w: 1 / (SHARE[i] * m), r: ROUND[i] * g, mu: GRIP[i], part: PART[i], on: 0, off: 9, hard: 0 }); }
+      function bone(x, y) { F.B.push([x, y, len(sub(c[x], c[y]))]); }
+      bone(0, 1); bone(0, 2); bone(1, 2); bone(3, 4); bone(2, 3); bone(2, 4); bone(3, 5); bone(4, 5);
+      for (k = 0; k < 2; k++) { F.B.push([HIP + k, KNEE + k, ch.legs[k].upper]); F.B.push([KNEE + k, ANK + k, ch.legs[k].lower]); bone(ANK + k, TOE + k); bone(SHO + k, ELB + k); bone(ELB + k, HAND + k); }
+      // the parts that must not go through each other: which, and how near they may come
+      F.far = [[10, 11, 0.13], [12, 13, 0.13], [10, 13, 0.11], [11, 12, 0.11], [14, 15, 0.09], [6, 2, 0.17], [7, 2, 0.17], [8, 2, 0.17], [9, 2, 0.17], [8, 0, 0.13], [9, 1, 0.13], [8, 1, 0.13], [9, 0, 0.13], [8, 5, 0.15], [9, 5, 0.15], [8, 9, 0.08], [6, 0, 0.13], [7, 1, 0.13], [8, 10, 0.09], [9, 11, 0.09], [8, 11, 0.09], [9, 10, 0.09], [10, 2, 0.24], [11, 2, 0.24], [10, 3, 0.26], [11, 4, 0.26], [10, 5, 0.22], [11, 5, 0.22]].map(function (q) { return [q[0], q[1], Math.min(q[2] * g, 0.98 * len(sub(c[q[0]], c[q[1]])))]; });
+      F.hz = len(sub(p.chest, mix(p.arms[0].shoulder, p.arms[1].shoulder, 0.5))); F.rootUp = dot(sub(p.root, mix(c[0], c[1], 0.5)), p.u || Y); F.foot = [0, 1].map(function (k) { var q = p.legs[k]; return q.heel ? { hb: ch.legs[k].foot.hb, ah: ch.legs[k].foot.ah, fb: ch.legs[k].foot.fb, toe: ch.legs[k].foot.toe } : null; });
+      // the push itself: near where it lands most, but a body that stiffens takes half of it as a whole, down to the hips: the feet stand
+      var at = placeOf(S, ch, b.at || 'chest'), near = F.P.map(function (q, i) { return i >= ELB && i < KNEE ? 0 : q.m * Math.exp(-dot(sub(q.p, at), sub(q.p, at)) / (2 * 0.22 * 0.22 * g * g)); }), sum = near.reduce(function (x, y) { return x + y; }, 0) || 1;
+      F.push = { J: mul(b.push, Math.sqrt(g)), t: 0, over: 0.06, near: near.map(function (x, i) { return 0.5 * (i < KNEE ? SHARE[i] / 0.786 : 0) + 0.5 * x / sum; }) }; F.way = unit([b.push[0], 0, b.push[2]], [-Math.cos(S.h), 0, -Math.sin(S.h)]);
+      var fr = frames(F); F.start = holdOf(F, fr); F.stepLeg = dot(fr.hs, F.way) > 0 ? 0 : 1; if (p.legs[F.stepLeg].planted && !p.legs[1 - F.stepLeg].planted) F.stepLeg = 1 - F.stepLeg;
+      // what he held falls on its own; what he wears stays on him
+      (p.props || []).forEach(function (w, k) {
+        if (w.stow > 0.5) { F.worn.push({ w: w, l: inside(fr, w, p.chest) }); return; }
+        var was = props[k] || { o: w.o, m: w.muzzle }, vo = mul(sub(w.o, was.o), 1 / dt), vm = mul(sub(w.muzzle, was.m), 1 / dt), lim = function (v) { var l = len(v); return l > 3 ? mul(v, 3 / l) : v; };
+        F.rods.push({ kind: w.kind, L: len(sub(w.muzzle, w.o)) || 0.3, up: w.up ? w.up.slice() : Y, a: { p: w.o.slice(), q: w.o.slice(), v: lim(vo), r: 0.035 * g, m: 1.6, w: 1 / 1.6, mu: 0.4, part: 'gun', on: 0, off: 9 }, b: { p: w.muzzle.slice(), q: w.muzzle.slice(), v: lim(vm), r: 0.03 * g, m: 1.4, w: 1 / 1.4, mu: 0.4, part: 'gun', on: 0, off: 9 }, tw: k });
+      });
+      S.mode = 'fall'; S.fall = F; S.jump = null; S.lad = null; S.v = 0; S.om = 0; S.kv = [0, 0]; S.act = null; S.carry = null; S.item = null; S.shove = null;
+      S.events.push({ type: 'die' });
+    }
+
+    // ------------------------------------------------------------ how the parts lie now
+    function frames(F) {
+      var P = F.P, hs = unit(sub(P[0].p, P[1].p), [0, 0, 1]), hu = unit(off(sub(P[2].p, mix(P[0].p, P[1].p, 0.5)), hs), Y), cs = unit(sub(P[3].p, P[4].p), hs), cu = unit(off(sub(mix(P[3].p, P[4].p, 0.5), P[2].p), cs), hu);
+      return { hs: hs, hu: hu, hf: cross(hu, hs), cs: cs, cu: cu, cf: cross(cu, cs) };
+    }
+    // what is worn, seen from the chest
+    function inside(fr, w, chest) { var o = {}, k; for (k in w) if (Array.isArray(w[k]) && w[k].length === 3 && typeof w[k][0] === 'number') { var way = k === 'dir' || k === 'up', v = way ? w[k] : sub(w[k], chest); o[k] = [way, dot(v, fr.cf), dot(v, fr.cu), dot(v, fr.cs)]; } return o; }
+    function holdOf(F, fr) {      // the way each bone points, seen from what it hangs on
+      var P = F.P, o = { leg: [], arm: [] }, k; function on(v, f, u, s) { return [dot(v, f), dot(v, u), dot(v, s)]; }
+      for (k = 0; k < 2; k++) {
+        var t = unit(sub(P[KNEE + k].p, P[HIP + k].p)), s = unit(sub(P[ANK + k].p, P[KNEE + k].p)), a = unit(sub(P[ELB + k].p, P[SHO + k].p)), b = unit(sub(P[HAND + k].p, P[ELB + k].p));
+        o.leg.push([on(t, fr.hf, fr.hu, fr.hs), Math.acos(clamp(dot(t, s), -1, 1))]); o.arm.push([on(a, fr.cf, fr.cu, fr.cs), Math.acos(clamp(dot(a, b), -1, 1))]);
+      }
+      o.back = on(fr.cu, fr.hf, fr.hu, fr.hs); return o;
+    }
+
+    // ------------------------------------------------------------ two parts turned against each other: nothing is gained or lost
+    function about(P, ids) { var c = [0, 0, 0], m = 0, i, q; for (i = 0; i < ids.length; i++) { q = P[ids[i]]; m += q.m; c[0] += q.p[0] * q.m; c[1] += q.p[1] * q.m; c[2] += q.p[2] * q.m; } return mul(c, 1 / m); }
+    function heavy(P, ids, c, n) { var I = 0, i; for (i = 0; i < ids.length; i++) { var r = off(sub(P[ids[i]].p, c), n); I += P[ids[i]].m * dot(r, r); } return I + 1e-5; }
+    function spin(P, ids, c) {      // how fast it turns
+      var L = [0, 0, 0], v = [0, 0, 0], m = 0, I = 0, i, q; for (i = 0; i < ids.length; i++) { q = P[ids[i]]; m += q.m; v = mad(v, q.v, q.m); } v = mul(v, 1 / m);
+      for (i = 0; i < ids.length; i++) { q = P[ids[i]]; var r = sub(q.p, c); L = add(L, mul(cross(r, sub(q.v, v)), q.m)); I += q.m * dot(r, r); } return mul(L, (ids.length > 2 ? 1.5 : 1) / (I + 1e-6));
+    }
+    function kick(P, ids, c, w) { for (var i = 0; i < ids.length; i++) { var q = P[ids[i]]; q.v = add(q.v, cross(w, sub(q.p, c))); } }
+    // a muscle: turn part B, which points along d, towards the way 'to', holding on to part A. A muscle that is being
+    // stretched holds; one that has to shorten fast pulls with less (Hill)
+    function pull(F, A, B, d, to, rate, most, h) {
+      var P = F.P, ca = about(P, A), cb = about(P, B), ax = cross(d, to), s = len(ax), an = Math.atan2(s, dot(d, to)), want = s > 1e-6 ? mul(ax, an * rate / s) : [0, 0, 0], have = sub(spin(P, B, cb), spin(P, A, ca)), dw = sub(want, have);
+      if (B.length < 3) dw = off(dw, d); var l = len(dw); if (l < 1e-6) return; var n = mul(dw, 1 / l), ia = heavy(P, A, ca, n), ib = heavy(P, B, cb, n), fast = dot(have, n), J = Math.min(l * 0.35 / (1 / ia + 1 / ib), most * h * (fast > 0 ? 1 / (1 + 0.6 * fast) : 1.25));
+      kick(P, B, cb, mul(n, J / ib)); kick(P, A, ca, mul(n, -J / ia));
+    }
+    // a joint at its end: B does not turn further from where it may point, and comes back at no more than a walking pace, so
+    // that a joint stops a limb and never throws it
+    function limit(F, A, B, d, to) {
+      var P = F.P, ax = cross(d, to), s = len(ax); if (s < 1e-5) return; var an = Math.atan2(s, dot(d, to)), n = mul(ax, 1 / s), ca = about(P, A), cb = about(P, B), dw = Math.min(14 * an, 4) - dot(sub(spin(P, B, cb), spin(P, A, ca)), n); if (dw <= 0) return;
+      var ia = heavy(P, A, ca, n), ib = heavy(P, B, cb, n), J = 0.8 * dw / (1 / ia + 1 / ib); kick(P, B, cb, mul(n, J / ib)); kick(P, A, ca, mul(n, -J / ia));
+    }
+
+    // ------------------------------------------------------------ what the muscles are at
+    function muscles(F, fr, h, low) {
+      var P = F.P, U = F.m * F.g / 75, t = F.t, k, late = 0.10, save = F.out ? 0 : smooth(late, late + 0.12, t), T = F.tone * U, st = F.start; if (F.out) T *= 1 - smooth(0.02, 0.10, t); var lame = 0.05 * U;
+      var dir = F.way, df = dot(dir, fr.hf), ds = dot(dir, fr.hs), laid = F.met > 0 ? smooth(0.05, 0.55, t - F.met) : 0; save *= 1 - laid;
+      function out(v, f, u, s) { return [v[0] * f[0] + v[1] * u[0] + v[2] * s[0], v[0] * f[1] + v[1] * u[1] + v[2] * s[1], v[0] * f[2] + v[1] * u[2] + v[2] * s[2]]; }
+      // the back: bent forward going backwards, held going forwards; at rest it lies as it likes
+      var bend = lerp(0, clamp(-0.55 * df, -0.22, 0.6), save), side = 0.12 * ds * save, was = out(st.back, fr.hf, fr.hu, fr.hs), want = unit(add(add(mul(fr.hu, 1), mul(fr.hf, Math.tan(bend))), mul(fr.hs, Math.tan(side))));
+      pull(F, PELVIS, CHEST, fr.cu, unit(mix(was, want, Math.max(save, laid))), 9, PULL.spine * (T * (1 - 0.85 * laid) + lame), h);
+      // the head: chin in going backwards, face up going forwards
+      var nk = [SHO, SHO + 1, HEAD], hd = unit(sub(P[HEAD].p, mix(P[SHO].p, P[SHO + 1].p, 0.5))), chin = -0.75 * df * save + (df > 0 ? -0.35 * save : 0) + 0.12 * laid; pull(F, CHEST, nk, hd, unit(add(fr.cu, mul(fr.cf, Math.tan(clamp(chin, -0.5, 0.8))))), 11, PULL.neck * (T + 0.6 * lame), h);
+      for (k = 0; k < 2; k++) {
+        var sg = k ? -1 : 1, th = unit(sub(P[KNEE + k].p, P[HIP + k].p)), sh = unit(sub(P[ANK + k].p, P[KNEE + k].p)), hold = out(st.leg[k][0], fr.hf, fr.hu, fr.hs), bent = st.leg[k][1], thW, knee;
+        var going = k === F.stepLeg && low > 0.55 && t < 0.7 ? 1 : 0, leg = [HIP + k, KNEE + k], shin = [KNEE + k, ANK + k];
+        if (going) { thW = unit(add(add(mul(Y, -0.70), mul(dir, 0.80)), mul(fr.hs, 0.10 * sg))); knee = t < late + 0.16 ? 1.25 : 0.30 + 0.35 * Math.max(0, -df); }      // the step that might have saved him: the foot up, over, and down
+        else { thW = unit(add(add(mul(fr.hu, -1), mul(fr.hf, 0.45 + 1.15 * Math.max(0, -df))), mul(fr.hs, 0.18 * sg))); knee = 0.9 + 0.9 * Math.max(0, -df) + 0.15 * Math.max(0, df); }
+        var give = going ? 1 : lerp(1, 0.30, save);      // the leg he stands on gives way
+        var soft = unit(add(add(mul(fr.hu, -1), mul(fr.hf, 0.22 + (k ? 0.18 : 0))), mul(fr.hs, 0.26 * sg)));
+        thW = unit(mix(mix(hold, thW, save), soft, laid)); knee = lerp(lerp(bent, knee, save), k ? 0.62 : 0.28, laid);
+        pull(F, PELVIS, leg, th, thW, going ? 12 : 8, PULL.hip * (T * (going ? 0.55 : give) * (1 - 0.9 * laid) + lame), h);
+        // the knee bends about the hips' cross axis: the shin goes back from the thigh
+        var ka = unit(off(fr.hs, th), fr.hs); pull(F, leg, shin, sh, turned(th, ka, -knee), 9, PULL.knee * (T * give * (1 - 0.9 * laid) + 0.8 * lame), h);
+        var ft = unit(sub(P[TOE + k].p, P[ANK + k].p)), ff = cross(mul(sh, -1), ka); pull(F, shin, [ANK + k, TOE + k], ft, unit(add(ff, mul(sh, lerp(0.25, 0.75, laid)))), 9, PULL.ankle * (0.7 * T * give * (1 - 0.8 * laid) + 0.5 * lame), h);
+        // the arms: out towards the ground on the side he falls to, or up in front of him
+        var up = unit(sub(P[ELB + k].p, P[SHO + k].p)), lo = unit(sub(P[HAND + k].p, P[ELB + k].p)), ho = out(st.arm[k][0], fr.cf, fr.cu, fr.cs), near = clamp(0.5 + 0.9 * ds * sg, 0, 1), arm = [SHO + k, ELB + k], fore = [ELB + k, HAND + k];
+        var reach = unit(add(add(mul(dir, 0.85), mul(Y, -0.55)), mul(fr.cs, sg * (0.30 + 0.35 * Math.max(0, -df))))), guard = unit(add(add(mul(fr.cf, 0.8), mul(fr.cu, -0.35)), mul(fr.cs, 0.15 * sg)));
+        var aw = Math.abs(ds) > 0.35 ? unit(mix(guard, reach, near)) : reach, el = Math.abs(ds) > 0.35 ? lerp(1.0, 0.35, near) : 0.42, slack = unit(add(add(mul(fr.cu, -0.75), mul(fr.cs, 0.62 * sg)), mul(fr.cf, 0.10)));
+        aw = unit(mix(mix(ho, aw, save), slack, laid)); el = lerp(lerp(st.arm[k][1], el, save), k ? 0.75 : 0.5, laid);
+        pull(F, CHEST, arm, up, aw, 13, PULL.shoulder * (T * (1 - 0.9 * laid) + 0.7 * lame), h);
+        var fold = unit(off(save > 0.3 && laid < 0.5 ? mix(Y, mul(fr.cs, -1), 0.5) : fr.cf, up), fr.cf), ea = unit(cross(fold, up)); pull(F, arm, fore, lo, turned(up, ea, -el), 12, PULL.elbow * (T * (1 - 0.88 * laid) + 0.6 * lame), h);
+      }
+    }
+
+    // ------------------------------------------------------------ how far joints go
+    function joints(F, fr) {
+      var P = F.P, k;
+      // the back
+      var f = dot(fr.cu, fr.hf), u = dot(fr.cu, fr.hu), s = dot(fr.cu, fr.hs), a = Math.atan2(f, u), b = Math.asin(clamp(s, -1, 1)), a1 = clamp(a, -0.40, 1.15), b1 = clamp(b, -0.5, 0.5);
+      if (a !== a1 || b !== b1) limit(F, PELVIS, CHEST, fr.cu, unit(add(add(mul(fr.hf, Math.sin(a1) * Math.cos(b1)), mul(fr.hu, Math.cos(a1) * Math.cos(b1))), mul(fr.hs, Math.sin(b1)))));
+      // and its turn: the shoulders against the hips
+      var flat = unit(off(fr.hs, fr.cu), fr.cs), tw = Math.atan2(dot(cross(flat, fr.cs), fr.cu), dot(flat, fr.cs)); if (Math.abs(tw) > 0.6) limit(F, PELVIS, CHEST, fr.cs, turned(flat, fr.cu, clamp(tw, -0.6, 0.6)));
+      // the neck
+      var mid = mix(P[SHO].p, P[SHO + 1].p, 0.5), hd = unit(sub(P[HEAD].p, mid)), hf = dot(hd, fr.cf), hu = dot(hd, fr.cu), ha = Math.atan2(hf, hu), h1 = clamp(ha, -0.75, 0.95); if (ha !== h1) limit(F, CHEST, [SHO, SHO + 1, HEAD], hd, unit(add(mul(fr.cf, Math.sin(h1)), mul(fr.cu, Math.cos(h1)))));
+      for (k = 0; k < 2; k++) {
+        var sg = k ? -1 : 1, th = unit(sub(P[KNEE + k].p, P[HIP + k].p)), sh = unit(sub(P[ANK + k].p, P[KNEE + k].p)), leg = [HIP + k, KNEE + k], shin = [KNEE + k, ANK + k];
+        // the hip: back a little, forward a lot, out more than in
+        var x = dot(th, fr.hf), y = -dot(th, fr.hu), z = dot(th, fr.hs) * sg, fl = Math.atan2(x, y), ab = Math.asin(clamp(z, -1, 1)), f1 = clamp(fl, -0.42, 2.1), z1 = clamp(ab, -0.30, 0.85);
+        if (fl !== f1 || ab !== z1) { if (fl < -2.4) f1 = 2.1; limit(F, PELVIS, leg, th, unit(add(add(mul(fr.hf, Math.sin(f1) * Math.cos(z1)), mul(fr.hu, -Math.cos(f1) * Math.cos(z1))), mul(fr.hs, Math.sin(z1) * sg)))); }
+        hinge(F, leg, shin, th, sh, unit(off(fr.hs, th), fr.hs), 0.75, 2.45);
+        // the ankle: the foot stays in line with the shin
+        var ka = kneeAxis(th, sh, fr.hs), ff = cross(mul(sh, -1), ka), ft = unit(sub(P[TOE + k].p, P[ANK + k].p)), q = Math.atan2(dot(ft, sh), dot(ft, ff)), r = Math.asin(clamp(dot(ft, ka), -1, 1)), q1 = clamp(q, -0.25, 1.05), r1 = clamp(r, -0.3, 0.3);
+        if (q !== q1 || r !== r1) limit(F, shin, [ANK + k, TOE + k], ft, unit(add(add(mul(ff, Math.cos(q1) * Math.cos(r1)), mul(sh, Math.sin(q1) * Math.cos(r1))), mul(ka, Math.sin(r1)))));
+        // the shoulder goes almost anywhere but through the chest
+        var up = unit(sub(P[ELB + k].p, P[SHO + k].p)), lo = unit(sub(P[HAND + k].p, P[ELB + k].p)), arm = [SHO + k, ELB + k], fore = [ELB + k, HAND + k], ux = dot(up, fr.cf), uz = dot(up, fr.cs) * sg, uy = dot(up, fr.cu);
+        var back = Math.max(-0.80, -0.95 + 0.4 * Math.max(0, uy)), into = ux > 0 ? -0.62 : -0.12; if (ux < back || uz < into) { var n = [Math.max(ux, back), uy, Math.max(uz, into)], rest = Math.sqrt(Math.max(1 - n[0] * n[0] - n[2] * n[2], 0.01)); n[1] = uy < 0 ? -rest : rest; limit(F, CHEST, arm, up, unit(add(add(mul(fr.cf, n[0]), mul(fr.cu, n[1])), mul(fr.cs, n[2] * sg)))); }
+        var bow = unit(off(Math.abs(uy) > 0.8 || ux < 0.3 ? mul(fr.cs, -1) : mul(unit(add(mul(fr.cs, -1), mul(fr.cu, -sg * 0))), 1), up), mul(fr.cs, -1)); hinge(F, arm, fore, up, lo, bow, 1.75, 2.45);
+      }
+    }
+    function kneeAxis(th, sh, side) { var a = cross(sh, th), l = len(a), b = unit(off(side, th), side); return l > 0.12 ? unit(mix(b, mul(a, 1 / l), clamp((l - 0.12) / 0.3, 0, 1)), b) : b; }
+    // a hinge: bends one way, about an axis that can itself be turned by 'free', and no further than 'most'
+    function hinge(F, A, B, a, b, ax, free, most) {
+      var n = cross(b, a), l = len(n), d = dot(a, b), an = Math.atan2(l, d); if (l < 0.03 && d > 0) return;
+      var m = l > 1e-6 ? mul(n, 1 / l) : ax, c = clamp(dot(m, ax), -1, 1), t = Math.acos(c); if (t <= free && an <= most) return;
+      if (c < 0 && an < 1.2 && t > 2.0) { limit(F, A, B, b, a); return; }      // bent the wrong way: straight again
+      var s = Math.atan2(dot(cross(ax, m), a), dot(ax, m)); m = turned(ax, a, clamp(s, -free, free)); limit(F, A, B, b, turned(a, m, -Math.min(an, most)));
+    }
+
+    // ------------------------------------------------------------ one short moment
+    function moment(F, env, h, T) {
+      var P = F.P, all = T.all, i, j, q, c, slow = 0.12 + (F.met ? 2.2 * smooth(0.4, 1.6, F.t - F.met) : 0), fr = frames(F), low = clamp((mix(P[0].p, P[1].p, 0.5)[1] - T.g0) / (0.92 * F.g), 0, 1.2);
+      if (F.push && F.push.t < F.push.over) { var sh = Math.min(h, F.push.over - F.push.t) / F.push.over; for (i = 0; i < N0; i++) P[i].v = mad(P[i].v, F.push.J, F.push.near[i] * sh * P[i].w); F.push.t += h; }
+      // which way he is going: where his weight is heading, seen from his feet
+      if (!F.met && F.push && F.push.t >= F.push.over) { var cx = 0, cz = 0; for (i = 0; i < N0; i++) { q = P[i]; cx += q.m * (q.p[0] + q.v[0] / 3.2); cz += q.m * (q.p[2] + q.v[2] / 3.2); } cx = cx / (1.0465 * F.m) - (P[ANK].p[0] + P[ANK + 1].p[0]) / 2; cz = cz / (1.0465 * F.m) - (P[ANK].p[2] + P[ANK + 1].p[2]) / 2; var fl = Math.sqrt(cx * cx + cz * cz); if (fl > 0.06 * F.g) F.way = unit(mix(F.way, [cx / fl, 0, cz / fl], 1 - Math.exp(-h / 0.05)), F.way); }
+      muscles(F, fr, h, low); joints(F, fr); joints(F, fr);
+      for (i = 0; i < all.length; i++) { q = all[i]; q.v = mul(q.v, 1 - slow * h); q.v[1] -= G * h; var l = len(q.v), top = 14 * Math.sqrt(F.g); if (l > top) q.v = mul(q.v, top / l); q.q = q.p; q.p = mad(q.p, q.v, h); q.n = 0; }
+      for (j = 0; j < 3; j++) {
+        for (i = 0; i < F.B.length; i++) { c = F.B[i]; apart(P[c[0]], P[c[1]], c[2]); }
+        for (i = 0; i < F.far.length; i++) { c = F.far[i]; var A = P[c[0]], B = P[c[1]], d = sub(A.p, B.p); if (dot(d, d) < c[2] * c[2]) apart(A, B, c[2]); }
+        F.rods.forEach(function (r) { apart(r.a, r.b, r.L); });
+        for (i = 0; i < all.length; i++) ground(all[i], env, T);
+      }
+      for (i = 0; i < all.length; i++) {
+        q = all[i]; var vy = q.v[1], v = mul(sub(q.p, q.q), 1 / h); if (q.n > 0) { if (v[1] > 0) v[1] = Math.min(v[1], 0.05); if (q.off > 0.10 && -vy > 0.35) T.ev.push({ type: 'thud', part: q.part, hard: -vy, share: q.m / F.m, pos: q.p.slice() }); q.off = 0; q.on += h; } else { q.off += h; q.on = 0; } q.v = v;
+      }
+      // down for good once the hips, the back or a shoulder lies on the ground
+      if (!F.met) for (i = 0; i < 5; i++) if (P[i].n > 0) F.met = F.t; F.t += h;
+    }
+    function apart(a, b, L) { var x = b.p[0] - a.p[0], y = b.p[1] - a.p[1], z = b.p[2] - a.p[2], l = Math.sqrt(x * x + y * y + z * z); if (l < 1e-9) return; var k = (l - L) / (l * (a.w + b.w)); a.p = [a.p[0] + x * k * a.w, a.p[1] + y * k * a.w, a.p[2] + z * k * a.w]; b.p = [b.p[0] - x * k * b.w, b.p[1] - y * k * b.w, b.p[2] - z * k * b.w]; }
+    function ground(q, env, T) {
+      var y = env.terrain(q.p[0], q.p[2]), d = y + q.r - q.p[1]; if (d <= 0) return; var e = 0.02, nx = (env.terrain(q.p[0] - e, q.p[2]) - env.terrain(q.p[0] + e, q.p[2])) / (2 * e), nz = (env.terrain(q.p[0], q.p[2] - e) - env.terrain(q.p[0], q.p[2] + e)) / (2 * e); if (nx * nx + nz * nz > 9) nx = nz = 0;      // (the face of a step is not a slope)
+      var n = unit([nx, 1, nz]), k = d * n[1]; q.p = mad(q.p, n, k); q.n += k;
+      var s = off(sub(q.p, q.q), n), l = len(s); if (l > 1e-9) q.p = mad(q.p, s, -Math.min(1, q.mu * k / l));      // friction: no more than its share of what the ground bears
+    }
+
+    // ------------------------------------------------------------ the step the core hands over
+    function step(S, ch, inp, st, env, dt) {
+      var F = S.fall, P = F.P, n, i, T; S.t += dt; S.flash = [0, 0];
+      if (!F.asleep) {
+        n = Math.max(1, Math.ceil(dt * 960)); T = { all: P.concat.apply(P, F.rods.map(function (r) { return [r.a, r.b]; })), ev: S.events, g0: env.terrain(P[2].p[0], P[2].p[2]) };
+        for (i = 0; i < n; i++) moment(F, env, dt / n, T);
+        // he tries for as long as there is something to try; lying down, he lets go
+        F.tone = F.met ? Math.max(0.10, F.tone * Math.exp(-dt / 0.22)) : 1;
+        var fast = 0; T.all.forEach(function (q) { fast = Math.max(fast, len(q.v)); }); F.still = F.met && fast < 0.10 ? F.still + dt : 0; if (F.still > 0.7 || F.t > 9) F.asleep = true;
+        F.rods.forEach(function (r) { var d = unit(sub(r.b.p, r.a.p)), f = off(Y, d), l = len(f); if (r.a.n + r.b.n > 0 && l > 0.05) { f = mul(f, 1 / l); var s = cross(d, f), want = dot(r.up, s) < 0 ? mul(s, -1) : s; r.up = unit(mix(r.up, want, 1 - Math.exp(-dt / 0.09))); } r.up = unit(off(r.up, d), Y); });
+      }
+      F.lying = F.asleep || F.met && F.t - F.met > 0.8 ? (F.lying || 0) + dt : 0;
+      S.pose = S.local = pose(S, ch, F); var r = S.pose.root; S.px = r[0]; S.pz = r[2]; S.x += 0; S.y = S.lastY = r[1];
+      S.stats = { Fr: 0, stride: 0, period: 1, duty: 1, run: 0, phases: ch.gait.walk.phases, v: 0, gait: 'Down', steps: 0, air: 0, idlePeriod: M.idlePeriod(ch), asleep: F.asleep };
+    }
+
+    // ------------------------------------------------------------ and back to a pose
+    function pose(S, ch, F) {
+      var P = F.P, fr = frames(F), mid = mix(P[0].p, P[1].p, 0.5), sm = mix(P[3].p, P[4].p, 0.5), breath = F.out ? 0.5 : 1;
+      var root0 = mad(mid, fr.hu, F.rootUp), chest = mad(sm, fr.cu, F.hz), hd = unit(sub(P[HEAD].p, sm)), hu = unit(mix(fr.cu, hd, 0.8)), gz = unit(off(fr.cf, hu), fr.cf), hside = unit(cross(gz, hu));
+      var o = { kind: ch.kind, down: true, heading: S.h, pitch: 0, crouch: 0, pack: 0, lean: 0, root: root0, chest: chest, u: unit(sub(chest, root0)), cu: fr.cu, hu: fr.hu, hside: hside, f: fr.cf, side: fr.cs, head: P[HEAD].p.slice(), gaze: gz, legs: [], arms: [], props: [] };
+      for (var k = 0; k < 2; k++) {
+        var a = P[ANK + k].p, kn = P[KNEE + k].p, hp = P[HIP + k].p, t = P[TOE + k].p, th = unit(sub(kn, hp)), sh = unit(sub(a, kn)), Q = F.foot[k], leg = { hip: hp.slice(), knee: kn.slice(), ankle: a.slice(), heel: null, toe: null, ball: t.slice(), planted: P[ANK + k].n > 0, target: null, side: k ? -1 : 1 };
+        if (Q) { var ax = kneeAxis(th, sh, fr.hs), d = unit(sub(t, a)), nn = unit(cross(ax, d)), drop = Math.asin(clamp(Q.ah * 0.75 / len(sub(t, a)), 0, 0.9)); if (dot(nn, sh) > 0) nn = mul(nn, -1); d = unit(add(mul(d, Math.cos(drop)), mul(nn, Math.sin(drop)))); nn = unit(off(nn, d)); leg.heel = mad(mad(a, d, -Q.hb), nn, -Q.ah); leg.ball = mad(mad(a, d, Q.fb), nn, -Q.ah); leg.toe = mad(leg.ball, d, Q.toe); leg.across = ax; }
+        o.legs.push(leg); o.arms.push({ shoulder: P[SHO + k].p.slice(), elbow: P[ELB + k].p.slice(), hand: P[HAND + k].p.slice(), side: k ? -1 : 1 });
+      }
+      F.worn.forEach(function (w) { o.props.push(carried(w, fr, chest)); }); F.rods.forEach(function (r) { o.props.push(propNow(r)); }); return o;
+    }
+    // what is worn keeps its place on the body
+    function carried(w, fr, chest) { var o = {}, k; for (k in w.w) { var q = w.l[k]; if (!q) o[k] = w.w[k]; else { var v = add(add(mul(fr.cf, q[1]), mul(fr.cu, q[2])), mul(fr.cs, q[3])); o[k] = q[0] ? v : add(chest, v); } } return o; }
+    function propNow(r) {
+      var D = M.PROPS[r.kind], o = r.a.p, d = unit(sub(r.b.p, o)), n = r.up; function pt(a) { return a ? add(add(o, mul(d, a[0])), mul(n, a[1])) : null; }
+      return { kind: r.kind, o: o.slice(), muzzle: pt([D.len, 0]), body: pt([D.body, 0]), grip: pt(D.grip), gripLow: pt(D.gripLow), fore: pt(D.fore), magA: pt(D.magA), magB: pt(D.magB), dir: d, up: n.slice(), flash: 0, stow: 0 };
+    }
+
+    // ------------------------------------------------------------ the core asks here
+    M.fall = {
+      knock: knock,
+      // before a step of the core: a push that is on its way
+      before: function (S, ch, inp, env, dt) {
+        var w = S.shove; if (!w) return inp; if (w.wait == null) { S.shove = null; var o = Object.assign({}, inp); o.hit = w.hit; return o; }
+        if (w.hit) { var a = Object.assign({}, inp); a.hit = w.hit; w.hit = null; return a; } w.wait -= dt; if (w.wait <= 0) { S.shove = null; down(S, ch, env, w.blow); } return inp;
+      },
+      step: step
+    };
+    return { knock: knock, SHARE: SHARE, PART: PART };
+  };
+});
+
+// Copyright 2026 Daniel Sandner. Licensed under the Apache License, Version 2.0 (see LICENSE). SPDX-License-Identifier: Apache-2.0
 /* Reading and writing .glb files: as much of glTF 2.0 as a skinned character needs, with no other library.
 
    read(bytes)            { json, bin, array(accessor), image(i), nodes: [{ name, parent, children, t, r, s, m }], ... }
@@ -6024,6 +6339,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
     function frac(x) { return x - Math.floor(x); }
     function wrap(a) { return a - 2 * PI * Math.round(a / (2 * PI)); }
     function decay(k, dt) { return 1 - Math.exp(-k * dt); }
+    function spring(s, to, w, z, dt) { s[1] += (w * w * (to - s[0]) - 2 * z * w * s[1]) * dt; s[0] += s[1] * dt; }
     function qmul(a, b) { return [a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0], a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3], a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]]; }
     function qinv(q) { return [-q[0], -q[1], -q[2], q[3]]; }
     function turn(q, v) { var t = mul(cross(q, v), 2); return add(add(v, mul(t, q[3])), cross(q, t)); }
@@ -6079,7 +6395,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
       var L = 0; legs.forEach(function (l) { L += 0.5 * (hip[l.name].y - ground + hip[l.name].reach) / legs.length; });
       // ---- the character: the core's plainest body with many legs, with these legs under it
       var four = legs.length <= 4, ch = {}, base = M.CHARACTERS[four ? 'quad' : 'spider']; for (k in base) ch[k] = base[k]; delete ch.saddle; delete ch.room;
-      ch.id = 'creature'; ch.label = ex.name || 'Creature'; ch.L = L; ch.rootHeight = r0[1] - ground; ch.crouchDrop = 0.25; ch.runDrop = 0.02; ch.jumpH = four ? 0.5 : 0.15; ch.bob = st.bob; ch.sway = st.sway; ch.liftWalk = st.lift; ch.liftRun = 1.15 * st.lift; ch.runStride = 1.05; ch.thick = st.thick * L; ch.viewH = 2.2 * L;
+      ch.id = 'creature'; ch.loose = kind === 'machine' ? 0.6 : legs.length > 4 ? 1.6 : 1.15; ch.label = ex.name || 'Creature'; ch.L = L; ch.rootHeight = r0[1] - ground; ch.crouchDrop = 0.25; ch.runDrop = 0.02; ch.jumpH = four ? 0.5 : 0.15; ch.bob = st.bob; ch.sway = st.sway; ch.liftWalk = st.lift; ch.liftRun = 1.15 * st.lift; ch.runStride = 1.05; ch.thick = st.thick * L; ch.viewH = 2.2 * L;
       // on four legs a hind foot comes down where the fore foot stood: just outside it, so that neither waits for the other
       if (four) legs.forEach(function (l) { var f = legs.filter(function (q) { return q.side === l.side && q.nr === l.nr - 1; })[0], out = f && Math.abs(hip[f.name].cz) + 2 * ch.thick + 0.03 * L; if (f && Math.abs(hip[l.name].cz) < out) hip[l.name].cz = (hip[l.name].cz < 0 ? -1 : 1) * out; });
       ch.legs = legs.map(function (l) {
@@ -6189,6 +6505,23 @@ a { color: inherit; text-decoration-color: var(--accent); }
         var ph = S && S.stats && S.stats.phases || ch.gait.walk.phases, phase = S ? S.phase : 0, C = S ? S.creature || (S.creature = { t: tm, link: {}, y: p.root[1] }) : { t: tm, link: {}, y: p.root[1] }, dt = clamp(tm - C.t, 0, 0.1), root = sub(p.root, [0, C.sink || 0, 0]), far = 0; C.t = tm;      // (sink: the hips give way when a foot is far out)
         // slow and never quite the same again: three waves whose lengths do not fit
         function drift(w, s) { return (Math.sin(w * tm + s) + 0.6 * Math.sin(1.618 * w * tm + 2.1 * s) + 0.4 * Math.sin(2.71 * w * tm + 3.7 * s)) / 2; }
+        // ---- the weight on the legs: the body gives a little under every foot that takes its share, leans to where a foot is
+        // missing, dips its nose when it brakes, and rocks once before it stands. A machine on stiff joints rings longer than an animal
+        var W = C.w || (C.w = { y: [0, 0], roll: [0, 0], nod: [0, 0], hr: [0, 0], hn: [0, 0], up: [], v: v, a: 0, look: [0, 0], next: 0, from: [0, 0], to: [0, 0], at: 0 }), robot = kind === 'machine', soft = life * (robot ? 1 : 0.45), om0 = (robot ? 27 : 24) / Tn, zeta = robot ? 0.26 : 0.55;
+        if (dt > 0 && soft > 0 && p.legs.length === legs.length) {
+          var lean = 0, tip = 0, pace = clamp(0.35 + 0.65 * v / (0.5 * ch.vmax), 0.35, 1.3); W.a += ((v - W.v) / dt - W.a) * decay(14 / Tn, dt); W.v = v;
+          legs.forEach(function (l, e) {
+            var lg = S && S.legs && S.legs[e], air = !!(lg && lg.swing) && !p.legs[e].planted, sd = l.side === 'R' ? 1 : -1, x = clamp((l.p[0][0] - r0[0]) / L, -1, 1), part = 2 / legs.length;
+            if (W.up[e] && !air) { W.y[1] -= (robot ? 1.9 : 0.34) * part * pace * L / Tn; W.roll[1] += sd * (robot ? 0.34 : 0.22) * part * pace / Tn; W.nod[1] -= x * (robot ? 0.34 : 0.20) * part * pace / Tn; W.hn[1] -= 0.16 * part * pace / Tn; }
+            if (air) { lean += sd * part; tip += x * part; } W.up[e] = air;
+          });
+          spring(W.y, 0, om0, zeta, dt); spring(W.roll, 0.011 * lean, om0, zeta, dt); spring(W.nod, -0.012 * tip + clamp(0.055 * W.a / GRAV * 4, -0.05, 0.05), 0.7 * om0, zeta, dt);
+          // the head is held level, and is late: what the body did is made good a moment after, and a little too much
+          spring(W.hr, -0.85 * W.roll[0], 0.8 * om0, 0.5, dt); spring(W.hn, -0.85 * W.nod[0], 0.8 * om0, 0.5, dt);
+        }
+        root = add(root, mul(U, soft * W.y[0])); var tilt = soft > 0 ? qmul(about(X, soft * W.roll[0]), about(Z, soft * W.nod[0])) : null; var Rg = Rb; if (tilt) Rb = qmul(tilt, Rb);      // (the feet keep to the ground)
+        // a machine looks about as one does: still, then quickly somewhere else, then still again; and its drives put it right now and then
+        if (robot && dt > 0 && life > 0) { if (tm > W.next) { W.from = W.look.slice(); W.to = [0.42 * drift(3.1, 1), 0.10 * drift(2.3, 4)]; W.at = tm; W.next = tm + (1.4 + 1.3 * Math.abs(drift(5, 7))) * Tn / 1.4; } var gone = smooth(0, 1, (tm - W.at) / (0.28 * Tn / 1.4)); W.look = [0, 1].map(function (k) { return W.from[k] + (W.to[k] - W.from[k]) * gone; }); }
         function put(i, rot) { var a = parentOf[i]; q[i] = rot; t[i] = a >= 0 && t[a] ? add(t[a], turn(q[a], sub(p0[i], p0[a]))) : add(root, turn(rot, sub(p0[i], r0))); }
         // ---- the spine: each girdle turns with its legs, the front leads into a turn, the back breathes
         var ys = sp.map(function (s, e) { var w = s.leg != null ? st.wave * moving * (four ? 1 : 0.45) * Math.cos(2 * PI * (phase + ph[s.leg] - 0.04)) : null; return w; });
@@ -6198,9 +6531,9 @@ a { color: inherit; text-decoration-color: var(--accent); }
         sp.forEach(function (s, e) { var f = sp.length > 1 ? e / (sp.length - 1) - 0.4 : 0; put(s.i, qmul(qmul(about(U, ys[e] + lead * f), about(Z, breath * (e ? 1 : -0.5))), Rb)); });
         // ---- the head stays level and looks about; the jaw works with the breath
         var g0 = p.gaze || p.mounts && p.mounts[0] && p.mounts[0].dir || X, gy = Math.atan2(-dot(g0, Z), dot(g0, X)), gp = Math.asin(clamp(dot(g0, U), -1, 1));
-        if (head) head.bones.forEach(function (b, e) { var s = (e + 1) / head.bones.length, idle = st.look * life * (1 - 0.6 * moving); put(b, qmul(qmul(about(U, s * (0.7 * clamp(gy, -0.9, 0.9) + 1.3 * lead + 0.30 * idle * drift(0.9, 1))), about(Z, s * (0.7 * clamp(gp, -0.6, 0.6) + 0.10 * idle * drift(0.7, 4) + 0.02 * moving * Math.sin(4 * PI * phase)))), Rb)); });
+        if (head) head.bones.forEach(function (b, e) { var s = (e + 1) / head.bones.length, idle = st.look * life * (1 - 0.6 * moving); put(b, qmul(qmul(about(U, s * (0.7 * clamp(gy, -0.9, 0.9) + 1.3 * lead + 0.30 * idle * drift(0.9, 1) + (robot ? life * (1 - 0.55 * moving) * W.look[0] : 0))), about(Z, s * (0.7 * clamp(gp, -0.6, 0.6) + 0.10 * idle * drift(0.7, 4) + 0.02 * moving * Math.sin(4 * PI * phase)) + (robot ? s * life * (1 - 0.55 * moving) * W.look[1] : 0) + s * soft * W.hn[0])), qmul(about(X, s * soft * W.hr[0]), Rb))); });
         if (jaw) put(jaw.bones[0], qmul(q[jaw.from], about([0, 0, 1], gape * (0.16 + life * (0.09 * Math.sin(2 * PI * tm / (1.9 * Tn)) + 0.10 * drift(0.6, 2)) - 0.10 * smooth(0.5, 1, v / ch.vmax)))));
-        if (gun) put(gun.bones[0], qmul(qmul(about(Z, 0.8 * clamp(gp, -0.6, 0.8) + 0.05 * life * drift(0.5, 3)), about(U, 0)), q[gun.from]));
+        if (gun) put(gun.bones[0], qmul(qmul(about(Z, 0.8 * clamp(gp, -0.6, 0.8) + 0.05 * life * drift(0.5, 3) + soft * W.hn[0]), about(U, robot && !head ? life * (1 - 0.55 * moving) * W.look[0] : 0)), q[gun.from]));
         if (shell) { C.y += (p.root[1] - C.y) * decay(16 / Tn, dt); var sag = clamp((C.y - p.root[1]) / L, -0.03, 0.03); put(shell.bones[0], qmul(about(Z, -0.5 * sag), q[shell.from])); t[shell.bones[0]] = add(t[shell.bones[0]], mul(U, 0.35 * sag * L)); }
         // ---- chains: each link turns after the one before it, and waves run out along it
         tails.forEach(function (c) {
@@ -6222,7 +6555,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
             if (sw && !air) at = add(at, mul(k.o, 1 - smooth(0.45, 0.98, s)));
           }
           // a planted foot keeps the way it was put down; in the air it comes round to the body's
-          var hd = lg && lg.hd != null && S.h != null ? clamp(wrap(lg.hd - S.h), -0.7, 0.7) * (sw ? air ? 0 : 1 - smooth(0, 0.7, s) : 1) : 0, Qg = qmul(about(U, -hd), Rb);
+          var hd = lg && lg.hd != null && S.h != null ? clamp(wrap(lg.hd - S.h), -0.7, 0.7) * (sw ? air ? 0 : 1 - smooth(0, 0.7, s) : 1) : 0, Qg = qmul(about(U, -hd), Rg);
           var w = limb(l, H, q[l.from], at, Qg, Z, sw ? Math.pow(Math.sin(PI * clamp(s, 0, 1)), 2) : 0, air); if (S && w.over > 0) C.over = Math.max(C.over || 0, w.over); far = Math.max(far, w.far);
           for (var j = 0; j < m; j++) { q[b[j]] = w.q[j]; t[b[j]] = w.t[j]; }
         });
@@ -6672,8 +7005,8 @@ a { color: inherit; text-decoration-color: var(--accent); }
         var q = new Array(n), t = new Array(n), c, k, i, set = {}, place = {};
         var u = pose.u || Y, hd = pose.heading || 0, fw = [Math.cos(hd), 0, Math.sin(hd)], rt = [-fw[2], 0, fw[0]], side = pose.side || rt, legs = pose.legs, run = S && S.stats ? S.stats.run || 0 : 0;
         // ---- the hips: they turn and tip with the legs, and lean a third as much as the back
-        var hs = legs.length > 1 ? unit(sub(legs[0].hip, legs[1].hip), rt) : rt, grounded = !pose.climbing && !pose.swimming && !pose.down && Math.abs(u[1]) > 0.5, hu = unit(off(grounded ? unit(add(mul(Y, 0.65), mul(u, 0.35))) : u, hs)), hf = cross(hu, hs);
-        var qh = frame(cross(hu, hs), hs), cu = unit(sub(mul(u, 1.25), mul(hu, 0.25))), cs = unit(off(side, cu)), breath = 0;
+        var hs = legs.length > 1 ? unit(sub(legs[0].hip, legs[1].hip), rt) : rt, grounded = !pose.climbing && !pose.swimming && !pose.down && Math.abs(u[1]) > 0.5, hu = unit(off(pose.hu || (grounded ? unit(add(mul(Y, 0.65), mul(u, 0.35))) : u), hs)), hf = cross(hu, hs);
+        var qh = frame(cross(hu, hs), hs), cu = pose.cu || unit(sub(mul(u, 1.25), mul(hu, 0.25))), cs = unit(off(side, cu)), breath = 0;
         // breathing: the chest opens and the shoulders lift; faster and deeper the harder it works
         if (S && !pose.down) { var br = S.breath || (S.breath = { at: 0, t: null }); if (br.t != null && S.t > br.t) br.at += (S.t - br.t) * lerp(0.25, 0.75, clamp(run + 0.15 * (S.v || 0), 0, 1)); br.t = S.t; breath = Math.sin(2 * PI * br.at) * lerp(0.012, 0.03, run); }
         var qc = qmul(frame(cross(cu, cs), cs), about(Z, breath));
@@ -6698,7 +7031,8 @@ a { color: inherit; text-decoration-color: var(--accent); }
             var fd = unit(sub(L.ball, L.heel)), flat = [fd[0], 0, fd[2]], fl = len(flat), kf = cross(Y, hin); kf = unit([kf[0], 0, kf[2]], fw);
             // past the vertical the sole looks back: the foot's own way is then the other way round
             if (dot(flat, kf) < 0) flat = mul(flat, -1); flat = fl > 0.02 ? unit(mix(kf, unit(flat), smooth(0.1, 0.4, fl)), kf) : kf;
-            var fs = [-flat[2], 0, flat[0]], td = unit(sub(L.toe, L.ball)), qf = frame(fd, fs), qt = frame(td, fs);
+            // lying down there is no level to go by: the foot lies across the hinge of the knee
+            var fs = L.across && pose.down ? unit(off(L.across, fd)) : [-flat[2], 0, flat[0]], td = unit(sub(L.toe, L.ball)), qf = frame(fd, fs), qt = frame(td, fs);
             set[l.foot] = qmul(qf, R0['f' + k]); if (l.toe != null) set[l.toe] = qmul(dot(td, fd) > 0.2 ? qt : qf, R0['f' + k]);
           } else set[l.foot] = set[l.lower];
         }
@@ -7256,10 +7590,10 @@ var StageFilm = function (a) {
   }
   // the simulated part: for each panel its people and its camera, frame by frame
   async function simulate(tell, stop) {
-    var ps = panels(), want = Math.round(f.secs * FPS), seam = Math.round((a.set.speed > 0 ? 1.0 : 0.8) * FPS), dt = (a.set.slow ? 0.25 : 1) / FPS, act = a.set.slow ? 'none' : f.act, fades = f.loop && !(a.flat() && a.set.steer === 0), exact = f.loop && !fades, logs = [], step = dt / Math.sqrt(a.scale()), free = exact && act === 'none' ? Math.round(1.2 * FPS) : 0, all = [], N = 0, i, k, n;
+    var ps = panels(), want = Math.round(f.secs * FPS), seam = Math.round((a.set.speed > 0 ? 1.0 : 0.8) * FPS), dt = (a.set.slow ? 0.25 : 1) / FPS, act = a.set.slow && f.act !== 'knock' ? 'none' : f.act, fades = f.loop && (act === 'knock' || !(a.flat() && a.set.steer === 0)), exact = f.loop && !fades, logs = [], step = dt / Math.sqrt(a.scale()), free = exact && act === 'none' ? Math.round(1.2 * FPS) : 0, all = [], N = 0, i, k, n;
     if (act === 'take' && a.set.speed > 0) act = 'none';
     var slack = Math.max(0.15 * want, 0.45 / dt); seam = Math.round(Math.min(seam * (a.set.slow ? 2 : 1), 0.4 * want)); var len = exact ? Math.ceil(want + slack) + seam + free + 4 : want + (fades ? 15 : 0) + 1, ev = {}; function on(sec, g) { ev[Math.round(sec * FPS)] = g; }
-    if (act === 'take') { on(1.1, function (t) { a.lay(t, 0); }); on(Math.max(3.4, 0.62 * f.secs - 0.3), a.putBack); } if (act === 'punch') on(1.1, a.box3); if (act === 'jump') on(1.1, function (t) { t.once.jump = true; }); if (act === 'hit') on(1.1, function (t) { t.once.hit = { impulse: [-1.0, 0, 1.3] }; });
+    if (act === 'take') { on(1.1, function (t) { a.lay(t, 0); }); on(Math.max(3.4, 0.62 * f.secs - 0.3), a.putBack); } if (act === 'punch') on(1.1, a.box3); if (act === 'jump') on(1.1, function (t) { t.once.jump = true; }); if (act === 'hit') on(1.1, function (t) { t.once.hit = { impulse: [-1.0, 0, 1.3] }; }); if (act === 'knock') on(a.set.slow ? 0.12 * f.secs : 1.2, function (t) { a.blow(t); });
     for (k = 0; k < ps.length; k++) {
       var t = a.troupe(ps[k].life), fr = []; if (act === 'take') a.lay(t, 0, true);
       for (i = 0; i < 4 * FPS; i++) { a.run(t, 1 / FPS); if (i % 40 === 39) { await rest(); if (stop()) return null; } }
@@ -11819,17 +12153,24 @@ root.BFX = { qrCode: qrCode, qrSvg: qrSvg, packPlan: packPlan, unpackPlan: unpac
      floor    what it treads on: concrete, wood, gravel, dirt, grass, snow, sand, metal, water, mud
      space    where that is: dry, room, hall, street, forest, cave, open
      mass     kg; size, pitch and weight of the sounds follow from it
+     shoe     of a person: bare, soft (a rubber sole), hard (leather and a heel), boot, armour
+     kit      what a person carries, as the core names it: a rifle's sling clicks, a case on wheels rolls
+
+   No two feet sound alike. Every leg has a voice of its own: a little higher or lower, stronger or weaker, its heel and toe,
+   or its claws, a little closer together or further apart; and of each voice there are several takes, never the same one twice
+   in a row.
 
    The step comes first. Every sound is measured when it is made, and the others are set so many decibels below the step, so
    that none of them can cover it. Steps on a floor come from Ballistic Foley Lab (vendor/ballistic, B); shell, hide, wet skin,
    breath, cloth, servos and hydraulics are made here.
 
    ClioFoley(B).make(where) -> foley
-     where               { nature, floor, space, mass, legs, seed, body, breath, room: how much of each, 0 to 1 (0.5 as meant),
+     where               { nature, floor, space, mass, legs, seed, shoe, kit, body, breath, air, room: how much of each, 0 to 1 (0.5 as meant),
                           slow: true in slow motion, where all sounds lower and longer }
-     foley.hear(mark)    -> [{ t, key, i, gain, x, rate, part }]  what sounds because of a mark
+     foley.hear(mark)    -> [{ t, key, i, gain, send, cut, x, rate, part }]  what sounds because of a mark
                          mark { t: s, type: 'land', 'lift' or an event of the core, leg, who, down: m/s, drop: m, stands, speed, x: -1 to 1, far: m, lead, floor }
      foley.sound(key, i) -> { ch: Float32Array, hit: s, how }      made when first asked for
+     foley.first()       -> [[key, i]]                             the sounds it will need first, for making them ahead
      foley.echo()        -> { L, R } or null                       the space as an impulse response, wet level included
      foley.score(marks, seconds)  -> [event]                       a loop's marks, heard twice, the second time kept
      foley.mix(events, seconds, { lufs, peak }) -> { L, R, parts, lufs, gain }   the loop as sound, its end running into its beginning  */
@@ -11845,9 +12186,20 @@ root.BFX = { qrCode: qrCode, qrSvg: qrSvg, packPlan: packPlan, unpackPlan: unpac
     beast:     { name: 'Beast', foot: 'bare', heavy: 8, touch: [['floor', 0], ['claws', -13]], swing: ['hide', -27], breath: -22 },
     insect:    { name: 'Insect', foot: 'bare', heavy: 8, touch: [['taps', 0], ['floor', -6]], swing: ['shell', -21], lift: ['scratch', -23] },
     soft:      { name: 'Soft', foot: 'bare', heavy: 8, touch: [['squelch', 0], ['floor', -5]], swing: null, lift: ['suck', -10], breath: -26 },
-    servo:     { name: 'Light machine', foot: 'metal', dull: 5200, heavy: 5, touch: [['floor', 0], ['click', -14]], swing: ['servo', -22] },
-    hydraulic: { name: 'Heavy machine', foot: 'metal', dull: 3400, heavy: 16, touch: [['floor', 0], ['clank', -11]], swing: ['ram', -21], lift: ['release', -24] }
+    servo:     { name: 'Light machine', foot: 'metal', dull: 5200, heavy: 5, touch: [['floor', 0], ['click', -14]], swing: ['servo', -22], settle: ['hull', -23] },
+    hydraulic: { name: 'Heavy machine', foot: 'metal', dull: 3400, heavy: 16, touch: [['floor', 0], ['clank', -11]], swing: ['ram', -21], lift: ['release', -24], settle: ['hull', -17] }
   };
+  /* What a person has on his feet: Ballistic's foot, what else is heard when it lands (on hard ground only: 'hard'), when it
+     lifts and while it swings. 'heel' is the size of the heel against a leather shoe's: lower the larger. */
+  var SHOES = {
+    bare:   { name: 'Bare feet', foot: 'bare', hard: [['slap', -1]], swing: ['cloth', -33] },
+    soft:   { name: 'Soft soles', foot: 'shoe', hard: [['sole', -1]], lift: ['scuff', -25], swing: ['cloth', -32] },
+    hard:   { name: 'Hard heels', foot: 'shoe', hard: [['heel', -1]], heel: 1, swing: ['cloth', -33] },
+    boot:   { name: 'Boots', foot: 'boot', hard: [['heel', -2]], heel: 1.35, swing: ['leather', -29] },
+    armour: { name: 'Armour', foot: 'boot', hard: [['heel', -3]], heel: 1.6, touch: [['plate', -11]], swing: ['plates', -23] }
+  };
+  // the parts of a body that meet the ground when it goes down: [sound, dB for a tenth of the weight at 3 m/s]
+  var PARTS = { hip: ['flop', 3], back: ['flop', 2], shoulder: ['flop', 1], head: ['bone', 0], elbow: ['bone', -5], knee: ['bone', -1], hand: ['slap', -4], foot: ['floor', -5], gun: ['clatter', 2] };
   var FLOORS = { concrete: 0, wood: 0, gravel: -1, dirt: -3, grass: -5, snow: -4, sand: -5, metal: 0, water: -1, mud: -2 };      // how much softer a step is on each
   /* A space: how long it rings low, middle and high (s), how loud against what it answers (dB), how long until it does (ms),
      early answers, and the quiet sound of the place itself: level against the step, colour from and to (Hz). */
@@ -11896,18 +12248,41 @@ root.BFX = { qrCode: qrCode, qrSvg: qrSvg, packPlan: packPlan, unpackPlan: unpac
     if (B && !B.GROUNDS.plank) B.GROUNDS.plank = { hit: 'wood', sc: 0.6, thud: 1 };      // a board that does not creak at every step
     function hit(spec, sc, r, o) { return B._modal(spec, 0.02, sc, r, o || {}); }
 
+    var hardFloor = /^(concrete|wood|metal)$/;
+
     /* The sounds. Each: (r: random numbers, w: the place, T: seconds it lasts, for those that go with a movement) -> samples;
        .hit is where the moment falls in it. sz: the body's size against one of 40 kg, small bodies higher. */
     var MAKE = {
       floor: function (r, w, T, i, how) {
-        var f = w.floor === 'wood' && i % 7 ? 'plank' : w.floor, p = { kind: 'footsteps', ftFoot: w.foot || NATURES[w.nature].foot, ftSurface: f, ftMass: Math.max(0.5, w.mass * (w.legs > 2 ? 2 / w.legs : 1)), ftSteps: 1, ftGait: w.fast ? 'run' : 'walk', ftGear: 0, ftDist: 1, env: 'none', ground: 0 }, x = B.renderRaw(B.merge(B.DEFAULTS, p), w.seed * 1000 + i), e = x.events.filter(function (q) { return q.k === 'impact'; })[0], o = new Float32Array(x.L.length), k;
+        var f = w.floor === 'wood' && i % 7 ? 'plank' : w.floor, p = { kind: 'footsteps', ftFoot: w.foot || (w.nature === 'person' ? SHOES[w.shoe] : NATURES[w.nature]).foot, ftSurface: f, ftMass: Math.max(0.5, w.mass * (w.legs > 2 ? 2 / w.legs : 1) / Math.pow(w.pitch, 3)), ftSteps: 1, ftGait: w.fast ? 'run' : 'walk', ftGear: 0, ftDist: 1, env: 'none', ground: 0 }, x = B.renderRaw(B.merge(B.DEFAULTS, p), w.seed * 1000 + i), e = x.events.filter(function (q) { return q.k === 'impact'; })[0], o = new Float32Array(x.L.length), k;
         for (k = 0; k < o.length; k++) o[k] = 0.5 * (x.L[k] + x.R[k]) * x.peakPa; if (NATURES[w.nature].dull) o = filter(filter(o, 'low', NATURES[w.nature].dull), 'low', 1.3 * NATURES[w.nature].dull); o = level2(o); o.hit = e ? e.t : 0; how.engine = 'ballistic'; how.params = p; how.seed = w.seed * 1000 + i; return o;
       },
       // the heel's edge on a hard floor, and the ball of the foot after it
-      heel: function (r, w) { var o = new Float32Array(0.3 * SR), f = w.floor === 'wood' ? ['wood', 2.1] : w.floor === 'metal' ? ['steel', 1.1] : ['concrete', 0.8], t = w.floor === 'metal' ? 0.05 : 1, q = { maxModes: 5, noGrains: true, t60Scale: t }, sc = f[1] * (0.92 + 0.16 * r()); into(o, filter(hit(f[0], sc, r, q), 'low', 2900), 0, 1); into(o, filter(hit(f[0], 0.85 * sc, r, q), 'low', 1700), (w.fast ? 0.035 : 0.085) + 0.02 * r(), 0.35 + 0.15 * r()); o.hit = 0; return o; },
+      heel: function (r, w) { var o = new Float32Array(0.3 * SR), f = w.floor === 'wood' ? ['wood', 2.1] : w.floor === 'metal' ? ['steel', 1.1] : ['concrete', 0.8], t = w.floor === 'metal' ? 0.05 : 1, q = { maxModes: 5, noGrains: true, t60Scale: t }, h = w.heel || 1, sc = f[1] * (0.92 + 0.16 * r()) / h * w.pitch, roll = (w.fast ? 0.035 : 0.078) * w.roll; into(o, filter(hit(f[0], sc, r, q), 'low', 2900 / h), 0, 1); into(o, filter(hit(f[0], 0.85 * sc, r, q), 'low', 1700 / h), roll + 0.02 * r(), 0.30 + 0.22 * r()); o.hit = 0; return o; },
+      // a bare sole on a hard floor: flat and soft, the air pressed out from under it, and then the toes
+      slap: function (r, w) { var o = new Float32Array(0.25 * SR); function pat(at, g, f) { var n = Math.round(0.03 * SR), i, x = shaped(filter(filter(noise(n, r), 'low', f), 'low', 1.6 * f), function (u, t) { return Math.min(1, t / 0.0012) * Math.exp(-t / 0.0055); }); into(o, x, at, g); for (i = 0, x = new Float32Array(n * 2); i < x.length; i++) x[i] = Math.sin(TAU * (118 + 40 * Math.exp(-i / SR / 0.008)) * w.pitch * i / SR) * Math.exp(-i / SR / 0.014) * Math.min(1, i / 50); into(o, x, at, 0.55 * g); } pat(0, 1, 1500 * w.pitch * (0.9 + 0.2 * r())); pat((w.fast ? 0.03 : 0.075) * w.roll + 0.02 * r(), 0.3 + 0.2 * r(), 2100 * w.pitch); o.hit = 0; return o; },
+      // rubber: the shock is taken up, what is left is a dull push; and the edge that sticks a little when the foot leaves
+      sole: function (r, w) { var o = new Float32Array(0.25 * SR), f = 150 * w.pitch * (0.92 + 0.16 * r()), n = Math.round(0.07 * SR), i, x = new Float32Array(n); for (i = 0; i < n; i++) x[i] = Math.sin(TAU * f * i / SR) * Math.exp(-i / SR / 0.013) * Math.min(1, i / 130); into(o, x, 0, 1); into(o, shaped(filter(filter(noise(n, r), 'low', 760), 'high', 120), function (u, t) { return Math.min(1, t / 0.004) * Math.exp(-t / 0.011); }), 0, 1.5); into(o, shaped(filter(filter(noise(n, r), 'low', 900), 'high', 200), function (u, t) { return Math.min(1, t / 0.006) * Math.exp(-t / 0.012); }), (w.fast ? 0.035 : 0.085) * w.roll + 0.02 * r(), 0.5 + 0.2 * r()); o.hit = 0; return o; },
+      scuff: function (r) { var n = Math.round((0.03 + 0.03 * r()) * SR), o = shaped(filter(filter(noise(n, r), 'band', 1500 + 600 * r(), 0.9), 'low', 3800), function (u) { return Math.pow(Math.sin(PI * Math.pow(u, 0.5)), 2); }); o.hit = 0; return o; },
+      // plates of armour: two that touch when the foot comes down, and small ones that shift while the limb swings
+      plate: function (r, w) { var o = new Float32Array(0.16 * SR), t = 0, k; for (k = 0; k < 3; k++) { into(o, hit('steel', (1.5 + 0.9 * r()) * w.pitch, r, { maxModes: 5, t60Scale: 0.028, noGrains: true }), t, k ? 0.25 + 0.4 * r() : 1); t += 0.012 + 0.03 * r(); } o = filter(filter(o, 'low', 4200), 'high', 260); o.hit = 0; return o; },
+      plates: function (r, w, T) { var o = new Float32Array((T + 0.1) * SR), n = 3 + Math.floor(3 * r()), k; for (k = 0; k < n; k++) { var u = r() < 0.55 ? 0.05 + 0.22 * r() : 0.68 + 0.27 * r(); into(o, hit('steel', (2.0 + 1.6 * r()) * w.pitch, r, { maxModes: 4, t60Scale: 0.02, noGrains: true }), T * u, 0.2 + 0.8 * r() * r()); } o = filter(filter(o, 'low', 4600), 'high', 350); into(o, shaped(filter(filter(noise(Math.round(T * SR), r), 'high', 400), 'low', 2200), bell), 0, 0.12 * peak(o)); o.hit = 0; return o; },
+      // a boot's leather gives and holds, gives and holds
+      leather: function (r, w, T) { var n = Math.round(T * SR), x = new Float32Array(n), t = 0.08 * T, o = new Float32Array(n), e = (0.35 + 0.2 * r()) * T; while (t < e) { x[Math.round(t * SR)] = 0.4 + 0.6 * r(); t += (0.009 + 0.006 * r()) * (1 + 1.2 * t / T); } into(o, filter(x, 'band', 640 * w.pitch, 5), 0, 1); into(o, filter(x, 'band', 1480 * w.pitch, 6), 0, 0.6); var c = MAKE.cloth(r, w, T); into(o, c, 0, 0.5 * peak(o) / (peak(c) || 1)); o.hit = 0; return o; },
+      // a limb through the air: heard only when it is fast
+      air: function (r, w, T) { var n = Math.round(T * SR), o = shaped(filter(filter(filter(noise(n, r), 'band', 430 * w.pitch, 0.7), 'low', 1700), 'high', 120), function (u) { return Math.pow(bell(u), 1.6); }); o.hit = 0; return o; },
+      // what hangs on a sling, and small wheels
+      sling: function (r) { var o = new Float32Array(0.14 * SR), t = 0, k, n = 1 + Math.floor(2.4 * r()); for (k = 0; k < n; k++) { into(o, hit('steel', 3.1 + 1.4 * r(), r, { maxModes: 3, t60Scale: 0.022, noGrains: true }), t, 0.4 + 0.6 * r()); t += 0.02 + 0.05 * r(); } o = filter(o, 'low', 5200); o.hit = 0; return o; },
+      wheels: function (r, w, T) { var n = Math.round(T * SR), a = filter(filter(noise(n, r), 'low', 520), 'high', 90), b = filter(noise(n, r), 'low', 14), m = 0, i; for (i = 0; i < n; i++) m = Math.max(m, Math.abs(b[i])); for (i = 0; i < n; i++) a[i] *= 0.65 + 0.35 * b[i] / m; into(a, filter(hit('wood', 2.6, r, { maxModes: 3, noGrains: true }), 'low', 1500), (0.3 + 0.4 * r()) * T, 0.5 * peak(a) / 0.6); shaped(a, function (u) { return Math.min(1, u / 0.2, (1 - u) / 0.2); }); a.hit = 0; return a; },
+      // a machine's body comes down on its joints: a short low give, and what is bolted to it answers
+      hull: function (r, w) { var o = new Float32Array(0.4 * SR), n = Math.round(0.22 * SR), i, x = new Float32Array(n), f = 74 * w.low; for (i = 0; i < n; i++) x[i] = Math.sin(TAU * f * (1 + 0.25 * Math.exp(-i / SR / 0.04)) * i / SR) * Math.exp(-i / SR / 0.06) * Math.min(1, i / 600); into(o, x, 0, 0.7); into(o, filter(hit('steel', 0.42 * w.high * (0.9 + 0.2 * r()), r, { maxModes: 5, t60Scale: 0.05, noGrains: true }), 'low', 900), 0.01 + 0.02 * r(), 0.7); o.hit = 0; return o; },
+      // a body on the ground: weight without an edge; bone and joint: harder and shorter; and a thing that is let go of
+      flop: function (r, w) { var o = new Float32Array(0.35 * SR), n = Math.round(0.2 * SR), i, x = new Float32Array(n); for (i = 0; i < n; i++) x[i] = Math.sin(TAU * (52 * i / SR + 1.4 * (1 - Math.exp(-i / SR / 0.02)))) * Math.exp(-i / SR / 0.05) * Math.min(1, i / 150); into(o, x, 0, 1); into(o, shaped(filter(filter(noise(n, r), 'low', 520), 'high', 90), function (u, t) { return Math.min(1, t / 0.004) * Math.exp(-t / 0.028); }), 0, 2.6); into(o, MAKE.cloth(r, w, 0.16), 0.01, 0.5); if (w.shoe === 'armour' && w.nature === 'person') into(o, MAKE.plate(r, w), 0.004, 0.5); if (w.nature === 'servo' || w.nature === 'hydraulic') into(o, MAKE.clank(r, w), 0, 0.8); o.hit = 0; return o; },
+      bone: function (r, w) { var o = new Float32Array(0.2 * SR), n = Math.round(0.05 * SR), i, x = new Float32Array(n), f = 165 * (0.9 + 0.2 * r()); for (i = 0; i < n; i++) x[i] = Math.sin(TAU * f * i / SR) * Math.exp(-i / SR / 0.009) * Math.min(1, i / 40); into(o, x, 0, 1); into(o, shaped(filter(noise(n, r), 'low', 1500), function (u, t) { return Math.exp(-t / 0.005); }), 0, 0.8); if (w.shoe === 'armour' && w.nature === 'person') into(o, MAKE.plate(r, w), 0, 1.1); o.hit = 0; return o; },
+      clatter: function (r, w) { var o = new Float32Array(0.5 * SR), t = 0, k; for (k = 0; k < 4; k++) { into(o, hit('steel', (1.0 + 0.5 * r()), r, { maxModes: 7, t60Scale: 0.09, noGrains: true }), t, k ? (0.5 + 0.3 * r()) * Math.pow(0.6, k) : 1); t += (0.05 + 0.05 * r()) * Math.pow(0.75, k); } o = filter(o, 'low', hardFloor.test(w.floor) ? 5200 : 2000); o.hit = 0; return o; },
       // claw tips on the ground, two or three just after one another, each a hollow tube
-      taps: function (r, w) { var o = new Float32Array(0.16 * SR), n = 2 + (r() < 0.6), t = 0, k; for (k = 0; k < n; k++) { into(o, hit(CHITIN, w.high * (0.85 + 0.3 * r()), r), t, k ? 0.35 + 0.35 * r() : 1); t += 0.004 + 0.011 * r(); } o.hit = 0; return o; },
-      claws: function (r, w) { var o = new Float32Array(0.14 * SR), t = 0, k; for (k = 0; k < 3; k++) { into(o, hit(HORN, w.high * (0.8 + 0.4 * r()), r, { maxModes: 4 }), t, 0.5 + 0.5 * r()); t += 0.006 + 0.012 * r(); } o.hit = 0; return o; },
+      taps: function (r, w) { var o = new Float32Array(0.16 * SR), n = 2 + (r() < 0.6), t = 0, k; for (k = 0; k < n; k++) { into(o, hit(CHITIN, w.high * (0.85 + 0.3 * r()), r), t, k ? 0.35 + 0.35 * r() : 1); t += (0.004 + 0.011 * r()) * w.roll; } o.hit = 0; return o; },
+      claws: function (r, w) { var o = new Float32Array(0.14 * SR), t = 0, k; for (k = 0; k < 3; k++) { into(o, hit(HORN, w.high * (0.8 + 0.4 * r()), r, { maxModes: 4 }), t, 0.5 + 0.5 * r()); t += (0.006 + 0.012 * r()) * w.roll; } o.hit = 0; return o; },
       // a claw that lets go of the ground: small slips, quick at first
       scratch: function (r, w) { var T = 0.05 + 0.04 * r(), o = new Float32Array((T + 0.05) * SR), n = 9 + Math.floor(7 * r()), k; for (k = 0; k < n; k++) { var u = Math.pow(r(), 1.5); into(o, hit(CHITIN, w.high * (1.6 + 1.2 * r()), r, { maxModes: 2, t60Scale: 0.35 }), T * u, (1 - 0.8 * u) * (0.3 + 0.7 * r())); } o.hit = 0; return o; },
       // plates of the shell sliding on one another while the leg swings: a slip each time the joints have turned far enough
@@ -11947,44 +12322,75 @@ root.BFX = { qrCode: qrCode, qrSvg: qrSvg, packPlan: packPlan, unpackPlan: unpac
     function peak(b) { var m = 0, i; for (i = 0; i < b.length; i++) m = Math.max(m, Math.abs(b[i])); return m; }
     function bubble(o, at, a, g, r) { var f = 3.26 / a, d = 0.13 / a + 0.0072 * Math.pow(a, -1.5), n = Math.min(Math.round(5 / d * SR), o.length), s = Math.round(at * SR), ph = 0, up = 0.1 * r() * d, i; for (i = 0; i < n && s + i < o.length; i++) { var t = i / SR; ph += f * (1 + up * t) / SR; o[s + i] += g * Math.min(1, i / 40) * Math.sin(TAU * ph) * Math.exp(-d * t); } }
     // what the core's other events sound like: [sound, dB against a step]
-    var DEEDS = { impact: ['blow', 5], hit: ['blow', 5], strike: ['blow', 3], fall: ['blow', 6], drop: ['blow', 3], punch: ['whoosh', -9], throw: ['whoosh', -10], jump: ['swing', -12], grab: ['pat', -12], take: ['pat', -12], grip: ['pat', -14], place: ['knock', -8], putdown: ['knock', -8], splash: ['splash', 2] };
+    var DEEDS = { impact: ['blow', 5], hit: ['blow', 5], strike: ['blow', 3], fall: ['flop', 6], drop: ['blow', 3], punch: ['whoosh', -9], throw: ['whoosh', -10], knock: ['blow', 5], jump: ['swing', -12], grab: ['pat', -12], take: ['pat', -12], grip: ['pat', -14], place: ['knock', -8], putdown: ['knock', -8], splash: ['splash', 2] };
     var MANY = 6, TIMES = [0.1, 0.14, 0.2, 0.28, 0.4, 0.56, 0.8, 1.1, 1.6, 2.2, 3.1];
 
     function make(o) {
-      var w = { nature: NATURES[o.nature] ? o.nature : 'person', floor: o.floor in FLOORS ? o.floor : 'concrete', space: o.space in SPACES ? o.space : 'room', mass: o.mass || 72, legs: o.legs || 2, seed: (o.seed || 1) >>> 0, foot: o.foot, slow: !!o.slow, body: o.body == null ? 0.5 : o.body, breath: o.breath == null ? 0.5 : o.breath, room: o.room == null ? 0.5 : o.room };
-      var N = NATURES[w.nature], pool = {}, level = {}, rnd = B.rng(w.seed * 7 + 3), last = {}, mem = {}, F = { where: w };
+      var w = { nature: NATURES[o.nature] ? o.nature : 'person', floor: o.floor in FLOORS ? o.floor : 'concrete', space: o.space in SPACES ? o.space : 'room', mass: o.mass || 72, legs: o.legs || 2, seed: (o.seed || 1) >>> 0, foot: o.foot, shoe: o.shoe in SHOES ? o.shoe : 'hard', kit: o.kit || 'hands', slow: !!o.slow, air: o.air == null ? 0.5 : o.air, body: o.body == null ? 0.5 : o.body, breath: o.breath == null ? 0.5 : o.breath, room: o.room == null ? 0.5 : o.room };
+      var N = NATURES[w.nature], man = w.nature === 'person' ? SHOES[w.shoe] : null, swing = man ? man.swing : N.swing, lift = man ? man.lift : N.lift, foot = w.foot || (man || N).foot, pool = {}, level = {}, rnd = B.rng(w.seed * 7 + 3), last = {}, mem = {}, F = { where: w };
       w.high = clamp(Math.pow(40 / w.mass, 0.2), 0.5, 1.8); w.low = clamp(Math.pow(40 / w.mass, 0.12), 0.6, 1.5);
+      w.pitch = 1; w.roll = 1; w.heel = man && man.heel || 1;
+      // a voice for each leg, up to six of them: higher or lower, stronger or weaker, quicker or slower from heel to toe
+      var VOICES = Math.min(w.legs, 6), takes = w.legs > 2 ? 4 : MANY, vr = B.rng(w.seed * 131 + 7), voice = [], vi; for (vi = 0; vi < VOICES; vi++) { var wide = w.legs > 2 ? 1 : 0.5; voice.push({ pitch: 1 + wide * 0.11 * ((vi * 2 % VOICES) / Math.max(VOICES - 1, 1) * 2 - 1) + wide * 0.03 * (vr() - 0.5), dB: wide * 2.6 * (vr() - 0.5), roll: 0.72 + 0.56 * vr(), late: 0.005 * vr() }); }
+      function many(key) { return key.indexOf('~') > 0 ? takes : MANY; }
       function want(a) { return a <= 0 ? 0 : db((a - 0.5) * 24); }      // 0: off, 0.5: as meant, 1: 12 dB more
-      function place(key) { var p = key.split('/'), q = {}, k; for (k in w) q[k] = w[k]; if (p[1] && p[1] in FLOORS) q.floor = p[1]; if (p[2] === 'fast') q.fast = true; return q; }
+      function place(key) { var u = key.split('~'), p = u[0].split('/'), q = {}, k; for (k in w) q[k] = w[k]; if (u[1]) { var V = voice[+u[1]]; q.pitch = V.pitch; q.roll = V.roll; q.high = w.high * V.pitch; q.low = w.low * V.pitch; } if (p[1] && p[1] in FLOORS) q.floor = p[1]; if (p[2] === 'fast') q.fast = true; return q; }
       // a sound of the pool, as strong as every other of its key on average: 1 is the strength of a step
       F.sound = function (key, i) {
-        i = i % MANY; var s = pool[key] || (pool[key] = []); if (s[i]) return s[i]; var p = key.split('/'), how = { sound: p[0] }, T = +p[1] || 0, n = 0; for (var c = 0; c < key.length; c++) n = (n * 31 + key.charCodeAt(c)) % 65521;
+        i = i % many(key); var s = pool[key] || (pool[key] = []); if (s[i]) return s[i]; var p = key.split('~')[0].split('/'), how = { sound: p[0] }, T = +p[1] || 0, n = 0; for (var c = 0; c < key.length; c++) n = (n * 31 + key.charCodeAt(c)) % 65521;
         var b = MAKE[p[0]](B.rng(w.seed * 1000 + 17 * n + i), place(key), T, i, how); s[i] = { ch: b, hit: b.hit || 0, how: how }; return s[i];
       };
       F.level = function (key) { if (level[key] == null) { var a = 0, i; for (i = 0; i < 3; i++) a += Math.pow(strength(F.sound(key, 2 * i).ch), 2) / 3; level[key] = 1 / (Math.sqrt(a) || 1); } return level[key]; };
-      function event(m, key, dB, part, more) { var i; do i = Math.floor(rnd() * MANY); while (i === last[key]); last[key] = i; var e = { t: m.t, key: key, i: i, gain: db(dB + (rnd() - 0.5) * 2.4) * (more || 1), x: m.x || 0, rate: (w.slow ? 0.55 : 1) * (1 + (rnd() - 0.5) * 0.05), part: part, leg: m.leg, who: m.who }; return e; }
+      function event(m, key, dB, part, more) { var i; do i = Math.floor(rnd() * many(key)); while (i === last[key]); last[key] = i; var e = { t: m.t, key: key, i: i, gain: db(dB + (rnd() - 0.5) * 2.4) * (more || 1), send: m.wet || 1, cut: m.cut || 0, x: m.x || 0, rate: (w.slow ? 0.55 : 1) * (1 + (rnd() - 0.5) * 0.05), part: part, leg: m.leg, who: m.who }; return e; }
       function near(T) { var b = TIMES[0], i; for (i = 0; i < TIMES.length; i++) if (Math.abs(Math.log(TIMES[i] / T)) < Math.abs(Math.log(b / T))) b = TIMES[i]; return b; }
 
+      // the sounds of the first steps, for making them ahead of time
+      F.first = function () {
+        var out = [], keys = [], v, i; (man ? [['floor', 0]].concat(hardFloor.test(w.floor) ? man.hard : [], man.touch || []) : N.touch).forEach(function (q) { for (v = 0; v < VOICES; v++) keys.push(keyOf(q[0], w.floor, false, v)); });
+        if (lift) keys.push(lift[0]); if (swing) [0.2, 0.28, 0.4].forEach(function (t) { keys.push(swing[0] + '/' + t); }); if (N.settle) keys.push(N.settle[0]); for (i = 0; i < MANY; i++) keys.forEach(function (k) { if (i < many(k)) out.push([k, i]); }); return out;
+      };
+      function keyOf(name, fl, fast, v) { return name + (/^(floor|squelch|heel|slap|sole)$/.test(name) ? '/' + fl + (fast ? '/fast' : '') : '') + '~' + v; }
       F.hear = function (m) {
-        var out = [], id = (m.panel || 0) + ':' + (m.who || 0), k = id + ':' + m.leg, me = mem[id] || (mem[id] = { down: 0, y: null, stride: 0.9, breath: 0 }), lead = m.lead == null ? 1 : m.lead, g = lead * clamp(5 / (m.far || 5), 0.35, 1.6), fl = m.floor in FLOORS ? m.floor : w.floor;
+        var out = [], id = (m.panel || 0) + ':' + (m.who || 0), k = id + ':' + m.leg, me = mem[id] || (mem[id] = { down: 0, y: null, stride: 0.9, breath: 0 }), lead = m.lead == null ? 1 : m.lead, far = m.far || 5, g = lead * clamp(5 / far, 0.35, 1.6), fl = m.floor in FLOORS ? m.floor : w.floor;
         if (g < 0.004) return out;
+        // further off there is less of the sound itself and more of the place, and the air has taken the edge off it; what is on the far side of the body is a little covered by it
+        me.far = me.far ? me.far + 0.12 * (far - me.far) : far; var behind = clamp((far - me.far) / (0.12 * me.far), -1, 1); g *= db(-1.2 * behind); m.wet = clamp(Math.pow(far / 5, 0.55), 0.7, 2); m.cut = Math.round(19000 * Math.exp(-Math.max(0, far - 3) / 13) * (1 - 0.28 * behind)); if (m.cut > 17000) m.cut = 0;
+        var v = m.leg == null ? 0 : m.leg % VOICES, V = voice[v], pace = m.speed || 0;
         if (m.type === 'land') {
           // how hard: the speed the foot comes down with against its usual one, the height it came down by, how many share the weight, the pace
           me.down = me.down ? me.down + 0.15 * ((m.down || 0) - me.down) : m.down || 0; var y = m.at ? m.at[1] : 0, drop = me.y == null ? 0 : me.y - y; me.y = y;
-          var hard = Math.pow(clamp((m.down || 1e-3) / (me.down || 1), 0.6, 1.5), 0.5) * (drop > 0.05 ? 1 + 1.6 * Math.min(drop, 0.5) : drop < -0.05 ? 0.8 : 1) * (N.foot === 'shoe' ? clamp(Math.pow((m.speed || 1.3) / 1.4, 0.5), 0.6, 1.7) : 1);
+          var hard = Math.pow(clamp((m.down || 1e-3) / (me.down || 1), 0.6, 1.5), 0.5) * (drop > 0.05 ? 1 + 1.6 * Math.min(drop, 0.5) : drop < -0.05 ? 0.8 : 1) * (man ? clamp(Math.pow((pace || 1.3) / 1.4, 0.5), 0.6, 1.7) : 1) * db(V.dB);
           // not every foot alike: fore, hind, then those between
-          var n = w.legs > 2 ? w.legs : 0, acc = !n || N.foot === 'metal' ? 1 : m.nr === 1 ? 1 : m.nr === m.nrs ? 0.75 : 0.5; if (n && N.foot === 'metal') acc = m.leg % 2 ? 1 : 0.8;
-          N.touch.forEach(function (q) { if (q[0] === 'heel' && !/^(concrete|wood|metal)$/.test(fl)) return; var key = q[0] === 'floor' || q[0] === 'squelch' || q[0] === 'heel' ? q[0] + '/' + fl + (N.foot === 'shoe' && m.speed > 2.4 ? '/fast' : '') : q[0]; out.push(event(m, key, q[1] + (q[0] === 'floor' ? FLOORS[fl] : 0), 'steps', g * hard * acc)); });
-          // the breath goes with the stride: one to so many strides, as near as that comes to the breath of a body of this mass
-          if (N.breath && lead > 0.5 && want(w.breath) && (m.leg === (m.first || 0))) {
-            if (me.t != null && m.t > me.t) me.stride = clamp(m.t - me.t, 0.15, 3); me.t = m.t; var per = 1.7 * Math.pow(w.mass / 75, 0.2), many = Math.max(1, Math.round(per / me.stride)); if (me.breath % many === 0) { var T = near(many * me.stride * 0.92), e = event(m, 'breath/' + T, N.breath, 'breath', g * want(w.breath)); e.rate = clamp(T / (many * me.stride * 0.92), 0.8, 1.25); e.x *= 0.5; out.push(e); } me.breath++;
+          var n = w.legs > 2 ? w.legs : 0, acc = !n || foot === 'metal' ? 1 : m.nr === 1 ? 1 : m.nr === m.nrs ? 0.75 : 0.5; if (n && foot === 'metal') acc = m.leg % 2 ? 1 : 0.8;
+          (man ? [['floor', -2]].concat(hardFloor.test(fl) ? man.hard : [], man.touch || []) : N.touch).forEach(function (q, e) { var ev = event(m, keyOf(q[0], fl, !!man && pace > 2.4, v), q[1] + (q[0] === 'floor' ? FLOORS[fl] : 0), 'steps', g * hard * acc); if (e) ev.t += V.late; out.push(ev); });
+          var b = lead > 0.5 ? want(w.body) : 0;
+          // the weight arrives a moment after the foot
+          if (b && N.settle) { var h = event(m, N.settle[0], N.settle[1], 'body', g * b * acc * hard); h.t += 0.05 + 0.03 * rnd(); h.x *= 0.5; out.push(h); }
+          if (b && me.any != null && m.t > me.any) {
+            var half = clamp(m.t - me.any, 0.15, 1.2);
+            // half a step on, the arm of the other side passes the body: the sleeve brushes it. A long gun is held; its sling clicks instead, not at every step
+            if (man && /rifle|shotgun|launcher|flamer|chaingun/.test(w.kit)) { if (rnd() < 0.55) { var c = event(m, 'sling', -25, 'body', g * b * clamp(pace / 1.4, 0.4, 2)); c.t += 0.02 + 0.05 * rnd(); out.push(c); } }
+            else if (man && !/trolley/.test(w.kit)) { var a = event(m, (swing ? swing[0] : 'cloth') + '/0.2', (swing ? swing[1] : -33) - 3, 'body', g * b * clamp(pace / 1.4, 0.3, 2)); a.t += 0.42 * half; a.x *= -1; out.push(a); }
+            if (man && w.kit === 'trolley' && pace > 0.1) { var Tw = near(1.5 * half), r = event(m, 'wheels/' + Tw, -13, 'body', g * b * clamp(pace / 1.4, 0.3, 1.5)); r.rate = (w.slow ? 0.6 : 1) * clamp(Tw / (1.5 * half), 0.8, 1.25); out.push(r); }
+          }
+          me.any = m.t;
+          // the breath goes with the stride: one to so many strides, as near as that comes to the breath of a body of this mass. A person's is heard once he runs
+          var puff = N.breath || (man && pace > 2.2 ? -31 + 5 * Math.min(pace - 2.2, 2) : 0);
+          if (puff && lead > 0.5 && want(w.breath) && (m.leg === (m.first || 0))) {
+            if (me.t != null && m.t > me.t) me.stride = clamp(m.t - me.t, 0.15, 3); me.t = m.t; var per = (man ? 1.35 : 1.7) * Math.pow(w.mass / 75, 0.2), so = Math.max(1, Math.round(per / me.stride)); if (me.breath % so === 0) { var T = near(so * me.stride * 0.92), e = event(m, 'breath/' + T, puff, 'breath', g * want(w.breath)); e.rate = clamp(T / (so * me.stride * 0.92), 0.8, 1.25); e.x *= 0.5; out.push(e); } me.breath++;
           }
           if (me[k] != null) me['T' + k] = clamp(m.t - me[k], 0.06, 2);
         } else if (m.type === 'lift') {
-          me[k] = m.t; var T2 = me['T' + k] || 0.3, b = lead > 0.5 ? want(w.body) : 0, Tn = near(T2);
-          if (b && N.swing) { var s = event(m, N.swing[0] + '/' + Tn, N.swing[1], 'body', g * b); s.rate = (w.slow ? 0.8 : 1) * clamp(Tn / T2, 0.75, 1.35); if (N.swing[0] === 'servo') s.rate *= 1 + 0.05 * ((m.leg || 0) % 3 - 1); out.push(s); }
-          if (b && N.lift) out.push(event(m, N.lift[0], N.lift[1], 'body', g * b));
-        } else if (DEEDS[m.type]) { var d = DEEDS[m.type], key2 = d[0] === 'swing' ? N.swing ? N.swing[0] + '/0.4' : 'whoosh' : d[0]; if (key2 === 'splash') key2 = 'splash/water'; out.push(event(m, key2, d[1], 'deeds', g)); }
+          me[k] = m.t; var T2 = me['T' + k] || 0.3, b2 = lead > 0.5 ? want(w.body) : 0, Tn = near(T2);
+          if (b2 && swing) { var s = event(m, swing[0] + '/' + Tn, swing[1], 'body', g * b2); s.rate = (w.slow ? 0.8 : 1) * clamp(Tn / T2, 0.75, 1.35) * (V.pitch > 1 ? 1 : 0.97) * (swing[0] === 'servo' ? 1 + 0.6 * (V.pitch - 1) : 1); out.push(s); }
+          if (b2 && lift) out.push(event(m, lift[0], lift[1], 'body', g * b2));
+          // the air: what a limb stirs up grows with the sixth power of its speed, so that a walk is silent and a run is not
+          var wind = -47 + 60 * Math.log(Math.max(pace, 0.1) / 1.4) / Math.LN10; if (lead > 0.5 && want(w.air) && wind > -40) { var w2 = event(m, 'air/' + Tn, Math.min(wind, -16), 'air', g * want(w.air)); w2.rate = clamp(Tn / T2, 0.75, 1.35) * (w.slow ? 0.6 : 1); out.push(w2); }
+        } else if (m.type === 'thud') {
+          // one part of a body that goes down: as loud as it is heavy and fast
+          var P = PARTS[m.part] || PARTS.hip, q0 = P[0], key3 = q0 === 'floor' ? keyOf('floor', fl, false, 0) : q0 === 'slap' ? 'slap~0' : q0, dB3 = P[1] + (q0 === 'floor' ? FLOORS[fl] : 0.6 * FLOORS[fl]) + 20 * Math.log(clamp((m.hard || 1) / 3, 0.08, 2.2)) / Math.LN10 + (m.part === 'gun' || m.part === 'foot' ? 0 : 10 * Math.log(clamp((m.share || 0.1) / 0.1, 0.15, 2)) / Math.LN10);
+          if (dB3 > -30) { out.push(event(m, key3, dB3, 'deeds', g)); if (P[0] === 'flop' && !hardFloor.test(fl)) out.push(event(m, keyOf('floor', fl, false, 0), dB3 - 4, 'deeds', g)); }
+        } else if (DEEDS[m.type]) { var d = DEEDS[m.type], key2 = d[0] === 'swing' ? swing ? swing[0] + '/0.4' : 'whoosh' : d[0]; if (key2 === 'splash') key2 = 'splash/water'; out.push(event(m, key2, d[1], 'deeds', g)); }
         return out;
       };
 
@@ -11999,15 +12405,15 @@ root.BFX = { qrCode: qrCode, qrSvg: qrSvg, packPlan: packPlan, unpackPlan: unpac
       F.tone = function (n) { var s = SPACES[w.space], a = want(w.room); if (!s || !a) return null; var r = B.rng(w.seed + 5), o = [0, 1].map(function () { var x = filter(filter(noise(n, r), 'high', s.tone[1], 0.6, true), 'low', s.tone[2], 0.6, true), m = Math.max(1, Math.round(n / SR / 3)), p = r() * TAU, e = 0, i; for (i = 0; i < n; i++) { x[i] *= 1 + 0.25 * Math.sin(TAU * m * i / n + p); e += x[i] * x[i]; } e = db(s.tone[0]) * a / Math.sqrt(e / n || 1); for (i = 0; i < n; i++) x[i] *= e; return x; }); return { L: o[0], R: o[1] }; };
 
       F.score = function (marks, seconds) { var out = []; [0, 1].forEach(function (turn) { marks.forEach(function (m) { var q = {}, k; for (k in m) q[k] = m[k]; q.t = m.t + turn * seconds; F.hear(q).forEach(function (e) { if (turn) { e.t -= seconds; out.push(e); } }); }); }); return out; };
-      function lay(e, L, R, n) {      // one event into a loop of n samples
-        var s = F.sound(e.key, e.i), g = e.gain * F.level(e.key), p = clamp(0.6 * e.x, -0.7, 0.7), gl = g * Math.cos((p + 1) * PI / 4) * Math.SQRT2, gr = g * Math.sin((p + 1) * PI / 4) * Math.SQRT2, at = Math.round((e.t - s.hit / e.rate) * SR), m = Math.floor((s.ch.length - 1) / e.rate), i;
-        for (i = 0; i < m; i++) { var x = i * e.rate, a = Math.floor(x), v = s.ch[a] + (s.ch[a + 1] - s.ch[a]) * (x - a), k = (((at + i) % n) + n) % n; L[k] += v * gl; R[k] += v * gr; }
+      function lay(e, L, R, n, X, Y) {      // one event into a loop of n samples, and into what the space hears of it
+        var s = F.sound(e.key, e.i), g = e.gain * F.level(e.key), p = clamp(0.6 * e.x, -0.7, 0.7), gl = g * Math.cos((p + 1) * PI / 4) * Math.SQRT2, gr = g * Math.sin((p + 1) * PI / 4) * Math.SQRT2, at = Math.round((e.t - s.hit / e.rate) * SR), m = Math.floor((s.ch.length - 1) / e.rate), i, y = 0, lp = e.cut ? 1 - Math.exp(-TAU * e.cut / SR) : 1, sd = e.send || 1;
+        for (i = 0; i < m; i++) { var x = i * e.rate, a = Math.floor(x), v = s.ch[a] + (s.ch[a + 1] - s.ch[a]) * (x - a), k = (((at + i) % n) + n) % n; y += (v - y) * lp; L[k] += y * gl; R[k] += y * gr; X[k] += y * gl * sd; Y[k] += y * gr * sd; }
       }
       F.mix = function (events, seconds, o) {
         o = o || {}; var n = Math.round(seconds * SR), parts = {}, L = new Float32Array(n), R = new Float32Array(n), i, k; function part(name) { return parts[name] || (parts[name] = { L: new Float32Array(n), R: new Float32Array(n), n: 0 }); }
-        events.forEach(function (e) { var p = part(e.part); p.n++; lay(e, p.L, p.R, n); });
+        var X0 = new Float32Array(n), Y0 = new Float32Array(n); events.forEach(function (e) { var p = part(e.part); p.n++; lay(e, p.L, p.R, n, X0, Y0); });
         for (k in parts) for (i = 0; i < n; i++) { L[i] += parts[k].L[i]; R[i] += parts[k].R[i]; }
-        var E = F.echo(); if (E) { var P = part('space'), turns = Math.ceil(E.L.length / n) + 1, X = new Float32Array(n * turns), Y = new Float32Array(n * turns); for (i = 0; i < X.length; i++) { X[i] = L[i % n]; Y[i] = R[i % n]; } var c = B.fftConvolve(X, Y, E.L, E.R), z = n * (turns - 1); for (i = 0; i < n; i++) { P.L[i] = c.L[z + i]; P.R[i] = c.R[z + i]; L[i] += P.L[i]; R[i] += P.R[i]; } }
+        var E = F.echo(); if (E) { var P = part('space'), turns = Math.ceil(E.L.length / n) + 1, X = new Float32Array(n * turns), Y = new Float32Array(n * turns); for (i = 0; i < X.length; i++) { X[i] = X0[i % n]; Y[i] = Y0[i % n]; } var c = B.fftConvolve(X, Y, E.L, E.R), z = n * (turns - 1); for (i = 0; i < n; i++) { P.L[i] = c.L[z + i]; P.R[i] = c.R[z + i]; L[i] += P.L[i]; R[i] += P.R[i]; } }
         var T = F.tone(n); if (T) { parts.place = { L: T.L, R: T.R, n: 1 }; for (i = 0; i < n; i++) { L[i] += T.L[i]; R[i] += T.R[i]; } }
         L = filter(L, 'high', 30, 0.7, true); R = filter(R, 'high', 30, 0.7, true);
         // turned up or down as a whole, not squeezed: what is quiet stays quiet. Only the tips of the hardest blows are held down, by 5 dB at the most, for a few thousandths of a second
@@ -12018,7 +12424,7 @@ root.BFX = { qrCode: qrCode, qrSvg: qrSvg, packPlan: packPlan, unpackPlan: unpac
     }
     // how heavy a body of this leg length is likely to be, kg
     function weigh(nature, leg, legs) { return Math.round(75 * Math.pow(leg / 0.9, 3) * (legs > 2 ? NATURES[nature].heavy : 1)) || 1; }
-    return { make: make, weigh: weigh, NATURES: NATURES, FLOORS: FLOORS, SPACES: SPACES, strength: strength, lufs: lufs, SR: SR };
+    return { make: make, weigh: weigh, NATURES: NATURES, SHOES: SHOES, FLOORS: FLOORS, SPACES: SPACES, strength: strength, lufs: lufs, SR: SR };
   };
 });
 
@@ -12032,12 +12438,12 @@ root.BFX = { qrCode: qrCode, qrSvg: qrSvg, packPlan: packPlan, unpackPlan: unpac
      o { nature, floor, space, mass, body, breath, room, seed, lufs, focus: 'all' or 'lead', file, date, author }              */
 (function (root, factory) { if (typeof module === 'object' && module.exports) module.exports = factory(); else root.ClioSoundSheet = factory(); })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
-  var FLOOR = { flat: 'concrete', rough: 'dirt', stairs: 'wood', hills: 'grass' }, VERSION = '0.36.0';
+  var FLOOR = { flat: 'concrete', rough: 'dirt', stairs: 'wood', hills: 'grass' }, VERSION = '0.37.0';
   return function (Foley) {
     // what a model is likely to be made of, by its name and kind
     function guess(m) { if (!m || m.kind === 'person') return 'person'; if (m.kind === 'machine') return (m.legs || []).length > 4 || m.height > 1.4 ? 'hydraulic' : 'servo'; return (m.legs || []).length > 4 ? 'insect' : 'beast'; }
     function legs(m) { return m && m.kind !== 'person' && m.legs ? m.legs.map(function (n) { return +n.replace(/^\D*/, '') || 1; }) : null; }
-    function where(m, land, o) { var nature = o.nature && o.nature !== 'auto' ? o.nature : guess(m), nr = legs(m); return { nature: nature, floor: o.floor && o.floor !== 'auto' ? o.floor : FLOOR[land] || 'concrete', space: o.space || 'room', mass: o.mass || (m && m.kind !== 'person' ? Foley.weigh(nature, m.leg || 0.5 * (m.height || 1), nr.length) : nature === 'person' ? 72 : 90), legs: nr ? nr.length : 2, seed: o.seed || 1, slow: !!o.slow, body: o.body, breath: o.breath, room: o.room }; }
+    function where(m, land, o) { var nature = o.nature && o.nature !== 'auto' ? o.nature : guess(m), nr = legs(m); return { nature: nature, floor: o.floor && o.floor !== 'auto' ? o.floor : FLOOR[land] || 'concrete', space: o.space || 'room', mass: o.mass || (m && m.kind !== 'person' ? Foley.weigh(nature, m.leg || 0.5 * (m.height || 1), nr.length) : nature === 'person' ? 72 : 90), legs: nr ? nr.length : 2, seed: o.seed || 1, slow: !!o.slow, shoe: o.shoe && o.shoe !== 'auto' ? o.shoe : m && m.soldier ? 'boot' : 'hard', kit: o.kit || m && m.kit || 'hands', air: o.air, body: o.body, breath: o.breath, room: o.room }; }
     function make(sheet, o) {
       o = o || {}; var f = sheet.film, m = sheet.model, w = where(m, f.land, Object.assign({}, o, { seed: o.seed || f.seed || 1, slow: f.slow > 1 })), F = Foley.make(w), nr = legs(m), nrs = nr ? Math.max.apply(null, nr) : 0, two = sheet.panels && sheet.panels.length > 1, main = two ? sheet.panels.reduce(function (b, p, i) { return p.life > sheet.panels[b].life ? i : b; }, 0) : 0;
       // one figure leads: of two pictures the livelier one, of several people the first; the others are heard softly or not at all
@@ -12046,9 +12452,9 @@ root.BFX = { qrCode: qrCode, qrSvg: qrSvg, packPlan: packPlan, unpackPlan: unpac
       function r3(x) { return Math.round(x * 1000) / 1000; }
       var log = { format: 'clio-sound', version: 1, made_by: 'CLIo Motion ' + VERSION, doi: '10.5281/zenodo.25193046', engine: { name: 'Ballistic Foley Lab', version: '0.1.0', commit: '8ba1a10', doi: '10.5281/zenodo.25106204' }, author: o.author || 'Daniel Sandner', date: o.date || null, synthetic: 'every sound is computed; no recording is used', film: Object.assign({ file: o.file || null }, f), model: m, where: F.where, loudness: { lufs: r3(mix.lufs), gain: r3(mix.gain) },
         made: Object.keys(by).sort().map(function (k) { var q = k.split('#'); return Object.assign({ id: k }, F.sound(q[0], +q[1]).how); }), sounds: ev.sort(function (a, b) { return a.t - b.t; }).map(function (e) { return { t: Math.round(e.t * 1e4) / 1e4, id: e.key + '#' + e.i, part: e.part, leg: nr && m.legs[e.leg] || e.leg, db: r3(20 * Math.log(e.gain) / Math.LN10), x: r3(e.x), rate: r3(e.rate) }; }) };
-      var what = Foley.NATURES[w.nature].name.toLowerCase() + ', ' + w.floor + ', ' + w.space, title = (f.head || 'CLIo Motion') + (m && m.name ? ' (' + m.name + ')' : ''), comment = 'Motion and sound: CLIo Motion ' + VERSION + ', doi.org/10.5281/zenodo.25193046; steps with Ballistic Foley Lab 0.1.0, doi.org/10.5281/zenodo.25106204. Sound: ' + what + ', ' + w.mass + ' kg, seed ' + w.seed + '. No recordings.';
+      var what = Foley.NATURES[w.nature].name.toLowerCase() + (w.nature === 'person' ? ' in ' + Foley.SHOES[w.shoe].name.toLowerCase() : '') + ', ' + w.floor + ', ' + w.space, title = (f.head || 'CLIo Motion') + (m && m.name ? ' (' + m.name + ')' : ''), comment = 'Motion and sound: CLIo Motion ' + VERSION + ', doi.org/10.5281/zenodo.25193046; steps with Ballistic Foley Lab 0.1.0, doi.org/10.5281/zenodo.25106204. Sound: ' + what + ', ' + w.mass + ' kg, seed ' + w.seed + '. No recordings.';
       function wav(B) {      // 24 bits, 48 kHz, with bext, iXML and XMP as Ballistic writes them, and a mark at every step
-        var en = new TextEncoder(), land = marks.filter(function (c) { return c.type === 'land' && c.lead; }), b = new Uint8Array(B.encodeWav(mix.L, mix.R, { title: title, note: comment, date: (o.date || '2026-01-01T00:00:00').slice(0, 19), project: 'CLIo Motion', scene: f.idea || '', take: String(w.seed), tags: ['Foley/Footsteps', 'Foley/' + Foley.NATURES[w.nature].name], source: 'CLIo Motion', creator: o.author || 'Daniel Sandner', user: [['Nature', w.nature], ['Floor', w.floor], ['Space', w.space], ['Mass', w.mass + ' kg'], ['Seed', w.seed]] })), parts = [en.encode('adtl')], cue = new DataView(new ArrayBuffer(12 + 24 * land.length)), i;
+        var en = new TextEncoder(), land = marks.filter(function (c) { return c.type === 'land' && c.lead; }), b = new Uint8Array(B.encodeWav(mix.L, mix.R, { title: title, note: comment, date: (o.date || '2026-01-01T00:00:00').slice(0, 19), project: 'CLIo Motion', scene: f.idea || '', take: String(w.seed), tags: ['Foley/Footsteps', 'Foley/' + Foley.NATURES[w.nature].name], source: 'CLIo Motion', creator: o.author || 'Daniel Sandner', user: [['Nature', w.nature], ['Shoe', w.nature === 'person' ? w.shoe : 'none'], ['Floor', w.floor], ['Space', w.space], ['Mass', w.mass + ' kg'], ['Seed', w.seed]] })), parts = [en.encode('adtl')], cue = new DataView(new ArrayBuffer(12 + 24 * land.length)), i;
         cue.setUint32(0, 0x63756520); cue.setUint32(4, 4 + 24 * land.length, true); cue.setUint32(8, land.length, true);
         land.forEach(function (c, k) { var p = 12 + 24 * k, s = Math.round(c.t * 48000), t = en.encode((nr ? m.legs[c.leg] : c.side > 0 ? 'right foot' : 'left foot') + '\0'), l = new Uint8Array(12 + t.length + (t.length & 1)), d = new DataView(l.buffer); cue.setUint32(p, k + 1, true); cue.setUint32(p + 4, s, true); cue.setUint32(p + 8, 0x64617461); cue.setUint32(p + 20, s, true); l.set(en.encode('labl')); d.setUint32(4, 4 + t.length, true); d.setUint32(8, k + 1, true); l.set(t, 12); parts.push(l); });
         var n = parts.reduce(function (x, y) { return x + y.length; }, 0), out = new Uint8Array(b.length + cue.byteLength + 8 + n), v = new DataView(out.buffer), at = b.length; out.set(b); out.set(new Uint8Array(cue.buffer), at); at += cue.byteLength; out.set(en.encode('LIST'), at); v.setUint32(at + 4, n, true); at += 8; parts.forEach(function (p) { out.set(p, at); at += p.length; }); v.setUint32(4, out.length - 8, true); return out;
@@ -12071,7 +12477,7 @@ root.BFX = { qrCode: qrCode, qrSvg: qrSvg, packPlan: packPlan, unpackPlan: unpac
                   has no encoder that an .mp4 can hold                                                                              */
 var StageSound = function (a) {
   'use strict';
-  var B = window.BFX, Foley = ClioFoley(B), Sheet = ClioSoundSheet(Foley), SR = Foley.SR, set = { nature: 'auto', floor: 'auto', space: 'room', mass: 0, body: 0.5, breath: 0.5, room: 0.5, volume: 0.6 }, me = { on: false, set: set, Foley: Foley, Sheet: Sheet };
+  var B = window.BFX, Foley = ClioFoley(B), Sheet = ClioSoundSheet(Foley), SR = Foley.SR, set = { nature: 'auto', floor: 'auto', space: 'room', mass: 0, shoe: 'auto', body: 0.5, breath: 0.5, air: 0.5, room: 0.5, volume: 0.6 }, me = { on: false, set: set, Foley: Foley, Sheet: Sheet };
   var ac = null, out = null, wet = null, echo = null, place = null, F = null, key = '', kept = {}, busy = [], nr = null, nrs = 0;
   function db(x) { return Math.pow(10, x / 20); }
   function buffer(L, R) { var b = ac.createBuffer(R ? 2 : 1, L.length, SR); b.copyToChannel(L, 0); if (R) b.copyToChannel(R, 1); return b; }
@@ -12079,11 +12485,10 @@ var StageSound = function (a) {
   me.where = function () { var q = now(); return Sheet.where(q.m, q.land, Object.assign({}, set, { mass: set.mass || undefined, seed: q.seed, slow: q.slow > 1 })); };
   // a new place, body or floor: its sounds are made in the pauses between two pictures, the steps first
   function settle() {
-    var w = me.where(), k = JSON.stringify([w.nature, w.floor, w.space, w.mass, w.legs, w.seed, w.body, w.breath, w.room, w.slow]); if (k === key && F) return; key = k; F = Foley.make(w); kept = {}; var m = now().m; nr = Sheet.legs(m); nrs = nr ? Math.max.apply(null, nr) : 0;
+    var w = me.where(), k = JSON.stringify([w.nature, w.floor, w.space, w.mass, w.legs, w.seed, w.shoe, w.kit, w.body, w.breath, w.air, w.room, w.slow]); if (k === key && F) return; key = k; F = Foley.make(w); kept = {}; var m = now().m; nr = Sheet.legs(m); nrs = nr ? Math.max.apply(null, nr) : 0;
     var E = F.echo(); if (echo) echo.disconnect(); echo = null; if (E) { echo = ac.createConvolver(); echo.normalize = false; echo.buffer = buffer(E.L, E.R); wet.connect(echo); echo.connect(out); }
     if (place) { place.stop(); place = null; } var T = F.tone(6 * SR); if (T) { place = ac.createBufferSource(); place.buffer = buffer(T.L, T.R); place.loop = true; place.connect(out); place.start(); }
-    var N = Foley.NATURES[w.nature], list = N.touch.map(function (q) { return /floor|squelch|heel/.test(q[0]) ? q[0] + '/' + w.floor : q[0]; }); if (N.swing) [0.2, 0.28, 0.4].forEach(function (t) { list.push(N.swing[0] + '/' + t); }); if (N.lift) list.push(N.lift[0]);
-    busy = []; for (var i = 0; i < 6; i++) list.forEach(function (q) { busy.push([q, i]); }); a.tell('Making the sounds'); more(k);
+    busy = F.first(); a.tell('Making the sounds'); more(k);
   }
   function more(k) { if (k !== key) return; var t = performance.now(); while (busy.length && performance.now() - t < 10) { var q = busy.shift(); take(q[0], q[1]); } if (busy.length) setTimeout(function () { more(k); }, 6); else a.tell(''); }
   function take(k, i) { var id = k + '#' + i; return kept[id] || (kept[id] = { b: buffer(F.sound(k, i).ch), hit: F.sound(k, i).hit, g: F.level(k) }); }
@@ -12096,8 +12501,8 @@ var StageSound = function (a) {
   me.mark = function (m) {
     if (!me.on || !F || ac.state !== 'running') return; var q = Object.assign({}, m), t0 = ac.currentTime + 0.005; q.t = t0; q.lead = m.who ? 0.3 : 1; if (nr) { q.nr = nr[m.leg]; q.nrs = nrs; }
     F.hear(q).forEach(function (e) {
-      var s = take(e.key, e.i), n = ac.createBufferSource(), g = ac.createGain(), p = ac.createStereoPanner ? ac.createStereoPanner() : null, at = t0 - s.hit / e.rate; n.buffer = s.b; n.playbackRate.value = e.rate; g.gain.value = e.gain * s.g; n.connect(g);
-      if (p) { p.pan.value = Math.max(-0.7, Math.min(0.7, 0.6 * e.x)); g.connect(p); g = p; } g.connect(out); g.connect(wet); if (at < ac.currentTime) n.start(0, (ac.currentTime - at) * e.rate); else n.start(at); me.played = (me.played || 0) + 1;
+      var s = take(e.key, e.i), n = ac.createBufferSource(), g = ac.createGain(), p = ac.createStereoPanner ? ac.createStereoPanner() : null, at = e.t - s.hit / e.rate, sd = ac.createGain(); n.buffer = s.b; n.playbackRate.value = e.rate; g.gain.value = e.gain * s.g; if (e.cut) { var lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 0.5; lp.frequency.value = e.cut; n.connect(lp); lp.connect(g); } else n.connect(g);
+      if (p) { p.pan.value = Math.max(-0.7, Math.min(0.7, 0.6 * e.x)); g.connect(p); g = p; } g.connect(out); sd.gain.value = e.send || 1; g.connect(sd); sd.connect(wet); if (at < ac.currentTime) n.start(0, (ac.currentTime - at) * e.rate); else n.start(at); me.played = (me.played || 0) + 1;
     });
   };
 
@@ -12128,7 +12533,7 @@ var StageSound = function (a) {
 /* Model Stage: a model from elsewhere (.glb, with a skeleton) moved live by the motion core. */
 (function () {
   'use strict';
-  var M = MotionCore, R = GaitRig, G = ClioGlb, B = GaitBake(M, R), Models = ClioModel(M, G);
+  var M = MotionCore, R = GaitRig, G = ClioGlb, B = GaitBake(M, R), Models = ClioModel(M, G), Fall = ClioFall(M);
   function $(id) { return document.getElementById(id); }
   function clamp(x, a, b) { return x < a ? a : x > b ? b : x; }
   function note(t, bad) { $('note').textContent = t; $('note').classList.toggle('bad', !!bad); }
@@ -12251,7 +12656,7 @@ var StageSound = function (a) {
   }
 
   // ------------------------------------------------------------- who is on the stage
-  var set = { speed: 1.4, steer: 0, life: 1, crouch: 0, n: 1, show: 'model', kit: 'hands', seed: 7, watch: true, slow: false, paused: false, down: false, bones: false }, env = { terrain: height }, tr = null, tr2 = null, cast = [], STYLE = { bounce: 1, stride: 1, arm: 1, lean: 1, step: 1, snap: 0.3, life: 1 };
+  var set = { speed: 1.4, steer: 0, life: 1, crouch: 0, n: 1, show: 'model', kit: 'hands', seed: 7, watch: true, slow: false, paused: false, down: false, bones: false, blow: { push: 220, from: 'front', at: 'chest', out: false } }, env = { terrain: height }, tr = null, tr2 = null, cast = [], STYLE = { bounce: 1, stride: 1, arm: 1, lean: 1, step: 1, snap: 0.3, life: 1 };
   var cam = { yaw: 0.75, pit: 0.12, dist: 3.6, at: [0, 0.9, 0], dt: 0 };
   function person(k) {
     var ch = model ? model.character : M.CHARACTERS[M.KITS[set.kit].civil || set.kit === 'hands' ? 'person' : 'soldier'], S = M.createState(ch, env); M.setSeed(S, set.seed + 31 * k);
@@ -12268,7 +12673,7 @@ var StageSound = function (a) {
     var c = t.cast[k], up = c.up || (c.up = []), v = c.vy || (c.vy = []), at = t.clock + dt;
     S.events.forEach(function (e) { if (e.type !== 'land') { var o = { t: at, who: k, speed: S.v }; for (var q in e) if (typeof e[q] !== 'object' || q === 'pos') o[q] = e[q]; o.at = e.pos || [S.px, S.y || 0, S.pz]; mark(o); } });
     // the moment somebody who goes down reaches the floor
-    var y0 = c.pose.root && c.pose.root[1] - height(c.pose.root[0], c.pose.root[2]); if (y0 != null) { if (y0 < 0.42 * c.ch.L && !c.fell) { c.fell = true; mark({ t: at, who: k, type: 'fall', speed: S.v, at: c.pose.root.slice() }); } else if (y0 > 0.6 * c.ch.L) c.fell = false; }
+    var y0 = S.mode !== 'fall' && c.pose.root && c.pose.root[1] - height(c.pose.root[0], c.pose.root[2]); if (y0 != null) { if (y0 < 0.42 * c.ch.L && !c.fell) { c.fell = true; mark({ t: at, who: k, type: 'fall', speed: S.v, at: c.pose.root.slice() }); } else if (y0 > 0.6 * c.ch.L) c.fell = false; }
     S.legs.forEach(function (l, i) {
       var p = c.pose.legs[i], b = p.ball || p.ankle, air = !!l.swing && !p.planted, y = b[1]; if (up[i] != null && air !== up[i]) mark({ t: at, who: k, type: air ? 'lift' : 'land', leg: i, side: c.ch.legs[i].side, at: b.slice(), down: air ? 0 : Math.max(0, -(v[i] || 0)), speed: S.v, stands: S.legs.filter(function (q, e) { return c.pose.legs[e].planted; }).length });
       if (c.y0 && c.y0[i] != null) { var w = (y - c.y0[i]) / dt; v[i] = Math.min(w, 0.8 * (v[i] || 0)); } (c.y0 || (c.y0 = []))[i] = y; up[i] = air;
@@ -12439,7 +12844,13 @@ var StageSound = function (a) {
   function putBack(t) { var S = t.cast[0].S, near = t.table && Math.hypot(t.table.at[0] - S.px, t.table.at[2] - S.pz) < 0.75; if (!near) t.table = null; t.once.place = { at: near ? t.table.at : front(S, 0.5, 0.12, 0.92) }; }
   act('take', function () { var S = cast[0].S; if (S.v > 0.3 || set.speed > 0) { set.speed = 0; return note('Standing still first: press it again.'); } var had = S.item; [tr, tr2].forEach(function (t) { if (t) { if (had) putBack(t); else lay(t, nth); } }); if (!had) nth++; });
   act('hands', function () { set.close = !set.close; if (!set.close) { cam.hand = null; } });
-  act('drop', function () { if (set.down) up(); else { var h = cast[0].S.h; tell('die', { impulse: [2.4 * Math.cos(h + 2.8), 1.0, 2.4 * Math.sin(h + 2.8)] }); set.down = true; } });
+  // knocked down by a force: how hard, from where, and where it lands
+  var WAY = { front: Math.PI, back: 0, left: Math.PI / 2, right: -Math.PI / 2 };
+  function blow(t, who) { var c = t.cast[who || 0], b = set.blow, w = c.S.h + WAY[b.from] + 0.22 * Math.sin(7.3 * (t.clock || 0) + set.seed); return Fall.knock(c.S, c.ch, env, { push: [b.push * Math.cos(w), 0.03 * b.push, b.push * Math.sin(w)], at: b.at, out: b.out }); }
+  act('drop', function () { if (set.down) return up(); var said = null; [tr, tr2].forEach(function (t) { if (t) said = blow(t) || said; }); if (said === 'falls' || said === 'staggers') set.down = true; else if (said) note(said === 'sways' ? 'Too light: he only sways.' : 'He takes a few steps and stays up. Push harder.'); });
+  seg('from', function () { return set.blow.from; }, function (v) { set.blow.from = v; }); seg('where', function () { return set.blow.at; }, function (v) { set.blow.at = v; });
+  $('push').addEventListener('input', function () { set.blow.push = +this.value; sync(); }); segs.push(function () { var p = set.blow.push; $('push').value = p; $('pushOut').textContent = p + ' N s'; $('pushIs').textContent = p < 90 ? 'a nudge' : p < 160 ? 'a shove' : p < 300 ? 'a tackle' : p < 450 ? 'a horse kicks' : 'a car'; press($('out'), set.blow.out); });
+  act('out', function () { set.blow.out = !set.blow.out; });
   function box3(t) { t.guardT = 2.4; t.punches = ['jab', 'cross', 'hook']; }
   act('punch', function () { box3(tr); if (tr2) box3(tr2); }); act('other', function () { set.seed = 1 + Math.floor(Math.random() * 998); [tr, tr2].forEach(function (t) { if (t) t.cast.forEach(function (c, k) { M.setSeed(c.S, set.seed + 31 * k); }); }); });
   act('pause', function () { set.paused = !set.paused; }); act('slow', function () { set.slow = !set.slow; }); act('bones', function () { set.bones = !set.bones; });
@@ -12496,16 +12907,16 @@ var StageSound = function (a) {
 
   new MutationObserver(colours).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] }); if (window.matchMedia) matchMedia('(prefers-color-scheme: dark)').addEventListener('change', colours);
   // ------------------------------------------------------------- the sound
-  function heardNow() { var m = model; return { film: { land: land.kind, seed: set.seed, slow: set.slow ? 4 : 1 }, model: m ? { name: m.label || null, kind: m.kind || 'person', legs: m.legs ? m.legs.map(function (l) { return l.name; }) : ['R', 'L'], height: m.height, leg: m.character ? m.character.L * m.scale : null } : null }; }
+  function heardNow() { var m = model; return { film: { land: land.kind, seed: set.seed, slow: set.slow ? 4 : 1 }, model: m ? { name: m.label || null, kind: m.kind || 'person', legs: m.legs ? m.legs.map(function (l) { return l.name; }) : ['R', 'L'], height: m.height, leg: m.character ? m.character.L * m.scale : null, kit: set.kit, soldier: !beast() && m.base === 'soldier' } : { kind: 'person', legs: ['R', 'L'], height: 1.75, leg: 0.92, kit: set.kit, soldier: !(M.KITS[set.kit].civil || set.kit === 'hands') } }; }
   Sound = StageSound({ sheet: heardNow, tell: function (t) { $('soundSay').textContent = t; }, sync: function () { sync(); } });
   act('sound', function () { Sound.toggle(); });
-  [['madeOf', 'nature'], ['tread', 'floor'], ['space', 'space']].forEach(function (q) { seg(q[0], function () { return Sound.set[q[1]]; }, function (v) { Sound.put(q[1], v); }); });
-  [['volume', 'volume'], ['stir', 'body'], ['breath', 'breath'], ['echo', 'room']].forEach(function (q) { $(q[0]).addEventListener('input', function () { Sound.put(q[1], +this.value); }); segs.push(function () { var v = Sound.set[q[1]]; $(q[0]).value = v; $(q[0] + 'Out').textContent = v <= 0 ? 'off' : Math.round(100 * v) + '%'; }); });
+  [['madeOf', 'nature'], ['shoe', 'shoe'], ['tread', 'floor'], ['space', 'space']].forEach(function (q) { seg(q[0], function () { return Sound.set[q[1]]; }, function (v) { Sound.put(q[1], v); }); });
+  [['volume', 'volume'], ['stir', 'body'], ['breath', 'breath'], ['air', 'air'], ['echo', 'room']].forEach(function (q) { $(q[0]).addEventListener('input', function () { Sound.put(q[1], +this.value); }); segs.push(function () { var v = Sound.set[q[1]]; $(q[0]).value = v; $(q[0] + 'Out').textContent = v <= 0 ? 'off' : Math.round(100 * v) + '%'; }); });
   $('mass').addEventListener('change', function () { Sound.put('mass', Math.round(Math.pow(10, +this.value))); }); $('mass').addEventListener('input', function () { $('massOut').textContent = Math.round(Math.pow(10, +this.value)) + ' kg'; });
-  segs.push(function () { var w = Sound.where(), n = Sound.Foley.NATURES[w.nature].name + ' on ' + w.floor + '.'; press($('sound'), Sound.on); $('sound').textContent = Sound.on ? 'Sound is on' : 'Sound on'; $('mass').value = Math.log(w.mass) / Math.LN10; $('massOut').textContent = w.mass + ' kg'; $('heardAs').textContent = n; $('breathRow').hidden = !Sound.Foley.NATURES[w.nature].breath; Sound.refresh(); });
+  segs.push(function () { var w = Sound.where(), n = Sound.Foley.NATURES[w.nature].name + ' on ' + w.floor + '.'; press($('sound'), Sound.on); $('sound').textContent = Sound.on ? 'Sound is on' : 'Sound on'; $('mass').value = Math.log(w.mass) / Math.LN10; $('massOut').textContent = w.mass + ' kg'; $('heardAs').textContent = n; $('breathRow').hidden = !(Sound.Foley.NATURES[w.nature].breath || w.nature === 'person'); $('shoeRow').hidden = w.nature !== 'person'; Sound.refresh(); });
   // for tests and films: the clock in someone else's hands
   window.Stage = { set: set, cam: cam, show: show, hold: function (h) { held = h; }, advance: function (s) { while (s > 0) { advance(Math.min(s, 0.05)); s -= 0.05; } cam.hand = null; frame(); }, draw: frame, sync: sync, recast: recast, land: land, cast: function () { return cast; }, model: function () { return model; }, once: tell, sound: Sound };
-  Film = StageFilm({ set: set, cam: cam, cv: cv, fit: fit, grab: grab, paint: paint, viewFrom: viewFrom, troupe: troupe, run: run, lay: lay, putBack: putBack, box3: box3, recast: recast, colours: colours, sync: sync, tall: tallNow,
+  Film = StageFilm({ set: set, cam: cam, cv: cv, fit: fit, grab: grab, paint: paint, viewFrom: viewFrom, troupe: troupe, run: run, lay: lay, putBack: putBack, box3: box3, blow: blow, recast: recast, colours: colours, sync: sync, tall: tallNow,
     scale: function () { return model ? model.scale : 1; }, long: function () { return beast() ? longNow() : 0; }, model: function () { return model; }, first: function () { return tr; }, second: function (t) { if (t !== undefined) tr2 = t; return tr2; }, sound: function () { return Sound; }, heard: heardNow, flat: function () { return land.kind === 'flat'; }, level: function () { land.kind = 'flat'; }, hold: function (h) { held = filming = h; } });
   window.Stage.film = Film; $('mark').setAttribute('viewBox', '0 0 ' + EigensoundLogo.w + ' ' + EigensoundLogo.h); $('mark').firstElementChild.setAttribute('d', EigensoundLogo.d);
   seg('ideas', function () { return Film.on ? Film.idea : ''; }, function (v) { Film.pick(v); note(''); });

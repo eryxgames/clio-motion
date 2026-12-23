@@ -481,7 +481,7 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
       fight: { stance: [[-0.17, 0.05], [0.16, -0.03]] }       // on guard: right foot back, left foot forward
     },
     mech: {
-      id: 'mech', label: 'Heavy mech', kind: 'mech', L: 2.6, rootHeight: 2.8, crouchDrop: 0.32, runDrop: 0.04,
+      id: 'mech', label: 'Heavy mech', kind: 'mech', loose: 0.6, L: 2.6, rootHeight: 2.8, crouchDrop: 0.32, runDrop: 0.04,
       vmax: 5.4, viewH: 6.4, jumpH: 0.16, bob: 1.1, sway: 1, liftWalk: 0.09, liftRun: 0.18, runStride: 1.1,
       legs: [
         leg('R', 1, [0, 0, 0.60], [0.10, 0.62], 1.35, 1.50, [-1, 0.1, 0], MECH_FOOT),
@@ -554,7 +554,7 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
       mount: { type: 'jaw', n: 1, rate: 2, kick: 0, rise: 0, omega: 30, aimOmega: 10, min: -0.8, max: 0.6, yaw: 1.1, bodyKick: 0 }
     },
     spider: {
-      id: 'spider', label: 'Spider mech', kind: 'hex', L: 1.0, rootHeight: 0.95, crouchDrop: 0.45, runDrop: 0,
+      id: 'spider', label: 'Spider mech', kind: 'hex', loose: 0.7, L: 1.0, rootHeight: 0.95, crouchDrop: 0.45, runDrop: 0,
       saddle: { at: [-0.50, 0.40], stirrup: [0.22, -0.40, 0.30], hands: [0.32, 0.14, 0.17], reins: null },      // a seat behind the turret, footrests, two handles
       vmax: 2.6, viewH: 3.4, jumpH: 0.3, bob: 0.45, sway: 0.3, liftWalk: 0.26, liftRun: 0.26, runStride: 1,
       legs: [
@@ -764,11 +764,27 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
     for (var i = 0; i < HABITS.length + 3; i++) { var x = 2 * rnd(S) - 1; if (i >= 3) S.habit[HABITS[i - 3]] = S.seed ? x : 0; }      // (the first few of a new row are thrown away)
     for (i = 0; i < 8; i++) S.vary[i] = S.varyNow[i] = 0;
     S.look = newLook(); S.rest = { t: 0, wait: 0, side: 0, x: sp(0) };
+    S.beat = { on: false, k: 1, slow: [0, 0], own: [], to: [], off: [], at: [], high: [] }; for (i = 0; i < 8; i++) { x = 2 * rnd(S) - 1; S.beat.own.push(S.seed ? x : 0); S.beat.to.push(0); S.beat.off.push(0); S.beat.at.push([0, 0]); S.beat.high.push(0); }
     return S;
   }
   function newLook() { return { t: 0, wait: 0, yaw: 0, pitch: 0, eye: [0, 0], head: [sp(0), sp(0)] }; }
   // a foot has come down: a new set of small differences for the steps to come, each partly what it was before
   function newStep(S) { for (var i = 0; i < 8; i++) S.vary[i] = 0.75 * S.vary[i] + 0.66 * (2 * rnd(S) - 1); }
+
+  /* The rhythm of a walk. No body keeps time like a clock: the pace drifts, over some ten steps and over some fifty, and each
+     step comes a little sooner or later than its turn, one leg by habit always so; a step on more than two legs is also set
+     down a little beside its place, now higher, now lower. st.life (0..1) says how much of it there is, ch.loose how loosely
+     the body keeps time: a person least, more with more legs, which have less to lose by it, and a machine half as much. */
+  function newBeat(S, i) {
+    var b = S.beat; if (i < 2) { b.slow[0] = 0.90 * b.slow[0] + 0.755 * (2 * rnd(S) - 1); b.slow[1] = 0.985 * b.slow[1] + 0.30 * (2 * rnd(S) - 1); }      // (twice a stride, however many legs)
+    b.to[i] = 0.008 * b.own[i] + 0.014 * (2 * rnd(S) - 1); b.at[i] = [2 * rnd(S) - 1, 2 * rnd(S) - 1]; b.high[i] = 2 * rnd(S) - 1;
+  }
+  function beat(ch, S, gp, life, dt) {
+    var b = S.beat, n = ch.legs.length, i, a = life * looseOf(ch) * (1 - S.tread.on), kd; if (!n || a <= 0 && !b.on) return;      // (on stairs the treads set the time)
+    b.on = true; kd = decay(4.5 / gp.period, dt); b.k += (1 + 0.015 * a * (b.slow[0] + b.slow[1] - (ch.human ? 0 : 1.2)) - b.k) * kd; var k = ch.human ? b.k : Math.min(b.k, 1); gp.period *= k; gp.stride *= k;      // (never longer than legs that were measured to reach so far)
+    for (i = 0; i < n; i++) { b.off[i] += (a * b.to[i] - b.off[i]) * kd; gp.phases[i] = frac(gp.phases[i] + b.off[i] + 1); }
+  }
+  function looseOf(ch) { return ch.loose || (ch.human ? 0.85 : ch.legs.length < 4 ? 1.2 : ch.legs.length === 4 ? 1.5 : 2); }
 
   /* Where a person looks. Most of the time ahead along the way, now and then at the ground nearby or at something to
      the side; the eyes go first and the head follows part of the way. A turn is looked into before it is made. The head
@@ -814,7 +830,7 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
      Feet, though, are remembered in the world, so a planted foot stays put while the body turns. */
   function wrapPi(a) { a = (a + Math.PI) % TAU; if (a < 0) a += TAU; return a - Math.PI; }
   function frameNow(S) { return { ox: S.x, px: S.px, pz: S.pz, c: Math.cos(S.h), s: Math.sin(S.h), h: S.h }; }
-  function frameOf(S) { return S.mode === 'ladder' || S.mode === 'ledge' ? S.ladFrame : S.mode === 'ragdoll' ? S.rag.frame : frameNow(S); }
+  function frameOf(S) { return S.mode === 'ladder' || S.mode === 'ledge' ? S.ladFrame : S.mode === 'ragdoll' ? S.rag.frame : S.mode === 'fall' ? S.fall.frame : frameNow(S); }
   function l2w(fr, p) { var x = p[0] - fr.ox, z = p[2] || 0; return [fr.px + x * fr.c - z * fr.s, p[1], fr.pz + x * fr.s + z * fr.c]; }
   function w2l(fr, p) { var x = p[0] - fr.px, z = (p[2] || 0) - fr.pz; return [fr.ox + x * fr.c + z * fr.s, p[1], -x * fr.s + z * fr.c]; }
   var DIR_KEYS = { gaze: 1, look: 1, hside: 1, u: 1, f: 1, dir: 1, axis: 1, up: 1, side: 1, t1: 1, t2: 1 };
@@ -936,7 +952,7 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
     }
     S.a += (dv / dt - S.a) * decay(30 / Tn0, dt);
     S.v += dv;
-    var gp = gaitParams(ch, S, st, dt); gaitRoom(ch, S, gp, Math.abs(dz));
+    var gp = gaitParams(ch, S, st, dt); gaitRoom(ch, S, gp, Math.abs(dz)); beat(ch, S, gp, st.life || 0, dt);
     if (Tr.on > 0.01 && Tr.deep > 0) { gp.stride = lerp(gp.stride, 2 * Tr.many * Tr.deep, Tr.on * stairs); gp.period = Math.max(gp.stride / Math.max(S.v, 1e-4), 0.25 * gp.Tn); gp.stride = gp.period * S.v; }
     // jump: crouch (prep), leave the ground on a ballistic arc (air), absorb the landing with a spring (land)
     var J = S.jump, n = S.legs.length;
@@ -1132,7 +1148,8 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
         }
         // where the foot's place under the body will be when it lands: the body will have moved on and turned
         var fwd = S.v * tRem + 0.5 * S.a * tRem * tRem * (standing ? 0 : 1), ang = S.om * tRem, ca = Math.cos(ang), sa = Math.sin(ang);
-        var rr = restOf(i), rx = rr[0] + lead * dx, rz = rr[1] + lead * dz + lane[i], ch2 = Math.cos(ang / 2), sh2 = Math.sin(ang / 2);
+        var rr = restOf(i), rx = rr[0] + lead * dx, rz = rr[1] + lead * dz + lane[i], own2 = ch.human ? 0 : (st.life || 0) * looseOf(ch), ch2 = Math.cos(ang / 2), sh2 = Math.sin(ang / 2);
+        if (own2 > 0 && !standing) { rx += 0.008 * L * own2 * S.beat.at[i][0]; rz += 0.006 * L * own2 * S.beat.at[i][1]; }
         // on the move a person's feet come down nearer the middle line than they stand, as near as the legs are thick; no two steps quite alike
         if (ch.human) rz = lerp(rz, (ld.side > 0 ? 1 : -1) * Math.max(lerp(0.66, 0.56, gp.run) * Math.abs(rr[1]) + 0.012 * hb.width + 0.017 * vn[1], 0.95 * ch.thick), gp.moving * dx * dx * (1 - 0.7 * clamp(Math.abs(S.om) / 1.5, 0, 1)));
         if (dz) {
@@ -1145,7 +1162,8 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
         var tx = S.x + fwd * (dx * ch2 - dz * sh2) + rx * ca - rz * sa, tz = fwd * (dx * sh2 + dz * ch2) + rx * sa + rz * ca;
         if (standing && mvs > 1e-4) { var ahead = tRem + 0.09 * gp.Tn; tx += mvl[0] * ahead; tz += mvl[1] * ahead; }   // drifting: step to where the body is going
         if (stairs > 0 && !standing && Tr.edges.length && ld.foot) {
-          var way = Tr.way || (terrain(tx, tz) < sw.start[1] - 0.05 * L ? -1 : 1); if (sw.tread == null) { sw.tread = pickTread(Tr, tx, ld.foot, way, L, n === 2 && !S.legs[1 - i].swing ? S.legs[1 - i].ball[0] : null); Tr.off = clamp((sw.tread - tx) / gp.stride, -0.5, 0.5); }
+          var way = Tr.way || (terrain(tx, tz) < sw.start[1] - 0.05 * L ? -1 : 1); if (sw.tread == null || way > 0 && sw.s < 0.5 && Math.abs(sw.tread - tx) > 0.5 * L) {      // (chosen again when the body has slowed down meanwhile, and would not get there)
+            sw.tread = pickTread(Tr, tx, ld.foot, way, L, n === 2 && !S.legs[1 - i].swing ? S.legs[1 - i].ball[0] : null); Tr.off = clamp((sw.tread - tx) / gp.stride, -0.5, 0.5); }
           tx = lerp(tx, sw.tread, stairs * (1 - clamp(1.5 * Math.abs(S.om), 0, 1)) * clamp(2.6 - Math.abs(sw.tread - tx) / (0.3 * L), 0, 1));
         }
         /* Not onto another foot, nor across it. Any foot that will be on the ground when this one comes down - one
@@ -1177,6 +1195,7 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
           // nor onto what is too high to step up onto in one: the foot comes down this side of the rise, as far on as it can
           var ux = S.x + rr[0], lo = 0, hi = 1, um, it;
           for (it = 0; it < 8; it++) { um = 0.5 * (lo + hi); if (terrain(lerp(ux, tx, um), lerp(rr[1], tz, um)) > S.gRef.x + fall) hi = um; else lo = um; }
+          um = Math.sqrt((tx - ux) * (tx - ux) + (tz - rr[1]) * (tz - rr[1])); if (ld.foot && stairs > 0 && um > 1e-6) lo = Math.max(0, lo - ld.foot.toe / um);      // (with its toes this side of it too)
           tx = lerp(ux, tx, lo); tz = lerp(rr[1], tz, lo); ty = terrain(tx, tz);
         }
         if (over) ty = S.gRef.x;                                   // nothing there to step on: the foot goes out over the drop, and the body follows it down
@@ -1201,7 +1220,7 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
           }
         }
         var dist = Math.sqrt(Math.pow(tx - sw.start[0], 2) + Math.pow(tz - sw.start[2], 2));
-        var lift = L * lerp(ch.liftWalk, ch.liftRun, S.run) * st.step * clamp(dist / (0.3 * L), 0.2, 1) * (sw.manual ? 0.7 : 1);
+        var lift = L * lerp(ch.liftWalk, ch.liftRun, S.run) * st.step * clamp(dist / (0.3 * L), 0.2, 1) * (sw.manual ? 0.7 : 1) * (1 + 0.12 * own2 * S.beat.high[i]);
         var up = ty > sw.start[1];
         var ey = up ? 1 - Math.pow(1 - sw.s, 3) : Math.pow(sw.s, 3);    // rise early onto a ledge, drop late off one
         if (stairs > 0) ey = lerp(ey, up ? smooth(0, 0.68, sw.s) : smooth(0.28, 1, sw.s), stairs);      // (a person sets the foot down, and does not stamp)
@@ -1224,6 +1243,7 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
           lg.strike = lg.alpha; lg.slope = ld.foot ? slopeAt(terrain, bx, 0.5 * ld.foot.fb) : 0;
           lg.refY = gy;
           if (life > 0) newStep(S);
+          if (st.life > 0) newBeat(S, i);
           if (stairs > 0 && sw.start[1] - gy > 0.05 * L && !sw.manual) { var fell = Math.sqrt(2 * G * Math.min(sw.start[1] - gy, 0.4 * L)) * stairs; S.lean.v += 0.20 * fell; S.rise.v += 0.6 * fell; }      // and is caught
           var wl = toW(lg.ball); S.events.push({ type: 'land', leg: i, x: wl[0], y: gy, z: wl[2], hd: S.h, side: ld.side });
         } else { lg.ball = [bx, by, bz]; lg.refY = stairs > 0 && !over ? lerp(ty, lerp(sw.start[1], ty, ty < sw.start[1] ? smooth(0.10 - 0.2 * gp.run, 0.95 - 0.3 * gp.run, sw.s) : smooth(-0.10, 0.60, sw.s)), stairs) : ty; }      // (down a step the weight stays on the leg behind, and comes down late)
@@ -3593,9 +3613,13 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
     S.carry = null; S.item = null; S.actCrouch = 0; S.actBack = 0; S.actRise = 0; S.hopWant = 0;
     if (S.act && S.act.name !== 'reload') S.act = null;
   }
-  function stand(S, ch, env) { S.rag = null; leaveLadder(S, ch, env); }
+  function stand(S, ch, env) { S.rag = null; S.fall = null; S.shove = null; leaveLadder(S, ch, env); }
 
+  var api;                                       // what this file hands out: fall.js adds itself to it
   function step(S, ch, inp, st, env, dt) {
+    if (S.mode === 'fall') { api.fall.step(S, ch, inp, st, env, dt); return S.pose; }
+    if (api.fall) S.asked = { inp: inp, st: st };      // (what a body was at when it was knocked down)
+    if (S.shove) { inp = api.fall.before(S, ch, inp, env, dt); if (S.mode === 'fall') { api.fall.step(S, ch, inp, st, env, dt); return S.pose; } }
     if (ch.fish) { stepFish(S, ch, inp, st, env, dt); return S.pose; }
     if (ch.worm) { stepWorm(S, ch, inp, st, env, dt); return S.pose; }
     if (ch.blob) { stepBlob(S, ch, inp, st, env, dt); return S.pose; }
@@ -3623,12 +3647,13 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
     return b;
   }
 
-  return {
+  api = {
     G: G, CHARACTERS: CHARACTERS, createState: createState, setSeed: setSeed, step: step, enterLadder: enterLadder, leaveLadder: leaveLadder, stand: stand, place: place, enterSwim: enterSwim, leaveSwim: leaveSwim, enterFly: enterFly, leaveFly: leaveFly, grabLedge: grabLedge, mountUp: mountUp, dismount: dismount,
     // the numeric kernel on its own, for the ports in other languages to be checked against
     kernel: { clamp: clamp, lerp: lerp, frac: frac, smooth: smooth, decay: decay, spring: spring, ease: ease, idleNoise: idleNoise, idlePeriod: idlePeriod, gaitParams: gaitParams, reachChain: reachChain }, frameOf: frameOf, l2w: l2w, w2l: w2l, wrapPi: wrapPi,
     blendPose: blendPose, ik2: ik2, PROPS: PROPS, KITS: KITS, kitFits: kitFits, kitsOf: kitsOf, CRATE: CRATE, PUNCH: PUNCH, SWINGS: SWINGS, lob: lob, startReload: startReload, LAD_PH: LAD_PH, LAD_DUTY: LAD_DUTY, idlePeriod: idlePeriod
   };
+  return api;
 });
 
 </script>
