@@ -285,7 +285,7 @@ ground; knocked out, the head hits harder. Very hard blows turn a body right ove
 
 ### Up again
 
-Grown people do not all get up the same way, and one person not always the same way twice. Asked to stand up from the back,
+Grown people do not all get up the same way. Asked to stand up from the back,
 a quarter of 32 young adults used one and the same combination, straight up through sitting and squatting [35]. In another
 study the most common way was to push with one arm and reach with the other, the trunk coming forward with a turn, and to
 come up through a squat with one foot behind the other [36]. Older people, filmed with markers, sat up, or sat sideways, or
