@@ -28,6 +28,7 @@ def gait6(a):
         g["run"] = {"phases": [nx() for _ in range(n)], "duty": [nx(), nx()]}
     if nx():
         g["gallop"] = {"phases": [nx() for _ in range(n)], "duty": [nx(), nx()], "fr": nx(), "frMax": nx()}
+    ch["human"] = bool(nx())
     crouch, v = nx(), nx()
     s = cm.GaitState()
     s.run_want, s.run, s.gal_want, s.gal = bool(nx()), nx(), bool(nx()), nx()

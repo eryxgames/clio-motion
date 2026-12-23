@@ -609,6 +609,32 @@ static double aim_from(cm_state *S, const cm_character *ch, const cm_bctx *B, co
 }
 
 typedef struct { int on; double p[3], k, pole[3]; } hand_over;
+
+/* Where a person looks (js/core.js, lookTick). Most of the time ahead along the way, now and then at the ground nearby or at something to
+   the side; the eyes go first and the head follows part of the way. A turn is looked into before it is made. */
+static void look_tick(cm_state *S, const cm_style *st, double dt, const cm_gait_params *gp, double free_, const double from[3], const double *target) {
+  double life = st->life, yaw = 0, pitch = 0, ay, hy;
+  int share = 1;
+  if (target) {
+    yaw = cm_clamp(atan2(target[2] - from[2], target[0] - from[0]), -1.35, 1.35);
+    pitch = cm_clamp(atan2(target[1] - from[1], sqrt(pow(target[0] - from[0], 2) + pow(target[2] - from[2], 2))), -0.9, 0.7);
+  } else if (life > 0) {
+    S->look.t += dt;
+    if (S->look.t >= S->look.wait) {
+      double a = cm_rnd(S), b = cm_rnd(S), c = cm_rnd(S), d = cm_rnd(S), side = cm_lerp(0.55, cm_lerp(0.48, 0.30, gp->run), gp->moving);
+      if (a < side) { S->look.yaw = (b < 0.5 ? -1 : 1) * cm_lerp(0.25, 1.05, fabs(2 * b - 1)) * (1 - 0.3 * gp->run); S->look.pitch = -0.12 + 0.28 * c; S->look.wait = 0.6 + 2.4 * d; }
+      else if (a < side + 0.17) { S->look.yaw = 0.3 * (b - 0.5); S->look.pitch = -0.42 - 0.18 * c; S->look.wait = 0.35 + 0.6 * d; }
+      else { S->look.yaw = 0.24 * (b - 0.5); S->look.pitch = -0.04 - 0.14 * c; S->look.wait = 1.2 + 2.8 * d; }
+      S->look.wait *= 1 - 0.35 * S->habit[CM_HABIT_LOOK]; S->look.t = 0;
+    }
+    yaw = life * S->look.yaw + cm_clamp(0.55 * S->om, -0.5, 0.5) * life; pitch = life * S->look.pitch; share = 0;
+  }
+  yaw *= free_; pitch *= free_;
+  S->look.eye[0] += (yaw - S->look.eye[0]) * cm_decay(45, dt); S->look.eye[1] += (pitch - S->look.eye[1]) * cm_decay(45, dt);
+  /* the head's part of a glance: a quarter of a small one, most of a large one */
+  ay = fabs(yaw); hy = share ? 0.85 * ay : 0.25 * fmin(ay, 0.17) + 0.80 * fmax(ay - 0.17, 0);
+  cm_spring_step(&S->look.head[0], yaw < 0 ? -hy : hy, 8.5, 1, dt); cm_spring_step(&S->look.head[1], (share ? 0.7 : 0.6) * pitch, 8.5, 1, dt);
+}
 static void pos_event(cm_state *S, const cm_frame *fr, int type, const double local[3], int has_target, const double target[3], int which) {
   cm_event e;
   double d[3];
@@ -953,7 +979,7 @@ static int body_step(cm_state *S, const cm_character *ch, const cm_input *inp, c
     const cm_gait_params *gp = &B.gp;
     const kit_def *kit = held_kit(S, ch);
     cm_action *act = &S->action;
-    double e = S->armed.x, breath, chest[3], hl, hr_, head[3], piv[3], W, tws, rs = -1, q = 0, eP[2], eH[2], tk = 0, gA, swing, gz, fa[3], fal, g0[3];
+    double e = S->armed.x, breath, chest[3], hl, hr_, head[3], piv[3], W, tws, tg = 0, cr = 0, eh, hyw, hpt, eyw, ept, *hb = S->habit, *vn = S->vary_now, rs = -1, q = 0, eP[2], eH[2], tk = 0, gA, swing, gz, fa[3], fal, g0[3];
     double *hold[2] = { 0, 0 }, hp[3], pumped[3], rk_l[3] = { 0, 0, 0 };
     cm_action *rk;
     int an, np = 0, in_hand, s, ih;
@@ -970,6 +996,16 @@ static int body_step(cm_state *S, const cm_character *ch, const cm_input *inp, c
     W = aim_from(S, ch, &B, piv, cm_lerp(0.5, 1, e), dt) + st->bounce * 0.012 * gp->moving * sin(2 * TAU * S->phase) + 0.25 * FL;
     /* the turn of everything above the hips: sideways aim plus whatever the action adds */
     tws = S->twist.x + AC.tw;
+    /* a person on the move: the shoulders turn against the hips, with the arms (tg: positive, to the right). A weapon being aimed, or anything held in both
+       hands, keeps them still. cr: the right arm's place in its swing (1: forward) */
+    eh = kit && kit->n > 0 ? (kit->civil ? 0.3 : 1) * e : 0;
+    S->aim_k += ((B.has_aim ? 1 : 0) - S->aim_k) * cm_decay(12, dt);
+    if (B.human) {
+      cr = cos(TAU * (B.psi - cm_lerp(0.50, 0.38, gp->run))) * B.dx;
+      tg = -cm_lerp(0.085, 0.26, gp->run) * gp->moving * (1 + 0.2 * hb[CM_HABIT_TURN] + 0.2 * vn[5]) * (1 - eh * cm_lerp(0.7, 1, S->aim_k)) * (1 - 0.8 * (S->carry ? 1 : 0)) * (1 - S->guard.x) * cr;
+      if (kit && kit->n > 0 && kit->props[0] == CM_PROP_TROLLEY) tg = 0;      /* its wheels are on the ground */
+      tws += tg;
+    }
 
     /* the action in progress: rs is how far through the reload of gun act->gun we are, q how far through any other */
     if (S->act == CM_ACT_RELOAD && kit) {
@@ -1193,17 +1229,26 @@ static int body_step(cm_state *S, const cm_character *ch, const cm_input *inp, c
     }
     /* reins or handles, unless the hand is busy */
     if (B.has_hands) for (i = 0; i < 2; i++) if (!HO[i].on || !(HO[i].k > 0)) { HO[i].on = 1; twp(u, B.hands[i], chest, -tws, HO[i].p); HO[i].k = 1 - eH[i]; set3(HO[i].pole, -0.2, -1, i == 0 ? 0.5 : -0.5); }
-    swing = st->arm * 0.2 * gp->moving * B.leg0_side * S->leg[0].fwd * (1 - 0.7 * e);
+    swing = B.human ? 0 : st->arm * 0.2 * gp->moving * B.leg0_side * S->leg[0].fwd * (1 - 0.7 * e);
     for (s = 0; s < 2; s++) {
       int side = s == 0 ? 1 : -1;
-      double sh[3], th, el, eb[3], fr_[3], hk, hand[3], pole[3], p0[3], p1[3], mid[3], end[3];
+      double sh[3], th, el, ao = 0, ai = 0, eb[3], fr_[3], hk, hand[3], pole[3], p0[3], p1[3], mid[3], end[3];
       set3(sh, chest[0] + u[0] * -0.04, chest[1] + u[1] * -0.04, chest[2] + u[2] * -0.04);
       sh[0] -= side * swing * ch->torso_shoulder_w; sh[2] = chest[2] + side * ch->torso_shoulder_w;
       /* nothing in the hand: the arm swings against the leg on its own side */
       th = -st->arm * (0.42 + 0.45 * gp->run) * gp->moving * S->leg[s].fwd + lean * 0.3 + 0.9 * S->air_b - 0.6 * B.prep - 0.6 * FL * S->flinch_dir;
       el = 0.22 + 1.25 * gp->run + 0.35 * fmax(0, th) + 0.3 * S->crouch + 0.4 * S->air_b + 0.6 * fabs(FL);
-      set3(eb, sh[0] + sin(th) * ch->arm_upper, sh[1] - cos(th) * ch->arm_upper, sh[2] + side * 0.03);
-      set3(fr_, eb[0] + sin(th + el) * ch->arm_lower, eb[1] - cos(th + el) * ch->arm_lower, eb[2]);
+      if (B.human) {
+        /* a person's arms: further back than forward, the elbow more bent behind; going forward the hand comes in, going back the elbow goes out */
+        double ca2 = side > 0 ? cr : -cr, w1 = gp->moving, amp = st->arm * (1 + 0.18 * hb[CM_HABIT_ARM] + 0.12 * side * hb[CM_HABIT_ARM_SIDE] + 0.16 * vn[s + 2]);
+        th = w1 * (amp * cm_lerp(0.40, 0.86, gp->run) * ca2 - cm_lerp(0.06, 0.17, gp->run)) + lean * cm_lerp(0.3, 1, gp->run) + 0.9 * S->air_b - 0.6 * B.prep - 0.6 * FL * S->flinch_dir
+          + 0.035 * B.idle * cm_idle_noise(S->t, B.P, 7 + 2 * s);
+        el = cm_lerp(0.24 + w1 * (0.12 + 0.13 * ca2), 1.62 - 0.33 * ca2, gp->run) + (0.14 * hb[CM_HABIT_ELBOW] + 0.10 * side * hb[CM_HABIT_ELBOW_SIDE] + 0.12 * vn[4]) * (0.4 + 0.6 * gp->run)
+          + 0.3 * S->crouch + 0.4 * S->air_b + 0.6 * fabs(FL) + 0.04 * B.idle * cm_idle_noise(S->t, B.P, 8 + 2 * s);
+        ao = cm_lerp(0.13 + 0.04 * ca2 * w1, 0.31 - 0.12 * ca2, gp->run) + 0.06 * hb[CM_HABIT_OUT]; ai = cm_lerp(0.02 + 0.10 * ca2 * w1, 0.44 + 0.36 * ca2, gp->run);
+      }
+      set3(eb, sh[0] + sin(th) * cos(ao) * ch->arm_upper, sh[1] - cos(th) * cos(ao) * ch->arm_upper, sh[2] + side * (B.human ? sin(ao) * ch->arm_upper : 0.03));
+      set3(fr_, eb[0] + sin(th + el) * cos(ai) * ch->arm_lower, eb[1] - cos(th + el) * cos(ai) * ch->arm_lower, eb[2] - side * sin(ai) * ch->arm_lower);
       {
         /* a hand that hangs beside the hip stays outside it, however the body leans over it (the thigh goes out to the side in a side step) */
         double hz2 = B.hip[s][2], kz2 = 0.5 * (B.hip[s][2] + B.knee[s][2]), zh = side > 0 ? fmax(hz2, kz2) : fmin(hz2, kz2);
@@ -1213,7 +1258,7 @@ static int body_step(cm_state *S, const cm_character *ch, const cm_input *inp, c
       }
       hk = hold[s] ? eH[s] : 0;
       if (hold[s]) lerp3(fr_, hold[s], hk, hand); else copy3(hand, fr_);
-      set3(p0, -1, -0.25, side * 0.2); set3(p1, -0.5, -0.9, side * 0.6); lerp3(p0, p1, hk, pole);
+      set3(p0, -1, -0.25, side * (B.human ? cm_lerp(0.2, 0.7, gp->run) : 0.2)); set3(p1, -0.5, -0.9, side * 0.6); lerp3(p0, p1, hk, pole);
       if (HO[s].on && HO[s].k > 0) { lerp3(hand, HO[s].p, HO[s].k, hand); lerp3(pole, HO[s].pole, HO[s].k, pole); }
       cm_ik2(sh, hand, ch->arm_upper, ch->arm_lower, pole, mid, end);
       /* sideways aim: everything above the hips turns about the spine */
@@ -1248,9 +1293,17 @@ static int body_step(cm_state *S, const cm_character *ch, const cm_input *inp, c
     }
     pose->has_item = S->has_item;
     if (S->has_item) { copy3(pose->item.c, arms[S->item_hand].hand); pose->item.hand = S->item_hand; pose->item.kind = S->item_kind; }
-    gz = W * 0.6 * e * (1 - gA) + 0.3 * B.idle * cm_idle_noise(S->t, B.P, 5.0);
+    gz = W * 0.6 * (ch->human ? eh : e) * (1 - gA) + 0.3 * B.idle * cm_idle_noise(S->t, B.P, 5.0);
     copy3(pose->chest, chest); copy3(pose->head, head);
-    set3(g0, cos(gz), sin(gz), 0); twd(u, g0, tws, pose->gaze);
+    /* the head: it goes round with the aim, not with the shoulders' swing (a sixth of that is left in it), and looks where the person looks */
+    hyw = tws; hpt = gz; eyw = tws; ept = gz;
+    if (ch->human && B.on_ground) {
+      double tgt[3];
+      if (inp->has_look) cm_to_l(&B.fr, inp->look, tgt);
+      look_tick(S, st, dt, gp, (1 - eh * S->aim_k) * (1 - gA) * (an ? 0.3 : 1), head, inp->has_look ? tgt : 0);
+      hyw = tws - 0.84 * tg + S->look.head[0].x; hpt = gz + S->look.head[1].x + 0.05 * hb[CM_HABIT_CHIN]; eyw = tws - tg + S->look.eye[0]; ept = gz + S->look.eye[1];
+    }
+    set3(g0, cos(hpt), sin(hpt), 0); twd(u, g0, hyw, pose->gaze); set3(g0, cos(ept), sin(ept), 0); twd(u, g0, eyw, pose->look); twd(u, zax, hyw, pose->hside); pose->has_look = 1;
     copy3(pose->u, u); twd(u, f, tws, pose->f); twd(u, zax, tws, pose->side);
 
     /* the grenade: on the belt until the hand has it, and let go at the top of the swing */
@@ -1302,7 +1355,7 @@ static int body_step(cm_state *S, const cm_character *ch, const cm_input *inp, c
 
     /* the pose, worked out in the body's frame, goes to the world: points are moved and turned, directions only turned */
     point_w(&B.fr, pose->chest); point_w(&B.fr, pose->head); point_w(&B.fr, pose->grenade);
-    dir_w(&B.fr, pose->gaze); dir_w(&B.fr, pose->u); dir_w(&B.fr, pose->f); dir_w(&B.fr, pose->side);
+    dir_w(&B.fr, pose->gaze); dir_w(&B.fr, pose->look); dir_w(&B.fr, pose->hside); dir_w(&B.fr, pose->u); dir_w(&B.fr, pose->f); dir_w(&B.fr, pose->side);
     for (s = 0; s < 2; s++) { point_w(&B.fr, arms[s].shoulder); point_w(&B.fr, arms[s].elbow); point_w(&B.fr, arms[s].hand); }
     for (i = 0; i < np; i++) {
       cm_prop_pose *pw = &props[i];

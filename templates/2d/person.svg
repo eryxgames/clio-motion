@@ -3,58 +3,58 @@
  <title>CLIo Motion drawing template: Person</title>
  <sodipodi:namedview pagecolor="#ffffff" bordercolor="#999999" inkscape:document-units="px" showgrid="false"/>
  <g inkscape:groupmode="layer" id="clio-guides-person" inkscape:label="Guide: Person (locked, leave as it is)" sodipodi:insensitive="true">
-  <line x1="28" y1="747.76" x2="532" y2="747.76" stroke="#b9bec6" stroke-width="1"/>
+  <line x1="28" y1="748.31" x2="532" y2="748.31" stroke="#b9bec6" stroke-width="1"/>
   <g id="clio-figure" opacity="0.38">
-   <line x1="167.92" y1="218.64" x2="164.51" y2="332.27" stroke="rgb(53,63,81)" stroke-width="37.63" stroke-linecap="round"/>
-   <line x1="164.51" y1="332.27" x2="161.34" y2="438.06" stroke="rgb(53,63,81)" stroke-width="33.71" stroke-linecap="round"/>
-   <circle cx="161.34" cy="438.06" r="16.46" fill="rgb(150,113,87)"/>
-   <line x1="162.51" y1="398.88" x2="192.75" y2="568.68" stroke="rgb(41,46,57)" stroke-width="61.15" stroke-linecap="round"/>
-   <line x1="192.75" y1="568.68" x2="111.55" y2="716.4" stroke="rgb(41,46,57)" stroke-width="45.47" stroke-linecap="round"/>
-   <line x1="88.03" y1="732.08" x2="170.35" y2="732.08" stroke="rgb(21,21,24)" stroke-width="36.06" stroke-linecap="round"/>
-   <line x1="170.35" y1="734.04" x2="197.79" y2="734.04" stroke="rgb(21,21,24)" stroke-width="31.36" stroke-linecap="round"/>
-   <line x1="162.51" y1="398.88" x2="162.51" y2="398.88" stroke="rgb(47,53,66)" stroke-width="76.83" stroke-linecap="round"/>
-   <line x1="163.1" y1="379.29" x2="165.45" y2="300.92" stroke="rgb(61,72,92)" stroke-width="94.08" stroke-linecap="round"/>
-   <line x1="165.45" y1="300.92" x2="167.57" y2="230.39" stroke="rgb(61,72,92)" stroke-width="105.06" stroke-linecap="round"/>
-   <line x1="167.92" y1="218.64" x2="167.92" y2="218.64" stroke="rgb(61,72,92)" stroke-width="51.74" stroke-linecap="round"/>
-   <circle cx="205.01" cy="128.23" r="5.49" fill="rgb(34,37,43)"/>
-   <circle cx="169.26" cy="120.45" r="41.16" fill="rgb(171,130,99)"/>
-   <circle cx="160" cy="105.28" r="35.28" fill="rgb(46,34,25)"/>
-   <circle cx="205.01" cy="128.23" r="5.49" fill="rgb(34,37,43)"/>
-   <line x1="162.51" y1="398.88" x2="192.75" y2="568.68" stroke="rgb(53,59,74)" stroke-width="61.15" stroke-linecap="round"/>
-   <line x1="192.75" y1="568.68" x2="111.55" y2="716.4" stroke="rgb(53,59,74)" stroke-width="45.47" stroke-linecap="round"/>
-   <line x1="88.03" y1="732.08" x2="170.35" y2="732.08" stroke="rgb(27,27,31)" stroke-width="36.06" stroke-linecap="round"/>
-   <line x1="170.35" y1="734.04" x2="197.79" y2="734.04" stroke="rgb(27,27,31)" stroke-width="31.36" stroke-linecap="round"/>
-   <line x1="167.92" y1="218.64" x2="164.51" y2="332.27" stroke="rgb(68,81,104)" stroke-width="37.63" stroke-linecap="round"/>
-   <line x1="164.51" y1="332.27" x2="161.34" y2="438.06" stroke="rgb(68,81,104)" stroke-width="33.71" stroke-linecap="round"/>
-   <circle cx="161.34" cy="438.06" r="16.46" fill="rgb(193,146,112)"/>
+   <line x1="165.84" y1="213" x2="162.48" y2="324.89" stroke="rgb(53,63,81)" stroke-width="37.06" stroke-linecap="round"/>
+   <line x1="162.48" y1="324.89" x2="159.36" y2="429.06" stroke="rgb(53,63,81)" stroke-width="33.2" stroke-linecap="round"/>
+   <circle cx="159.36" cy="429.06" r="16.21" fill="rgb(150,113,87)"/>
+   <line x1="160.51" y1="390.48" x2="163.98" y2="560.25" stroke="rgb(41,46,57)" stroke-width="60.22" stroke-linecap="round"/>
+   <line x1="163.98" y1="560.25" x2="110.75" y2="717.43" stroke="rgb(41,46,57)" stroke-width="44.78" stroke-linecap="round"/>
+   <line x1="87.76" y1="732.98" x2="168.23" y2="732.98" stroke="rgb(21,21,24)" stroke-width="35.51" stroke-linecap="round"/>
+   <line x1="168.23" y1="734.89" x2="195.06" y2="734.89" stroke="rgb(21,21,24)" stroke-width="30.88" stroke-linecap="round"/>
+   <line x1="160.51" y1="390.48" x2="160.51" y2="390.48" stroke="rgb(47,53,66)" stroke-width="75.66" stroke-linecap="round"/>
+   <line x1="161.09" y1="371.19" x2="163.41" y2="294.03" stroke="rgb(61,72,92)" stroke-width="92.64" stroke-linecap="round"/>
+   <line x1="163.41" y1="294.03" x2="165.49" y2="224.58" stroke="rgb(61,72,92)" stroke-width="103.45" stroke-linecap="round"/>
+   <line x1="165.84" y1="213" x2="165.84" y2="213" stroke="rgb(61,72,92)" stroke-width="50.95" stroke-linecap="round"/>
+   <circle cx="203.05" cy="113.23" r="5.4" fill="rgb(34,37,43)"/>
+   <circle cx="167.16" cy="116.32" r="40.53" fill="rgb(171,130,99)"/>
+   <circle cx="154.03" cy="104.74" r="34.74" fill="rgb(46,34,25)"/>
+   <circle cx="203.05" cy="113.23" r="5.4" fill="rgb(34,37,43)"/>
+   <line x1="160.51" y1="390.48" x2="163.98" y2="560.25" stroke="rgb(53,59,74)" stroke-width="60.22" stroke-linecap="round"/>
+   <line x1="163.98" y1="560.25" x2="110.75" y2="717.43" stroke="rgb(53,59,74)" stroke-width="44.78" stroke-linecap="round"/>
+   <line x1="87.76" y1="732.98" x2="168.23" y2="732.98" stroke="rgb(27,27,31)" stroke-width="35.51" stroke-linecap="round"/>
+   <line x1="168.23" y1="734.89" x2="195.06" y2="734.89" stroke="rgb(27,27,31)" stroke-width="30.88" stroke-linecap="round"/>
+   <line x1="165.84" y1="213" x2="162.48" y2="324.89" stroke="rgb(68,81,104)" stroke-width="37.06" stroke-linecap="round"/>
+   <line x1="162.48" y1="324.89" x2="159.36" y2="429.06" stroke="rgb(68,81,104)" stroke-width="33.2" stroke-linecap="round"/>
+   <circle cx="159.36" cy="429.06" r="16.21" fill="rgb(193,146,112)"/>
   </g>
   <g id="clio-bones" fill="none" stroke="#d6217f" stroke-width="1.4">
-   <circle id="clio-joint-head" cx="169.26" cy="120.45" r="41.16"/>
-   <line id="clio-bone-torso" x1="163.1" y1="379.29" x2="168.39" y2="202.96"/>
-   <circle id="clio-joint-torso" cx="163.1" cy="379.29" r="47.04"/>
-   <line id="clio-bone-upperArm" x1="167.92" y1="218.64" x2="164.51" y2="332.27"/>
-   <circle id="clio-joint-upperArm" cx="167.92" cy="218.64" r="18.82"/>
-   <line id="clio-bone-forearm" x1="164.51" y1="332.27" x2="161.34" y2="438.06"/>
-   <circle id="clio-joint-forearm" cx="164.51" cy="332.27" r="16.86"/>
-   <line id="clio-bone-thigh" x1="162.51" y1="398.88" x2="192.75" y2="568.68"/>
-   <circle id="clio-joint-thigh" cx="162.51" cy="398.88" r="30.58"/>
-   <line id="clio-bone-shin" x1="192.75" y1="568.68" x2="111.55" y2="716.4"/>
-   <circle id="clio-joint-shin" cx="192.75" cy="568.68" r="22.74"/>
-   <line id="clio-bone-foot" x1="88.03" y1="732.08" x2="197.79" y2="732.08"/>
-   <circle id="clio-joint-foot" cx="88.03" cy="732.08" r="18.03"/>
+   <circle id="clio-joint-head" cx="167.16" cy="116.32" r="40.53"/>
+   <line id="clio-bone-torso" x1="161.09" y1="371.19" x2="166.3" y2="197.57"/>
+   <circle id="clio-joint-torso" cx="161.09" cy="371.19" r="46.32"/>
+   <line id="clio-bone-upperArm" x1="165.84" y1="213" x2="162.48" y2="324.89"/>
+   <circle id="clio-joint-upperArm" cx="165.84" cy="213" r="18.53"/>
+   <line id="clio-bone-forearm" x1="162.48" y1="324.89" x2="159.36" y2="429.06"/>
+   <circle id="clio-joint-forearm" cx="162.48" cy="324.89" r="16.6"/>
+   <line id="clio-bone-thigh" x1="160.51" y1="390.48" x2="163.98" y2="560.25"/>
+   <circle id="clio-joint-thigh" cx="160.51" cy="390.48" r="30.11"/>
+   <line id="clio-bone-shin" x1="163.98" y1="560.25" x2="110.75" y2="717.43"/>
+   <circle id="clio-joint-shin" cx="163.98" cy="560.25" r="22.39"/>
+   <line id="clio-bone-foot" x1="87.76" y1="732.98" x2="195.06" y2="732.98"/>
+   <circle id="clio-joint-foot" cx="87.76" cy="732.98" r="17.76"/>
   </g>
   <g id="clio-labels" font-family="sans-serif" font-size="11" fill="#a3175f">
-   <text x="215.42" y="123.45">Head</text>
-   <text x="217.79" y="294.13">Torso</text>
-   <text x="190.03" y="278.45">Upper arm</text>
-   <text x="184.78" y="388.16">Forearm and hand</text>
-   <text x="213.21" y="486.78">Thigh</text>
-   <text x="179.89" y="645.54">Shin</text>
-   <text x="165.94" y="735.08">Foot</text>
+   <text x="212.69" y="119.32">Head</text>
+   <text x="215.02" y="287.38">Torso</text>
+   <text x="187.69" y="271.95">Upper arm</text>
+   <text x="182.52" y="379.98">Forearm and hand</text>
+   <text x="197.35" y="478.36">Thigh</text>
+   <text x="164.75" y="641.84">Shin</text>
+   <text x="164.16" y="735.98">Foot</text>
   </g>
-  <line id="clio-scale" x1="70" y1="833" x2="462" y2="833" stroke="#444a54" stroke-width="2"/>
+  <line id="clio-scale" x1="70" y1="833" x2="456" y2="833" stroke="#444a54" stroke-width="2"/>
   <g font-family="sans-serif" font-size="11" fill="#444a54">
-   <text id="clio-scale-length" x="470" y="837">1 m</text>
+   <text id="clio-scale-length" x="464" y="837">1 m</text>
    <text x="70" y="855">Draw each part in the layer that has its name, over the figure.</text>
    <text x="70" y="869">The figure faces right. A line is a bone; the circle is its joint.</text>
    <text x="70" y="883">One drawing serves both sides. An empty layer keeps its plain shape.</text>

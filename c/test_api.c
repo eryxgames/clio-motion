@@ -161,6 +161,28 @@ int main(void) {
     check(darts == 1 && st[5] == 3 && st[0] > 1.0, "a fish with no water given swims, and darts once when told", "water");
     free(p); free(f);
   }
+  {
+    /* what came with 0.33: people. The same seed is the same person; another is not; a point is looked at */
+    void *a = malloc((size_t)cm_body_size()), *b = malloc((size_t)cm_body_size()), *d = malloc((size_t)cm_body_size());
+    double v[CM_NIN] = { 0 }, ja[12 * CM_MAX_JOINTS], jb[12 * CM_MAX_JOINTS], jd[12 * CM_MAX_JOINTS], same = 0, other = 0, at[3] = { 3, 1.6, 3 };
+    int i, k, n = 0, head = -1;
+    cm_body_init(a, "person", NULL); cm_body_init(b, "person", NULL); cm_body_init(d, "person", NULL);
+    cm_body_life(a, 1, 7); cm_body_life(b, 1, 7); cm_body_life(d, 1, 8);
+    v[0] = 1.4;
+    for (i = 0; i < 240; i++) {
+      cm_body_step(a, i ? NULL : v, 1.0 / 60); cm_body_step(b, i ? NULL : v, 1.0 / 60); cm_body_step(d, i ? NULL : v, 1.0 / 60);
+      n = cm_body_joints(a, ja); cm_body_joints(b, jb); cm_body_joints(d, jd);
+      for (k = 0; k < 12 * n; k++) { same = fmax(same, fabs(ja[k] - jb[k])); other = fmax(other, fabs(ja[k] - jd[k])); }
+    }
+    check(n > 0 && same == 0 && other > 0.05, "two people with one seed are one person, with another seed another", "life");
+    v[0] = 0; cm_body_reset(a); cm_body_look(a, at);
+    for (i = 0; i < 120; i++) cm_body_step(a, i ? NULL : v, 1.0 / 60);
+    n = cm_body_joints(a, ja);
+    for (k = 0; k < n; k++) if (!strcmp(cm_body_joint_name(a, k), "Head")) head = k;
+    /* (a joint's x axis is its right-hand side) */
+    check(head >= 0 && fabs(atan2(-ja[12 * head + 3], ja[12 * head + 5]) - 0.785 * 0.85) < 0.05, "a point to look at turns the head towards it", "life");
+    free(a); free(b); free(d);
+  }
   printf("C interface for other languages (%s): %d characters, %d wrong\n", cm_version(), bodies, bad);
   return bad ? 1 : 0;
 }

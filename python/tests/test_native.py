@@ -59,7 +59,7 @@ def replay(path):
     g = [float(x) for x in lines[1].split()[1:]]
     nw = int(g[0])
     waves, wall = [g[1 + 4 * k: 5 + 4 * k] for k in range(nw)], ((g[2 + 4 * nw], g[3 + 4 * nw]) if g[1 + 4 * nw] else None)
-    changes, calls, mchanges, mcalls, wants, style, mname, ladder, more = {}, {}, {}, {}, [], None, None, None, {}
+    changes, calls, mchanges, mcalls, wants, style, mname, ladder, more, seed = {}, {}, {}, {}, [], None, None, None, {}, 0
     for ln in lines[2:]:
         w = ln.split()
         if not w:
@@ -71,7 +71,8 @@ def replay(path):
         elif w[0] in ("c", "d"):
             (calls if w[0] == "c" else mcalls).setdefault(int(w[1]), []).append([float(x) for x in w[2:]])
         elif w[0] == "s":
-            style = dict(zip(("bounce", "stride", "arm", "lean", "step", "snap", "still"), (float(x) for x in w[1:8])))
+            style = dict(zip(("bounce", "stride", "arm", "lean", "step", "snap", "still", "life"), (float(x) for x in w[1:9])))
+            seed = int(float(w[9]))
         elif w[0] == "m":
             mname = w[1]
         elif w[0] == "l":
@@ -88,6 +89,8 @@ def replay(path):
 
     def make(name):
         b = native.Body(name, style)
+        if seed:
+            b.life((style or {}).get("life", 0), seed)
         b.ground_waves(waves, wall)
         if len(g) > 5 + 4 * nw and g[4 + 4 * nw]:
             b.water(g[5 + 4 * nw])
@@ -125,6 +128,8 @@ def replay(path):
             b.dive(extra[10])
             if extra[11]:
                 b.dart()
+        if len(extra) >= 16:                                 # and with 0.33: look
+            b.look(extra[13:16] if extra[12] else None)
         if b.step_numbers(1 / hz, inp) != 0:
             return n, wrong + 1, worst, "step %d failed" % i
         for e in b.events():

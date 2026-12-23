@@ -13,7 +13,7 @@
 #define MAXW 8
 #define MAXV 900
 #define MAXLINE 20000
-#define NIN 94
+#define NIN 98
 
 typedef struct { int n; double w[MAXW][4]; int wall; double wx, wh; int water; double level; } ground;
 static double surface(double x, double z, void *user) { (void)x; (void)z; return ((const ground *)user)->level; }
@@ -55,6 +55,7 @@ static void inputs(const double *v, cm_input *in) {
   in->take = w[63] != 0; c3(in->take_at, w + 64); in->take_hand = (int)w[67]; in->take_item = (int)w[68];
   in->place = w[69] != 0; c3(in->place_at, w + 70);
   in->dive = w[73]; in->dart = w[74] != 0;
+  in->has_look = w[75] != 0; memcpy(in->look, w + 76, 3 * sizeof(double));
 }
 static void put3(double *v, int *n, const double *p) { v[(*n)++] = p[0]; v[(*n)++] = p[1]; v[(*n)++] = p[2]; }
 
@@ -103,6 +104,7 @@ static int flatten(const cm_pose *P, double *v) {
   if (b == CM_BODY_BIPED && !P->climbing && !P->down && !P->swimming) { v[n++] = P->grenade_held; put3(v, &n, P->grenade); }
   if (hd) put3(v, &n, P->head);
   v[n++] = P->base.heading;
+  if (P->has_look) put3(v, &n, P->hside);
   if (P->has_item) { put3(v, &n, P->item.c); v[n++] = P->item.hand; v[n++] = P->item.kind; }
   if (b == CM_BODY_BEAST) v[n++] = P->jaw;
   v[n++] = P->lean;
@@ -113,6 +115,7 @@ static int flatten(const cm_pose *P, double *v) {
     if (l->has_target) put3(v, &n, l->target);
     if (l->has_foot) put3(v, &n, l->toe);
   }
+  if (P->has_look) put3(v, &n, P->look);
   if (P->has_mantle) { put3(v, &n, P->mantle_c); v[n++] = P->mantle_r; put3(v, &n, P->mantle_tip); }
   for (i = 0; i < P->n_mounts; i++) { const cm_mount_pose *m = &P->mount[i]; put3(v, &n, m->base); put3(v, &n, m->dir); v[n++] = m->flash; put3(v, &n, m->joint); v[n++] = m->side; put3(v, &n, m->tip); }
   if (b == CM_BODY_BEAST || b == CM_BODY_QUAD) put3(v, &n, P->neck);
@@ -247,7 +250,7 @@ static int play(const char *path, int *samples, double *worst) {
       if (line[0] == 'i') { n = numbers(line + 1, v, MAXV); if (n < NIN + 1) { fclose(f); return -1; } next_step = (long)v[0]; memcpy(pending, v + 1, NIN * sizeof(double)); pend = 'i'; }
       else if (line[0] == 'c') { n = numbers(line + 1, v, MAXV); if (n < 2) { fclose(f); return -1; } next_step = (long)v[0]; memset(pending, 0, sizeof pending); memcpy(pending, v + 1, (size_t)(n - 1) * sizeof(double)); pend = 'c'; }
       else if (line[0] == 'l') { n = numbers(line + 1, v, MAXV); if (n < 6) { fclose(f); return -1; } ladder.x = v[0]; ladder.y0 = v[1]; ladder.spacing = v[2]; ladder.rung = rung; ladder.user = &lr; lr.y0 = v[1]; lr.spacing = v[2]; lr.amp = v[3]; lr.freq = v[4]; lr.phase = v[5]; continue; }
-      else if (line[0] == 's') { n = numbers(line + 1, v, MAXV); if (n < 7) { fclose(f); return -1; } style.bounce = v[0]; style.stride = v[1]; style.arm = v[2]; style.lean = v[3]; style.step = v[4]; style.snap = v[5]; style.still = v[6]; continue; }
+      else if (line[0] == 's') { n = numbers(line + 1, v, MAXV); if (n < 9) { fclose(f); return -1; } style.bounce = v[0]; style.stride = v[1]; style.arm = v[2]; style.lean = v[3]; style.step = v[4]; style.snap = v[5]; style.still = v[6]; style.life = v[7]; cm_set_seed(&S, (unsigned)v[8]); continue; }
       else if (line[0] == 'm') { if (sscanf(line + 1, "%63s", name) != 1 || !(mch = cm_character_find(name))) { fclose(f); return -1; } cm_state_init(&Sm, mch, height, &g); continue; }
       else if (line[0] == 'j') { n = numbers(line + 1, v, MAXV); if (n < NIN + 1) { fclose(f); return -1; } next_step = (long)v[0]; memcpy(pending, v + 1, NIN * sizeof(double)); pend = 'j'; }
       else if (line[0] == 'd') { n = numbers(line + 1, v, MAXV); if (n < 2) { fclose(f); return -1; } next_step = (long)v[0]; memset(pending, 0, sizeof pending); memcpy(pending, v + 1, (size_t)(n - 1) * sizeof(double)); pend = 'd'; }

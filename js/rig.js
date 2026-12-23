@@ -255,7 +255,7 @@
       var mid = mix(p.root, p.chest, 0.5), u = p.u, f = p.f;
       G('torso', 0, 2);
       var pkA = upY(add(p.chest, add(mul(f, -0.21), mul(u, -0.04))), p.pack), pkB = upY(add(mid, mul(f, -0.20)), p.pack);
-      J('Hips', null, p.root, p.chest); J('Pack', 'Hips', pkA, pkB);
+      J('Hips', null, p.root, p.chest, unit(sub(p.legs[0].hip, p.legs[1].hip))); J('Pack', 'Hips', pkA, pkB);
       var tanks = !D && (p.props || []).some(function (w) { return w.kind === 'flamer'; });      // a flamethrower's two tanks are on the back in place of the pack
       if (tanks) { cap(aside(pkA, 0.075), aside(pkB, 0.075), 0.068, C.metal, { part: 'pack' }); cap(aside(pkA, -0.075), aside(pkB, -0.075), 0.068, C.metal, { of: 'pack' }); }
       else if (!D) cap(pkA, pkB, H ? H.pack : 0.10, C.pack, { part: 'pack' });
@@ -274,7 +274,9 @@
         if (W('skirt', 'long')) cap(add(p.root, mul(u, 0.04)), add(p.root, mul(u, -0.22)), 0.140, P('skirt'), { of: 'torso' });
         W();
       }
-      var gu = perpU(p.gaze), eye;
+      // the head has its own right-hand side: it looks about, and does not go round with the shoulders
+      var hs = p.hside || rtU, gu = [hs[1] * p.gaze[2] - hs[2] * p.gaze[1], hs[2] * p.gaze[0] - hs[0] * p.gaze[2], hs[0] * p.gaze[1] - hs[1] * p.gaze[0]], eye;
+      function asideH(pt, dist) { return add(pt, mul(hs, dist)); }
       if (!D) {
         cap(add(p.root, mul(u, 0.05)), mid, 0.122, C.suit, { part: 'torso', end: p.chest });
         J('Spine', 'Hips', mid, p.chest, rtU);
@@ -283,7 +285,7 @@
         if (H && H.pads) { ball(add(p.arms[0].shoulder, mul(u, 0.02)), 0.082, C.armor, { of: 'torso' }); ball(add(p.arms[1].shoulder, mul(u, 0.02)), 0.082, C.armor, { of: 'torso' }); }
         if (H && H.bare) cap(add(p.arms[1].shoulder, mul(u, -0.02)), add(p.legs[0].hip, mul(u, 0.10)), 0.024, C.metal, { of: 'torso' });       // a belt of rounds from the left shoulder to the right hip
         G('head', 0.1, 2);
-        J('Head', 'Spine', p.head, add(p.head, perpU(p.gaze)), rtU);
+        J('Head', 'Spine', p.head, add(p.head, gu), hs);
         if (H && H.bare) {
           // no helmet: a head, short hair, a band round the brow with its ends behind, eyes
           ball(p.head, 0.108, C.skin, { part: 'head' });
@@ -291,14 +293,14 @@
           cap(add(p.head, add(mul(p.gaze, 0.070), mul(gu, 0.046))), add(p.head, add(mul(p.gaze, -0.070), mul(gu, 0.046))), 0.062, C.band, { of: 'head', on: p.head });
           cap(add(p.head, add(mul(p.gaze, -0.110), mul(gu, 0.040))), add(p.head, add(mul(p.gaze, -0.180), mul(gu, -0.030))), 0.018, C.band, { of: 'head', on: p.head });
           eye = add(p.head, add(mul(p.gaze, 0.096), mul(gu, 0.002)));
-          ball(asideU(eye, -0.036), 0.014, C.dark, { of: 'head', raw: true, on: p.head });
-          ball(asideU(eye, 0.036), 0.014, C.dark, { of: 'head', raw: true, on: p.head });
+          ball(asideH(eye, -0.036), 0.014, C.dark, { of: 'head', raw: true, on: p.head });
+          ball(asideH(eye, 0.036), 0.014, C.dark, { of: 'head', raw: true, on: p.head });
         } else {
         ball(p.head, 0.115, C.armor, { part: 'head' });
         ball(add(p.head, add(mul(p.gaze, 0.055), mul(gu, -0.022))), 0.076, C.dark, { of: 'head', on: p.head });
         eye = add(p.head, add(mul(p.gaze, 0.105), mul(gu, 0.012)));
-        ball(asideU(eye, -0.04), 0.024, C.glow, { of: 'head', raw: true, on: p.head });
-        ball(asideU(eye, 0.04), 0.024, C.glow, { of: 'head', raw: true, on: p.head });
+        ball(asideH(eye, -0.04), 0.024, C.glow, { of: 'head', raw: true, on: p.head });
+        ball(asideH(eye, 0.04), 0.024, C.glow, { of: 'head', raw: true, on: p.head });
         }
       } else {
         // plain clothes: a jacket, coat or overall over the trousers, a bare head or a hat or a hood
@@ -315,7 +317,7 @@
         if (W('shape', 'f')) cap(p.arms[0].shoulder, p.arms[1].shoulder, 0.056, P('top'), { of: 'torso' });
         W();
         G('head', 0.1, 2);
-        J('Head', 'Spine', p.head, add(p.head, perpU(p.gaze)), rtU);
+        J('Head', 'Spine', p.head, add(p.head, gu), hs);
         if (W('hood', 'on')) {
           ball(p.head, 0.128, P('top'), { part: 'head' });
           ball(add(p.head, add(mul(p.gaze, 0.062), mul(gu, -0.012))), 0.082, P('dark'), { of: 'head', on: p.head });
@@ -345,8 +347,8 @@
         }
         if (W('hood', 'none')) {
           eye = add(p.head, add(mul(p.gaze, 0.093), mul(gu, 0.008)));
-          ball(asideU(eye, -0.036), 0.014, P('dark'), { of: 'head', raw: true, on: p.head });
-          ball(asideU(eye, 0.036), 0.014, P('dark'), { of: 'head', raw: true, on: p.head });
+          ball(asideH(eye, -0.036), 0.014, P('dark'), { of: 'head', raw: true, on: p.head });
+          ball(asideH(eye, 0.036), 0.014, P('dark'), { of: 'head', raw: true, on: p.head });
         }
         W();
       }
@@ -904,7 +906,7 @@
     return out;
   }
 
-  var DIRS = { gaze: 1, u: 1, f: 1, dir: 1, axis: 1, up: 1, side: 1, t1: 1, t2: 1 };
+  var DIRS = { gaze: 1, look: 1, hside: 1, u: 1, f: 1, dir: 1, axis: 1, up: 1, side: 1, t1: 1, t2: 1 };
   function shiftPose(o, dx, dy, dz) {
     dz = dz || 0;
     function go(v, key) {

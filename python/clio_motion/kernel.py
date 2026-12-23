@@ -186,7 +186,11 @@ def gait_params(ch, s, v, crouch=0.0, style_stride=1.0, dt=1 / 60):
         s.run = 0.0
     run = s.run
     # stride length: Alexander's relation, stride / leg length = 2.3 Fr^0.3
-    stride = leff * 2.3 * math.pow(max(fr, 1e-6), 0.3) * style_stride * lerp(1, ch["runStride"], run) * (1 - 0.45 * crouch)
+    if ch.get("human"):                                 # a person's own: measured on walkers and runners
+        reach = lerp(2.5 * math.pow(max(fr, 1e-6), 0.3), 2.4 * math.pow(max(fr, 1e-6), 0.395), run) * (getattr(s, "stride_k", 1.0) or 1.0)
+    else:
+        reach = 2.3 * math.pow(max(fr, 1e-6), 0.3) * lerp(1, ch["runStride"], run)
+    stride = leff * reach * style_stride * (1 - 0.45 * crouch)
     period = stride / max(v, 1e-4)
     if period > tn:                                     # legs never swing slower than a pendulum
         period = tn

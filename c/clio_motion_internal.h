@@ -47,10 +47,13 @@ typedef struct {
   double hands[2][3];                          /* reins or handles for hands with nothing else to do */
   double fly_ax[3], fly_up[3];                 /* in the air: the body's long axis and its up, before the back's own lean */
   cm_gait_params gp;
+  int human, on_ground;                        /* a person on the move (then dx, how far forwards, and psi, the right leg's place in the stride); stepped by the ground step */
+  double dx, psi;
 } cm_bctx;
 
 void cm_ground_core(cm_state *S, const cm_character *ch, const cm_input *inp, const cm_style *st, cm_terrain_fn terrain, void *user, double dt, cm_ground_pose *out, cm_bctx *B);
 void cm_event_push(cm_state *s, const cm_event *e);
+double cm_rnd(cm_state *s);                    /* the body's own next random number, 0 to 1 */
 void cm_kit_fill(cm_state *s);                 /* full magazines for the kit in hand */
 double cm_water_at(const cm_state *S, double x, double z);       /* the water's surface there, or CM_NO_WATER */
 double cm_float_depth(const cm_character *ch);                    /* how deep the water has to be for a swimmer to come off its feet */

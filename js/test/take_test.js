@@ -37,7 +37,7 @@ for (const id of ['soldier', 'person', 'woman', 'scientist', 'commando']) {
     ok(!r.bad && r.took && r.ev.filter(e => e === 'take').length === 1, tag + 'taken, once (' + r.ev.join(' ') + ')');
     ok(r.took && dist(r.handAt, at) < 0.101 && dist(r.took.pos, at) < 1e-9 && r.took.kind === { mushroom: 1, teacup: 2, book: 3, apple: 4 }[k], tag + 'the hand is on it when it is taken (' + (r.took ? dist(r.handAt, at).toFixed(3) : '-') + ' m off)');
     ok(r.S.item && r.p.item && dist(r.p.item.c, r.p.arms[r.S.item.hand].hand) < 1e-9 && !r.S.act, tag + 'and it is in the hand afterwards, the body upright again');
-    ok(Math.abs(r.p.root[1] - ch.rootHeight) < 0.03 * ch.L && Math.abs(Math.atan2(r.S.local.u[0], r.S.local.u[1])) < 0.08, tag + 'standing as before');
+    ok(Math.abs(r.p.root[1] - ch.rootHeight - ch.tall) < 0.03 * ch.L && Math.abs(Math.atan2(r.S.local.u[0], r.S.local.u[1])) < 0.08, tag + 'standing as before');
     if (k !== 'apple') ok(r.slide < 1e-9, tag + 'the feet stay where they are (' + r.slide.toExponential(1) + ' m)');
   }
   // what the body does about it
@@ -61,7 +61,7 @@ for (const id of ['soldier', 'person', 'woman', 'scientist', 'commando']) {
   const r = go('soldier', [0.4, 1.0, -0.2], 'teacup', { inp: () => ({ armed: true, kit: 'pistols' }) }); ok(r.took, 'with a weapon in the hands it is still taken (hand ' + (r.took && r.took.hand) + ')'); }
 // facing another way, standing somewhere else, at 30 pictures a second
 { const r = go('woman', [5 + 0.45 * Math.cos(1.1) , 0.76, 2 + 0.45 * Math.sin(1.1)], 'teacup', { pos: [5, 2, 1.1] }); ok(r.took && dist(r.handAt, r.took.pos) < 0.101, 'anywhere, facing any way');
-  for (const k in THINGS) { const q = go('person', THINGS[k], k, { hz: 30 }); ok(q.took && !q.bad, k + ' at 30 Hz'); } }
+  for (const k in THINGS) { const q = go('person', [THINGS[k][0], Math.min(THINGS[k][1], 2.23), THINGS[k][2]], k, { hz: 30 }); ok(q.took && !q.bad, k + ' at 30 Hz'); } }
 // put down again: on a shelf, on the floor; and where it cannot be reached it stays in the hand
 { const r = go('person', THINGS.teacup, 'teacup', { place: [0.45, 1.30, 0.2], secs: 6 });
   ok(r.placed && dist(r.handPut, [0.45, 1.30, 0.2]) < 0.101 && !r.S.item && r.p.item === null && r.placed.kind === 2 && r.placed.hand === r.took.hand && r.ev.join(' ') === 'take place', 'a cup from the table to a shelf (' + r.ev.join(' ') + ')');

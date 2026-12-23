@@ -1,6 +1,6 @@
 {
   "name": "com.eryxgames.clio-motion",
-  "version": "0.32.0",
+  "version": "0.33.0",
   "displayName": "CLIo Motion",
   "description": "Procedural whole-body animation by rule: the CLIo Motion library driving a skeleton, live. Needs the native library (clio_motion.dll, libclio_motion.so or libclio_motion.dylib) in Runtime/Plugins.",
   "unity": "6000.0",

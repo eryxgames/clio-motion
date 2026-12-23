@@ -90,7 +90,8 @@ void cm_gait_params_step(const cm_gait_config *c, cm_gait_state *s, double v, do
   } else s->run = 0;
   run = s->run;
   /* stride length: Alexander's relation, stride / leg length = 2.3 Fr^0.3 */
-  stride = Leff * 2.3 * pow(fmax(Fr, 1e-6), 0.3) * style_stride * cm_lerp(1, c->run_stride, run) * (1 - 0.45 * crouch);
+  stride = Leff * (c->human ? cm_lerp(2.5 * pow(fmax(Fr, 1e-6), 0.3), 2.4 * pow(fmax(Fr, 1e-6), 0.395), run)      /* a person's own: measured on walkers and runners */
+    : 2.3 * pow(fmax(Fr, 1e-6), 0.3) * cm_lerp(1, c->run_stride, run)) * style_stride * (1 - 0.45 * crouch);
   period = stride / fmax(v, 1e-4);
   if (period > Tn) { period = Tn; stride = v * Tn; }       /* legs never swing slower than a pendulum */
   wd = cm_lerp(c->walk.duty[0], c->walk.duty[1], cm_clamp(Fr / c->fr_run, 0, 1));

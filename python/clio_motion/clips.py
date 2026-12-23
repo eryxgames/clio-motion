@@ -24,6 +24,7 @@ from .body import KITS, PUNCH
 from .ground import DIR_KEYS, STYLE, create_state
 from .kernel import G, idle_period, wrap_pi
 from .modes import Ladder, enter_fly, enter_ladder, enter_swim, grab_ledge, step
+from .people import set_seed
 
 DT = 1 / 120
 
@@ -91,17 +92,22 @@ def _flat(x, z):
     return 0.0
 
 
-def record(ch, name, frames=8, fps=None, kit=None, style=None, armed=True, impulse=None, hit_impulse=None, dt=DT):
+def record(ch, name, frames=8, fps=None, kit=None, style=None, armed=True, impulse=None, hit_impulse=None, dt=DT, seed=0):
     """One clip: ``{"name", "frames", "duration", "loop", "speed", "travel", "rise", "ladder"}``, or None if the
     character has none of that name.  frames: how many poses a looping clip is cut into; fps: poses a second for a
     clip played once (12; the punches 24).  kit: a soldier's weapons ("rifle", "pistols", "sword").  impulse: the
     blow that floors the body in "die" (in the world: the body faces +x), hit_impulse the one that staggers it in
     "hit".  dt: the step the core is run at (1/120 s, which is what the reference records at and what is checked;
-    1/60 halves the work)."""
+    1/60 halves the work).  seed: one person's own ways of moving, the same in every stride (style["life"], which makes
+    strides differ, is left out: a clip that loops needs them alike)."""
     DT = dt
     st = style or STYLE
+    if st.get("life"):
+        st = dict(st, life=0)
     N = frames or 8
     S = create_state(ch, _flat)
+    if seed:
+        set_seed(S, seed)
     box = {"y0": None, "last_carry": None}
     inp = {"speed": 0, "crouch": 0, "aim": None, "fire": False, "armed": armed is not False, "jump": False, "die": None, "hit": None, "heading": None,
            "reload": False, "kit": None}

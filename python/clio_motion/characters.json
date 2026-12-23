@@ -6,7 +6,7 @@
   "L": 0.92,
   "rootHeight": 0.89,
   "crouchDrop": 0.4,
-  "runDrop": 0.05,
+  "runDrop": -0.015,
   "vmax": 6.5,
   "viewH": 2.25,
   "jumpH": 0.45,
@@ -14,7 +14,7 @@
   "sway": 1,
   "liftWalk": 0.075,
   "liftRun": 0.3,
-  "runStride": 1.18,
+  "runStride": 1,
   "legs": [
    {
     "name": "R",
@@ -90,13 +90,15 @@
      0.5
     ],
     "duty": [
-     0.4,
-     0.27
+     0.37,
+     0.25
     ]
    },
    "frRun": 0.5,
    "frMax": 5
   },
+  "human": true,
+  "tall": 0.015,
   "torso": {
    "len": 0.5,
    "neck": 0.13,
@@ -2279,7 +2281,7 @@
   "L": 0.92,
   "rootHeight": 0.89,
   "crouchDrop": 0.4,
-  "runDrop": 0.05,
+  "runDrop": -0.015,
   "vmax": 5.2,
   "viewH": 2.25,
   "jumpH": 0.45,
@@ -2287,7 +2289,7 @@
   "sway": 1,
   "liftWalk": 0.075,
   "liftRun": 0.3,
-  "runStride": 1.18,
+  "runStride": 1,
   "legs": [
    {
     "name": "R",
@@ -2363,13 +2365,15 @@
      0.5
     ],
     "duty": [
-     0.4,
-     0.27
+     0.37,
+     0.25
     ]
    },
    "frRun": 0.5,
    "frMax": 5
   },
+  "human": true,
+  "tall": 0.038,
   "torso": {
    "len": 0.5,
    "neck": 0.13,
@@ -2415,7 +2419,7 @@
   "L": 0.92,
   "rootHeight": 0.89,
   "crouchDrop": 0.4,
-  "runDrop": 0.05,
+  "runDrop": -0.015,
   "vmax": 5.2,
   "viewH": 2.25,
   "jumpH": 0.45,
@@ -2423,7 +2427,7 @@
   "sway": 1,
   "liftWalk": 0.075,
   "liftRun": 0.3,
-  "runStride": 1.18,
+  "runStride": 1,
   "legs": [
    {
     "name": "R",
@@ -2499,13 +2503,15 @@
      0.5
     ],
     "duty": [
-     0.4,
-     0.27
+     0.37,
+     0.25
     ]
    },
    "frRun": 0.5,
    "frMax": 5
   },
+  "human": true,
+  "tall": 0.038,
   "torso": {
    "len": 0.5,
    "neck": 0.13,
@@ -2551,7 +2557,7 @@
   "L": 0.92,
   "rootHeight": 0.89,
   "crouchDrop": 0.4,
-  "runDrop": 0.05,
+  "runDrop": -0.015,
   "vmax": 5.2,
   "viewH": 2.25,
   "jumpH": 0.45,
@@ -2559,7 +2565,7 @@
   "sway": 1,
   "liftWalk": 0.075,
   "liftRun": 0.3,
-  "runStride": 1.18,
+  "runStride": 1,
   "legs": [
    {
     "name": "R",
@@ -2635,13 +2641,15 @@
      0.5
     ],
     "duty": [
-     0.4,
-     0.27
+     0.37,
+     0.25
     ]
    },
    "frRun": 0.5,
    "frMax": 5
   },
+  "human": true,
+  "tall": 0.038,
   "torso": {
    "len": 0.5,
    "neck": 0.13,
@@ -2687,7 +2695,7 @@
   "L": 0.92,
   "rootHeight": 0.89,
   "crouchDrop": 0.4,
-  "runDrop": 0.05,
+  "runDrop": -0.015,
   "vmax": 5.2,
   "viewH": 2.25,
   "jumpH": 0.45,
@@ -2695,7 +2703,7 @@
   "sway": 1,
   "liftWalk": 0.075,
   "liftRun": 0.3,
-  "runStride": 1.18,
+  "runStride": 1,
   "legs": [
    {
     "name": "R",
@@ -2771,13 +2779,15 @@
      0.5
     ],
     "duty": [
-     0.4,
-     0.27
+     0.37,
+     0.25
     ]
    },
    "frRun": 0.5,
    "frMax": 5
   },
+  "human": true,
+  "tall": 0.038,
   "torso": {
    "len": 0.5,
    "neck": 0.13,
@@ -2823,7 +2833,7 @@
   "L": 0.92,
   "rootHeight": 0.89,
   "crouchDrop": 0.4,
-  "runDrop": 0.05,
+  "runDrop": -0.015,
   "vmax": 5,
   "viewH": 2.25,
   "jumpH": 0.45,
@@ -2831,7 +2841,7 @@
   "sway": 1.35,
   "liftWalk": 0.075,
   "liftRun": 0.3,
-  "runStride": 1.18,
+  "runStride": 1,
   "legs": [
    {
     "name": "R",
@@ -2907,13 +2917,15 @@
      0.5
     ],
     "duty": [
-     0.4,
-     0.27
+     0.37,
+     0.25
     ]
    },
    "frRun": 0.5,
    "frMax": 5
   },
+  "human": true,
+  "tall": 0.038,
   "torso": {
    "len": 0.5,
    "neck": 0.13,
@@ -2959,7 +2971,7 @@
   "L": 0.92,
   "rootHeight": 0.89,
   "crouchDrop": 0.4,
-  "runDrop": 0.05,
+  "runDrop": -0.015,
   "vmax": 5.4,
   "viewH": 2.25,
   "jumpH": 0.45,
@@ -2967,7 +2979,7 @@
   "sway": 1,
   "liftWalk": 0.075,
   "liftRun": 0.3,
-  "runStride": 1.18,
+  "runStride": 1,
   "legs": [
    {
     "name": "R",
@@ -3043,13 +3055,15 @@
      0.5
     ],
     "duty": [
-     0.4,
-     0.27
+     0.37,
+     0.25
     ]
    },
    "frRun": 0.5,
    "frMax": 5
   },
+  "human": true,
+  "tall": 0.015,
   "torso": {
    "len": 0.5,
    "neck": 0.13,
@@ -3208,7 +3222,7 @@
   "L": 0.92,
   "rootHeight": 0.89,
   "crouchDrop": 0.4,
-  "runDrop": 0.05,
+  "runDrop": -0.015,
   "vmax": 5.4,
   "viewH": 2.25,
   "jumpH": 0.45,
@@ -3216,7 +3230,7 @@
   "sway": 1,
   "liftWalk": 0.075,
   "liftRun": 0.3,
-  "runStride": 1.18,
+  "runStride": 1,
   "legs": [
    {
     "name": "R",
@@ -3292,13 +3306,15 @@
      0.5
     ],
     "duty": [
-     0.4,
-     0.27
+     0.37,
+     0.25
     ]
    },
    "frRun": 0.5,
    "frMax": 5
   },
+  "human": true,
+  "tall": 0.015,
   "torso": {
    "len": 0.5,
    "neck": 0.13,

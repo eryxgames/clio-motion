@@ -52,6 +52,8 @@ namespace ClioMotion
         [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] static extern void cm_body_put(IntPtr body, double[] at);
         [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] static extern void cm_body_water(IntPtr body, int has, double level);
         [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] static extern void cm_body_dive(IntPtr body, double metres);
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] static extern void cm_body_life(IntPtr body, double amount, int seed);
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] static extern void cm_body_look(IntPtr body, double[] at);
         [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] static extern void cm_body_dart(IntPtr body);
         [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] static extern int cm_body_item(IntPtr body, double[] out5);
         [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] static extern int cm_body_call(IntPtr body, int call, double[] args);
@@ -164,6 +166,13 @@ namespace ClioMotion
         public void Put(double x, double y, double z) { at[0] = x; at[1] = y; at[2] = z; cm_body_put(mem, at); }
         public void Dive(double metres) { cm_body_dive(mem, metres); }
         public void Dart() { cm_body_dart(mem); }
+
+        /// <summary>People: how alive they are (0..1; 0, as a new body has it: every stride the same) and whose ways they
+        /// have (a whole number; 0: the average person's; the same number, the same person). Both stay through a Reset.</summary>
+        public void Life(double amount, int seed = 0) { cm_body_life(mem, amount, seed); }
+        /// <summary>A point of the world to look at without aiming at it, from now on; LookAnywhere() lets it go.</summary>
+        public void LookAt(double x, double y, double z) { at[0] = x; at[1] = y; at[2] = z; cm_body_look(mem, at); }
+        public void LookAnywhere() { cm_body_look(mem, null); }
 
         /// <summary>One step of dt seconds with Input. False if the step failed.</summary>
         public bool Step(double dt)

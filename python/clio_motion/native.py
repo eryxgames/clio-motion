@@ -79,6 +79,7 @@ def _declare(lib):
             ("cm_body_mount", c.c_int, [P, P]), ("cm_body_state", None, [P, D]), ("cm_body_events", None, [P, I]),
             ("cm_body_events_n", c.c_int, [P, I, c.c_int]), ("cm_body_take", None, [P, D, c.c_int, c.c_int]), ("cm_body_put", None, [P, D]),
             ("cm_body_water", None, [P, c.c_int, c.c_double]), ("cm_body_dive", None, [P, c.c_double]), ("cm_body_dart", None, [P]),
+            ("cm_body_life", None, [P, c.c_double, c.c_int]), ("cm_body_look", None, [P, D]),
             ("cm_body_item", c.c_int, [P, D]),
             ("cm_body_rig", c.c_char_p, [P]), ("cm_body_joints", c.c_int, [P, D]), ("cm_body_moves", c.c_int, [P, D]),
             ("cm_body_joint_name", c.c_char_p, [P, c.c_int]), ("cm_body_joint_parent", c.c_int, [P, c.c_int]),
@@ -308,6 +309,8 @@ class Body:
                 raise ValueError("the library (CLIo Motion %s) has no character called '%s': it is older than this package (%s)"
                                  % (lib.cm_version().decode("ascii", "replace"), character, __import__(__package__).__version__))
             raise ValueError("there is no character called '%s'" % character)
+        if style and style.get("life"):
+            lib.cm_body_life(self.ptr, float(style["life"]), 0)
         self._in = (ctypes.c_double * NIN)()
         self._in[24] = 1.0                               # armed
         self._state = (ctypes.c_double * 8)()
@@ -384,6 +387,19 @@ class Body:
     def dart(self):
         """A fish: a burst of speed, at the next step."""
         self.lib.cm_body_dart(self.ptr)
+
+    def life(self, amount=1.0, seed=0):
+        """People: how alive they are (0..1; 0, as a new body has it: every stride the same) and whose ways they have (a
+        whole number; 0: the average person's). Both stay through a reset. ``style["life"]`` sets the first too."""
+        self.lib.cm_body_life(self.ptr, amount, seed)
+
+    def look(self, at=None):
+        """A point of the world to look at without aiming at it, from now on. None: wherever the body likes."""
+        if at is None:
+            self.lib.cm_body_look(self.ptr, None)
+        else:
+            self._at[0], self._at[1], self._at[2] = at[0], at[1], at[2] if len(at) > 2 else 0.0
+            self.lib.cm_body_look(self.ptr, self._at)
 
     def item(self):
         """The small thing in a hand: ``{"c": [x, y, z], "hand": 0 or 1, "kind": number}``, or None."""

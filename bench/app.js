@@ -17,13 +17,14 @@
   var set = {
     ch: boot.ch || 'soldier', speed: boot.speed != null ? boot.speed : 1.4, crouch: boot.crouch || 0, terrain: boot.terrain || 'rough',
     ladder: false, armed: boot.armed !== false, view: boot.view || 'side', fps: boot.fps || 0, overlays: boot.overlays !== false,
-    preset: boot.preset || 'neutral', style: boot.style || { bounce: 1, stride: 1, arm: 1, lean: 1, step: 1, snap: 0.3 },
+    preset: boot.preset || 'neutral', style: boot.style || { bounce: 1, stride: 1, arm: 1, lean: 1, step: 1, snap: 0.3, life: 1 }, who: boot.who || 7,
     paused: false, slow: false, down: false, steer: 0, heading: null, dir: 0, kit: M.KITS[boot.kit] ? boot.kit : 'rifle'
   };
   if (!M.CHARACTERS[set.ch]) set.ch = 'soldier';
+  if (set.style.life == null) set.style.life = 1;
   if (window.claude && window.claude.hot && window.claude.hot.snapshot) {
     window.claude.hot.snapshot(function () {
-      return { ch: set.ch, speed: set.speed, crouch: set.crouch, terrain: set.terrain, armed: set.armed, kit: set.kit, view: set.view, fps: set.fps, overlays: set.overlays, preset: set.preset, style: set.style, gen: gen };
+      return { ch: set.ch, speed: set.speed, crouch: set.crouch, terrain: set.terrain, armed: set.armed, kit: set.kit, view: set.view, fps: set.fps, overlays: set.overlays, preset: set.preset, style: set.style, who: set.who, gen: gen };
     });
   }
 
@@ -192,7 +193,7 @@
     blocks = [];
     env = { terrain: function (x, z) { var y = baseTerrain(x, z), i; for (i = 0; i < blocks.length; i++) if (x > blocks[i].x && x <= blocks[i].x1) y += blocks[i].h; return y; }, ladder: null,
       water: set.terrain === 'water' ? function () { return yOff; } : null };
-    S = M.createState(ch, env); rider = null; riderArmed = false;
+    S = M.createState(ch, env); M.setSeed(S, set.who); rider = null; riderArmed = false;
     if (ch.fish) { M.place(S, ch, env, 22 * Math.max(ch.L / 0.92, 0.6), 0, 0); set.crouch = 0.45; }      // in the middle of the pond, half-way down
     else if (wasFish) set.crouch = 0;
     wasFish = !!ch.fish;
@@ -287,11 +288,11 @@
   function crowdCycle(v) {
     // one body walked on level ground until it is in its stride, then one stride of it kept
     var e2 = { terrain: function () { return 0; }, ladder: null, water: null }, Sl = M.createState(ch, e2), i, frames = [], last = 0, x0 = 0, on = false, tpl = null, pz;
-    var inp = { speed: v, heading: 0 };
-    for (i = 0; i < 120 * 4; i++) { M.step(Sl, ch, inp, set.style, e2, DT); Sl.events.length = 0; }
+    var inp = { speed: v, heading: 0 }, sty = {}, q; for (q in set.style) sty[q] = set.style[q]; sty.life = 0;      // one stride for everybody: it has to close
+    for (i = 0; i < 120 * 4; i++) { M.step(Sl, ch, inp, sty, e2, DT); Sl.events.length = 0; }
     last = Sl.phase;
     for (i = 0; i < 1500 && frames.length < 600; i++) {
-      var po = M.step(Sl, ch, inp, set.style, e2, DT), wrapped = Sl.phase < last - 0.5; Sl.events.length = 0; last = Sl.phase;
+      var po = M.step(Sl, ch, inp, sty, e2, DT), wrapped = Sl.phase < last - 0.5; Sl.events.length = 0; last = Sl.phase;
       if (wrapped && on) break;
       if (wrapped) { on = true; x0 = Sl.px; }
       if (!on && i < 700) continue;
@@ -315,7 +316,7 @@
     if (crowd.mode === 'shared') crowd.cyc = crowdCycle(crowd.v);
     for (k = 0; k < n; k++) {
       var r = k % rows, c = Math.floor(k / rows), b = { x: S.px + (c - (cols - 1) / 2) * sx + (hash(k, 1) - 0.5) * 0.5 * sx, z: (r - rows / 2 + 0.5) * sz + (hash(k, 2) - 0.5) * 0.3 * sz, pace: 0.88 + 0.24 * hash(k, 3), size: 0.93 + 0.14 * hash(k, 4), off: hash(k, 5), dist: 0, S: null, prims: null };
-      if (crowd.mode === 'whole') { b.S = M.createState(ch, env); M.place(b.S, ch, env, b.x, b.z, 0); }
+      if (crowd.mode === 'whole') { b.S = M.createState(ch, env); M.setSeed(b.S, k + 1); M.place(b.S, ch, env, b.x, b.z, 0); }
       else b.prims = crowd.cyc.tpl.map(function (q) { var o = {}, key; for (key in q) o[key] = q[key]; o.a = [0, 0, 0]; if (q.b) o.b = [0, 0, 0]; o.r0 = q.r; return o; });
       crowd.bodies.push(b);
     }
@@ -516,7 +517,7 @@
   function rideNow() {
     if (!ch.saddle || F || set.down) return;
     if (rider) { rider = null; riderArmed = false; syncUI(); return; }
-    var rc = M.CHARACTERS.soldier, rs = M.createState(rc, env);
+    var rc = M.CHARACTERS.soldier, rs = M.createState(rc, env); M.setSeed(rs, set.who + 1);
     if (!S.local) return;
     if (M.mountUp(rs, rc, env, { S: S, ch: ch })) { rs.events.length = 0; rider = { S: rs, ch: rc }; }
     syncUI();
@@ -1071,7 +1072,7 @@
     $('cHand').textContent = r ? mm(r.off) + ' mm' : '\u2013';
     $('cLap').textContent = C.laps ? C.lastLap.toFixed(1) + ' s' + (C.missed ? ', ' + C.missed + ' missed' : '') : (C.lapT.toFixed(1) + ' s so far');
   }
-  var STYLE_IDS = { bounce: 'sBounce', stride: 'sStride', arm: 'sArm', lean: 'sLean', step: 'sStep', snap: 'sSnap' };
+  var STYLE_IDS = { bounce: 'sBounce', stride: 'sStride', arm: 'sArm', lean: 'sLean', step: 'sStep', snap: 'sSnap', life: 'sLife' };
   function press(el, on) { el.setAttribute('aria-pressed', on ? 'true' : 'false'); }
   function syncUI() {
     [].forEach.call($('crowdN').children, function (b) { press(b, +b.dataset.n === crowdSet.n); }); [].forEach.call($('crowdMode').children, function (b) { press(b, b.dataset.m === crowdSet.mode); });
@@ -1086,6 +1087,7 @@
     $('speedOut').textContent = (set.ladder ? clamp(set.speed * 0.3, 0, 1.3) : set.speed).toFixed(2) + ' m/s';
     $('crouch').value = set.crouch; $('crouchOut').textContent = Math.round(set.crouch * 100) + '%'; $('crouch').disabled = set.ladder;
     for (k in STYLE_IDS) { $(STYLE_IDS[k]).value = set.style[k]; $(STYLE_IDS[k] + 'Out').textContent = (+set.style[k]).toFixed(2); }
+    $('lifeRow').hidden = $('whoRow').hidden = $('lifeNote').hidden = !ch.human; $('whoOut').textContent = 'person ' + set.who;
     $('ladder').hidden = !biped; $('ladderNote').hidden = !biped; $('jump').disabled = set.ladder || set.down; $('ladder').disabled = set.down;
     press($('knock'), set.down); $('knock').textContent = set.down ? 'Get up' : 'Knock down';
     var noTurn = set.ladder || set.down;
@@ -1223,7 +1225,7 @@
   $('presets').addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return;
     var p = PRESETS[b.dataset.p]; set.preset = b.dataset.p;
-    set.style = { bounce: p.bounce, stride: p.stride, arm: p.arm, lean: p.lean, step: p.step, snap: p.snap };
+    set.style = { bounce: p.bounce, stride: p.stride, arm: p.arm, lean: p.lean, step: p.step, snap: p.snap, life: set.style.life };
     set.fps = p.fps; set.crouch = p.crouch || 0; held = null; syncUI();
   });
   $('fps').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; set.fps = +b.dataset.f; held = null; syncUI(); });
@@ -1232,6 +1234,7 @@
   Object.keys(STYLE_IDS).forEach(function (k) {
     $(STYLE_IDS[k]).addEventListener('input', function () { set.style[k] = +this.value; set.preset = ''; syncUI(); });
   });
+  $('who').addEventListener('click', function () { set.who = 1 + Math.floor(Math.random() * 998); if (S) M.setSeed(S, set.who); syncUI(); });
   $('gStand').addEventListener('click', function () { setSpeed(0); });
   $('gWalk').addEventListener('click', function () { setSpeed(B.walkSpeed(ch)); });
   $('gRun').addEventListener('click', function () { setSpeed(B.runSpeed(ch)); });

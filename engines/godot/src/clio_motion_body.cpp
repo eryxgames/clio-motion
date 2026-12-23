@@ -145,6 +145,24 @@ void ClioMotionBody::dive(double metres) {
 	cm_body_dive(mem, metres);
 }
 
+// people: how alive (0..1), and whose ways (0: the average person's)
+void ClioMotionBody::life(double amount, int seed) {
+	ERR_FAIL_NULL(mem);
+	cm_body_life(mem, amount, seed);
+}
+
+// a point to look at without aiming at it, from now on
+void ClioMotionBody::look_at(const Vector3 &p) {
+	ERR_FAIL_NULL(mem);
+	const double at[3] = { lib_x(p), p.y, lib_z(p) };
+	cm_body_look(mem, at);
+}
+
+void ClioMotionBody::look_anywhere() {
+	ERR_FAIL_NULL(mem);
+	cm_body_look(mem, nullptr);
+}
+
 void ClioMotionBody::dart() {
 	ERR_FAIL_NULL(mem);
 	cm_body_dart(mem);
@@ -376,6 +394,9 @@ void ClioMotionBody::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("put", "at"), &ClioMotionBody::put);
 	ClassDB::bind_method(D_METHOD("dive", "metres"), &ClioMotionBody::dive);
 	ClassDB::bind_method(D_METHOD("dart"), &ClioMotionBody::dart);
+	ClassDB::bind_method(D_METHOD("life", "amount", "seed"), &ClioMotionBody::life, DEFVAL(0));
+	ClassDB::bind_method(D_METHOD("look_at", "point"), &ClioMotionBody::look_at);
+	ClassDB::bind_method(D_METHOD("look_anywhere"), &ClioMotionBody::look_anywhere);
 	ClassDB::bind_method(D_METHOD("call_mode", "call", "args"), &ClioMotionBody::call_mode, DEFVAL(PackedFloat64Array()));
 	ClassDB::bind_method(D_METHOD("ride", "mount_body"), &ClioMotionBody::ride);
 	ClassDB::bind_method(D_METHOD("step", "seconds"), &ClioMotionBody::step);

@@ -32,6 +32,7 @@
     var M = o.M, gap = o.gap || 1.7, r = rng(o.seed || 1), F = { M: M, env: o.env, style: o.style, t: 0, rand: r, log: [], fighters: [], flip: false, health: o.health || 100 };
     for (var i = 0; i < 2; i++) {
       var ch = o.chars[i], S = M.createState(ch, o.env), k = i === 0 ? -1 : 1;
+      M.setSeed(S, (o.seed || 1) * 2 + i);                     // two people, each with their own ways
       M.place(S, ch, o.env, (o.at ? o.at[0] : 0) + k * gap / 2, o.at ? o.at[1] : 0, i === 0 ? 0 : Math.PI);
       F.fighters.push({
         id: i, ch: ch, S: S, inp: { speed: 0, armed: false, guard: true }, hp: F.health, state: 'range', cool: 0.5 + i * 0.7 + r() * 0.8, combo: null, timer: 0,

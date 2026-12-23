@@ -48,7 +48,7 @@ namespace ClioMotion.Test
             var more = new Dictionary<int, double[]>();
             var calls = new Dictionary<int, List<double[]>>(); var mcalls = new Dictionary<int, List<double[]>>();
             var wants = new List<double[]>();
-            double[] style = null, ladder = null; string mname = null;
+            double[] style = null, ladder = null; string mname = null; double life = 0; int seed = 0;
             foreach (var ln in lines.Skip(2))
             {
                 var w = Words(ln);
@@ -61,7 +61,7 @@ namespace ClioMotion.Test
                         var d = w[0] == "c" ? calls : mcalls; int at = int.Parse(w[1]);
                         if (!d.ContainsKey(at)) d[at] = new List<double[]>();
                         d[at].Add(Nums(w, 2)); break;
-                    case "s": style = Nums(w, 1, 7); break;
+                    case "s": style = Nums(w, 1, 7); life = double.Parse(w[8], CultureInfo.InvariantCulture); seed = (int)double.Parse(w[9], CultureInfo.InvariantCulture); break;
                     case "m": mname = w[1]; break;
                     case "l": ladder = Nums(w, 1, 6); break;
                     case "p": wants.Add(Nums(w, 2)); break;
@@ -77,6 +77,7 @@ namespace ClioMotion.Test
             Body Make(string name)
             {
                 var body = new Body(name, style);
+                if (life != 0 || seed != 0) body.Life(life, seed);
                 body.GroundWaves(waves, wall, wall ? g[2 + 4 * nw] : 0, wall ? g[3 + 4 * nw] : 0);
                 if (g.Length > 5 + 4 * nw && g[4 + 4 * nw] != 0) body.Water(g[5 + 4 * nw]);
                 body.Reset();
@@ -106,6 +107,7 @@ namespace ClioMotion.Test
                     if (extra.Length >= 10 && extra[0] != 0) b.Take(extra[1], extra[2], extra[3], (Item)(int)extra[5], (int)extra[4]);
                     if (extra.Length >= 10 && extra[6] != 0) b.Put(extra[7], extra[8], extra[9]);
                     if (extra.Length >= 12) { b.Dive(extra[10]); if (extra[11] != 0) b.Dart(); }
+                    if (extra.Length >= 16) { if (extra[12] != 0) b.LookAt(extra[13], extra[14], extra[15]); else b.LookAnywhere(); }
                     if (!b.StepNumbers(inp, 1.0 / hz)) return (n, wrong + 1, worst, "step " + i + " failed");
                     b.Events(counts);
                     for (int e = 0; e < counts.Length; e++) tally[e] += counts[e];

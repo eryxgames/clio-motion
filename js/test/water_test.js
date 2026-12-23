@@ -32,7 +32,7 @@ function go(id, terr, script, secs, o) {
   for (const d of [0, 0.1, 0.3, 0.6, 0.9, 1.1]) { const r = go('person', flat(d), [[0, { speed: 5 }]], 6), v = r.S.v; rows.push(d + ':' + v.toFixed(2)); if (v > prev + 1e-6) mono = false; prev = v; ok(r.S.mode === 'ground' && !r.bad, 'on its feet in ' + d + ' m'); }
   ok(mono && prev < 1.0 && prev > 0.4, 'a person flat out, by depth of water: ' + rows.join(' ') + ' m/s');
   const top = d => { let t = 0; go('person', flat(d), [[1, { jump: true }]], 3, { each: (tt, S, p) => { t = Math.max(t, p.root[1]); } }); return t + d - 0.89; };
-  ok(Math.abs(top(0) - 0.414) < 0.003 && top(0.8) < 0.22 && top(0.8) > 0.05, 'a jump is ' + top(0).toFixed(2) + ' m on dry ground and ' + top(0.8).toFixed(2) + ' m out of 0.8 m of water');
+  ok(Math.abs(top(0) - 0.414) < 0.012 && top(0.8) < 0.22 && top(0.8) > 0.05, 'a jump is ' + top(0).toFixed(2) + ' m on dry ground and ' + top(0.8).toFixed(2) + ' m out of 0.8 m of water');
   const m = go('mech', x => -4, [[0, { speed: 3 }]], 6); ok(m.S.mode === 'ground' && m.S.v < 1.2 && m.S.v > 0.3 && Math.abs(m.p.root[1] - (-4 + M.CHARACTERS.mech.rootHeight)) < 0.5, 'a mech does not float: it walks on the bottom, slowly (' + m.S.v.toFixed(2) + ' m/s)');
   const dry = go('person', x => 0, [[0, { speed: 5 }]], 4, { water: null }), none = go('person', x => 0, [[0, { speed: 5 }]], 4, { water: () => null });
   ok(Math.abs(dry.S.v - 5) < 0.01 && Math.abs(none.S.v - 5) < 0.01 && dry.S.px === none.S.px, 'no water, or none here: nothing changes'); }

@@ -83,6 +83,8 @@ def inputs(v):
             inp["dive"] = w[73]
         if w[74]:
             inp["dart"] = True
+    if len(w) > 78 and w[75]:
+        inp["look"] = w[76:79]
     return inp
 
 
@@ -131,6 +133,7 @@ def play(path):
     terrain = ground([g[1 + 4 * k: 5 + 4 * k] for k in range(nw)], (g[2 + 4 * nw], g[3 + 4 * nw]) if g[1 + 4 * nw] else None)
     level = g[5 + 4 * nw] if len(g) > 5 + 4 * nw and g[4 + 4 * nw] else None
     water = (lambda x, z: level) if level is not None else None
+    seed = 0
     changes, calls, wants, ladder = {}, {}, [], None
     style = cm.STYLE
     mch, mchanges, mcalls = None, {}, {}                     # a run with a rider: the mount, its inputs and the calls on it
@@ -143,7 +146,8 @@ def play(path):
         elif w[0] == "c":
             calls.setdefault(int(w[1]), []).append([float(x) for x in w[2:]])
         elif w[0] == "s":
-            style = dict(zip(("bounce", "stride", "arm", "lean", "step", "snap", "still"), (float(x) for x in w[1:8])))
+            style = dict(zip(("bounce", "stride", "arm", "lean", "step", "snap", "still", "life"), (float(x) for x in w[1:9])))
+            seed = int(float(w[9])) if len(w) > 9 else 0
         elif w[0] == "m":
             mch = cm.characters()[w[1]]
         elif w[0] == "j":
@@ -165,6 +169,8 @@ def play(path):
                 if w and w[0] == "k":
                     skel[int(w[1])] = (w[2], int(w[3]), [float(x) for x in w[4:]])
     S = cm.create_state(ch, terrain)
+    if seed:
+        cm.set_seed(S, seed)
     Sm = cm.create_state(mch, terrain) if mch else None
     mount = (Sm, mch) if mch else None
     inp, minp, dt, k, tally, evsum = {}, {}, 1 / hz, 0, [0] * len(TALLY), 0.0

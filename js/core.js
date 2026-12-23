@@ -59,13 +59,15 @@
 
   var CHARACTERS = {
     soldier: {
-      id: 'soldier', label: 'Soldier', kind: 'biped', L: 0.92, rootHeight: 0.89, crouchDrop: 0.40, runDrop: 0.05,
-      vmax: 6.5, viewH: 2.25, jumpH: 0.45, bob: 1, sway: 1, liftWalk: 0.075, liftRun: 0.30, runStride: 1.18,
+      id: 'soldier', label: 'Soldier', kind: 'biped', L: 0.92, rootHeight: 0.89, crouchDrop: 0.40, runDrop: -0.015,
+      vmax: 6.5, viewH: 2.25, jumpH: 0.45, bob: 1, sway: 1, liftWalk: 0.075, liftRun: 0.30, runStride: 1,
       legs: [
         leg('R', 1, [0, 0, 0.10], [0.02, 0.10], 0.44, 0.43, [1, 0, 0], HUMAN_FOOT),
         leg('L', -1, [0, 0, -0.10], [0.02, -0.10], 0.44, 0.43, [1, 0, 0], HUMAN_FOOT)
       ],
-      gait: { walk: { phases: [0, 0.5], duty: [0.66, 0.58] }, run: { phases: [0, 0.5], duty: [0.40, 0.27] }, frRun: 0.5, frMax: 5 },
+      gait: { walk: { phases: [0, 0.5], duty: [0.66, 0.58] }, run: { phases: [0, 0.5], duty: [0.37, 0.25] }, frRun: 0.5, frMax: 5 },
+      human: true,        // walks and runs as people do: see 'People' below
+      tall: 0.015,        // how much higher than rootHeight the hips are held when nothing is being done but standing, walking or running (m)
       torso: { len: 0.50, neck: 0.13, headR: 0.115, shoulderW: 0.19 },
       arms: { upper: 0.29, lower: 0.27 },
       // in water: how fast it swims, and its weight for its size against water's (with kit, a little more: it has to work to stay up)
@@ -212,7 +214,8 @@
     } else S.run = 0;
     var run = S.run;
     // stride length: Alexander's relation, stride / leg length = 2.3 Fr^0.3
-    var stride = Leff * 2.3 * Math.pow(Math.max(Fr, 1e-6), 0.3) * st.stride * lerp(1, ch.runStride, run) * (1 - 0.45 * S.crouch);   // crouched steps are short
+    var reach = ch.human ? lerp(2.5 * Math.pow(Math.max(Fr, 1e-6), 0.3), 2.4 * Math.pow(Math.max(Fr, 1e-6), 0.395), run) * (S.strideK || 1) : 2.3 * Math.pow(Math.max(Fr, 1e-6), 0.3) * lerp(1, ch.runStride, run);
+    var stride = Leff * reach * st.stride * (1 - 0.45 * S.crouch);   // crouched steps are short
     var period = stride / Math.max(S.v, 1e-4);
     if (period > Tn) { period = Tn; stride = S.v * Tn; }       // legs never swing slower than a pendulum
     var wd = lerp(gw.duty[0], gw.duty[1], clamp(Fr / ch.gait.frRun, 0, 1));
@@ -264,6 +267,70 @@
     gp.Ar = Math.min(G * Ts * Ts / (TAU * TAU) * (1 + 2 * Math.max(0, 0.5 - duty)), 0.09 * gp.Leff);
   }
 
+  /* People. The rules above are for any body on legs; these are for a body with ch.human, and come from what has been
+     measured on people (notes/life-and-models.md): how long a stride is at a speed, how a foot travels through its
+     swing (the heel comes up behind, high in a run; the toes turn up before it lands), how the hips and shoulders turn
+     against each other, how the arms are carried.
+
+     swingUp(s, run, Fr): how high the ball of the foot is, as a share of the leg, s (0..1) of the way through its swing.
+     swingFoot(s, run, Fr): how far the foot is tipped, toes down (radians).
+     Each is two humps: one early, as the leg folds, and one late, as the shin comes through. */
+  function humps(s, run) {
+    var a = Math.sin(Math.PI * Math.pow(s, lerp(0.50, 0.68, run))), b = Math.sin(Math.PI * Math.pow(s, 2.7));
+    return [Math.max(a, 0), Math.max(b, 0)];
+  }
+  function swingUp(s, run, Fr) {
+    var h = humps(s, run);
+    return lerp(0.070, clamp(0.12 + 0.10 * Fr, 0, 0.40), run) * h[0] * h[0] * h[0] + lerp(0.085, 0.10, run) * h[1] * Math.sqrt(h[1]);
+  }
+  function swingFoot(s, run, Fr) {
+    var h = humps(s, run), q = h[0] * h[0];
+    return lerp(1.05, clamp(1.15 + 0.30 * Fr, 0, 1.95), run) * q * lerp(1, q, run) - lerp(0.35, 0.25, run) * h[1];
+  }
+
+  /* A person's own way of moving, and what changes from one step to the next.
+     S.seed (setSeed) makes the habits: thirteen numbers of -1..1 that stay with the body. A body with no seed has none:
+     it is the average person. st.life (0..1) is how much changes from step to step and how much the body looks about;
+     at 0 every stride is the same, as a clip that loops needs it. Both are drawn from the body's own random numbers,
+     which are plain whole-number arithmetic, so that they come out the same in every language. */
+  function rnd(S) { S.rng = (Math.imul(S.rng, 1664525) + 1013904223) >>> 0; return S.rng / 4294967296; }
+  var HABITS = ['stride', 'arm', 'armSide', 'elbow', 'elbowSide', 'lean', 'turn', 'chin', 'look', 'width', 'bounce', 'out', 'hips'];
+  function setSeed(S, seed) {
+    S.seed = seed >>> 0; S.rng = (Math.imul(S.seed, 2654435761) ^ 0x5bd1e995) >>> 0;
+    for (var i = 0; i < HABITS.length + 3; i++) { var x = 2 * rnd(S) - 1; if (i >= 3) S.habit[HABITS[i - 3]] = S.seed ? x : 0; }      // (the first few of a new row are thrown away)
+    for (i = 0; i < 8; i++) S.vary[i] = S.varyNow[i] = 0;
+    S.look = newLook(); S.rest = { t: 0, wait: 0, side: 0, x: sp(0) };
+    return S;
+  }
+  function newLook() { return { t: 0, wait: 0, yaw: 0, pitch: 0, eye: [0, 0], head: [sp(0), sp(0)] }; }
+  // a foot has come down: a new set of small differences for the steps to come, each partly what it was before
+  function newStep(S) { for (var i = 0; i < 8; i++) S.vary[i] = 0.75 * S.vary[i] + 0.66 * (2 * rnd(S) - 1); }
+
+  /* Where a person looks. Most of the time ahead along the way, now and then at the ground nearby or at something to
+     the side; the eyes go first and the head follows part of the way. A turn is looked into before it is made. The head
+     does not go round with the shoulders: it is held nearly still. */
+  function lookTick(S, ch, inp, st, dt, L) {
+    var K = S.look, life = st.life || 0, H = S.habit, yaw = 0, pitch = 0, share = 1;
+    if (L.target) { yaw = clamp(Math.atan2(L.target[2] - L.from[2], L.target[0] - L.from[0]), -1.35, 1.35); pitch = clamp(Math.atan2(L.target[1] - L.from[1], Math.sqrt(Math.pow(L.target[0] - L.from[0], 2) + Math.pow(L.target[2] - L.from[2], 2))), -0.9, 0.7); }
+    else if (life > 0) {
+      K.t += dt;
+      if (K.t >= K.wait) {
+        var a = rnd(S), b = rnd(S), c = rnd(S), d = rnd(S), side = lerp(0.55, lerp(0.48, 0.30, L.run), L.moving);
+        if (a < side) { K.yaw = (b < 0.5 ? -1 : 1) * lerp(0.25, 1.05, Math.abs(2 * b - 1)) * (1 - 0.3 * L.run); K.pitch = -0.12 + 0.28 * c; K.wait = 0.6 + 2.4 * d; }
+        else if (a < side + 0.17) { K.yaw = 0.3 * (b - 0.5); K.pitch = -0.42 - 0.18 * c; K.wait = 0.35 + 0.6 * d; }
+        else { K.yaw = 0.24 * (b - 0.5); K.pitch = -0.04 - 0.14 * c; K.wait = 1.2 + 2.8 * d; }
+        K.wait *= 1 - 0.35 * H.look; K.t = 0;
+      }
+      yaw = life * K.yaw + clamp(0.55 * L.om, -0.5, 0.5) * life; pitch = life * K.pitch; share = 0;
+    }
+    yaw *= L.free; pitch *= L.free;
+    K.eye[0] += (yaw - K.eye[0]) * decay(45, dt); K.eye[1] += (pitch - K.eye[1]) * decay(45, dt);
+    // the head's part of a glance: a quarter of a small one, most of a large one
+    var ay = Math.abs(yaw), hy = share ? 0.85 * ay : 0.25 * Math.min(ay, 0.17) + 0.80 * Math.max(ay - 0.17, 0);
+    spring(K.head[0], yaw < 0 ? -hy : hy, 8.5, 1, dt); spring(K.head[1], (share ? 0.7 : 0.6) * pitch, 8.5, 1, dt);
+    return K;
+  }
+
   // Idle motion is built from three harmonics of one period, so an idle clip loops exactly.
   function idleNoise(t, P, k) {
     var a = TAU * t / P;
@@ -286,7 +353,7 @@
   function frameOf(S) { return S.mode === 'ladder' || S.mode === 'ledge' ? S.ladFrame : S.mode === 'ragdoll' ? S.rag.frame : frameNow(S); }
   function l2w(fr, p) { var x = p[0] - fr.ox, z = p[2] || 0; return [fr.px + x * fr.c - z * fr.s, p[1], fr.pz + x * fr.s + z * fr.c]; }
   function w2l(fr, p) { var x = p[0] - fr.px, z = (p[2] || 0) - fr.pz; return [fr.ox + x * fr.c + z * fr.s, p[1], -x * fr.s + z * fr.c]; }
-  var DIR_KEYS = { gaze: 1, u: 1, f: 1, dir: 1, axis: 1, up: 1, side: 1, t1: 1, t2: 1 };
+  var DIR_KEYS = { gaze: 1, look: 1, hside: 1, u: 1, f: 1, dir: 1, axis: 1, up: 1, side: 1, t1: 1, t2: 1 };
   function poseToWorld(o, fr, key) {
     if (Array.isArray(o)) {
       if (o.length === 3 && typeof o[0] === 'number') return DIR_KEYS[key] ? [o[0] * fr.c - o[2] * fr.s, o[1], o[0] * fr.s + o[2] * fr.c] : l2w(fr, o);
@@ -310,8 +377,10 @@
       twist: sp(0), kit: ch.mount.kit || null, ammo: ch.mount.kit ? fullAmmo(ch.mount.kit) : null, act: null,
       jaw: sp(0), gal: 0, galWant: false, chains: {}, vl: null, tv: [1, 0],
       guard: sp(0), block: sp(0), stance: sp(0), carry: null, mv: [0, 0], actCrouch: 0, actBack: 0, acTw: 0, hoRel: [null, null],
-      item: null, actRise: 0, hopWant: 0, brace: sp(0), braceH: 0, stun: 0, faced: false, wade: 0, swim: null
+      item: null, actRise: 0, hopWant: 0, brace: sp(0), braceH: 0, stun: 0, faced: false, wade: 0, swim: null,
+      seed: 0, rng: 0, habit: {}, vary: [], varyNow: [], look: null, rest: null, strideK: 1, aimK: 0, tall: 0
     };
+    setSeed(S, 0);
     S.legs = ch.legs.map(function (l) {
       return { ball: [l.rest[0], env.terrain(l.rest[0]), l.rest[1]], swing: null, alpha: 0, strike: 0, slope: 0, fwd: 0, drop: 0, refY: g0, w: null, hd: 0 };
     });
@@ -319,7 +388,8 @@
     return S;
   }
 
-  function slopeAt(terrain, x, w) { return clamp(Math.atan2(terrain(x + w) - terrain(x - w), 2 * w), -0.45, 0.45); }
+  // the slope under a foot; across the edge of a step there is none: the foot is flat on one side of it
+  function slopeAt(terrain, x, w) { var d = terrain(x + w) - terrain(x - w); return Math.abs(d) > 2 * w ? 0 : clamp(Math.atan2(d, 2 * w), -0.45, 0.45); }
 
   // ------------------------------------------------------- ground movement
   function stepGround(S, ch, inp, st, env, dt) {
@@ -469,7 +539,7 @@
            A hard landing is taken deep, with the hands going out to the ground, and the feet dig in until it is over. What it does to
            the body beyond that (a roll, a knock-down, damage) is the game's to say: the 'impact' event carries the
            speed, the height fallen and this number. */
-        var vi = -J.vy, vs = Math.sqrt(2 * G * 1.5 * ch.jumpH * L), vh = Math.sqrt(2 * G * 3 * L), hard = clamp((vi - vs) / (vh - vs), 0, 1.5) * (1 - 0.8 * wade);      // water takes most of a landing
+        var vi = -J.vy, vs = Math.sqrt(2 * G * (1.5 * ch.jumpH * L + (ch.human ? 0.14 : 0))), vh = Math.sqrt(2 * G * 3 * L), hard = clamp((vi - vs) / (vh - vs), 0, 1.5) * (1 - 0.8 * wade);      // water takes most of a landing
         if (wd > 0.05 * L) S.events.push({ type: 'splash', pos: toW([S.x, wy, 0]), v: vi, depth: wd });
         S.braceH = Math.min(hard, 1); S.stun = hard > 0 ? (0.10 + 0.22 * S.braceH) * Tn0 : 0;
         S.events.push({ type: 'impact', v: vi, drop: J.top - J.y, hard: hard });
@@ -523,7 +593,11 @@
     }
     S.idleT = standing && !J && Math.abs(S.om) < 0.2 ? S.idleT + dt : 0;
 
-    var stanceTravel = gp.duty * gp.stride;
+    var stanceTravel = gp.duty * gp.stride, hb = S.habit, vn = S.varyNow, life = ch.human ? st.life || 0 : 0;
+    if (ch.human) {
+      for (i = 0; i < 8; i++) vn[i] += (life * S.vary[i] - vn[i]) * decay(8 / Tn0, dt);
+      S.strideK = (1 + 0.05 * hb.stride) * (1 + 0.045 * vn[0]);
+    }
     /* Two legs on a side, one behind the other: once the steps are long enough for the hind foot to come forward
        past where the fore foot goes back, they cannot share a track. The hind feet then go down outside the fore
        feet, and the fore feet a little inside, as a trotting or galloping animal's do. */
@@ -583,6 +657,8 @@
         // where the foot's place under the body will be when it lands: the body will have moved on and turned
         var fwd = S.v * tRem + 0.5 * S.a * tRem * tRem * (standing ? 0 : 1), ang = S.om * tRem, ca = Math.cos(ang), sa = Math.sin(ang);
         var rr = restOf(i), rx = rr[0] + lead * dx, rz = rr[1] + lead * dz + lane[i], ch2 = Math.cos(ang / 2), sh2 = Math.sin(ang / 2);
+        // on the move a person's feet come down nearer the middle line than they stand, as near as the legs are thick; no two steps quite alike
+        if (ch.human) rz = lerp(rz, (ld.side > 0 ? 1 : -1) * Math.max(lerp(0.66, 0.56, gp.run) * Math.abs(rr[1]) + 0.012 * hb.width + 0.017 * vn[1], 0.95 * ch.thick), gp.moving * dx * dx * (1 - 0.7 * clamp(Math.abs(S.om) / 1.5, 0, 1)));
         if (dz) {
           // going sideways, a foot closes up to the other but does not cross it, nor come nearer than the legs are thick:
           // the feet are set that much wider apart, as a side step is taken
@@ -621,7 +697,7 @@
         }
         if (over) ty = S.gRef.x;                                   // nothing there to step on: the foot goes out over the drop, and the body follows it down
         sw.tx = tx; sw.ty = ty; sw.tz = tz;
-        var e = ease(sw.s, st.snap);
+        var e = ease(ch.human ? Math.pow(sw.s, 1 + 0.15 * gp.run) : sw.s, st.snap);
         var bx = lerp(sw.start[0], tx, e), bz = lerp(sw.start[2], tz, e);
         // on its way the foot keeps as far out to its side as where it left the ground or where it is going, whichever
         // is nearer the middle (the body turning over it would otherwise draw it in under the body and through the
@@ -644,11 +720,13 @@
         var up = ty > sw.start[1];
         var ey = up ? 1 - Math.pow(1 - sw.s, 3) : Math.pow(sw.s, 3);    // rise early onto a ledge, drop late off one
         var eY = lerp(e, ey, clamp(Math.abs(ty - sw.start[1]) / (0.1 * L), 0, 1));
-        var by = lerp(sw.start[1], ty, eY) + lift * Math.sin(Math.PI * sw.s);
+        var own = ch.human && !sw.manual ? clamp(dist / (0.3 * L), 0.2, 1) * st.step * (1 + 0.12 * vn[6]) : 0;      // a person's step (a shuffle on the spot is anybody's)
+        var by = lerp(sw.start[1], ty, eY) + (own ? own * L * swingUp(sw.s, S.run, gp.Fr) : lift * Math.sin(Math.PI * sw.s));
         by = Math.max(by, terrain(bx, bz) + 0.004 * L);
         if (ld.foot) {
           var landA = -ld.foot.strike * (1 - 0.8 * S.run) * clamp(dist / (0.3 * L), 0, 1) * (sw.manual ? 0.3 : 1);
-          lg.alpha = sw.alpha0 * (1 - smooth(0, 0.55, sw.s)) + landA * smooth(0.5, 0.95, sw.s);
+          lg.alpha = own ? sw.alpha0 * (1 - smooth(0, 0.3, sw.s)) + own * swingFoot(sw.s, S.run, gp.Fr) + landA * smooth(0.7, 1, sw.s)
+            : sw.alpha0 * (1 - smooth(0, 0.55, sw.s)) + landA * smooth(0.5, 0.95, sw.s);
         }
         if (done && over) { done = false; sw.s = 1; }
         if (done) {
@@ -656,6 +734,7 @@
           lg.drop = by - gy; lg.ball = [bx, gy, bz]; lg.swing = null; lg.w = null; lg.hd = S.h;
           lg.strike = lg.alpha; lg.slope = ld.foot ? slopeAt(terrain, bx, 0.5 * ld.foot.fb) : 0;
           lg.refY = gy;
+          if (life > 0) newStep(S);
           var wl = toW(lg.ball); S.events.push({ type: 'land', leg: i, x: wl[0], y: gy, z: wl[2], hd: S.h, side: ld.side });
         } else { lg.ball = [bx, by, bz]; lg.refY = ty; }
       } else lg.refY = lg.ball[1];
@@ -703,11 +782,12 @@
     }
     var cp = Math.cos(pitch), sn = Math.sin(pitch);
 
-    var h = ch.rootHeight * (1 - ch.crouchDrop * S.crouch) * (1 - ch.runDrop * gp.run);
+    if (ch.human) S.tall += ((J || S.act || S.carry || S.stun > 0 || inp.guard || S.guard.x > 0.05 ? 0 : ch.tall * (1 - S.crouch) * (1 - 0.4 * gp.run) * (1 - S.wade) * dx * dx) - S.tall) * decay(12 / Tn0, dt);
+    var h = ch.rootHeight * (1 - ch.crouchDrop * S.crouch) * (1 - ch.runDrop * gp.run) + S.tall;
     var phiMid = gp.duty / 2 - gp.phases[0];
     var c = Math.cos(2 * TAU * (S.phase - phiMid));
     c = (c < 0 ? -1 : 1) * Math.pow(Math.abs(c), 1 - 0.6 * st.snap);
-    var bob = st.bounce * ch.bob * gp.moving * ((1 - gp.run) * gp.Aw - gp.run * gp.Ar) * c * (1 - 0.6 * S.wade);
+    var bob = st.bounce * (1 + 0.15 * hb.bounce) * ch.bob * gp.moving * ((1 - gp.run) * gp.Aw - gp.run * gp.Ar) * c * (1 - 0.6 * S.wade);
     if (gp.gal > 1e-3) bob = lerp(bob, st.bounce * ch.bob * 0.075 * L * Math.cos(TAU * (S.phase - 0.95)), gp.gal);   // one rise and fall a stride, highest in flight
     var sway = 0.02 * L * ch.sway * (1 - gp.run) * gp.moving * Math.cos(TAU * (S.phase - phiMid)) * ch.legs[0].side;
     // idle: slow weight shifts; the planted feet stay put, so the knees and hips do the work
@@ -716,6 +796,13 @@
     var ix = 0.012 * L * idle * idleNoise(S.t, P, 1.0) - (S.actBack || 0), iy = -0.008 * L * idle * (1 + idleNoise(S.t, P, 3.0));
     if (S.actRise && ch.legs[0].foot) iy += S.actRise * ch.legs[0].foot.fb * Math.sin(TIPTOE);      // up on the toes
     sway += 0.03 * L * idle * idleNoise(S.t, P, 2.0);
+    // a person who stands about rests on one leg, then on the other: the hips go over it and tip down on the side that is let go
+    if (life > 0 && standing && !J && !S.act) {
+      var W0 = S.rest; W0.t += dt;
+      if (W0.t >= W0.wait) { var ra = rnd(S), rb = rnd(S); W0.side = ra < 0.2 ? 0 : W0.side > 0 ? -1 : W0.side < 0 ? 1 : ra < 0.6 ? 1 : -1; W0.wait = 4 + 9 * rb; W0.t = 0; }
+    }
+    if (ch.human) spring(S.rest.x, standing && !J && !S.act && !S.carry && S.guard.x < 0.05 && dx > 0 ? life * S.rest.side : 0, standing ? 3.2 : 12, 1, dt);
+    sway += ch.human ? 0.052 * L * S.rest.x.x : 0;
     // lean into a turn, from the feet up, by the angle that balances the sideways pull
     spring(S.bank, clamp(Math.atan(S.v * S.om / G) * st.lean, -0.4, 0.4), 30 / Tn0, 1, dt);
     spring(S.side, 0, 26 / Tn0, 0.7, dt);
@@ -732,31 +819,48 @@
     S.hop.x = Math.max(S.hop.x, -0.45 * h);
     var y0 = air ? J.y : S.gRef.x + h + bob + iy + S.hop.x;
 
-    var hips = [], ankles = [], need = 0;
+    /* A person's hips turn with the legs, forward on the side of the leg that comes forward, and tip down on the side of
+       the leg in the air. hy: right side forward; hr: right side up. */
+    var hy = 0, hr = 0;
+    if (ch.human) {
+      var psR = frac(S.phase + gp.phases[0]), hk = gp.moving * (1 + 0.2 * hb.hips) * (1 - 0.5 * S.wade);
+      hy = lerp(0.080, 0.125, gp.run) * hk * dx * Math.cos(TAU * (psR - lerp(1, 0.6, gp.run)));
+      hr = lerp(0.055, 0.080, gp.run) * ch.sway * hk * Math.cos(TAU * (psR - lerp(0.22, 0.13, gp.run))) + 0.055 * S.rest.x.x;
+    }
+    var hips = [], ankles = [], footYaw = [], need = 0;
     for (i = 0; i < S.legs.length; i++) {
       lg = S.legs[i]; ld = ch.legs[i];
       var at = ld.attach;
       var cpl = cp, snl = sn;
       if (flex) { var fa = pitch + (at[0] < 0 ? flex : -flex); cpl = Math.cos(fa); snl = Math.sin(fa); }      // each end of a bending spine carries its own legs
       var hip = [S.x + ix + at[0] * cpl - at[1] * snl, y0 + at[0] * snl + at[1] * cpl, at[2] + sway];
+      if (ch.human) { hip[0] += at[2] * Math.sin(hy); hip[1] += at[2] * Math.sin(hr); hip[2] -= at[2] * (1 - Math.cos(hy) * Math.cos(hr)); }
       var ball = [lg.ball[0], lg.ball[1] + lg.drop, lg.ball[2]];
-      var ankle = ball, heel = null, toe = null;
+      var ankle = ball, heel = null, toe = null, fy = 0;
       if (ld.foot) {
         var F = ld.foot;
         if (!lg.swing) {
           lg.strike *= Math.exp(-dt / (0.035 * gp.Tn));
           var behind = (hip[0] - ball[0]) / L;
-          lg.alpha = lg.strike + F.heelLift * smooth(0.2, 0.62, behind) * (0.4 + 0.6 * gp.moving);
+          lg.alpha = lg.strike + F.heelLift * (ch.human ? smooth(lerp(0.12, 0.06, gp.run), lerp(0.44, 0.46, gp.run), behind) + 0.25 * smooth(0.44, 0.60, behind) : smooth(0.2, 0.62, behind)) * (0.4 + 0.6 * gp.moving);
         }
         var al = lg.alpha + (lg.swing ? 0 : TIPTOE * (S.actRise || 0)), rot = al - (lg.swing ? 0 : lg.slope);
         var ca = Math.cos(rot), sa = Math.sin(rot);
         var b2 = [ball[0], ball[1] + Math.max(0, (F.fb + F.hb) * Math.sin(-al)), ball[2]];   // toes up: pivot on the heel
         ankle = [b2[0] - F.fb * ca + F.ah * sa, b2[1] + F.fb * sa + F.ah * ca, b2[2]];
         heel = [b2[0] - (F.fb + F.hb) * ca, b2[1] + (F.fb + F.hb) * sa, b2[2]];
-        toe = rot > 0 ? [b2[0] + F.toe, b2[1], b2[2]] : [b2[0] + F.toe * ca, b2[1] - F.toe * sa, b2[2]];
+        // the toes: flat on the ground while the heel comes up; in the air, in line with the foot
+        var ta = rot > 0 ? (ch.human && lg.swing && !lg.swing.air ? rot * smooth(0, 0.25, lg.swing.s) : 0) : rot;
+        toe = ta === 0 ? [b2[0] + F.toe, b2[1], b2[2]] : [b2[0] + F.toe * Math.cos(ta), b2[1] - F.toe * Math.sin(ta), b2[2]];
         ball = b2;
+        if (ch.human) {
+          /* the foot keeps the way it was put down while the body turns over it, and swings round to the body's new way in the air; people's toes point a little out */
+          fy = wrapPi(lg.hd - S.h); fy = clamp(fy, -0.9, 0.9) * lerp(0.5, 1, gp.moving) * (lg.swing ? lg.swing.air ? 1 - S.airB : 1 - smooth(0, 0.7, lg.swing.s) : 1);
+          var fo = fy + (ld.side > 0 ? 1 : -1) * lerp(0.12, 0.04, gp.run) * Math.abs(dx), cf = Math.cos(fo), sf = Math.sin(fo);
+          ankle = [b2[0] + (ankle[0] - b2[0]) * cf, ankle[1], b2[2] + (ankle[0] - b2[0]) * sf]; heel = [b2[0] + (heel[0] - b2[0]) * cf, heel[1], b2[2] + (heel[0] - b2[0]) * sf]; toe = [b2[0] + (toe[0] - b2[0]) * cf, toe[1], b2[2] + (toe[0] - b2[0]) * sf];
+        }
       }
-      hips.push(hip); ankles.push({ ankle: ankle, heel: heel, toe: toe, ball: ball });
+      footYaw[i] = fy; hips.push(hip); ankles.push({ ankle: ankle, heel: heel, toe: toe, ball: ball });
       if (!lg.swing) {
         var Lmax = 0.985 * (ld.upper + ld.lower);
         var dh2 = Math.pow(ankle[0] - hip[0], 2) + Math.pow(ankle[2] - hip[2], 2);
@@ -785,7 +889,7 @@
       var down = S.legs.filter(function (l) { return !l.swing; }).length;
       for (i = 0; i < S.legs.length; i++) {
         lg = S.legs[i];
-        if (!lg.swing && lg.over > 0.03 * L && lg.behind > 0 && down - 1 >= Math.max(1, (S.legs.length >> 1) - 1) && lg.psi < gp.duty - 0.02) {
+        if (!lg.swing && lg.over > (ch.human ? 0.015 : 0.03) * L && lg.behind > 0 && down - 1 >= Math.max(1, (S.legs.length >> 1) - 1) && lg.psi < gp.duty - 0.02) {
           if (lg.psi > gp.duty - 0.2) {
             // close to its normal lift-off: simply start the real step a little early
             lg.swing = { s: 0, psi0: lg.psi, early: true, start: lg.ball.slice(), alpha0: lg.alpha, manual: false, rate: 0, tx: lg.ball[0], ty: lg.ball[1], tz: lg.ball[2] };
@@ -807,7 +911,7 @@
     for (i = 0; i < S.legs.length; i++) {
       lg = S.legs[i]; ld = ch.legs[i];
       hips[i][1] -= S.reachDrop;
-      var k = ik2(hips[i], ankles[i].ankle, ld.upper, ld.lower, ld.pole);
+      var k = ik2(hips[i], ankles[i].ankle, ld.upper, ld.lower, ch.human ? [1, 0, (ld.side > 0 ? 0.14 : -0.14) * gp.moving + 0.5 * footYaw[i]] : ld.pole);      // (a person's knees point a little out, and half-way to where the foot points)
       legs.push({
         hip: hips[i], knee: k.mid, ankle: k.end, heel: ankles[i].heel, toe: ankles[i].toe, ball: ankles[i].ball,
         planted: !lg.swing, target: lg.swing ? [lg.swing.tx, lg.swing.ty, lg.swing.tz === undefined ? ld.rest[1] : lg.swing.tz] : null, side: ld.side
@@ -831,9 +935,10 @@
       root: [S.x + ix, S.y, sway], pitch: pitch, gp: gp, Tn: Tn0, idle: idle, P: P, bank: bankT, sway0: sway0,
       aim: inp.aim && !S.carry ? toL([inp.aim[0], inp.aim[1], inp.aim.length > 2 ? inp.aim[2] : S.pz]) : null,
       toL: toL, toW: toW, terrain: terrain, flex: flex,
+      human: ch.human ? { dx: dx, psi: frac(S.phase + gp.phases[0]) } : null, om: S.om,
       drift: [mvl[0] + S.kv[0] * hc + S.kv[1] * hs, mvl[1] - S.kv[0] * hs + S.kv[1] * hc],
       prep: J && (J.stage === 'prep' || J.stage === 'push') ? clamp(-S.hop.x / (0.22 * h), 0, 1) : 0,
-      leanBase: ((0.03 + 0.05 * Math.min(gp.Fr, 2) + 0.09 * gp.run) * st.lean * dx + accLean * dx + 0.42 * S.crouch) - 0.8 * S.hop.x / h - 0.06 * S.airB
+      leanBase: ((0.03 + 0.05 * Math.min(gp.Fr, 2) + 0.09 * gp.run) * st.lean * dx + accLean * dx + 0.42 * S.crouch) - 0.8 * S.hop.x / h - 0.06 * S.airB + (ch.human ? 0.03 * hb.lean + 0.015 * vn[7] - 0.045 * gp.run * dx : 0)
     });
     S.local.heading = S.h;
     if (ch.fly) S.local.wings = wingPose(ch, S.local.root, S.local.axis, S.local.up, 0, 0, 1);
@@ -1332,6 +1437,16 @@
       var W = aimFrom(add(chest, add(mul(u, -0.11), mul(f, 0.10))), lerp(0.5, 1, e)) + st.bounce * 0.012 * gp.moving * Math.sin(2 * TAU * S.phase) + 0.25 * FL;
       // the turn of everything above the hips: sideways aim plus whatever the action adds
       var tws = S.twist.x + AC.tw;
+      /* A person on the move: the shoulders turn against the hips, with the arms (tg: positive, to the right). A weapon
+         being aimed, or anything held in both hands, keeps them still. cr: the right arm's place in its swing (1: forward). */
+      var hu = B.human, hb = S.habit, vn = S.varyNow, tg = 0, cr = 0, eh = kit && kit.props.length ? (kit.civil ? 0.3 : 1) * e : 0;
+      S.aimK += ((B.aim ? 1 : 0) - S.aimK) * decay(12, dt);
+      if (hu) {
+        cr = Math.cos(TAU * (hu.psi - lerp(0.50, 0.38, gp.run))) * hu.dx;
+        tg = -lerp(0.085, 0.26, gp.run) * gp.moving * (1 + 0.2 * hb.turn + 0.2 * vn[5]) * (1 - eh * lerp(0.7, 1, S.aimK)) * (1 - 0.8 * (S.carry ? 1 : 0)) * (1 - S.guard.x) * cr;
+        if (kit && kit.props[0] === 'trolley') tg = 0;      // its wheels are on the ground
+        tws += tg;
+      }
 
       // the action in progress: rs is how far through the reload of gun act.gun we are, q how far through any other
       var act = S.act, rs = -1;
@@ -1509,7 +1624,7 @@
       var wu = smooth(0.55, 0.85, S.wade);
       if (wu > 0.01) for (i = 0; i < 2; i++) if (!hold[i] && !HO[i]) { sd2 = i === 0 ? 1 : -1; HO[i] = { p: fromChest(0.16 + 0.06 * Math.sin(TAU * S.phase + i * Math.PI), -0.04, sd2 * 0.30), k: wu, pole: [-0.4, -0.5, sd2 * 0.9] }; }
       if (B.hands) for (i = 0; i < 2; i++) if (!HO[i] || !(HO[i].k > 0)) HO[i] = { p: unturn(B.hands[i]), k: 1 - eH[i], pole: [-0.2, -1, i === 0 ? 0.5 : -0.5] };      // reins or handles, unless the hand is busy
-      var swing = st.arm * 0.2 * gp.moving * legs[0].side * S.legs[0].fwd * (1 - 0.7 * e);
+      var swing = hu ? 0 : st.arm * 0.2 * gp.moving * legs[0].side * S.legs[0].fwd * (1 - 0.7 * e);
       var arms = [];
       for (var s = 0; s < 2; s++) {
         var side = s === 0 ? 1 : -1;
@@ -1517,8 +1632,20 @@
         // nothing in the hand: the arm swings against the leg on its own side
         var th = -st.arm * (0.42 + 0.45 * gp.run) * gp.moving * S.legs[s].fwd + lean * 0.3 + 0.9 * S.airB - 0.6 * B.prep - 0.6 * FL * S.flinchDir;
         var el = 0.22 + 1.25 * gp.run + 0.35 * Math.max(0, th) + 0.3 * S.crouch + 0.4 * S.airB + 0.6 * Math.abs(FL);
-        var eb = [sh[0] + Math.sin(th) * A.upper, sh[1] - Math.cos(th) * A.upper, sh[2] + side * 0.03];
-        var free = [eb[0] + Math.sin(th + el) * A.lower, eb[1] - Math.cos(th + el) * A.lower, eb[2]];
+        var ao = 0, ai = 0;
+        if (hu) {
+          /* A person's arms. They swing further back than forward; the elbow is more bent behind than in front; going
+             forward the hand comes in towards the middle, going back the elbow goes out. ao: the upper arm out to the
+             side, ai: the forearm in (radians). No two swings are quite alike (S.varyNow), nor the two arms (habit). */
+          var ca2 = side > 0 ? cr : -cr, w1 = gp.moving, amp = st.arm * (1 + 0.18 * hb.arm + 0.12 * side * hb.armSide + 0.16 * vn[s + 2]);
+          th = w1 * (amp * lerp(0.40, 0.86, gp.run) * ca2 - lerp(0.06, 0.17, gp.run)) + lean * lerp(0.3, 1, gp.run) + 0.9 * S.airB - 0.6 * B.prep - 0.6 * FL * S.flinchDir
+            + 0.035 * B.idle * idleNoise(S.t, B.P, 7 + 2 * s);
+          el = lerp(0.24 + w1 * (0.12 + 0.13 * ca2), 1.62 - 0.33 * ca2, gp.run) + (0.14 * hb.elbow + 0.10 * side * hb.elbowSide + 0.12 * vn[4]) * (0.4 + 0.6 * gp.run)
+            + 0.3 * S.crouch + 0.4 * S.airB + 0.6 * Math.abs(FL) + 0.04 * B.idle * idleNoise(S.t, B.P, 8 + 2 * s);
+          ao = lerp(0.13 + 0.04 * ca2 * w1, 0.31 - 0.12 * ca2, gp.run) + 0.06 * hb.out; ai = lerp(0.02 + 0.10 * ca2 * w1, 0.44 + 0.36 * ca2, gp.run);
+        }
+        var eb = [sh[0] + Math.sin(th) * Math.cos(ao) * A.upper, sh[1] - Math.cos(th) * Math.cos(ao) * A.upper, sh[2] + side * (hu ? Math.sin(ao) * A.upper : 0.03)];
+        var free = [eb[0] + Math.sin(th + el) * Math.cos(ai) * A.lower, eb[1] - Math.cos(th + el) * Math.cos(ai) * A.lower, eb[2] - side * Math.sin(ai) * A.lower];
         // a hand that hangs beside the hip stays outside it, however the body leans over it
         var zh = side > 0 ? Math.max(legs[s].hip[2], 0.5 * (legs[s].hip[2] + legs[s].knee[2])) : Math.min(legs[s].hip[2], 0.5 * (legs[s].hip[2] + legs[s].knee[2]));      // (the thigh goes out to the side in a side step)
         var zo = zh + side * (2 * (ch.thick || 0.06) + 0.03), wo = 1 - smooth(legs[s].hip[1] + 0.05, legs[s].hip[1] + 0.30, free[1]);
@@ -1526,7 +1653,7 @@
         if (side * (zo - 0.02 * side - eb[2]) > 0) eb[2] += wo * (zo - 0.02 * side - eb[2]);
         var hk = hold[s] ? eH[s] : 0;
         var hand = hold[s] ? lerp3(free, hold[s], hk) : free;
-        var pole = lerp3([-1, -0.25, side * 0.2], [-0.5, -0.9, side * 0.6], hk);
+        var pole = lerp3(hu ? [-1, -0.25, side * lerp(0.2, 0.7, gp.run)] : [-1, -0.25, side * 0.2], [-0.5, -0.9, side * 0.6], hk);
         if (HO[s] && HO[s].k > 0) { hand = lerp3(hand, HO[s].p, HO[s].k); pole = lerp3(pole, HO[s].pole, HO[s].k); }
         var kj = ik2(sh, hand, A.upper, A.lower, pole);
         arms.push({ shoulder: sh, elbow: kj.mid, hand: kj.end, side: side });
@@ -1551,8 +1678,15 @@
         }
       }
       pose.item = S.item ? { c: arms[S.item.hand].hand.slice(), hand: S.item.hand, kind: S.item.kind } : null;
-      var gz = W * 0.6 * e * (1 - gA) + 0.3 * B.idle * idleNoise(S.t, B.P, 5.0);
-      pose.chest = chest; pose.head = head; pose.gaze = twd([Math.cos(gz), Math.sin(gz), 0], tws);
+      var gz = W * 0.6 * (ch.human ? eh : e) * (1 - gA) + 0.3 * B.idle * idleNoise(S.t, B.P, 5.0);
+      /* The head: it goes round with the aim, not with the shoulders' swing (a sixth of that is left in it), and looks
+         where the person looks. pose.gaze is the way the face points, pose.look where the eyes do. */
+      var LK = null, hyw = tws, hpt = gz, eyw = tws, ept = gz;
+      if (ch.human && B.om != null) {
+        LK = lookTick(S, ch, inp, st, dt, { run: gp.run, moving: gp.moving, om: S.om, free: (1 - eh * S.aimK) * (1 - gA) * (an ? 0.3 : 1), from: head, target: inp.look ? B.toL(inp.look) : null });
+        hyw = tws - 0.84 * tg + LK.head[0].x; hpt = gz + LK.head[1].x + 0.05 * hb.chin; eyw = tws - tg + LK.eye[0]; ept = gz + LK.eye[1];
+      }
+      pose.chest = chest; pose.head = head; pose.gaze = twd([Math.cos(hpt), Math.sin(hpt), 0], hyw); pose.look = twd([Math.cos(ept), Math.sin(ept), 0], eyw); pose.hside = twd([0, 0, 1], hyw);
       pose.arms = arms; pose.props = props; pose.u = u; pose.f = twd(f, tws); pose.side = twd([0, 0, 1], tws);
 
       // the grenade: on the belt until the hand has it, and let go at the top of the swing
@@ -1818,7 +1952,8 @@
   function civilian(id, label, kit) {
     var so = CHARACTERS.soldier, c = {}, k;
     for (k in so) c[k] = so[k];
-    c.id = id; c.label = label; c.vmax = 5.2; c.swim = { v: 1.4, density: 0.98 };
+    c.id = id; c.label = label; c.vmax = 5.2; c.tall = 0.038;      // they stand straighter than a soldier does
+    c.swim = { v: 1.4, density: 0.98 };
     c.mount = { type: 'held', kit: kit, civil: true, omega: so.mount.omega, aimOmega: so.mount.aimOmega, min: so.mount.min, max: so.mount.max, yaw: so.mount.yaw };
     return c;
   }
@@ -2991,7 +3126,7 @@
   }
 
   return {
-    G: G, CHARACTERS: CHARACTERS, createState: createState, step: step, enterLadder: enterLadder, leaveLadder: leaveLadder, stand: stand, place: place, enterSwim: enterSwim, leaveSwim: leaveSwim, enterFly: enterFly, leaveFly: leaveFly, grabLedge: grabLedge, mountUp: mountUp, dismount: dismount,
+    G: G, CHARACTERS: CHARACTERS, createState: createState, setSeed: setSeed, step: step, enterLadder: enterLadder, leaveLadder: leaveLadder, stand: stand, place: place, enterSwim: enterSwim, leaveSwim: leaveSwim, enterFly: enterFly, leaveFly: leaveFly, grabLedge: grabLedge, mountUp: mountUp, dismount: dismount,
     // the numeric kernel on its own, for the ports in other languages to be checked against
     kernel: { clamp: clamp, lerp: lerp, frac: frac, smooth: smooth, decay: decay, spring: spring, ease: ease, idleNoise: idleNoise, idlePeriod: idlePeriod, gaitParams: gaitParams, reachChain: reachChain }, frameOf: frameOf, l2w: l2w, w2l: w2l, wrapPi: wrapPi,
     blendPose: blendPose, ik2: ik2, PROPS: PROPS, KITS: KITS, kitFits: kitFits, kitsOf: kitsOf, CRATE: CRATE, PUNCH: PUNCH, SWINGS: SWINGS, lob: lob, startReload: startReload, LAD_PH: LAD_PH, LAD_DUTY: LAD_DUTY, idlePeriod: idlePeriod

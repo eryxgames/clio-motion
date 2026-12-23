@@ -32,6 +32,12 @@ namespace ClioMotion
         public bool fire;
         [Tooltip("Aimed at (and looked at) when set.")]
         public Transform target;
+        [Tooltip("People: how alive. 0: every stride the same. 1: steps that differ, looking about, weight from leg to leg.")]
+        [Range(0f, 1f)] public float life = 1f;
+        [Tooltip("People: whose ways of moving. 0: a different person for every object.")]
+        public int person;
+        [Tooltip("People: looked at, without aiming at it, when set.")]
+        public Transform lookAt;
         [Tooltip("Turn the feet when the target is further than this off the facing (degrees). 0: never.")]
         public float turnToTargetPast = 40f;
 
@@ -74,9 +80,13 @@ namespace ClioMotion
         {
             if (Body != null) Body.Dispose();
             Body = new Body(character);
+            Body.Life(life, Person);
             Body.Step(1.0 / 60);
             Map();
         }
+
+        /// <summary>The number that says whose ways of moving these are: person, or this object's own.</summary>
+        public int Person { get { return person != 0 ? person : (GetHashCode() & 0x7fffffff) | 1; } }
 
         void Map()
         {
@@ -203,6 +213,8 @@ namespace ClioMotion
                 if (turnToTargetPast > 0 && Mathf.Abs(Mathf.DeltaAngle(Yaw, want)) > turnToTargetPast) Body.Heading = HeadingOf(want); else Body.Heading = null;
             }
             else { Body.NoAim(); Body.Heading = null; }
+            Body.Life(life, Person);
+            if (lookAt != null) { Vector3 l = transform.InverseTransformPoint(lookAt.position); Body.LookAt(l.z, l.y, l.x); } else Body.LookAnywhere();
             StepAndPose(Mathf.Min(Time.deltaTime, 0.05f));
         }
 

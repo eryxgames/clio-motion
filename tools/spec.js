@@ -29,7 +29,7 @@ fs.writeFileSync(path.join(dir, '..', 'python', 'clio_motion', 'characters.json'
     const c = M.CHARACTERS[id], g = c.gait, gg = g.gallop;
     out.push('  { "' + id + '", ' + KIND[c.kind] + ', ' + [c.L, c.rootHeight, c.crouchDrop, c.runDrop, c.vmax, c.jumpH || 0, c.bob, c.sway, c.liftWalk, c.liftRun].map(num).join(', ') + ',');
     out.push('    { ' + [c.L, c.crouchDrop, c.runStride, g.frRun, g.frMax].map(num).join(', ') + ', ' + c.legs.length + ', ' + (g.run ? 1 : 0) + ', ' + (gg ? 1 : 0) + ',');
-    out.push('      ' + gait(g.walk) + ', ' + gait(g.run) + ', ' + gait(gg) + ', ' + num(gg ? gg.fr : 0) + ', ' + num(gg ? gg.frMax : 0) + ' },');
+    out.push('      ' + gait(g.walk) + ', ' + gait(g.run) + ', ' + gait(gg) + ', ' + num(gg ? gg.fr : 0) + ', ' + num(gg ? gg.frMax : 0) + ', ' + (c.human ? 1 : 0) + ' },');
     out.push('    ' + c.legs.length + ', {');
     c.legs.forEach(function (l) {
       const f = l.foot;
@@ -66,7 +66,8 @@ fs.writeFileSync(path.join(dir, '..', 'python', 'clio_motion', 'characters.json'
     out.push('    ' + (sw ? 1 : 0) + ', ' + [sw ? sw.v : 0, sw ? sw.density : 0].map(num).join(', ') + ', ' + (fz ? 1 : 0) + ', ' + (fz ? fz.n : 0) + ', '
       + (fz ? [fz.amp, fz.wave, fz.stride, fz.deep, fz.wide, fz.tail, fz.fin, fz.burst, fz.idle] : [0, 0, 0, 0, 0, 0, 0, 0, 0]).map(num).join(', ') + ',');
     out.push('    ' + (wz ? 1 : 0) + ', ' + (wz ? wz.n : 0) + ', ' + (wz ? wz.side : 0) + ', ' + (wz ? [wz.thick, wz.waves, wz.amp, wz.head, wz.strike] : [0, 0, 0, 0, 0]).map(num).join(', ') + ', '
-      + (bz2 ? 1 : 0) + ', ' + (bz2 ? [bz2.r, bz2.stiff, bz2.damp, bz2.give, bz2.hop] : [0, 0, 0, 0, 0]).map(num).join(', ') + ' },');
+      + (bz2 ? 1 : 0) + ', ' + (bz2 ? [bz2.r, bz2.stiff, bz2.damp, bz2.give, bz2.hop] : [0, 0, 0, 0, 0]).map(num).join(', ') + ', '
+      + (c.human ? 1 : 0) + ', ' + num(c.tall || 0) + ' },');
   });
   out.push('};', '', 'int cm_character_count(void) { return (int)(sizeof CHARACTERS / sizeof CHARACTERS[0]); }',
     'const cm_character *cm_character_at(int i) { return i >= 0 && i < cm_character_count() ? &CHARACTERS[i] : 0; }',
@@ -170,7 +171,7 @@ for (i = 0; i < 20; i++) {                                   // a chain of links
 // gait rules: every character taken up through its speeds and down again, so the walk-run (and gallop) switches are crossed both ways
 Object.keys(M.CHARACTERS).forEach(function (id) {
   const ch = M.CHARACTERS[id], g = ch.gait, n = g.walk.phases.length, st = { stride: 1 }, S = { crouch: 0, v: 0, run: 0, runWant: false, gal: 0, galWant: false };
-  const cfg = [ch.L, ch.crouchDrop, ch.runStride, g.frRun, g.frMax, n].concat(g.walk.phases, g.walk.duty, [g.run ? 1 : 0], g.run ? g.run.phases.concat(g.run.duty) : [], [g.gallop ? 1 : 0], g.gallop ? g.gallop.phases.concat(g.gallop.duty, [g.gallop.fr, g.gallop.frMax]) : []);
+  const cfg = [ch.L, ch.crouchDrop, ch.runStride, g.frRun, g.frMax, n].concat(g.walk.phases, g.walk.duty, [g.run ? 1 : 0], g.run ? g.run.phases.concat(g.run.duty) : [], [g.gallop ? 1 : 0], g.gallop ? g.gallop.phases.concat(g.gallop.duty, [g.gallop.fr, g.gallop.frMax]) : [], [ch.human ? 1 : 0]);
   for (i = 0; i <= 60; i++) {
     const u = i <= 30 ? i / 30 : (60 - i) / 30, dt = 1 / 60; S.v = ch.vmax * u; S.crouch = i % 20 === 7 ? 0.6 : 0; st.stride = 0.8 + 0.4 * ((i * 7) % 10) / 10;
     const ins = cfg.concat([S.crouch, S.v, S.runWant, S.run, S.galWant, S.gal || 0, st.stride, dt]);

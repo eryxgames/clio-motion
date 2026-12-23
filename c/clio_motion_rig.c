@@ -68,8 +68,9 @@ static void declare(const cm_character *c, const cm_pose *p, const cm_rig *rig, 
       set3(mid, (root[0] + p->chest[0]) / 2, (root[1] + p->chest[1]) / 2, (root[2] + p->chest[2]) / 2);
       set3(pa, p->chest[0] + (f[0] * -0.21 + u[0] * -0.04), p->chest[1] + (f[1] * -0.21 + u[1] * -0.04) + p->pack, p->chest[2] + (f[2] * -0.21 + u[2] * -0.04));
       set3(pb, mid[0] + f[0] * -0.20, mid[1] + f[1] * -0.20 + p->pack, mid[2] + f[2] * -0.20);
-      add(D, root, p->chest, 0); add(D, pa, pb, 0); add(D, mid, p->chest, rtu);
-      cross3(rtu, p->gaze, t); add_dir(D, p->head, t, rtu);
+      unit_of(L[0].hip, L[1].hip, u3);           /* the hips turn and tip with the legs */
+      add(D, root, p->chest, u3); add(D, pa, pb, 0); add(D, mid, p->chest, rtu);
+      { const double *hs = p->has_look ? p->hside : rtu; cross3(hs, p->gaze, t); add_dir(D, p->head, t, hs); }      /* the head has its own right-hand side: it does not go round with the shoulders */
       for (k = 0; k < p->n_props; k++) {
         const cm_prop_pose *w = &p->prop[k];
         double sv[3];

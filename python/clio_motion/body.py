@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import math
 
+from . import people
 from .ground import step_ground
 from .kernel import G, TAU, clamp, decay, idle_noise, ik2, lerp, lob, reach_chain, smooth, wrap_pi
 
@@ -596,6 +597,16 @@ def upper_body(S, ch, inp, st, dt, legs, B):
     W = aim_from(_add(chest, _add(_mul(u, -0.11), _mul(f, 0.10))), lerp(0.5, 1, e)) + st["bounce"] * 0.012 * gp["moving"] * math.sin(2 * TAU * S.phase) + 0.25 * FL
     # the turn of everything above the hips: sideways aim plus whatever the action adds
     tws = S.twist.x + AC["tw"]
+    # a person on the move: the shoulders turn against the hips, with the arms (tg: positive, to the right); cr: the right arm's place in its swing (1: forward)
+    hu, hb, vn, tg, cr = B.get("human"), S.habit, S.vary_now, 0.0, 0.0
+    eh = (0.3 if kit.get("civil") else 1) * e if kit and kit["props"] else 0.0
+    S.aim_k += ((1 if B["aim"] else 0) - S.aim_k) * decay(12, dt)
+    if hu:
+        cr = math.cos(TAU * (hu["psi"] - lerp(0.50, 0.38, gp["run"]))) * hu["dx"]
+        tg = -lerp(0.085, 0.26, gp["run"]) * gp["moving"] * (1 + 0.2 * hb[people.TURN] + 0.2 * vn[5]) * (1 - eh * lerp(0.7, 1, S.aim_k)) * (1 - 0.8 * (1 if S.carry else 0)) * (1 - S.guard.x) * cr
+        if kit and kit["props"] and kit["props"][0] == "trolley":
+            tg = 0.0                                         # its wheels are on the ground
+        tws += tg
 
     # the action in progress: rs is how far through the reload of gun act.gun we are, q how far through any other
     act, rs = S.act, -1
@@ -870,7 +881,7 @@ def upper_body(S, ch, inp, st, dt, legs, B):
         for i in range(2):
             if not HO[i] or not HO[i]["k"] > 0:
                 HO[i] = {"p": unturn(B["hands"][i]), "k": 1 - eH[i], "pole": [-0.2, -1, 0.5 if i == 0 else -0.5]}
-    swing = st["arm"] * 0.2 * gp["moving"] * legs[0]["side"] * S.legs[0].fwd * (1 - 0.7 * e)
+    swing = 0 if hu else st["arm"] * 0.2 * gp["moving"] * legs[0]["side"] * S.legs[0].fwd * (1 - 0.7 * e)
     arms = []
     for s in range(2):
         side = 1 if s == 0 else -1
@@ -880,8 +891,19 @@ def upper_body(S, ch, inp, st, dt, legs, B):
         # nothing in the hand: the arm swings against the leg on its own side
         th = -st["arm"] * (0.42 + 0.45 * gp["run"]) * gp["moving"] * S.legs[s].fwd + lean * 0.3 + 0.9 * S.air_b - 0.6 * B["prep"] - 0.6 * FL * S.flinch_dir
         el = 0.22 + 1.25 * gp["run"] + 0.35 * max(0, th) + 0.3 * S.crouch + 0.4 * S.air_b + 0.6 * abs(FL)
-        eb = [sh[0] + math.sin(th) * A["upper"], sh[1] - math.cos(th) * A["upper"], sh[2] + side * 0.03]
-        free = [eb[0] + math.sin(th + el) * A["lower"], eb[1] - math.cos(th + el) * A["lower"], eb[2]]
+        ao = ai = 0.0
+        if hu:
+            # a person's arms: further back than forward, the elbow more bent behind; forward, the hand comes in; back, the elbow goes out
+            ca2, w1 = (cr if side > 0 else -cr), gp["moving"]
+            amp = st["arm"] * (1 + 0.18 * hb[people.ARM] + 0.12 * side * hb[people.ARM_SIDE] + 0.16 * vn[s + 2])
+            th = (w1 * (amp * lerp(0.40, 0.86, gp["run"]) * ca2 - lerp(0.06, 0.17, gp["run"])) + lean * lerp(0.3, 1, gp["run"]) + 0.9 * S.air_b - 0.6 * B["prep"] - 0.6 * FL * S.flinch_dir
+                  + 0.035 * B["idle"] * idle_noise(S.t, B["P"], 7 + 2 * s))
+            el = (lerp(0.24 + w1 * (0.12 + 0.13 * ca2), 1.62 - 0.33 * ca2, gp["run"]) + (0.14 * hb[people.ELBOW] + 0.10 * side * hb[people.ELBOW_SIDE] + 0.12 * vn[4]) * (0.4 + 0.6 * gp["run"])
+                  + 0.3 * S.crouch + 0.4 * S.air_b + 0.6 * abs(FL) + 0.04 * B["idle"] * idle_noise(S.t, B["P"], 8 + 2 * s))
+            ao = lerp(0.13 + 0.04 * ca2 * w1, 0.31 - 0.12 * ca2, gp["run"]) + 0.06 * hb[people.OUT]
+            ai = lerp(0.02 + 0.10 * ca2 * w1, 0.44 + 0.36 * ca2, gp["run"])
+        eb = [sh[0] + math.sin(th) * math.cos(ao) * A["upper"], sh[1] - math.cos(th) * math.cos(ao) * A["upper"], sh[2] + side * (math.sin(ao) * A["upper"] if hu else 0.03)]
+        free = [eb[0] + math.sin(th + el) * math.cos(ai) * A["lower"], eb[1] - math.cos(th + el) * math.cos(ai) * A["lower"], eb[2] - side * math.sin(ai) * A["lower"]]
         # a hand that hangs beside the hip stays outside it, however the body leans over it
         hz2, kz2 = legs[s]["hip"][2], 0.5 * (legs[s]["hip"][2] + legs[s]["knee"][2])
         zh = max(hz2, kz2) if side > 0 else min(hz2, kz2)   # (the thigh goes out to the side in a side step)
@@ -893,7 +915,7 @@ def upper_body(S, ch, inp, st, dt, legs, B):
             eb[2] += wo * (zo - 0.02 * side - eb[2])
         hk = eH[s] if hold[s] else 0
         hand = _lerp3(free, hold[s], hk) if hold[s] else free
-        pole = _lerp3([-1, -0.25, side * 0.2], [-0.5, -0.9, side * 0.6], hk)
+        pole = _lerp3([-1, -0.25, side * (lerp(0.2, 0.7, gp["run"]) if hu else 0.2)], [-0.5, -0.9, side * 0.6], hk)
         if HO[s] and HO[s]["k"] > 0:
             hand = _lerp3(hand, HO[s]["p"], HO[s]["k"])
             pole = _lerp3(pole, HO[s]["pole"], HO[s]["k"])
@@ -928,10 +950,22 @@ def upper_body(S, ch, inp, st, dt, legs, B):
                 S.events.append({"type": "place", "pos": list(tk["at"]), "hand": ih, "kind": S.item["kind"]})
                 S.item = None
     pose["item"] = {"c": list(arms[S.item["hand"]]["hand"]), "hand": S.item["hand"], "kind": S.item["kind"]} if S.item else None
-    gz = W * 0.6 * e * (1 - gA) + 0.3 * B["idle"] * idle_noise(S.t, B["P"], 5.0)
+    gz = W * 0.6 * (eh if ch.get("human") else e) * (1 - gA) + 0.3 * B["idle"] * idle_noise(S.t, B["P"], 5.0)
     pose["chest"] = chest
     pose["head"] = head
-    pose["gaze"] = twd([math.cos(gz), math.sin(gz), 0], tws)
+    # the head: it goes round with the aim, not with the shoulders' swing, and looks where the person looks
+    hyw, hpt, eyw, ept = tws, gz, tws, gz
+    if ch.get("human") and B.get("om") is not None:
+        lk = inp.get("look")
+        LK = people.look_tick(S, st, dt, {"run": gp["run"], "moving": gp["moving"], "om": S.om, "free": (1 - eh * S.aim_k) * (1 - gA) * (0.3 if an else 1), "from": head,
+                                          "target": B["to_l"](lk) if lk else None})
+        hyw = tws - 0.84 * tg + LK.head[0].x
+        hpt = gz + LK.head[1].x + 0.05 * hb[people.CHIN]
+        eyw = tws - tg + LK.eye[0]
+        ept = gz + LK.eye[1]
+    pose["gaze"] = twd([math.cos(hpt), math.sin(hpt), 0], hyw)
+    pose["look"] = twd([math.cos(ept), math.sin(ept), 0], eyw)
+    pose["hside"] = twd([0, 0, 1], hyw)
     pose["arms"] = arms
     pose["props"] = props
     pose["u"] = u

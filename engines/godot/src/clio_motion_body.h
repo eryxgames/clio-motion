@@ -72,6 +72,9 @@ public:
 	void put(const Vector3 &at);
 	void dive(double metres);
 	void dart();
+	void life(double amount, int seed);
+	void look_at(const Vector3 &point);
+	void look_anywhere();
 	bool call_mode(int call, const PackedFloat64Array &args);
 	bool ride(const Ref<ClioMotionBody> &mount_body);
 

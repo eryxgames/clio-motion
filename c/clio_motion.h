@@ -44,6 +44,7 @@ typedef struct {
   int legs, has_run, has_gallop;
   cm_gait walk, run, gallop;
   double gallop_fr, gallop_fr_max;
+  int human;                                   /* a person's own stride at a speed */
 } cm_gait_config;
 /* What carries over from step to step: the blends between gaits, and which side of each switch the body is on. */
 typedef struct { double run, gal; int run_want, gal_want; } cm_gait_state;
@@ -127,6 +128,8 @@ typedef struct {
      of a squash it lets stand, how high it hops in radii */
   int has_worm, worm_n, worm_side; double worm_thick, worm_waves, worm_amp, worm_head, worm_strike;
   int has_blob; double blob_r, blob_stiff, blob_damp, blob_give, blob_hop;
+  /* a person: walks and runs as people do; how much higher than root_height the hips are held when nothing else is asked of them */
+  int human; double tall;
 } cm_character;
 
 /* The built-in characters (clio_motion_characters.c, written by tools/spec.js from the reference). */
@@ -186,11 +189,14 @@ typedef struct {
   int take, take_hand, take_item, place; double take_at[3], place_at[3];
   double dive;                                 /* a swimmer: how far under the surface it wants to be, in metres */
   int dart;                                    /* a fish: a burst of speed */
+  int has_look; double look[3];                /* a person: a point to look at, without aiming at it */
 } cm_input;
 /* How the motion is styled: 1 is the plain setting for the first five. still (0..1) takes the life out of a standing
-   body: no shifting of weight, no breathing, no looking about (0: alive, the usual). */
-typedef struct { double bounce, stride, arm, lean, step, snap, still; } cm_style;
-extern const cm_style CM_STYLE;                /* 1, 1, 1, 1, 1, 0.3, 0 */
+   body: no shifting of weight, no breathing, no looking about (0: alive, the usual).
+   life (0..1), for people: how much changes from one step to the next, how much they look about and shift from leg to
+   leg when they stand (0: every stride the same, as a clip that loops needs it; 1: as people are). */
+typedef struct { double bounce, stride, arm, lean, step, snap, still, life; } cm_style;
+extern const cm_style CM_STYLE;                /* 1, 1, 1, 1, 1, 0.3, 0, 0 */
 
 /* Ground height at a point of the world. */
 typedef double (*cm_terrain_fn)(double x, double z, void *user);
@@ -216,6 +222,7 @@ typedef struct {
   int kind;                                    /* CM_BIPED, ... */
   cm_ground_pose base;                         /* root, pitch, heading, crouch, legs, gait */
   double lean, pack, chest[3], head[3], gaze[3], u[3], f[3], side[3];
+  int has_look; double look[3], hside[3];      /* where the eyes look (gaze is the way the face points); the head's own right-hand side */
   cm_arm_pose arm[2];                          /* bipeds: right, left */
   int n_props; cm_prop_pose prop[2];
   int has_carry; cm_carry_pose carry;
@@ -267,6 +274,8 @@ typedef struct {
 typedef struct { double x, y0, spacing; double (*rung)(int k, void *user); void *user; } cm_ladder;
 
 /* Everything a character carries from one step to the next. */
+enum { CM_HABIT_STRIDE, CM_HABIT_ARM, CM_HABIT_ARM_SIDE, CM_HABIT_ELBOW, CM_HABIT_ELBOW_SIDE, CM_HABIT_LEAN, CM_HABIT_TURN, CM_HABIT_CHIN, CM_HABIT_LOOK,
+  CM_HABIT_WIDTH, CM_HABIT_BOUNCE, CM_HABIT_OUT, CM_HABIT_HIPS, CM_HABITS };
 typedef struct cm_state {
   double t, x, y, v, a, phase, crouch;
   cm_gait_state gait;
@@ -311,6 +320,12 @@ typedef struct cm_state {
   struct { int on, dead, turn; double vm, dart, vy; cm_spring bend; } fish;
   struct { int on, dead, struck, n_trail; double trail[CM_MAX_TRAIL][2], ds, d0, u, strike; cm_spring limp; } worm;
   struct { int on, dead; double x[CM_BLOB_N][3], v[CM_BLOB_N][3], roll, air, vy_top, hop_t, dist; cm_spring flat; } blob;
+  /* a person's own ways (cm_set_seed) and random numbers; what differs from step to step, asked for and reached; where the
+     eyes and the head are; the leg rested on; how tall the body stands; whether it is aiming, eased */
+  unsigned seed, rng;
+  double habit[CM_HABITS], vary[8], vary_now[8], stride_k, aim_k, tall;
+  struct { double t, wait, yaw, pitch, eye[2]; cm_spring head[2]; } look;
+  struct { double t, wait; int side; cm_spring x; } rest;
   int legs;
   cm_leg_state leg[CM_MAX_LEGS];
   int n_events;                                /* read, then set to 0 */
@@ -322,6 +337,9 @@ void cm_state_init(cm_state *s, const cm_character *ch, cm_terrain_fn terrain, v
    none. Set it once (0 to take it away again); it is asked at every step. */
 #define CM_NO_WATER (-1e9)
 void cm_set_water(cm_state *s, cm_terrain_fn water, void *user);
+/* A person's own way of moving, from a whole number: the length of the step, how the arms are carried, how upright, how
+   often they look about (0: none of it, the average person). The same number gives the same person in every language. */
+void cm_set_seed(cm_state *s, unsigned seed);
 void cm_step_ground(cm_state *s, const cm_character *ch, const cm_input *in, const cm_style *st, cm_terrain_fn terrain, void *user, double dt, cm_ground_pose *out);
 
 /* Stage 3: one step of a whole character on the ground: legs and hips, then the upper body, weapons and actions,
@@ -447,10 +465,11 @@ __asm__(".symver exp,exp@GLIBC_2.17"); __asm__(".symver pow,pow@GLIBC_2.17"); __
 __asm__(".symver log,log@GLIBC_2.17");
 #  endif
 #endif
-#define CM_VERSION "0.32.0"
+#define CM_VERSION "0.33.0"
 #define CM_NIN 82                                  /* how many numbers the inputs are */
 #define CM_NIN2 92                                 /* with the ones that came after 0.29 (cm_input_from_numbers_n) */
 #define CM_NIN3 94                                 /* and with the ones that came with 0.31: 92 dive (metres under the surface)  93 dart */
+#define CM_NIN4 98                                 /* and with 0.33: 94 look  95-97 at what point */
 #define CM_NEV 29                                  /* how many kinds of event there are (CM_EV_... run from 1) */
 
 /* The inputs from CM_NIN numbers, in the order the recorded runs keep them (tools/golden.js: inputLine, inputLine3):
@@ -464,7 +483,8 @@ __asm__(".symver log,log@GLIBC_2.17");
    77 drop  78 die (1 from straight ahead, 2 with a push)  79-81 the push */
 CM_API void cm_input_from_numbers(const double *v, cm_input *in);
 /* The same from n numbers. Past the first CM_NIN: 82 take  83-85 where  86 hand (0 the body chooses, 1 right, 2 left)
-   87 item (CM_ITEM_...)  88 place  89-91 where. With fewer than CM_NIN2 numbers these are left unset. */
+   87 item (CM_ITEM_...)  88 place  89-91 where  92 dive  93 dart  94 look  95-97 at what point. What n leaves out is
+   left unset. */
 CM_API void cm_input_from_numbers_n(const double *v, int n, cm_input *in);
 
 CM_API const char *cm_version(void);
@@ -492,6 +512,12 @@ CM_API void cm_body_put(void *body, const double *at);
 CM_API void cm_body_water(void *body, int has, double level);
 CM_API void cm_body_dive(void *body, double metres);
 CM_API void cm_body_dart(void *body);
+/* People: how alive they are (0..1: how much changes from step to step, how much they look about and shift their weight;
+   0, as a new body has it: every stride the same) and a person's own ways from a whole number (0: the average person;
+   the same number, the same person). Both stay through a reset. And a point of the world to look at without aiming at
+   it, from now on; NULL: wherever they like. */
+CM_API void cm_body_life(void *body, double amount, int seed);
+CM_API void cm_body_look(void *body, const double *at);
 /* The small thing in a hand: 0 if there is none, else 1 and out = its place (x y z), the hand (0 right, 1 left), its kind. */
 CM_API int cm_body_item(const void *body, double out[5]);
 /* A call that changes what the body is doing, by the numbers the recorded runs use: 1 dive in (swim), 2 out of the

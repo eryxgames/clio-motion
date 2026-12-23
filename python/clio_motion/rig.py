@@ -195,10 +195,11 @@ def joints(ch, pose, rig=None):
         mid, u, f, pack = _mix(p["root"], p["chest"], 0.5), p["u"], p["f"], p.get("pack") or 0
         pk_a = _add(p["chest"], _add(_mul(f, -0.21), _mul(u, -0.04)))
         pk_b = _add(mid, _mul(f, -0.20))
-        add("Hips", None, p["root"], p["chest"])
+        add("Hips", None, p["root"], p["chest"], _unit(_sub(p["legs"][0]["hip"], p["legs"][1]["hip"])))
         add("Pack", "Hips", [pk_a[0], pk_a[1] + pack, pk_a[2]], [pk_b[0], pk_b[1] + pack, pk_b[2]])
         add("Spine", "Hips", mid, p["chest"], rt_u)
-        add("Head", "Spine", p["head"], _add(p["head"], perp_u(p["gaze"])), rt_u)
+        hs, gzv = p.get("hside") or rt_u, p["gaze"]          # the head has its own right-hand side: it does not go round with the shoulders
+        add("Head", "Spine", p["head"], _add(p["head"], [hs[1] * gzv[2] - hs[2] * gzv[1], hs[2] * gzv[0] - hs[0] * gzv[2], hs[0] * gzv[1] - hs[1] * gzv[0]]), hs)
         for k, w in enumerate(p.get("props") or ()):
             pistol = w["kind"] in ("pistol", "sidegun")          # one of a pair: its joints have a side
             civil = w["kind"] in ("case", "trolley")

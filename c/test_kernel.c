@@ -51,7 +51,7 @@ int main(int argc, char **argv) {
       memcpy(got, pts, sizeof(double) * 3 * (size_t)(n + 1)); ng = 3 * (n + 1);
     }
     else if (!strcmp(name, "gait6")) {
-      cm_gait_config c; cm_gait_state s; cm_gait_params o;
+      cm_gait_config c; cm_gait_state s = { 0 }; cm_gait_params o;
       const double *p = in;
       memset(&c, 0, sizeof c);
       c.L = *p++; c.crouch_drop = *p++; c.run_stride = *p++; c.fr_run = *p++; c.fr_max = *p++; c.legs = (int)*p++;
@@ -61,6 +61,7 @@ int main(int argc, char **argv) {
       if (c.has_run) { for (i = 0; i < c.legs; i++) c.run.phases[i] = *p++; c.run.duty[0] = *p++; c.run.duty[1] = *p++; }
       c.has_gallop = (int)*p++;
       if (c.has_gallop) { for (i = 0; i < c.legs; i++) c.gallop.phases[i] = *p++; c.gallop.duty[0] = *p++; c.gallop.duty[1] = *p++; c.gallop_fr = *p++; c.gallop_fr_max = *p++; }
+      c.human = (int)*p++;
       {
         double crouch = p[0], v = p[1], stride = p[6], dt = p[7];
         s.run_want = (int)p[2]; s.run = p[3]; s.gal_want = (int)p[4]; s.gal = p[5];
