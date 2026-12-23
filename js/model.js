@@ -27,7 +27,7 @@
      .matrices(moves, frame)      the same in the world of the pose: frame 'world' (the core's axes, the file's metres)
      .bake(clips, o)   the .glb again with these clips in it: model.bake(model.record(GaitBake(...), { seed: 7 }))
    Hands at rest are as restless as S.lifeNow says (1 if unsaid; give it st.life): js/hands.js */
-(function (root, factory) { if (typeof module === 'object' && module.exports) module.exports = factory(require('./hands.js'), require('./fingers.js')); else root.ClioModel = factory(root.ClioHands, root.ClioFingers); })(typeof self !== 'undefined' ? self : this, function (Hands, Fingers) {
+(function (root, factory) { if (typeof module === 'object' && module.exports) module.exports = factory(require('./hands.js'), require('./fingers.js'), require('./creature.js')); else root.ClioModel = factory(root.ClioHands, root.ClioFingers, root.ClioCreature); })(typeof self !== 'undefined' ? self : this, function (Hands, Fingers, Creature) {
   'use strict';
   return function (M, G) {
     var PI = Math.PI;
@@ -178,7 +178,12 @@
     // ---------------------------------------------------------------- the model
     function open(bytes, o) {
       o = o || {};
-      var g = bytes && bytes.nodes ? bytes : G.read(bytes), nodes = g.nodes, n = nodes.length, j = g.json, i, k;
+      var g0 = bytes && bytes.nodes ? bytes : G.read(bytes), Cr = Creature && Creature(M, G);
+      if (Cr && Cr.is(g0)) {      // a body that is not a person's: js/creature.js
+        var beast = Cr.open(g0, o); beast.bake = function (clips, bo) { return bake(beast, clips, bo || {}); };
+        beast.record = function (B, ro) { return B.recordAll(beast.character, ro); }; return beast;
+      }
+      var g = g0, nodes = g.nodes, n = nodes.length, j = g.json, i, k;
       var skins = (j.skins || []).map(function (s) { return { joints: s.joints, ibm: s.inverseBindMatrices != null ? g.array(s.inverseBindMatrices) : null }; });
       if (!skins.length) throw new Error('This model has no skeleton: it is a shape only. Have it rigged first (Meshy: Rig, then download the .glb again).');
       var isJoint = {}, ibm = {};
@@ -513,7 +518,7 @@
       var g = model.glb, json = JSON.parse(JSON.stringify(g.json, function (k, v) { return k === 'cache' ? undefined : v; })), parts = [g.bin], size = g.bin.length, nodes = model.nodes, B = model.bones, ids = [B.hips].concat(B.spine, B.neck);
       [B.head, B.eyes[0], B.eyes[1]].forEach(function (i) { ids.push(i); });
       [0, 1].forEach(function (k) { ['upper', 'lower', 'foot', 'toe'].forEach(function (r) { ids.push(B.leg[k][r]); }); ['collar', 'upper', 'lower', 'hand'].forEach(function (r) { ids.push(B.arm[k][r]); }); B.arm[k].fingers.forEach(function (f) { f.bones.forEach(function (i) { ids.push(i); }); }); });
-      ids = ids.filter(function (i) { return i != null; });
+      ids = model.animated || ids.filter(function (i) { return i != null; });
       if (!o.keep) json.animations = []; json.animations = json.animations || [];
       // the bones stand in the rest pose, each with its own place, turn and size (a matrix cannot be animated)
       model.order.forEach(function (i) {

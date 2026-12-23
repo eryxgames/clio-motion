@@ -30,7 +30,7 @@ STYLE = {"bounce": 1.0, "stride": 1.0, "arm": 1.0, "lean": 1.0, "step": 1.0, "sn
 
 class Swing:
     """A foot in the air on its way to its next place."""
-    __slots__ = ("air", "s", "manual", "rate", "start", "alpha0", "tx", "ty", "tz", "psi0", "early", "start_w", "t_rem", "z0", "roll0", "on", "tread")
+    __slots__ = ("air", "s", "manual", "rate", "start", "alpha0", "tx", "ty", "tz", "psi0", "early", "start_w", "t_rem", "z0", "roll0", "on", "tread", "hold")
 
     def __init__(self, start, alpha0, manual=False, rate=0.0, psi0=0.0, air=False, early=False, tx=None, ty=None, tz=None, roll0=0.0, on=0.0):
         self.roll0 = roll0
@@ -46,6 +46,7 @@ class Swing:
         self.tz = tz
         self.z0 = None
         self.tread = None
+        self.hold = (0.0, 0.0)
         self.psi0 = psi0
         self.early = early
         self.start_w = None
@@ -782,6 +783,7 @@ def step_ground(S, ch, inp, st, terrain_w, dt, upper=None):
             if n > 1:
                 Rc = foot_clear(ch)
                 ox, oz = S.x + rr[0], rr[1]
+                tx0, tz0 = tx, tz
                 for j2 in range(n):
                     if j2 == i:
                         continue
@@ -808,6 +810,13 @@ def step_ground(S, ch, inp, st, terrain_w, dt, upper=None):
                     sq = min(-eb + math.sqrt(max(eb * eb - (e2 - Rc * Rc), 0)), ul)
                     tx += sq * ux2
                     tz += sq * uz2
+                # when the way is free again it is let go by degrees, and not at all when this foot is about to land
+                hx, hz = tx - tx0, tz - tz0
+                if hx * hx + hz * hz < sw.hold[0] * sw.hold[0] + sw.hold[1] * sw.hold[1]:
+                    keep = lerp(math.exp(-20 / Tn0 * dt), 1, smooth(0.35, 0.75, sw.s))
+                    hx, hz = lerp(hx, sw.hold[0], keep), lerp(hz, sw.hold[1], keep)
+                    tx, tz = tx0 + hx, tz0 + hz
+                sw.hold = (hx, hz)
             ty = terrain(tx, tz)
             over = bool(ch.get("jumpH")) and ty < S.g_ref.x - fall
             if ch.get("jumpH") and ty > S.g_ref.x + fall and not (sw.tread is not None and ty - sw.start[1] < fall):

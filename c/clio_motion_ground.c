@@ -544,7 +544,7 @@ void cm_ground_core(cm_state *S, const cm_character *ch, const cm_input *inp, co
       /* not onto another foot, nor across it: a target inside another foot's clearance is drawn back toward this leg's
          own place until it is outside */
       if (n > 1) {
-        double Rc = foot_clear(ch), ox = S->x + rr[0], oz = rr[1];
+        double Rc = foot_clear(ch), ox = S->x + rr[0], oz = rr[1], tx0 = tx, tz0 = tz, hx, hz;
         int j2;
         for (j2 = 0; j2 < n; j2++) {
           const cm_leg_state *lj = &S->leg[j2];
@@ -560,6 +560,10 @@ void cm_ground_core(cm_state *S, const cm_character *ch, const cm_input *inp, co
           eb = ex * ux2 + ez * uz2; sq = fmin(-eb + sqrt(fmax(eb * eb - (e2 - Rc * Rc), 0)), ul);
           tx += sq * ux2; tz += sq * uz2;
         }
+        /* when the way is free again it is let go by degrees, and not at all when this foot is about to land */
+        hx = tx - tx0; hz = tz - tz0;
+        if (hx * hx + hz * hz < sw->hold[0] * sw->hold[0] + sw->hold[1] * sw->hold[1]) { double keep = cm_lerp(exp(-20 / Tn0 * dt), 1, cm_smooth(0.35, 0.75, sw->s)); hx = cm_lerp(hx, sw->hold[0], keep); hz = cm_lerp(hz, sw->hold[1], keep); tx = tx0 + hx; tz = tz0 + hz; }
+        sw->hold[0] = hx; sw->hold[1] = hz;
       }
       ty = cm_ter(&fr, tx, tz);
       over = ch->jump_h != 0 && ty < S->g_ref.x - fall;

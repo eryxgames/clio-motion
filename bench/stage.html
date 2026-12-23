@@ -96,18 +96,21 @@ a { color: inherit; text-decoration-color: var(--accent); }
   <div class="row"><label for="steer">Turn</label><input type="range" id="steer" min="-1" max="1" step="0.25"><output id="steerOut" for="steer"></output></div>
   <div class="row"><label for="crouch">Crouch</label><input type="range" id="crouch" min="0" max="1" step="0.02"><output id="crouchOut" for="crouch"></output></div>
   <div class="seg" id="ground" role="group" aria-label="Ground"><button data-v="flat">Flat</button><button data-v="rough">Rough</button><button data-v="stairs">Stairs</button><button data-v="hills">Hills</button></div>
-  <div class="pair"><button class="btn" id="jump">Jump</button><button class="btn" id="hit">Shove</button><button class="btn" id="punch">Punch</button><button class="btn" id="drop" aria-pressed="false">Knock down</button></div>
+  <div class="pair"><button class="btn" id="jump">Jump</button><button class="btn" id="hit">Shove</button><button class="btn people" id="punch">Punch</button><button class="btn people" id="drop" aria-pressed="false">Knock down</button></div>
   <h2>Life</h2>
   <div class="row"><label for="life">Life</label><input type="range" id="life" min="0" max="1" step="0.05"><output id="lifeOut" for="life"></output></div>
   <p class="soft">How much one step differs from the next, how often the eyes and the head go to something, how the weight shifts when standing. With a mouse, the model looks at the pointer.</p>
   <div class="pair"><button class="btn" id="other">Somebody else</button><span class="soft" id="who"></span></div>
   <div class="seg" id="many" role="group" aria-label="How many"><button data-v="1">One</button><button data-v="5">Five</button><button data-v="15">Fifteen</button></div>
+  <div class="people">
   <h2>In the hands</h2>
   <div class="seg" id="kit" role="group" aria-label="In the hands"><button data-v="hands">Nothing</button><button data-v="case">A case</button><button data-v="trolley">A case on wheels</button><button data-v="rifle">A rifle</button><button data-v="pistols">Two pistols</button><button data-v="sword">Sword and shield</button></div>
   <div class="pair"><button class="btn" id="fists" aria-pressed="false">Fists up</button><button class="btn" id="take">Take something</button><button class="btn" id="hands" aria-pressed="false">Look at the hand</button></div>
   <p class="soft">A hand with nothing in it is never quite still: it closes, rubs thumb and finger, drums, stretches. It opens before it takes a thing, and holds each its own way.</p>
+  </div>
   <h2>From Meshy</h2>
   <p class="soft">Generate a person in a T or A pose, choose Rig, then download the .glb. A walking clip that comes with it is not needed. Models from Mixamo, Ready Player Me, VRoid and Unreal are read too. Nothing leaves this page: the file is read in your browser.</p>
+  <p class="soft" id="nature" hidden>Creatures and machines with any number of legs come from <a href="https://github.com/eryxgames/clio-rig">CLIo Rig</a>, which gives a shape without bones its skeleton.</p>
   <p class="soft">CLIo Motion, &copy; 2026 Daniel Sandner, Apache License 2.0. <a href="https://github.com/eryxgames/clio-motion">Source</a></p>
 </aside>
 <script>
@@ -127,6 +130,9 @@ a { color: inherit; text-decoration-color: var(--accent); }
 </script>
 <script>
 /*__FINGERS__*/
+</script>
+<script>
+/*__CREATURE__*/
 </script>
 <script>
 /*__MODEL__*/

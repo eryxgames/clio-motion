@@ -31,7 +31,7 @@
     'void main() { mat4 m = uM; if (uSkinned) { float w = aW.x + aW.y + aW.z + aW.w; m = uM * (bone(aJ.x) * aW.x + bone(aJ.y) * aW.y + bone(aJ.z) * aW.z + bone(aJ.w) * aW.w) * (1. / max(w, 1e-5)); } vec4 p = m * vec4(aP, 1.); vP = p.xyz / p.w; vN = mat3(m) * aN; vT = aT; vC = aC; vS = uSVP * vec4(vP, 1.); gl_Position = uVP * vec4(vP, 1.); }',
     LIT + 'in vec3 vN, vP; in vec2 vT; in vec4 vC, vS; uniform sampler2D uTex, uBump; uniform bool uHasTex, uHasBump; uniform vec4 uCol; uniform float uCut, uRough; uniform vec3 uGlow; out vec4 o;\n' +
     'void main() { vec4 c = uCol * vec4(vC.rgb, vC.a); if (uHasTex) { vec4 t = texture(uTex, vT); c *= vec4(pow(t.rgb, vec3(2.2)), t.a); } if (c.a < uCut) discard; vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n;\n' +
-    ' if (uHasBump) { vec3 q = texture(uBump, vT).xyz * 2. - 1.; vec3 e1 = dFdx(vP), e2 = dFdy(vP); vec2 a = dFdx(vT), b = dFdy(vT); vec3 t = cross(e2, n) * a.x + cross(n, e1) * b.x, s = cross(e2, n) * a.y + cross(n, e1) * b.y; float k = inversesqrt(max(max(dot(t, t), dot(s, s)), 1e-20)); n = normalize(mat3(t * k, s * k, n) * q); }\n' +
+    ' if (uHasBump) { vec3 q = texture(uBump, vT).xyz * 2. - 1.; vec3 e1 = dFdx(vP), e2 = dFdy(vP); vec2 a = dFdx(vT), b = dFdy(vT); vec3 t = cross(e2, n) * a.x + cross(n, e1) * b.x, s = cross(e2, n) * a.y + cross(n, e1) * b.y; float k = inversesqrt(max(max(dot(t, t), dot(s, s)), 1e-20)); n = normalize(mat3(t * k, -s * k, n) * q); }\n' +
     ' o = vec4(out3(light(c.rgb, n, vP, shade(vS, max(dot(n, uSun), 0.)), uRough) + uGlow, vP), 1.); }');
   var dark = program('layout(location=0) in vec3 aP; layout(location=4) in uvec4 aJ; layout(location=5) in vec4 aW; uniform mat4 uVP, uM; uniform bool uSkinned;\n' + SKIN + 'void main() { mat4 m = uM; if (uSkinned) { float w = aW.x + aW.y + aW.z + aW.w; m = uM * (bone(aJ.x) * aW.x + bone(aJ.y) * aW.y + bone(aJ.z) * aW.z + bone(aJ.w) * aW.w) * (1. / max(w, 1e-5)); } gl_Position = uVP * (m * vec4(aP, 1.)); }', 'void main() {}');
   // our own simple shapes: capsules, each an instance: its two ends, its radius, its colour
@@ -89,7 +89,10 @@
     [[land.p, P, 0], [land.n, Q, 1]].forEach(function (b) { gl.bindBuffer(gl.ARRAY_BUFFER, b[0]); gl.bufferData(gl.ARRAY_BUFFER, b[1], gl.DYNAMIC_DRAW); gl.enableVertexAttribArray(b[2]); gl.vertexAttribPointer(b[2], 3, gl.FLOAT, false, 0, 0); });
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, land.i); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, I, gl.DYNAMIC_DRAW); gl.bindVertexArray(null); land.count = I.length;
   }
-  function tallNow() { return model && model.height ? clamp(model.height / model.scale / 1.76, 0.8, 1.8) : 1; }
+  // a creature is framed by its length where it is longer than it is high
+  function beast() { return !!(model && model.creature); }
+  function longNow() { var z = [1e9, -1e9]; model.glb.json.meshes.forEach(function (m) { m.primitives.forEach(function (p) { var a = model.glb.json.accessors[p.attributes.POSITION]; if (a.min) { z[0] = Math.min(z[0], a.min[2], a.min[0]); z[1] = Math.max(z[1], a.max[2], a.max[0]); } }); }); return z[1] - z[0]; }
+  function tallNow() { if (beast()) return model.span || (model.span = Math.max(model.height, 0.8 * longNow()) / 1.76); return model && model.height ? clamp(model.height / model.scale / 1.76, 0.8, 1.8) : 1; }
 
   // ------------------------------------------------------------- the model
   var model = null, shapes = [], jTex = gl.createTexture(), jData = null, jW = 0, jH = 0;
@@ -126,7 +129,7 @@
   var cam = { yaw: 0.75, pit: 0.12, dist: 3.6, at: [0, 0.9, 0], dt: 0 };
   function person(k) {
     var ch = model ? model.character : M.CHARACTERS[M.KITS[set.kit].civil || set.kit === 'hands' ? 'person' : 'soldier'], S = M.createState(ch, env); M.setSeed(S, set.seed + 31 * k);
-    var side = k ? Math.ceil(k / 2) * (k % 2 ? 1 : -1) : 0, at = set.n === 5 ? GROUP[k] : [k ? -0.35 * Math.abs(side) - 0.4 * (k % 3) : 0, side * 0.95]; M.place(S, ch, env, at[0], at[1], 0);
+    var side = k ? Math.ceil(k / 2) * (k % 2 ? 1 : -1) : 0, apart = beast() ? 1.1 * tallNow() * 1.3 : 1, at = set.n === 5 ? GROUP[k] : [k ? -0.35 * Math.abs(side) - 0.4 * (k % 3) : 0, side * 0.95]; at = [at[0] * apart, at[1] * apart]; M.place(S, ch, env, at[0], at[1], 0);
     return { S: S, ch: ch, pose: null, pace: k ? 0.95 + 0.1 * ((k * 37) % 10) / 10 : 1, home: at[1], back: set.n === 5 ? at[0] : -0.35 * Math.abs(at[1]) };
   }
   var GROUP = [[0, 0], [-0.45, 0.98], [-0.2, -0.95], [-1.55, 0.46], [-1.35, -0.52]];
@@ -140,7 +143,7 @@
       if (k) { var hc = Math.cos(lead.h), hs = Math.sin(lead.h), lat = -(S.px - lead.px) * hs + (S.pz - lead.pz) * hc, ahead = (S.px - lead.px) * hc + (S.pz - lead.pz) * hs; inp.heading = lead.h + clamp((c.home - lat) * 0.35, -0.5, 0.5); if (set.speed > 0.05) inp.speed *= clamp(1 - 0.12 * (ahead - c.back), 0.85, 1.15); }
       for (e in once) if (e !== 'pickup' || !k) inp[e] = once[e];
       if (t.guardT > 0 || set.guard) inp.guard = true;
-      if (!filming && set.watch && set.n === 1 && lookNow()) inp.look = lookNow();
+      if (!filming && set.watch && set.n === 1 && lookNow()) inp[beast() ? 'aim' : 'look'] = lookNow();
       c.pose = M.step(S, c.ch, inp, STYLE, env, dt); S.events.length = 0; S.lifeNow = life;
     });
     t.once = {}; t.guardT = Math.max(0, t.guardT - dt); if (t.punches.length && t.guardT < 2.0 - 0.35 * (3 - t.punches.length)) t.once.punch = t.punches.shift();
@@ -169,7 +172,7 @@
     return t.cast.map(function (c, k) {
       var held = [], bod = [], S = c.S, hq = c.pose.arms && c.pose.arms[0].hand;
       if (c.pose.item) itemShape(c.pose.item, s, held); if (!k && t.table) { var q = t.table, low = { mushroom: 0.046, teacup: 0.057, book: 0.083, apple: 0.040 }[q.item]; if (!c.pose.item) itemShape(q, s, held); held.push(q.at[0] * s, height(q.at[0], q.at[2]) * s, q.at[2] * s, 0.034 * s, q.at[0] * s, (q.at[1] - low - 0.033) * s, q.at[2] * s, 0, 0.13, 0.17, 0.16); }
-      R.buildPrims(c.pose, c.ch, { flash: false }).forEach(function (q) { if (!q.fx) capsule(/prop|gun|case|carry|item|kit|weapon|grenade/.test((q.part || '') + ' ' + (q.of || '') + ' ' + q.g) ? held : bod, q, s); });
+      if (!(model && model.creature)) R.buildPrims(c.pose, c.ch, { flash: false }).forEach(function (q) { if (!q.fx) capsule(/prop|gun|case|carry|item|kit|weapon|grenade/.test((q.part || '') + ' ' + (q.of || '') + ' ' + q.g) ? held : bod, q, s); });
       return { scale: s, x: S.px * s, y: height(S.px, S.pz) * s, z: S.pz * s, body: new Float32Array(bod), held: new Float32Array(held), m: model ? model.pose(c.pose, S) : null, hand: hq ? [hq[0] * s, hq[1] * s, hq[2] * s] : null };
     });
   }
@@ -230,7 +233,7 @@
   function frame() {
     if (Film && Film.on) return Film.live();
     var w = cv.clientWidth, h = cv.clientHeight, dpr = Math.min(window.devicePixelRatio || 1, 2); if (!w || !h) return; fit(Math.round(w * dpr), Math.round(h * dpr));
-    var s = model ? model.scale : 1, who = grab(tr), c0 = cast[0], tgt = [c0.S.px * s, ((c0.S.mode === 'ground' || !c0.S.mode ? height(c0.S.px, c0.S.pz) : (c0.pose ? c0.pose.root[1] - 0.6 : 0)) + (set.down ? 0.45 : cam.lift || 0.88 * tallNow())) * s, c0.S.pz * s];
+    var s = model ? model.scale : 1, who = grab(tr), c0 = cast[0], tgt = [c0.S.px * s, ((c0.S.mode === 'ground' || !c0.S.mode ? height(c0.S.px, c0.S.pz) : (c0.pose ? c0.pose.root[1] - 0.6 : 0)) + (set.down ? 0.45 : cam.lift || (beast() ? 0.5 * model.height : 0.88 * tallNow()))) * s, c0.S.pz * s];
     if (set.show === 'both') { tgt[2] += 0.5 * s; }
     for (var i = 0; i < 3; i++) cam.at[i] += (tgt[i] - cam.at[i]) * (1 - Math.exp(-cam.dt * (i === 1 ? 5 : 26))); cam.dt = 0;
     if (Math.hypot(tgt[0] - cam.at[0], tgt[2] - cam.at[2]) > 3 * s) cam.at = tgt.slice();
@@ -276,14 +279,14 @@
   function press(el, on) { el.setAttribute('aria-pressed', on ? 'true' : 'false'); }
   function seg(id, get, put) { $(id).addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b || b.disabled) return; put(b.dataset.v); sync(); }); segs.push(function () { [].forEach.call($(id).children, function (b) { press(b, String(get()) === b.dataset.v); }); }); }
   var segs = [];
-  seg('pace', function () { return set.speed; }, function (v) { set.speed = +v; if (set.down) up(); });
+  seg('pace', function () { return beast() ? { 0: 0, 0.35: 1.4, 0.65: 2.6, 1: 3.8 }[Math.round(100 * set.speed / model.character.vmax) / 100] : set.speed; }, function (v) { set.speed = beast() ? { 0: 0, 1.4: 0.35, 2.6: 0.65, 3.8: 1 }[+v] * model.character.vmax : +v; if (set.down) up(); });
   seg('ground', function () { return land.kind; }, function (v) { land.kind = v; recast(); });
   seg('many', function () { return set.n; }, function (v) { set.n = +v; cam.dist = set.n > 6 ? 9 : set.n > 1 ? 5.6 : 3.6; recast(); });
   seg('show', function () { return set.show; }, function (v) { set.show = v; });
   // a soldier's weapons need a soldier: the same model made into a character once more, from the other body
   seg('kit', function () { return set.kit; }, function (v) { set.kit = v; var civil = !!M.KITS[v].civil || v === 'hands', want = civil ? 'person' : 'soldier'; if (model && model.base !== want) { model = Models.open(model.glb, { base: want }); recast(); } });
   function range(id, key, fmt) { $(id).addEventListener('input', function () { set[key] = +this.value; if (key === 'speed' && set.down) up(); sync(); }); segs.push(function () { $(id).value = set[key]; $(id + 'Out').textContent = fmt(set[key]); }); }
-  range('speed', 'speed', function (v) { return v.toFixed(2) + ' m/s'; }); range('steer', 'steer', function (v) { return v === 0 ? 'straight' : v > 0 ? 'right' : 'left'; }); range('life', 'life', function (v) { return v.toFixed(2); }); range('crouch', 'crouch', function (v) { return Math.round(100 * v) + '%'; });
+  range('speed', 'speed', function (v) { return v.toFixed(2) + ' m/s'; }); segs.unshift(function () { var most = beast() ? Math.floor(model.character.vmax * 20) / 20 : 6.5; $('speed').max = most; if (set.speed > most) set.speed = most; [].forEach.call(document.querySelectorAll('.people'), function (e) { e.hidden = beast(); }); $('nature').hidden = !beast(); }); range('steer', 'steer', function (v) { return v === 0 ? 'straight' : v > 0 ? 'right' : 'left'; }); range('life', 'life', function (v) { return v.toFixed(2); }); range('crouch', 'crouch', function (v) { return Math.round(100 * v) + '%'; });
   var made = null; window.StageFigure = window.StageFigure || function () { return made || (made = ClioFigure(G)({ fine: 1.2 })); };
   function up() { [tr, tr2].forEach(function (t) { if (t) t.cast.forEach(function (c) { M.stand(c.S, c.ch, env); }); }); set.down = false; }
   function tell(k, v) { [tr, tr2].forEach(function (t) { if (t) t.once[k] = v; }); }
@@ -302,7 +305,7 @@
   act('pause', function () { set.paused = !set.paused; }); act('slow', function () { set.slow = !set.slow; }); act('bones', function () { set.bones = !set.bones; });
   function sync() {
     segs.forEach(function (f) { f(); }); press($('pause'), set.paused); press($('slow'), set.slow); press($('bones'), set.bones); press($('drop'), set.down); press($('fists'), !!set.guard); press($('hands'), !!set.close); $('take').textContent = cast[0] && cast[0].S.item ? 'Put it down' : 'Take something'; $('drop').textContent = set.down ? 'Get up' : 'Knock down'; $('who').textContent = 'person ' + set.seed;
-    $('show').hidden = !model; $('bones').hidden = !model; $('save').hidden = !model || !canSave;
+    $('who').textContent = (beast() ? 'number ' : 'person ') + set.seed; $('show').hidden = !model; $('bones').hidden = !model; $('save').hidden = !model || !canSave;
   }
 
   // ------------------------------------------------------------- a model comes in
@@ -316,15 +319,21 @@
   function show(bytes, name) {
     try {
       var m = Models.open(bytes, {}); return build(m).then(function (r) {
-        model = m; shapes = r.shapes; jData = null; if (bytes === made) dress(); fileName = String(name).replace(/\.[^.]*$/, ''); set.show = 'model'; recast(); report(name, m, r); window.StageReady = (window.StageReady || 0) + 1;
+        model = m; shapes = r.shapes; jData = null; if (bytes === made) dress(); fileName = String(name).replace(/\.[^.]*$/, ''); set.show = 'model'; if (m.creature) { set.speed = 0.35 * m.character.vmax; set.guard = set.close = false; set.kit = 'hands'; cam.hand = null; } recast(); report(name, m, r); window.StageReady = (window.StageReady || 0) + 1;
       });
     } catch (e) { note(e.message, true); return Promise.resolve(); }
   }
   function report(name, m, r) {
+    if (m.creature) return tellBeast(name, m, r);
     var F = m.measures, s = m.scale, f = m.bones.arm[0].fingers.length + m.bones.arm[1].fingers.length;
     var rows = [['Height', m.height ? m.height.toFixed(2) + ' m' : 'unknown'], ['Leg, hip to sole', (F.hipY * s).toFixed(2) + ' m'], ['Arm', ((F.armUpper + F.armLower) * s).toFixed(2) + ' m'], ['Bones', m.skins[0].joints.length + (f ? '' : ', no fingers')], ['Fingers', !f ? 'none found' : m.madeFingers ? 'given bones here' : 'its own'], ['Surface', r.faces.toLocaleString('en') + ' faces'], ['Bones found by', m.byShape ? 'their places' : 'their names']];
     $('facts').replaceChildren.apply($('facts'), [].concat.apply([], rows.map(function (q) { var a = document.createElement('dt'), b = document.createElement('dd'); a.textContent = q[0]; b.textContent = q[1]; return [a, b]; }))); $('name').textContent = name;
     var miss = m.missing.filter(function (x) { return x; }); note(miss.length ? 'Not found in its skeleton: ' + miss.join(', ') + '. The rest moves without them.' : 'Every bone the motion needs was found.' + (m.madeFingers ? ' Its hands had no finger bones: they were put in, and are saved with the clips.' : ''));
+  }
+  function tellBeast(name, m, r) {
+    var rows = [['What it is', m.kind === 'machine' ? 'a machine' : 'a creature'], ['Height', m.height ? m.height.toFixed(2) + ' m' : 'unknown'], ['Legs', String(m.legs.length)], ['Bones', String(m.skins[0].joints.length)], ['Surface', r.faces.toLocaleString('en') + ' faces'], ['Top speed', m.character.vmax.toFixed(1) + ' m/s']];
+    $('facts').replaceChildren.apply($('facts'), [].concat.apply([], rows.map(function (q) { var a = document.createElement('dt'), b = document.createElement('dd'); a.textContent = q[0]; b.textContent = q[1]; return [a, b]; }))); $('name').textContent = m.label || name;
+    note('A skeleton from CLIo Rig: its steps, its reach and its top speed follow from the length and the places of its own legs.');
   }
   function take(file) { if (!file) return; if (!/\.glb$/i.test(file.name)) { note(/\.gltf$/i.test(file.name) ? 'A .gltf comes in several files. Export it as one .glb.' : 'This reads .glb files. In Meshy, choose GLB when you download.', true); return; } note('Reading ' + file.name + ' ...'); file.arrayBuffer().then(function (b) { return show(b, file.name); }).catch(function (e) { note(e.message, true); }); }
   $('file').addEventListener('change', function () { take(this.files[0]); this.value = ''; });

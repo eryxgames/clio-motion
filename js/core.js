@@ -745,9 +745,10 @@
         }
         /* Not onto another foot, nor across it. Any foot that will be on the ground when this one comes down - one
            planted now that stays, or one in the air, at the place it is going to - keeps its clearance: a target inside
-           it is drawn back toward this leg's own place until it is outside. */
+           it is drawn back toward this leg's own place until it is outside. When the way is free again (the other foot has
+           lifted) it is let go by degrees, and not at all when this one is about to land. */
         if (n > 1) {
-          var Rc = footClear(ch), ox = S.x + rr[0], oz = rr[1], j2;
+          var Rc = footClear(ch), ox = S.x + rr[0], oz = rr[1], j2, tx0 = tx, tz0 = tz;
           for (j2 = 0; j2 < n; j2++) {
             if (j2 === i) continue;
             var lj = S.legs[j2], qx, qz;
@@ -762,6 +763,9 @@
             sq = Math.min(sq, ul);
             tx += sq * ux2; tz += sq * uz2;
           }
+          var hx = tx - tx0, hz = tz - tz0;
+          if (sw.hold && hx * hx + hz * hz < sw.hold[0] * sw.hold[0] + sw.hold[1] * sw.hold[1]) { var keep = lerp(Math.exp(-20 / Tn0 * dt), 1, smooth(0.35, 0.75, sw.s)); hx = lerp(hx, sw.hold[0], keep); hz = lerp(hz, sw.hold[1], keep); tx = tx0 + hx; tz = tz0 + hz; }
+          sw.hold = [hx, hz];
         }
         var ty = terrain(tx, tz), over = !!ch.jumpH && ty < S.gRef.x - fall;
         if (ch.jumpH && ty > S.gRef.x + fall && !(sw.tread != null && ty - sw.start[1] < fall)) {
