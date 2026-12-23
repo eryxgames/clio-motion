@@ -248,6 +248,10 @@ class Person(Body):
         for key in ("look", "aim"):
             if inp.get(key) is not None:
                 inp[key] = self.to_character(inp[key])
+        for key in ("take", "place"):
+            if inp.get(key):
+                inp[key] = dict(inp[key], at=self.to_character(inp[key]["at"]))
+        self.S.life_now = self.style.get("life") or 0             # how restless empty hands are
         return Body.step(self, inp, dt / k ** 0.5, substeps)
 
     def to_character(self, v):

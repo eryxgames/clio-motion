@@ -1,5 +1,33 @@
 # Changelog
 
+## 0.33.0
+
+People who walk and run as people do, and models from elsewhere moved on their own skeletons.
+
+- **People.** The soldier and everyone in plain clothes have a person's stride, foot path, hips, shoulders, arms and
+  head, checked against published measurements of walkers and runners (`js/test/human_test.js`). Feet on the ground keep
+  their direction while the body turns over them. **All clips of people have changed**; other bodies move as before.
+- **Life.** `style.life` (0 to 1, 0 if left out): one step differs from the next, the eyes and the head go to things and
+  look into turns, the weight shifts from leg to leg when standing. `setSeed(S, n)` gives a person ways of their own:
+  the length of the step, how the arms are carried, how upright, how curious. `inp.look`: a point to look at without
+  aiming at it. The pose has `look` (where the eyes go) and `hside` (the head's own right-hand side). The clip recorder
+  takes a `seed`; clips still loop.
+- **The same in C and Python** (157 recorded runs, 0 wrong), in the flat interface (`cm_body_life`, `cm_body_look`), C#,
+  Unity (alive by default, every object somebody else) and Godot (`life`, `look_at`; not yet run there).
+- **Models from elsewhere.** `js/model.js` and `python/clio_motion/model.py`: a person made and rigged in Meshy, Mixamo,
+  VRoid, Unreal or Blender is measured, a character is made with its lengths, and its bones are posed live: all spine
+  bones, collar bones, wrists, fingers, neck, eyes. Feet do not slide, wide bodies keep their arms clear.
+- **Hands** (`js/hands.js`, `clio_motion/hands.py`), for models with fingers: at ease as measured on people, restless when
+  there is nothing to do, half closed in a run, fists on guard, open before taking a thing, and a grip for each kind of
+  thing that is held, with the forearm turned and the wrist placed to suit. The options were looked into first (notes).
+- **Model Stage** (`docs/stage.html`): drop a `.glb` on it and it walks. The simple shapes stay as the alternative.
+- **Clips into any model**: `node tools/gaitbake.js person --fit any.glb`.
+- **Blender**: `clio_motion_live.Person(armature)` and a button, Move This Person, for any humanoid armature
+  (`tools/blender/test_people.py`: five models over hills, in Blender 5.3.1).
+- **A detailed person** made from nothing, `js/figure.js` (`gaitbake --figure`), with fingers and eyes: free to use.
+- `js/glb.js` reads and writes `.glb` files with no other library.
+- [`notes/life-and-models.md`](notes/life-and-models.md): what was measured and read before this was built.
+
 ## 0.32.0
 
 The library in 3D engines: Blender (run and measured), Unity and Godot (written, not yet run in the engines).

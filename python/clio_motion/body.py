@@ -183,7 +183,7 @@ def _stow_place(kind, k, root, u, f, zc):
             "z": root[2] + (0.15 if k == 0 else -0.15)}                 # hip holsters
 
 
-def _ready_place(kind, k, chest, u, f, W, kick):
+def _ready_place(kind, k, chest, u, f, W, kick, ch):
     if kind in ("rifle", "shotgun"):
         a = kick - 0.15                                      # the butt sits in the shoulder pocket
         return {"o": [chest[0] - 0.11 * u[0] + 0.10 * f[0] + math.cos(W) * a, chest[1] - 0.11 * u[1] + 0.10 * f[1] + math.sin(W) * a],
@@ -206,9 +206,9 @@ def _ready_place(kind, k, chest, u, f, W, kick):
                 "z": chest[2] - 0.20}
     # a case hangs level from the right hand at the end of a straight arm; a case on wheels leans from its axle up to the hand held low behind
     if kind == "case":
-        return {"o": [chest[0] - 0.04 * u[0] - 0.19, chest[1] - 0.04 * u[1] - 0.565], "th": 0, "z": chest[2] + 0.25}
+        return {"o": [chest[0] - 0.04 * u[0] - 0.19, chest[1] - 0.04 * u[1] - 0.565 - (ch["arms"]["upper"] + ch["arms"]["lower"] - 0.56)], "th": 0, "z": chest[2] + 0.25}
     if kind == "trolley":
-        return {"o": [chest[0] - 0.04 * u[0] - 0.20 - 0.98 * math.cos(0.85), chest[1] - 0.04 * u[1] - 0.50 - 0.98 * math.sin(0.85)],
+        return {"o": [chest[0] - 0.04 * u[0] - 0.20 - 0.98 * math.cos(0.85), chest[1] - 0.04 * u[1] - 0.50 - (ch["arms"]["upper"] + ch["arms"]["lower"] - 0.56) - 0.98 * math.sin(0.85)],
                 "th": 0.85, "z": chest[2] + 0.22}
     r = 0.50 + kick                                          # arm's length; recoil also flips the muzzle up
     return {"o": [chest[0] + 0.03 * u[0] + math.cos(W) * r, chest[1] + 0.03 * u[1] + math.sin(W) * r], "th": W - 8 * kick,
@@ -653,7 +653,7 @@ def upper_body(S, ch, inp, st, dt, legs, B):
                 Wi -= 0.45 * tk
             if kind in ("chaingun", "sidegun", "flamer") and rel >= 0:     # a new belt: the muzzle goes down while it is fed in
                 Wi -= 0.5 * smooth(0, 0.15, rel) * (1 - smooth(0.8, 1, rel))
-            place = _ready_place(kind, i, chest, u, f, Wi, S.kick[i].x)
+            place = _ready_place(kind, i, chest, u, f, Wi, S.kick[i].x, ch)
             if kind in ("case", "trolley"):                 # what hangs from the hand hangs outside the hip, however the body leans
                 place["z"] = max(place["z"], legs[0]["hip"][2] + 2 * ch["thick"] + 0.05)
             if kind == "pistol" and rel >= 0:

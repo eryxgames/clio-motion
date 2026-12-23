@@ -23,6 +23,7 @@ jobs:
           python python/tests/test_clips.py
           python python/tests/test_mesh.py
           python python/tests/test_wardrobe.py
+          python python/tests/test_model.py
       - name: The C library under Python, against the reference
         run: |
           make -C c shared

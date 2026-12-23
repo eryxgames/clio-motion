@@ -1,0 +1,162 @@
+# People that look alive, and models from elsewhere
+
+Two questions, looked into before anything was built (December 2026): why the running people looked mechanical in
+three dimensions, and what it takes to move a model that comes from somewhere else, from Meshy for one.
+Papers marked "(not read in full)" were seen as an abstract or a record only.
+
+## 1. Why the runner looked wrong
+
+The first guess was that irregularity was missing. It was, but measuring the old runner's joints showed a larger
+fault underneath: the regular motion itself was not a person's. Side by side at 3.5 m/s:
+
+| | before | now | people |
+|---|---|---|---|
+| stride | 2.74 m | 2.49 m | 2.46 m [1] |
+| strides a minute | 77 | 84 | 86 [1] |
+| thigh, back to front | -36 to 75° | -34 to 48° | the hip bends to 53° and straightens to -8°, from a pelvis that itself tips forward [1] |
+| knee, most bent | 120° | 112° | 109° (one person in three beyond 10° either way) [1] |
+| hips turn (left and right together) | none | 14° | 16 to 21° [3] (not read in full) |
+| shoulders turn | 6° | 30° | 24° [2] to 45° [3] (not read in full) |
+| head turns | with the shoulders | 5° | 6° [2] |
+| feet apart | 20 cm | 12 cm | 9 cm [1] |
+| elbows | 83 to 100° | 87 to 112°, most bent behind | the same |
+| foot in the air | level | toes down behind, up before landing | as now |
+
+Noise laid over the old motion would have been a nervous machine. So the order of work was: first the average
+person, checked against published numbers (`js/test/human_test.js` keeps them), then what differs from step to step
+and from person to person.
+
+A second fault only shows in turns: feet on the ground swivelled with the body. A planted foot now keeps its
+direction until it is lifted.
+
+## 2. What differs from one step to the next, and from one person to the next
+
+- **Steps.** People's strides differ from one another by some 2 to 3 % of their length (so the studies seen, in
+  abstract), and the differences are not independent: a long stride tends to be followed by another. `st.life` = 1 gives 2.1 % walking and 2.0 % running,
+  each step's difference leaning on the last one's.
+- **How much noise.** Bodenheimer, Shleyfman and Hodgins added noise to a simulated runner's arms and asked people
+  which looked most natural: some was preferred to none, at roughly 15 to 17 % of the largest joint's movement [4].
+  They put the peaks at the ends of each swing, so that the noise changes how far an arm goes and not how smoothly
+  it goes there. The arms' share here is 16 %, drawn once a step.
+- **Looking about.** Walkers look several steps ahead on easy ground and nearer on hard ground; when exploring, one
+  look lasts about two seconds; the eyes move first and the head follows 200 to 300 ms later [5]. Before a turn, eyes
+  and head line up with the new way before the feet do [6] (not read in full). Here: the eyes jump, the head follows
+  by a spring and only part of the way, a turn is looked into by about 14°, and faster movers look aside less.
+- **Standing.** Weight rests on one leg, then on the other, with the free side of the pelvis let down.
+- **Whose ways.** `setSeed(S, n)` gives thirteen habits: length of step, how the arms are carried and how unlike one
+  another they are, how upright, how much the shoulders turn, how curious. The same number is the same person in every
+  language. Clips take a seed too, and still loop: habits are the same in every stride, only `life` is not.
+
+What was left out, and could follow: gait that changes with mood or tiredness, a limp, talking with the hands,
+steps that react to a neighbour.
+
+## 3. Models from elsewhere
+
+**What Meshy gives.** From its documentation: a generated person can be rigged there, best from a T or A pose. The
+rigged model comes as FBX or GLB, with a walking and a running clip. A skeleton template can be chosen, Mixamo's names being
+the default. Fingers are an option of the programming interface. Models above 300,000 faces have to be remeshed before rigging. There is
+a dog-like quadruped rig, and a "smart rig" for other shapes, in beta. Bones come named as Mixamo's
+(`mixamorig:LeftForeArm`) or plainly (`LeftForeArm`, `Spine01`, `neck`, `headfront`).
+
+**Skeletons for models that have none.** Open research models now make a skeleton and weights for almost any shape:
+UniRig (2025, MIT licence), MagicArticulate (2025, Apache 2.0) and Puppeteer (2025, Apache 2.0). They need a graphics card
+and are programs of their own, so they are something to run before this library and not a part of it. Without one:
+Meshy's or Mixamo's own rigging, or Blender's automatic weights on the armature in `templates/3d`.
+
+**Two ways to move it.** The usual way is retargeting: play the motion of body A on body B, then mend what no
+longer fits, which is above all the feet (they slide) and the hands (they miss). There is no body A here: the motion
+is worked out for whatever body it is given. So the model is *measured* instead, and a character is made with its
+thighs, shins, feet, hips, back and arms. Then the bones are given that character's pose:
+
+| | what is done |
+|---|---|
+| Which bone is which | by name, as Mixamo, Meshy, Unreal, VRM, Rigify, Biped and others write them; if that fails, by where the bones are (the lowest ends are feet, the widest are hands) |
+| Rest pose | from the nodes, or from the skin's own matrices when the file stands in the middle of a clip; T pose or A pose; any axes and units |
+| Size | legs are brought to one length. A giant is the same motion slowed by the square root of its size |
+| Legs | exact: ankles land where the motion has them (within 0.5 mm on the models tried) |
+| Back | the turn between hips and shoulders is shared over all spine bones |
+| Collar bones | rise with a raised arm by a third, go forward with a reach, lift with the breath |
+| Forearm and hand | the thumb is on top when the forearm is level, the palm turns to the thigh when the arm hangs; the turn is shared by forearm and hand so the skin does not wring |
+| Fingers | section 4 |
+| Head and eyes | the neck takes 45 % of the head's turn; eyes, if there are any, go to the point looked at |
+| Wide bodies | the body's width is measured at sixteen heights and the arms are held clear of it |
+
+What was tried: the library's own figure (`js/figure.js`: a detailed person made from nothing, so that there is a
+model to test with and to show that is free of anyone's rights) under five ways of naming bones, in centimetres lying down,
+in a pose that is not its rest pose, slight and heavy; and four sample models that others publish for testing viewers
+(three with Mixamo's skeleton, one whose bones are called `leg_joint_R_1`). **No file from Meshy itself was at hand.**
+Its names are covered and tested on the figure, but a real one is the first thing to try next.
+
+Not yet: four-legged models (the mapping is the same work again: hips, shoulders, neck, tail), faces, hair and
+skirts that swing, and the same code in C for Unity and Godot. There, until then: Unity's Humanoid avatar and
+Godot's humanoid profile can carry the clips of `gaitbake --fit` or of `templates/3d` to a model, by retargeting.
+
+## 4. Hands
+
+Asked for while this was being built: fingers and fists that move when nothing is held, and hands that do something when
+they hold or take a thing. The options, looked into first:
+
+| Way | What it gives | What it costs |
+|---|---|---|
+| Recorded hands (motion capture, or data sets of people grasping things such as GRAB [10]) | the finest detail | licences that rule out many uses, large files, and a hand that only knows the things that were recorded |
+| Fingers found from recordings to suit the arm's movement [11] | good for talking with the hands | a database at run time |
+| Fingers as weights on springs, bent by gravity [12] | a loose hand that is right in every direction of the arm | says nothing about holding |
+| Solving each finger onto the surface it touches | exact contact with any shape | needs the thing's shape, and time for each finger |
+| **A few hand shapes, chosen by what the body is doing, joined by springs** | every state the library knows about, nothing to download, the same in every language | a grip fits the kind of thing and not its exact size |
+
+The last was built (`js/hands.js`, `python/clio_motion/hands.py`). What speaks for it: how a hand is shaped depends on
+few things at once (Santello, Flanders and Soechting 1998 [7]), and of 33 kinds of grip that have been told apart [8], six did
+nearly 80 % of a house maid's day and nine a machinist's [9].
+
+- **At ease** the joints stand as measured on forty people [13]: knuckle, middle and end joint of the index 27, 26 and
+  10 degrees, of the little finger 29, 34 and 12. The model's own rest pose is taken out first, so these are the
+  angles in the end, whatever pose it was made in.
+- **Restless.** With `life`, each finger drifts by itself, and every few seconds a hand half closes, the thumb rubs the
+  finger, the fingers drum, or the hand is stretched. Less when walking. A long hold is shifted now and then.
+- **Moving.** A walker's fingers trail the arm. A runner's hands are half closed, some people's more than others'.
+  In the air and when struck they open; in the water they are flat.
+- **Fists** on guard, tight when one is thrown.
+- **Taking something**: the hand opens on the way, is widest about two thirds along [14], and closes as it arrives. It
+  opens again to let go.
+- **Holding**: a bent-finger hook for a handle, a rung or a crate; a fist round a sword; a trigger finger, which pulls when a shot goes; a
+  hand under the barrel; the ear of a cup; fingertips for a mushroom; a round grip for an apple; a flat one for a book. The
+  forearm turns so that the thumb lies along what is held, and the wrist is placed so that it lies in the grasp: a
+  handle is within 0.1 mm of where the fingers hook it.
+
+Measured in `js/test/model_test.js`. Not done: fingers that stop at the surface of a thing of any size, two hands
+working on one thing, hands that talk, touching one's own face or clothes.
+
+## Sources
+
+1. Fukuchi RK, Fukuchi CA, Duarte M (2017). A public dataset of running biomechanics and the effects of running
+   speed on lower extremity kinematics and kinetics. PeerJ. [10.7717/peerj.3298](https://doi.org/10.7717/peerj.3298)
+2. Pontzer H, Holloway JH, Raichlen DA, Lieberman DE (2009). Control and function of arm swing in human walking and
+   running. Journal of Experimental Biology. [10.1242/jeb.024927](https://doi.org/10.1242/jeb.024927)
+3. Lang C, Schleichardt A, Warschun F, Walter N, Fleckenstein D, Berkel F, Ueberschär O (2023). Relationship between
+   longitudinal upper body rotation and energy cost of running in junior elite long-distance runners. Sports 11(10), 204.
+   [10.3390/sports11100204](https://doi.org/10.3390/sports11100204) (not read in full)
+4. Bodenheimer B, Shleyfman AV, Hodgins JK (1999). The effects of noise on the perception of animated human running.
+   Computer Animation and Simulation '99. [10.1007/978-3-7091-6423-5_6](https://doi.org/10.1007/978-3-7091-6423-5_6)
+5. Melgaré JK, Rohmer D, Musse SR, Cani M-P (2024). Reactive gaze during locomotion in natural environments. Computer
+   Graphics Forum 43(8). [10.1111/cgf.15168](https://doi.org/10.1111/cgf.15168)
+6. Hollands MA, Patla AE, Vickers JN (2002). "Look where you're going!": gaze behaviour associated with maintaining
+   and changing the direction of locomotion. Experimental Brain Research.
+   [10.1007/s00221-001-0983-7](https://doi.org/10.1007/s00221-001-0983-7) (not read in full)
+7. Santello M, Flanders M, Soechting JF (1998). Postural hand synergies for tool use. Journal of Neuroscience.
+   [10.1523/jneurosci.18-23-10105.1998](https://doi.org/10.1523/jneurosci.18-23-10105.1998) (not read in full)
+8. Feix T, Romero J, Schmiedmayer H-B, Dollar AM, Kragić D (2015). The GRASP taxonomy of human grasp types. IEEE
+   Transactions on Human-Machine Systems. [10.1109/thms.2015.2470657](https://doi.org/10.1109/thms.2015.2470657) (not read in full)
+9. Zheng JZ, De La Rosa S, Dollar AM (2011). An investigation of grasp type and frequency in daily household and machine
+   shop tasks. ICRA. [10.1109/icra.2011.5980366](https://doi.org/10.1109/icra.2011.5980366) (not read in full)
+10. Taheri O, Ghorbani N, Black MJ, Tzionas D (2020). GRAB: a dataset of whole-body human grasping of objects. ECCV.
+    [10.1007/978-3-030-58548-8_34](https://doi.org/10.1007/978-3-030-58548-8_34) (not read in full)
+11. Jörg S, Hodgins J, Safonova A (2012). Data-driven finger motion synthesis for gesturing characters. ACM Transactions
+    on Graphics. [10.1145/2366145.2366208](https://doi.org/10.1145/2366145.2366208) (not read in full)
+12. Neff M, Seidel H-P (2006). Modeling relaxed hand shape for character animation. AMDO.
+    [10.1007/11789239_27](https://doi.org/10.1007/11789239_27)
+13. Lee K-S, Jung M-C (2014). Flexion and extension angles of resting fingers and wrist. International Journal of
+    Occupational Safety and Ergonomics. [10.1080/10803548.2014.11077038](https://doi.org/10.1080/10803548.2014.11077038)
+14. Jeannerod M (1984). The timing of natural prehension movements. Journal of Motor Behavior.
+    [10.1080/00222895.1984.10735319](https://doi.org/10.1080/00222895.1984.10735319) (not read in full)
+
+Tools and models named: [Meshy's rigging page](https://docs.meshy.ai/), [UniRig](https://github.com/VAST-AI-Research/UniRig).

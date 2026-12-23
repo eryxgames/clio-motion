@@ -249,8 +249,16 @@ plain), `snap` is how sharply a foot is put down. `still` (0 to 1, usually left 
 life out of a standing body: no shifting of weight, no breathing, no looking about. At 1 a body
 that stands is as still as a statue, and its two halves match exactly; the templates are made so.
 
+People (`ch.human`: the soldier and everyone in plain clothes) have two things more. `life` (0 to 1, usually left out,
+which is 0) is how much one step differs from the next, how often the eyes and the head go to something, how the weight
+goes from leg to leg when standing; turns are looked into. `M.setSeed(S, n)`, called once after `createState`, gives a
+person ways of their own: the length of the step, how the arms are carried, how upright, how curious. The same
+number is the same person, in every language; 0 is the average one. With `life` at 0 every stride is the same, habits
+and all, which is what a clip that loops needs. For a live game: `life: 1`, and a number for everyone.
+
 Inputs: `speed` (m/s), `crouch` (0..1), `steer` (-1..1) or `heading` (radians, 0 = +x),
 `aim` (world point `[x, y, z]`), `fire`, `armed` (false stows the weapons), `kit`, `reload`,
+`look` (a point to look at without aiming at it: the eyes go there, and the head most of the way),
 `jump` (`true`, or 0.3 to 1 for that part of the full height), `hit: {impulse: [x, y, z]}`, `die: {impulse}`.
 
 The ground the game gives may end. A body that can jump (`jumpH`) falls off an edge deeper than half its leg
@@ -444,6 +452,31 @@ The mantis is built like the scorpion without a tail (`arthro` with `both: true`
 legs, the front of the body upright, and two folded forelegs that strike together at `pinch`.
 The wasp is an `arthro` without claws whose tail is its abdomen: it hangs behind and curls round
 from below to sting.
+
+## Models from elsewhere
+
+A person made and rigged in Meshy, Mixamo, Ready Player Me, VRoid, Unreal or Blender keeps its own skeleton:
+
+    const G = require('./js/glb.js'), Models = require('./js/model.js')(M, G);
+    const model = Models.open(fs.readFileSync('my.glb'));            // measured; model.missing says what was not found
+    const S = model.state(env); M.setSeed(S, 7);
+    const pose = M.step(S, model.character, { speed: 1.4 }, { ...style, life: 1 }, env, dt);
+    const world = model.matrices(model.pose(pose, S), 'world');      // each node's matrix, for the skin
+
+`model.character` is a character with the model's own lengths, so its feet land where that body puts them.
+`model.scale` is its size against ours: step it with `dt / Math.sqrt(model.scale)`, and its speeds and places are times
+`scale`. Bones are found by their names or, failing that, by where they are; `open(bytes, { map: { head: 'Skull' } })`
+names one by hand. `model.bake(clips)` writes clips into the file; from the command line:
+
+    node tools/gaitbake.js person --fit my.glb --seed 7 --out out     # out/my_clio.glb
+    node tools/gaitbake.js --figure --out out                         # the library's own detailed person
+
+If the model has fingers they are used (`js/hands.js`): loose, restless, half closed in a run, fists on guard, open before
+they take a thing, and a grip for each kind of thing held. `S.lifeNow` (0 to 1) says how restless empty hands are.
+
+`docs/stage.html` (Model Stage) is all of this in a page: drop a file on it. `js/figure.js` makes the detailed person
+it opens with. What was looked into first, and what is not done yet: [`notes/life-and-models.md`](../notes/life-and-models.md).
+Models with no skeleton, and any with a body of another kind, go on the templates instead ("Your own art" above).
 
 ## Two characters: the fistfight
 

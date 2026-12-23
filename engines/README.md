@@ -17,7 +17,8 @@ matrix a joint: `world = move * rest`, in glTF's axes.
 |---|---|---|---|
 | Blender, the add-on (import a rig, bind, check, export; clips put on the export and played back) | `python tools/blender/test_addon.py` | Blender 5.3.1 as a Python module | 149 checks pass; bones within 1.8 mm of the rig's joints in every clip |
 | Blender, live: four test scenes | `python tools/blender/test_scenes.py --render` | the same | all pass (below) |
-| C#: every recorded run through the binding | `dotnet run --project engines/csharp/test -- spec` | .NET 8 on Linux | 149 runs, 2,276 skeletons, 0 wrong (2.3e-9) |
+| Blender, people on skeletons of their own | `python tools/blender/test_people.py out/figure.glb` | the same | five models over hills: ankles within 0.5 mm, planted feet within 2.4 mm a frame |
+| C#: every recorded run through the binding | `dotnet run --project engines/csharp/test -- spec` | .NET 8 on Linux | 157 runs, 2,470 skeletons, 0 wrong (2.3e-9) |
 | Unity, the package's own arithmetic: its four test scenes | `dotnet run --project engines/unity/Standin~` | .NET 8 on Linux, with a small stand-in for Unity's vectors, matrices and transforms | all pass |
 | Unity itself: the same four scenes | menu **CLIo Motion > Run the test scenes** | **not run: no Unity here** | |
 | Godot, the extension | `scons platform=windows use_mingw=yes` in `engines/godot` | built for Windows against Godot's 4.3 interface | compiles and links |
@@ -44,18 +45,32 @@ the rig), keying the bones if asked:
 Blender's cloth; `body.capsules()` gives the solid parts as capsules.
 
 `tools/blender/test_scenes.py` builds four scenes, measures in Blender what came of them, and saves each as a
-`.blend` with the motion keyed (they play with nothing installed). With Blender 5.3.1 and CLIo Motion 0.32.0:
+`.blend` with the motion keyed (they play with nothing installed). With Blender 5.3.1 and CLIo Motion 0.33.0:
 
-- **parade**: all 25 characters driven live. Blender's bones are within 0.02 mm of the library's joints; 1.7 ms a
+- **parade**: all 25 characters driven live. Blender's bones are within 0.02 mm of the library's joints; 1.5 ms a
   body a frame in Python.
 - **aim**: a target going all the way round a soldier at 51 degrees a second, up and down. Measured on the
   weapon's bone in Blender: within 2.2 degrees half the time, 3.0 for nine tenths, 3.4 at worst. Walking one way
-  and facing another he fires 31 rounds; the barrel is within 2.9 degrees of the target as each leaves, and the
+  and facing another he fires 38 rounds; the barrel is within 3.0 degrees of the target as each leaves, and the
   recoil then throws it up to 21 degrees off.
 - **ground**: eight bodies cross a mesh of hills that is the library's ground. Planted feet do not slide and do
   not sink; no part's axis goes under the mesh, but for the raptor's toes (31 mm).
 - **cloth**: a cape, Blender's cloth, pinned at the shoulders, the body's model as the collision body, through
-  standing, walking, running and a turn. Without the collision the cape goes 76 mm into the body; with it, 0 mm.
+  standing, walking, running and a turn. Without the collision the cape goes 95 mm into the body; with it, 0 mm.
+
+### People made elsewhere (Meshy, Mixamo, VRoid, Unreal, Rigify)
+
+Import the `.glb`, select its armature, press **CLIo > Move This Person** (the add-on's preferences need the folder of
+this repository). Its bones are measured, a character is made with those lengths, and walking, running and turning are keyed
+for that body; select a terrain as well and it walks on that. In a script:
+
+    who = live.Person(armature, ground=terrain_object, seed=7)
+    for frame in range(1, 241):
+        who.step({"speed": 1.4}, 1 / 30)
+        who.apply(frame)
+
+A model with no skeleton: have it rigged where it was made (Meshy: Rig), or import `templates/3d/person.rig.json`, put
+its armature into the model and bind with **Automatic**.
 
 ## Godot (4.3 or later)
 
@@ -178,20 +193,14 @@ The library moves a skeleton by rule; cloth, hair and loose things are the engin
 
 ## Movement that varies: alive, or a machine
 
-Now: `style` (bounce, stride, arm, lean, step, snap, still) and the idle's small movements. Suggested:
+People have both halves of this since 0.33: `life` (0 to 1) makes one step differ from the next, sends eyes and head to
+things and shifts the weight of one who stands; a seed gives each body ways of its own. In Unity's component they are on
+from the start and every object is somebody else; in Godot `body.life(1, seed)`; in C `cm_body_life`. Still to come:
 
-- **A seed for each body.** From one number: stride and cadence a few per cent off the rule, arm swing, how
-  upright it stands, a slight difference between left and right, how soon it tires of standing still. A crowd
-  then stops marching in step with no work by the game.
-- **Stride to stride.** No two strides the same length and time, by a little, and not independently: a slow
-  drift, as in a living walker.
-- **Machine.** The opposite: every stride the same, no breathing and no shifting of weight (`still` does this
-  for the idle), joints that start and stop at a constant rate and do not overshoot, a head that turns in steps,
-  a lag behind what is asked that is always the same.
-- **State.** Tired, hurt (a limp: one leg's stance shortened), careful, hurried, carrying: each a few numbers of
-  the same kind.
-
-These go in the reference first and then into C and Python, with recorded runs, like everything else.
+- **Other bodies.** Animals have none of it yet beyond the idle's small movements.
+- **Machine.** The opposite: joints that start and stop at a constant rate and do not overshoot, a head that turns in
+  steps, a lag behind what is asked that is always the same.
+- **State.** Tired, hurt (a limp: one leg's stance shortened), careful, hurried: each a few numbers of the same kind.
 
 ## Next
 
@@ -199,5 +208,7 @@ These go in the reference first and then into C and Python, with recorded runs, 
 2. In the library: facing what is aimed at, an exact aim, a scale for recoil, a foot's own slope and roll.
 3. Cloth in Godot (a `SoftBody3D` cape against the capsules) and Unity (a `Cloth` against them) as measured
    scenes; a coat or cape as the library's own chains.
-4. Variation by seed; the machine style.
-5. Unreal: the C library linked directly, a component, the same scenes.
+4. People on skeletons of their own in Unity and Godot (the code is in JavaScript and Python; it needs C). Until then
+   their own retargeting carries the clips: Unity's Humanoid avatar, Godot's humanoid skeleton profile.
+5. The machine style; life for animals.
+6. Unreal: the C library linked directly, a component, the same scenes.

@@ -126,7 +126,7 @@ static place_t stow_place(int kind, int k, const double root[3], const double u[
   else { p.o[0] = root[0] + 0.05 * u[0] + 0.03 * f[0]; p.o[1] = root[1] + 0.05 * u[1] + 0.03 * f[1]; p.th = down + 0.2; p.z = root[2] + (k == 0 ? 0.15 : -0.15); }           /* hip holsters */
   return p;
 }
-static place_t ready_place(int kind, int k, const double chest[3], const double u[3], const double f[3], double W, double kick) {
+static place_t ready_place(int kind, int k, const double chest[3], const double u[3], const double f[3], double W, double kick, const cm_character *ch) {
   place_t p;
   /* a chaingun is fired from the hip: it turns about a point in front of the right hip, and recoil drives it straight back.
      One of a pair is out at its own side */
@@ -142,8 +142,8 @@ static place_t ready_place(int kind, int k, const double chest[3], const double 
   } else if (kind == CM_PROP_SWORD) { p.o[0] = chest[0] - 0.24 * u[0] + 0.20 * f[0]; p.o[1] = chest[1] - 0.24 * u[1] + 0.20 * f[1]; p.th = 0.95 + 0.3 * W; p.z = chest[2] + 0.21; }
   else if (kind == CM_PROP_SHIELD) { p.o[0] = chest[0] - 0.36 * u[0] + 0.30 * f[0]; p.o[1] = chest[1] - 0.36 * u[1] + 0.30 * f[1]; p.th = atan2(u[1], u[0]) - 0.12; p.z = chest[2] - 0.20; }
   /* a case hangs level from the right hand at the end of a straight arm; a case on wheels leans from its axle up to the hand held low behind */
-  else if (kind == CM_PROP_CASE) { p.o[0] = chest[0] - 0.04 * u[0] - 0.19; p.o[1] = chest[1] - 0.04 * u[1] - 0.565; p.th = 0; p.z = chest[2] + 0.25; }
-  else if (kind == CM_PROP_TROLLEY) { p.o[0] = chest[0] - 0.04 * u[0] - 0.20 - 0.98 * cos(0.85); p.o[1] = chest[1] - 0.04 * u[1] - 0.50 - 0.98 * sin(0.85); p.th = 0.85; p.z = chest[2] + 0.22; }
+  else if (kind == CM_PROP_CASE) { p.o[0] = chest[0] - 0.04 * u[0] - 0.19; p.o[1] = chest[1] - 0.04 * u[1] - 0.565 - (ch->arm_upper + ch->arm_lower - 0.56); p.th = 0; p.z = chest[2] + 0.25; }
+  else if (kind == CM_PROP_TROLLEY) { p.o[0] = chest[0] - 0.04 * u[0] - 0.20 - 0.98 * cos(0.85); p.o[1] = chest[1] - 0.04 * u[1] - 0.50 - (ch->arm_upper + ch->arm_lower - 0.56) - 0.98 * sin(0.85); p.th = 0.85; p.z = chest[2] + 0.22; }
   else {
     double r = 0.50 + kick;                                    /* arm's length; recoil also flips the muzzle up */
     p.o[0] = chest[0] + 0.03 * u[0] + cos(W) * r; p.o[1] = chest[1] + 0.03 * u[1] + sin(W) * r; p.th = W - 8 * kick; p.z = chest[2] + (k == 0 ? 0.08 : -0.08);
@@ -1034,7 +1034,7 @@ static int body_step(cm_state *S, const cm_character *ch, const cm_input *inp, c
       if ((kind == CM_PROP_RIFLE || kind == CM_PROP_SHOTGUN || kind == CM_PROP_LAUNCHER) && rel >= 0) Wi -= 0.32 * cm_smooth(0, 0.12, rel) * (1 - cm_smooth(0.84, 1, rel));     /* muzzle dips while the hand is away */
       if (kind == CM_PROP_RIFLE || kind == CM_PROP_SHOTGUN || kind == CM_PROP_LAUNCHER) Wi -= 0.45 * tk;
       if ((kind == CM_PROP_CHAINGUN || kind == CM_PROP_SIDEGUN || kind == CM_PROP_FLAMER) && rel >= 0) Wi -= 0.5 * cm_smooth(0, 0.15, rel) * (1 - cm_smooth(0.8, 1, rel));      /* a new belt: the muzzle goes down while it is fed in */
-      place = ready_place(kind, i, chest, u, f, Wi, S->kick[i].x);
+      place = ready_place(kind, i, chest, u, f, Wi, S->kick[i].x, ch);
       if (kind == CM_PROP_CASE || kind == CM_PROP_TROLLEY) place.z = fmax(place.z, B.hip[0][2] + 2 * ch->thick + 0.05);      /* what hangs from the hand hangs outside the hip, however the body leans */
       if (kind == CM_PROP_PISTOL && rel >= 0) {
         /* one-handed: the pistol comes down to the belt, the magazine drops into the holder and a fresh one is pushed home */
@@ -1597,7 +1597,7 @@ static void stowed_props(cm_state *S, const cm_character *ch, const double root[
   int i;
   pose->n_props = 0;
   if (kit) for (i = 0; i < kit->n; i++) {
-    place_t pl = mix_place(stow_place(kit->props[i], i, root, u, f, zc), ready_place(kit->props[i], i, chest, u, f, 0, 0), S->armed.x);
+    place_t pl = mix_place(stow_place(kit->props[i], i, root, u, f, zc), ready_place(kit->props[i], i, chest, u, f, 0, 0, ch), S->armed.x);
     cm_prop_pose *w = &pose->prop[pose->n_props++];
     prop_at(kit->props[i], pl.o, pl.th, pl.z, w); w->stow = 1 - S->armed.x;
     if (!(S->ammo[i] > 0)) unload(w);

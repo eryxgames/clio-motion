@@ -48,7 +48,7 @@ if (opt.figure || opt.fit) {
   try {
     const m = require('../js/model.js')(M, G).open(fs.readFileSync(opt.fit), { base: M.CHARACTERS[who] ? who : 'person' }), kit = opt.kit && M.kitFits(m.character, opt.kit) ? opt.kit : 'hands';
     console.log(path.basename(opt.fit) + ': ' + m.height.toFixed(2) + ' m tall, bones found by their ' + (m.byShape ? 'places' : 'names') + (m.missing.length ? '; not found: ' + m.missing.join(', ') : ''));
-    const clips = B.recordAll(m.character, { frames: opt.frames === 8 ? 24 : opt.frames, fps: 24, clips: opt.clips, kit: kit, seed: opt.seed }), out = m.bake(clips), f = path.join(opt.out, path.basename(opt.fit).replace(/\.glb$/i, '') + '_clio.glb');
+    const clips = m.record(B, { frames: opt.frames === 8 ? 24 : opt.frames, fps: 24, clips: opt.clips, kit: kit, seed: opt.seed }), out = m.bake(clips), f = path.join(opt.out, path.basename(opt.fit).replace(/\.glb$/i, '') + '_clio.glb');
     fs.writeFileSync(f, out); console.log(f + ': ' + clips.length + ' clips (' + clips.map(c => c.name).join(', ') + '), ' + Math.round(out.length / 1024) + ' KB');
   } catch (e) { console.error(e.message); process.exit(1); }
   process.exit(0);

@@ -125,7 +125,7 @@
   var set = { speed: 1.4, steer: 0, life: 1, crouch: 0, n: 1, show: 'model', kit: 'hands', seed: 7, watch: true, slow: false, paused: false, down: false, bones: false }, env = { terrain: height }, cast = [], STYLE = { bounce: 1, stride: 1, arm: 1, lean: 1, step: 1, snap: 0.3, life: 1 };
   var cam = { yaw: 0.75, pit: 0.12, dist: 3.6, at: [0, 0.9, 0], dt: 0 }, once = {}, clock = 0;
   function person(k) {
-    var ch = model ? model.character : M.CHARACTERS.person, S = M.createState(ch, env); M.setSeed(S, set.seed + 31 * k);
+    var ch = model ? model.character : M.CHARACTERS[M.KITS[set.kit].civil || set.kit === 'hands' ? 'person' : 'soldier'], S = M.createState(ch, env); M.setSeed(S, set.seed + 31 * k);
     var side = k ? Math.ceil(k / 2) * (k % 2 ? 1 : -1) : 0; M.place(S, ch, env, k ? -0.35 * Math.abs(side) - 0.4 * (k % 3) : 0, side * 0.95, 0);
     return { S: S, ch: ch, pose: null, pace: k ? 0.95 + 0.1 * ((k * 37) % 10) / 10 : 1, air: {}, home: side * 0.95 };
   }
@@ -134,12 +134,12 @@
     var s = model ? model.scale : 1, slow = Math.sqrt(s);
     STYLE.life = set.life;
     cast.forEach(function (c, k) {
-      var S = c.S, lead = cast[0].S, inp = { speed: set.speed * c.pace, steer: k ? 0 : set.steer, crouch: set.crouch, kit: M.kitFits(c.ch, set.kit) ? set.kit : 'hands' }, e;
+      var S = c.S, lead = cast[0].S, inp = { speed: set.speed * c.pace, steer: k ? 0 : set.steer, crouch: set.crouch, kit: M.kitFits(c.ch, set.kit) ? set.kit : 'hands', armed: c.ch.id === 'soldier' }, e;
       if (k) { var hc = Math.cos(lead.h), hs = Math.sin(lead.h), lat = -(S.px - lead.px) * hs + (S.pz - lead.pz) * hc, ahead = (S.px - lead.px) * hc + (S.pz - lead.pz) * hs; inp.heading = lead.h + clamp((c.home - lat) * 0.35, -0.5, 0.5); if (set.speed > 0.05) inp.speed *= clamp(1 - 0.12 * (ahead + 0.35 * Math.abs(c.home)), 0.85, 1.15); }
       for (e in once) if (e !== 'pickup' || !k) inp[e] = once[e];
-      if (guardT > 0) inp.guard = true;
+      if (guardT > 0 || set.guard) inp.guard = true;
       if (set.watch && set.n === 1 && lookNow()) inp.look = lookNow();
-      c.pose = M.step(S, c.ch, inp, STYLE, env, dt); S.events.length = 0;
+      c.pose = M.step(S, c.ch, inp, STYLE, env, dt); S.events.length = 0; S.lifeNow = set.life;
     });
     once = {}; guardT = Math.max(0, guardT - dt); if (punches.length && guardT < 2.0 - 0.35 * (3 - punches.length)) once.punch = punches.shift();
   }
@@ -154,11 +154,17 @@
   }
   function lights(p, svp) { gl.uniform3f(p.u.uSun, SUN[0], SUN[1], SUN[2]); gl.uniform3fv(p.u.uEye, eye); gl.uniform3f(p.u.uSky, 0.78, 0.86, 0.95); gl.uniform3f(p.u.uFloor, 0.42, 0.38, 0.34); gl.uniform3fv(p.u.uFog, pal.fog); gl.uniform1f(p.u.uFar, 34); gl.uniform1i(p.u.uShade, 1); if (svp) gl.uniformMatrix4fv(p.u.uSVP, false, svp); }
   var SUN = (function () { var v = [0.45, 0.80, 0.42], l = Math.hypot(v[0], v[1], v[2]); return v.map(function (x) { return x / l; }); })();
+  var ITEMS = { 1: [[[0, -0.035, 0], [0, 0.005, 0], 0.011, 0xe9dcc3], [[-0.012, 0.018, 0], [0.012, 0.018, 0], 0.026, 0xb5402f]], 2: [[[0.022, -0.026, 0], [0.022, 0.018, 0], 0.031, 0xf1ede4], [[-0.018, -0.018, 0], [-0.018, 0.012, 0], 0.006, 0xf1ede4]], 3: [[[-0.03, -0.07, 0], [0.05, -0.07, 0], 0.013, 0x7d2f3c], [[-0.03, -0.045, 0], [0.05, -0.045, 0], 0.013, 0x7d2f3c], [[-0.03, -0.02, 0], [0.05, -0.02, 0], 0.013, 0x7d2f3c], [[-0.03, 0.005, 0], [0.05, 0.005, 0], 0.013, 0x7d2f3c], [[-0.03, 0.03, 0], [0.05, 0.03, 0], 0.013, 0x7d2f3c], [[-0.03, 0.055, 0], [0.05, 0.055, 0], 0.013, 0x7d2f3c]], 4: [[[0, -0.004, 0], [0, 0.004, 0], 0.036, 0xb8322a], [[0, 0.034, 0], [0.004, 0.046, 0], 0.0025, 0x4b3320]] };
+  function lin(n, s) { return Math.pow((n >> s & 255) / 255, 2.2); }
+  function itemShape(it, s, d) {
+    var a = it.at || it.c, c = it.turn ? Math.cos(it.turn) : 1, z = it.turn ? Math.sin(it.turn) : 0; (ITEMS[it.kind] || ITEMS[4]).forEach(function (q) { function p(v) { return [(a[0] + v[0] * c - v[2] * z) * s, (a[1] + v[1]) * s, (a[2] + v[0] * z + v[2] * c) * s]; } var A = p(q[0]), B = p(q[1]); d.push(A[0], A[1], A[2], q[2] * s, B[0], B[1], B[2], 0, lin(q[3], 16), lin(q[3], 8), lin(q[3], 0)); });
+  }
   function capsuleData() {
     var d = [];
     cast.forEach(function (c) {
       if (!c.pose) return;
       var pr = R.buildPrims(c.pose, c.ch, { flash: false }), s = model ? model.scale : 1, only = model && set.show === 'model';
+      if (c.pose.item) { itemShape(c.pose.item, s, d); if (c === cast[0]) onTable = null; } else if (c === cast[0] && onTable && c.S.act) itemShape(onTable, s, d);
       pr.forEach(function (q) {
         if (only && !/prop|gun|case|carry|item|kit|weapon|grenade/.test((q.part || '') + ' ' + (q.of || '') + ' ' + q.g)) return;
         if (q.fx) return; var b = q.b || q.a, n = parseInt(q.col.slice(1), 16), o = set.show === 'both' && model ? [1.0 * s, 0] : [0, 0];
@@ -197,7 +203,9 @@
     if (set.show === 'both') { tgt[2] += 0.5 * s; }
     for (var i = 0; i < 3; i++) cam.at[i] += (tgt[i] - cam.at[i]) * (1 - Math.exp(-cam.dt * (i === 1 ? 5 : 26))); cam.dt = 0;
     if (Math.hypot(tgt[0] - cam.at[0], tgt[2] - cam.at[2]) > 3 * s) cam.at = tgt.slice();
-    var D = cam.dist * s * (cam.lift ? 1 : tallNow()) * Math.max(1, 0.8 * h / w), cp = Math.cos(cam.pit); eye = [cam.at[0] + D * cp * Math.cos(cam.yaw), cam.at[1] + D * Math.sin(cam.pit), cam.at[2] + D * cp * Math.sin(cam.yaw)];
+    if (set.close && c0.pose && c0.pose.arms) { var hq = c0.pose.arms[0].hand; cam.hand = [hq[0] * s, hq[1] * s, hq[2] * s]; }
+    if (cam.hand) cam.at = cam.hand.slice();
+    var D = (set.close ? 0.26 : 1) * cam.dist * s * (cam.lift || cam.hand ? 1 : tallNow()) * Math.max(1, 0.8 * h / w), cp = Math.cos(cam.pit); eye = [cam.at[0] + D * cp * Math.cos(cam.yaw), cam.at[1] + D * Math.sin(cam.pit), cam.at[2] + D * cp * Math.sin(cam.yaw)];
     eye[1] = Math.max(eye[1], height(eye[0] / s, eye[2] / s) * s + 0.12 * s);
     vp = mm(persp(0.62, w / h, 0.05 * s, 90 * s), look(eye, cam.at));
     var R0 = (set.n > 6 ? 7 : set.n > 1 ? 3.4 : 1.9) * s, le = [cam.at[0] + SUN[0] * 12 * s, cam.at[1] + SUN[1] * 12 * s, cam.at[2] + SUN[2] * 12 * s], svp = mm(ortho(R0, R0, 1 * s, 24 * s), look(le, cam.at));
@@ -223,7 +231,7 @@
   }
   function advance(dt) { cam.dt += dt || 1 / 60; acc += dt / Math.sqrt(model ? model.scale : 1); while (acc >= DT) { step(DT); acc -= DT; clock += DT; } if (cast.length && !cast[0].pose) step(DT); readings(); }
   var held = false;
-  function readings() { var S = cast[0].S, st = S.stats || {}, k = model ? model.scale : 1; $('read').textContent = (st.gait || '') + '  ' + (S.v * Math.sqrt(k)).toFixed(1) + ' m/s' + (st.stride > 0.05 && S.v > 0.05 ? ', stride ' + (st.stride * k).toFixed(2) + ' m' : ''); }
+  var had = false; function readings() { var it = !!cast[0].S.item; if (it !== had) { had = it; sync(); } var S = cast[0].S, st = S.stats || {}, k = model ? model.scale : 1; $('read').textContent = (st.gait || '') + '  ' + (S.v * Math.sqrt(k)).toFixed(1) + ' m/s' + (st.stride > 0.05 && S.v > 0.05 ? ', stride ' + (st.stride * k).toFixed(2) + ' m' : ''); }
 
   // ------------------------------------------------------------- the pointer: turn the view; where it rests, the person looks
   var ptr = { on: false, at: null }, fingers = {};
@@ -253,23 +261,31 @@
   seg('ground', function () { return land.kind; }, function (v) { land.kind = v; recast(); });
   seg('many', function () { return set.n; }, function (v) { set.n = +v; cam.dist = set.n > 6 ? 9 : set.n > 1 ? 5.6 : 3.6; recast(); });
   seg('show', function () { return set.show; }, function (v) { set.show = v; });
-  seg('kit', function () { return set.kit; }, function (v) { set.kit = v; });
+  // a soldier's weapons need a soldier: the same model made into a character once more, from the other body
+  seg('kit', function () { return set.kit; }, function (v) { set.kit = v; var civil = !!M.KITS[v].civil || v === 'hands', want = civil ? 'person' : 'soldier'; if (model && model.base !== want) { model = Models.open(model.glb, { base: want }); recast(); } });
   function range(id, key, fmt) { $(id).addEventListener('input', function () { set[key] = +this.value; if (key === 'speed' && set.down) up(); sync(); }); segs.push(function () { $(id).value = set[key]; $(id + 'Out').textContent = fmt(set[key]); }); }
   range('speed', 'speed', function (v) { return v.toFixed(2) + ' m/s'; }); range('steer', 'steer', function (v) { return v === 0 ? 'straight' : v > 0 ? 'right' : 'left'; }); range('life', 'life', function (v) { return v.toFixed(2); }); range('crouch', 'crouch', function (v) { return Math.round(100 * v) + '%'; });
   var made = null; window.StageFigure = window.StageFigure || function () { return made || (made = ClioFigure(G)({ fine: 1.2 })); };
   function up() { cast.forEach(function (c) { M.stand(c.S, c.ch, env); }); set.down = false; }
   function act(id, f) { $(id).addEventListener('click', function () { f(); sync(); }); }
   act('jump', function () { once.jump = true; }); act('hit', function () { var h = cast[0].S.h + 2.4; once.hit = { impulse: [1.6 * Math.cos(h), 0, 1.6 * Math.sin(h)] }; });
+  act('fists', function () { set.guard = !set.guard; });
+  // something small at hip height in front, taken with the right hand; pressed again, it is put back
+  var things = ['apple', 'teacup', 'book', 'mushroom'], nth = 0, onTable = null; function front(S, x, z, y) { var c = Math.cos(S.h), s = Math.sin(S.h), px = S.px + x * c - z * s, pz = S.pz + x * s + z * c; return [px, height(px, pz) + y, pz]; }
+  act('take', function () { var S = cast[0].S; if (S.v > 0.3 || set.speed > 0) { set.speed = 0; return note('Standing still first: press it again.'); } if (S.item) once.place = { at: front(S, 0.5, 0.12, 0.92) }; else { onTable = { at: front(S, 0.55, 0.18, 0.95), kind: 1 + ['mushroom', 'teacup', 'book', 'apple'].indexOf(things[nth % 4]), item: things[nth++ % 4] }; once.take = { at: onTable.at, item: onTable.item, hand: 0 }; } });
+  act('hands', function () { set.close = !set.close; if (!set.close) { cam.hand = null; } });
   act('drop', function () { if (set.down) up(); else { var h = cast[0].S.h; once.die = { impulse: [2.4 * Math.cos(h + 2.8), 1.0, 2.4 * Math.sin(h + 2.8)] }; set.down = true; } });
   act('punch', function () { guardT = 2.4; punches = ['jab', 'cross', 'hook']; }); act('other', function () { set.seed = 1 + Math.floor(Math.random() * 998); cast.forEach(function (c, k) { M.setSeed(c.S, set.seed + 31 * k); }); });
   act('pause', function () { set.paused = !set.paused; }); act('slow', function () { set.slow = !set.slow; }); act('bones', function () { set.bones = !set.bones; });
   function sync() {
-    segs.forEach(function (f) { f(); }); press($('pause'), set.paused); press($('slow'), set.slow); press($('bones'), set.bones); press($('drop'), set.down); $('drop').textContent = set.down ? 'Get up' : 'Knock down'; $('who').textContent = 'person ' + set.seed;
+    segs.forEach(function (f) { f(); }); press($('pause'), set.paused); press($('slow'), set.slow); press($('bones'), set.bones); press($('drop'), set.down); press($('fists'), !!set.guard); press($('hands'), !!set.close); $('take').textContent = cast[0] && cast[0].S.item ? 'Put it down' : 'Take something'; $('drop').textContent = set.down ? 'Get up' : 'Knock down'; $('who').textContent = 'person ' + set.seed;
     $('show').hidden = !model; $('bones').hidden = !model; $('save').hidden = !model || !canSave;
   }
 
   // ------------------------------------------------------------- a model comes in
-  var canSave = true, fileName = 'figure';
+  // saving: a plain page hands the file over itself; one shown inside a host asks it for the means to
+  var inside = !!(window.claude && typeof window.claude.use === 'function'), canSave = !inside, saver = null, fileName = 'figure';
+  if (inside) window.claude.use('downloads').then(function (d) { saver = d; canSave = !!d; sync(); }, function () { });
   function show(bytes, name) {
     try {
       var m = Models.open(bytes, {}); return build(m).then(function (r) {
@@ -290,8 +306,13 @@
   $('save').addEventListener('click', function () {
     var bt = this; bt.disabled = true; note('Recording the clips ...'); setTimeout(function () {
       try {
-        var clips = B.recordAll(model.character, { frames: 24, fps: 24, kit: M.kitFits(model.character, set.kit) ? set.kit : 'hands', seed: set.seed }), out = model.bake(clips), u = URL.createObjectURL(new Blob([out], { type: 'model/gltf-binary' })), a = document.createElement('a'); a.href = u; a.download = fileName + '_clio.glb'; a.click(); setTimeout(function () { URL.revokeObjectURL(u); }, 5000);
-        note(clips.length + ' clips written into ' + a.download + ': ' + clips.map(function (c) { return c.name; }).join(', ') + '.');
+        var clips = model.record(B, { frames: 24, fps: 24, kit: M.kitFits(model.character, set.kit) ? set.kit : 'hands', seed: set.seed }), out = new Blob([model.bake(clips)], { type: 'model/gltf-binary' }), nm = fileName.replace(/[^A-Za-z0-9 ._-]/g, '') + '_clio.glb';
+        if (saver) out.arrayBuffer().then(function (ab) {
+          return saver.save({ filename: nm, data: out }).catch(function (e) {      // a host that does not hand over .glb files gets it packed
+            if (!/type|extension|format|support/i.test((e && e.code || '') + ' ' + (e && e.message || ''))) throw e; return saver.save({ filename: nm + '.zip', data: new Blob([B.zip([{ name: nm, data: new Uint8Array(ab) }])]) });
+          });
+        }).catch(function (e) { note('Not saved: ' + (e && e.message || 'declined') + '.', true); }); else { var u = URL.createObjectURL(out), a = document.createElement('a'); a.href = u; a.download = nm; a.click(); setTimeout(function () { URL.revokeObjectURL(u); }, 5000); }
+        note(clips.length + ' clips written into ' + nm + ': ' + clips.map(function (c) { return c.name; }).join(', ') + '.');
       } catch (e) { note('The clips could not be made: ' + e.message, true); } bt.disabled = false;
     }, 30);
   });
@@ -299,7 +320,7 @@
 
   new MutationObserver(colours).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] }); if (window.matchMedia) matchMedia('(prefers-color-scheme: dark)').addEventListener('change', colours);
   // for tests and films: the clock in someone else's hands
-  window.Stage = { set: set, cam: cam, show: show, hold: function (h) { held = h; }, advance: function (s) { while (s > 0) { advance(Math.min(s, 0.05)); s -= 0.05; } frame(); }, sync: sync, recast: recast, land: land, cast: function () { return cast; }, model: function () { return model; }, once: function (k, v) { once[k] = v; } };
+  window.Stage = { set: set, cam: cam, show: show, hold: function (h) { held = h; }, advance: function (s) { while (s > 0) { advance(Math.min(s, 0.05)); s -= 0.05; } cam.hand = null; frame(); }, draw: frame, sync: sync, recast: recast, land: land, cast: function () { return cast; }, model: function () { return model; }, once: function (k, v) { once[k] = v; } };
   colours(); recast(); requestAnimationFrame(function (t) { last = t; tick(t); });
   if (window.StageFigure) show(window.StageFigure(), 'Figure'); else note('Drop a .glb with a skeleton on the page.');
 })();

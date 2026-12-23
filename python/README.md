@@ -139,6 +139,20 @@ body. It is what `build` returns, with `"edges"`, and `place` takes it.
 
 `examples/clip_obj.py` writes a clip as `.obj` files, one a pose, that any 3D program opens.
 
+## People, and models from elsewhere
+
+`dict(STYLE, life=1)` makes people alive (steps that differ, eyes and head that go to things), `set_seed(S, n)` gives one
+ways of their own, `{"look": [x, y, z]}` has one look at a point: as in [`js/README.md`](../js/README.md).
+`clio_motion.model` moves a person made elsewhere on its own skeleton:
+
+    from clio_motion import model
+    m = model.fit(nodes, places, points)            # [(name, parent)], [[x, y, z]], [(x, y, z, node)]: at rest
+    S = m.state(ground, seed=7)
+    q, t = m.pose(cm.step(S, m.character, {"speed": 1.4}, dict(cm.STYLE, life=1), ground, 1 / 60), S)
+
+`tools/blender/clio_motion_live.py` has it ready for Blender's armatures (`Person`). Checked against the JavaScript
+(`python/tests/test_model.py`).
+
 ## In CLIo
 
 [CLIo](https://github.com/eryxgames/CLIo) carries this package as `engine/motion/clio_motion/`
@@ -162,6 +176,7 @@ forty times as fast as the Python, the same to nine digits.
         b.x, b.z, b.heading, b.speed, b.mode, b.events()
         b.take([0.5, 0.76, -0.1], "teacup"); b.put([0.45, 1.3, 0.2]); b.item()    # for the next step; what is in the hand
         b.water(0.0); b.dive(1.5); b.dart()                                       # a level water surface; a swimmer under it; a fish's burst
+        b.life(1, seed=7); b.look([3, 1.6, 1])                                     # people: alive, whose ways, a point to look at
         b.joint_names(); b.joint_parents(); b.rest(); b.capsules()                       # the skeleton and its solid parts, with no rig file
         b.joints(), b.moves()                       # 12 and 16 numbers a joint
         m = native.bind(cm.mesh.build(rig))         # once; b.points(m): the model's corners, an array('d')

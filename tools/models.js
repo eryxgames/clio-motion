@@ -13,10 +13,11 @@ const pts = { p: [].concat(...points.map((q) => q.slice(0, 3))), j: points.map((
 const STYLE = { bounce: 1, stride: 1, arm: 1, lean: 1, step: 1, snap: 0.3, life: 1 }, env = { terrain: () => 0 };
 const runs = [
   { seed: 0, hz: 60, inputs: [[0, { speed: 1.4 }]], n: 180 }, { seed: 7, hz: 60, inputs: [[0, { speed: 3.6, steer: 0.4 }]], n: 180 }, { seed: 3, hz: 30, inputs: [[0, { speed: 0 }]], n: 240 },
-  { seed: 5, hz: 60, inputs: [[0, { speed: 1.1, kit: 'case' }], [90, { speed: 0.8, crouch: 0.7, kit: 'case' }]], n: 200 }, { seed: 9, hz: 60, inputs: [[0, { speed: 0.5, look: [2, 2.2, 3] }], [100, { speed: 0, die: { impulse: [1.5, 0.8, -1] } }], [101, { speed: 0 }]], n: 180 }
+  { seed: 5, hz: 60, inputs: [[0, { speed: 1.1, kit: 'case' }], [90, { speed: 0.8, crouch: 0.7, kit: 'case' }]], n: 200 }, { seed: 11, hz: 60, inputs: [[0, { speed: 0, guard: true }], [60, { speed: 0, guard: true, punch: { kind: 'cross' } }], [61, { speed: 0, guard: true }], [120, { speed: 0 }], [150, { speed: 0, take: { at: [0.55, 0.95, 0.2], item: 'apple', hand: 0 } }], [151, { speed: 0 }], [280, { speed: 0, place: { at: [0.5, 0.9, 0.1] } }], [281, { speed: 0 }]], n: 400 },
+  { seed: 6, hz: 60, inputs: [[0, { speed: 0 }]], n: 1500 }, { seed: 9, hz: 60, inputs: [[0, { speed: 0.5, look: [2, 2.2, 3] }], [100, { speed: 0, die: { impulse: [1.5, 0.8, -1] } }], [101, { speed: 0 }]], n: 180 }
 ].map((q) => {
-  const S = M.createState(m.character, env), steps = {}; let inp = null; if (q.seed) M.setSeed(S, q.seed); m.air = 0; m.lastT = null;
-  for (let i = 0; i < q.n; i++) { q.inputs.forEach((e) => { if (e[0] === i) inp = e[1]; }); const p = M.step(S, m.character, inp, STYLE, env, 1 / q.hz), mv = m.pose(p, S); S.events.length = 0; if (i % 30 === 29) steps[i] = [].concat(...mv.q.map((a, e) => a.concat(mv.t[e]).map(r))); }
+  const S = M.createState(m.character, env), steps = {}; let inp = null; if (q.seed) M.setSeed(S, q.seed);
+  for (let i = 0; i < q.n; i++) { q.inputs.forEach((e) => { if (e[0] === i) inp = e[1]; }); const p = M.step(S, m.character, inp, STYLE, env, 1 / q.hz), mv = m.pose(p, S); S.events.length = 0; if (i % (q.n > 1000 ? 150 : 30) === (q.n > 1000 ? 149 : 29)) steps[i] = [].concat(...mv.q.map((a, e) => a.concat(mv.t[e]).map(r))); }
   return { seed: q.seed, hz: q.hz, inputs: q.inputs, steps: steps };
 });
 const out = { nodes: nodes, order: g.order, at: at, points: points, bones: m.bones, measures: m.measures, scale: m.scale, style: STYLE, runs: runs };

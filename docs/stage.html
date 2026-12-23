@@ -5,7 +5,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Model Stage</title>
-<meta name="claude:search" content="A 3D stage where a rigged character model (.glb, for example from Meshy or Mixamo) is dropped in and walks, runs, turns, looks about and reacts live, with nothing keyframed. Controls for speed, ground, life and what is in the hands; the clips can be saved back into the model. Companion of the Gait Bench of CLIo Motion.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
@@ -46,7 +45,7 @@ dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 3px 14px; m
 #name { font-weight: 600; overflow-wrap: anywhere; } #note { min-height: 1.4em; } #note.bad { color: var(--accent); }
 a { color: inherit; text-decoration-color: var(--accent); }
 @media (max-width: 760px) {
-  html, body { height: auto; } body { display: block; } .stage { height: 62vh; min-height: 340px; position: sticky; top: 0; z-index: 1; } aside { height: auto; border-left: 0; border-top: 1px solid var(--line); padding: 16px 16px 40px; } h1 { font-size: 30px; } .title { left: 16px; top: 10px; }
+  html, body { height: auto; } body { display: block; } .stage { height: 62vh; min-height: 340px; position: sticky; top: 0; z-index: 1; } aside { height: auto; border-left: 0; border-top: 1px solid var(--line); padding: 16px 16px 40px; } h1 { font-size: 30px; } .title { left: 16px; top: 10px; } .clock { top: auto; bottom: 12px; right: 12px; }
 }
 </style>
 </head>
@@ -78,7 +77,9 @@ a { color: inherit; text-decoration-color: var(--accent); }
   <div class="pair"><button class="btn" id="other">Somebody else</button><span class="soft" id="who"></span></div>
   <div class="seg" id="many" role="group" aria-label="How many"><button data-v="1">One</button><button data-v="5">Five</button><button data-v="15">Fifteen</button></div>
   <h2>In the hands</h2>
-  <div class="seg" id="kit" role="group" aria-label="In the hands"><button data-v="hands">Nothing</button><button data-v="case">A case</button><button data-v="trolley">A case on wheels</button></div>
+  <div class="seg" id="kit" role="group" aria-label="In the hands"><button data-v="hands">Nothing</button><button data-v="case">A case</button><button data-v="trolley">A case on wheels</button><button data-v="rifle">A rifle</button><button data-v="pistols">Two pistols</button><button data-v="sword">Sword and shield</button></div>
+  <div class="pair"><button class="btn" id="fists" aria-pressed="false">Fists up</button><button class="btn" id="take">Take something</button><button class="btn" id="hands" aria-pressed="false">Look at the hand</button></div>
+  <p class="soft">A hand with nothing in it is never quite still: it closes, rubs thumb and finger, drums, stretches. It opens before it takes a thing, and holds each its own way.</p>
   <h2>From Meshy</h2>
   <p class="soft">Generate a person in a T or A pose, choose Rig, then download the .glb. A walking clip that comes with it is not needed. Models from Mixamo, Ready Player Me, VRoid and Unreal are read too. Nothing leaves this page: the file is read in your browser.</p>
   <p class="soft">CLIo Motion, &copy; 2026 Daniel Sandner, Apache License 2.0. <a href="https://github.com/eryxgames/clio-motion">Source</a></p>
@@ -1100,7 +1101,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
     if (kind === 'trolley') return { o: [root[0] - 0.80 * u[0] - 0.34 * f[0], root[1] - 0.80 * u[1] - 0.34 * f[1]], th: down + Math.PI, z: zc + 0.22 };            // let go of: standing behind
     return { o: [root[0] + 0.05 * u[0] + 0.03 * f[0], root[1] + 0.05 * u[1] + 0.03 * f[1]], th: down + 0.2, z: root[2] + (k === 0 ? 0.15 : -0.15) };  // hip holsters
   }
-  function readyPlace(kind, k, chest, u, f, W, kick) {            // kick: how far recoil has driven the prop back (negative)
+  function readyPlace(kind, k, chest, u, f, W, kick, ch) {            // kick: how far recoil has driven the prop back (negative)
     if (kind === 'rifle' || kind === 'shotgun') {
       var a = kick - 0.15;                                         // the butt sits in the shoulder pocket
       return { o: [chest[0] - 0.11 * u[0] + 0.10 * f[0] + Math.cos(W) * a, chest[1] - 0.11 * u[1] + 0.10 * f[1] + Math.sin(W) * a], th: W, z: chest[2] + 0.04 };
@@ -1115,8 +1116,8 @@ a { color: inherit; text-decoration-color: var(--accent); }
     if (kind === 'sword') return { o: [chest[0] - 0.24 * u[0] + 0.20 * f[0], chest[1] - 0.24 * u[1] + 0.20 * f[1]], th: 0.95 + 0.3 * W, z: chest[2] + 0.21 };
     if (kind === 'shield') return { o: [chest[0] - 0.36 * u[0] + 0.30 * f[0], chest[1] - 0.36 * u[1] + 0.30 * f[1]], th: Math.atan2(u[1], u[0]) - 0.12, z: chest[2] - 0.20 };
     // a case hangs level from the right hand at the end of a straight arm; a case on wheels leans from its axle up to the hand held low behind
-    if (kind === 'case') return { o: [chest[0] - 0.04 * u[0] - 0.19, chest[1] - 0.04 * u[1] - 0.565], th: 0, z: chest[2] + 0.25 };
-    if (kind === 'trolley') return { o: [chest[0] - 0.04 * u[0] - 0.20 - 0.98 * Math.cos(0.85), chest[1] - 0.04 * u[1] - 0.50 - 0.98 * Math.sin(0.85)], th: 0.85, z: chest[2] + 0.22 };
+    if (kind === 'case') return { o: [chest[0] - 0.04 * u[0] - 0.19, chest[1] - 0.04 * u[1] - 0.565 - (ch.arms.upper + ch.arms.lower - 0.56)], th: 0, z: chest[2] + 0.25 };
+    if (kind === 'trolley') return { o: [chest[0] - 0.04 * u[0] - 0.20 - 0.98 * Math.cos(0.85), chest[1] - 0.04 * u[1] - 0.50 - (ch.arms.upper + ch.arms.lower - 0.56) - 0.98 * Math.sin(0.85)], th: 0.85, z: chest[2] + 0.22 };
     var r = 0.50 + kick;                                           // arm's length; recoil also flips the muzzle up
     return { o: [chest[0] + 0.03 * u[0] + Math.cos(W) * r, chest[1] + 0.03 * u[1] + Math.sin(W) * r], th: W - 8 * kick, z: chest[2] + (k === 0 ? 0.08 : -0.08) };
   }
@@ -1559,7 +1560,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
         if ((kind === 'rifle' || kind === 'shotgun' || kind === 'launcher') && rel >= 0) Wi -= 0.32 * smooth(0, 0.12, rel) * (1 - smooth(0.84, 1, rel));          // muzzle dips while the hand is away
         if (kind === 'rifle' || kind === 'shotgun' || kind === 'launcher') Wi -= 0.45 * tk;
         if ((kind === 'chaingun' || kind === 'sidegun' || kind === 'flamer') && rel >= 0) Wi -= 0.5 * smooth(0, 0.15, rel) * (1 - smooth(0.8, 1, rel));          // a new belt: the muzzle goes down while it is fed in
-        place = readyPlace(kind, i, chest, u, f, Wi, S.kick[i].x);
+        place = readyPlace(kind, i, chest, u, f, Wi, S.kick[i].x, ch);
         if (kind === 'case' || kind === 'trolley') place.z = Math.max(place.z, legs[0].hip[2] + 2 * ch.thick + 0.05);      // what hangs from the hand hangs outside the hip, however the body leans
         if (kind === 'pistol' && rel >= 0) {
           // one-handed: the pistol comes down to the belt, the magazine drops into the holder and a fresh one is pushed home
@@ -2392,7 +2393,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
     // the weapons go to their stowed places: the rifle across the back, pistols in their holsters
     var kit = heldKit(S, ch), props = [];
     if (kit) for (i = 0; i < kit.props.length; i++) {
-      var pl = mixPlace(stowPlace(kit.props[i], i, root, u, f, chest[2]), readyPlace(kit.props[i], i, chest, u, f, 0, 0), S.armed.x);
+      var pl = mixPlace(stowPlace(kit.props[i], i, root, u, f, chest[2]), readyPlace(kit.props[i], i, chest, u, f, 0, 0, ch), S.armed.x);
       var w = propAt(kit.props[i], pl.o, pl.th, pl.z); w.stow = 1 - S.armed.x; if (!(S.ammo[i] > 0)) unload(w); props.push(w);
     }
     S.local = {
@@ -2467,7 +2468,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
     spring(S.lean, lean, 12, 1, dt); spring(S.armed, 0, 14, 1, dt); spring(S.pack, 0, 30, 0.4, dt);
     var kit = heldKit(S, ch), props = [];
     if (kit) for (i = 0; i < kit.props.length; i++) {
-      var pl = mixPlace(stowPlace(kit.props[i], i, root, u, f, 0), readyPlace(kit.props[i], i, chest, u, f, 0, 0), S.armed.x);
+      var pl = mixPlace(stowPlace(kit.props[i], i, root, u, f, 0), readyPlace(kit.props[i], i, chest, u, f, 0, 0, ch), S.armed.x);
       var w = propAt(kit.props[i], pl.o, pl.th, pl.z); w.stow = 1 - S.armed.x; if (!(S.ammo[i] > 0)) unload(w); props.push(w);
     }
     S.x = root[0]; S.y = root[1]; S.lastY = S.y;
@@ -2569,7 +2570,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
     }
     var kit = heldKit(S, ch), props = [];
     if (kit) for (i = 0; i < kit.props.length; i++) {
-      var pl = mixPlace(stowPlace(kit.props[i], i, root, u, f, 0), readyPlace(kit.props[i], i, chest, u, f, 0, 0), S.armed.x);
+      var pl = mixPlace(stowPlace(kit.props[i], i, root, u, f, 0), readyPlace(kit.props[i], i, chest, u, f, 0, 0, ch), S.armed.x);
       var w = propAt(kit.props[i], pl.o, pl.th, pl.z); w.stow = 1 - S.armed.x; if (!(S.ammo[i] > 0)) unload(w); props.push(w);
     }
     S.local = { kind: 'biped', heading: S.h, root: root, pitch: 0, lean: pit, legs: legs, crouch: 0, pack: 0, chest: chest, head: head,
@@ -4183,7 +4184,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
       var S = M.createState(ch, env), y0 = null;
       if (o.seed) M.setSeed(S, o.seed);
       var inp = { speed: 0, crouch: 0, aim: null, fire: false, armed: o.armed !== false, jump: false, die: null, hit: null, heading: null, reload: false, kit: null };
-      function step(dt) { if (o.aimAt) inp.aim = o.aimAt(S); M.step(S, ch, inp, st, env, dt); S.events.length = 0; }
+      function step(dt) { if (o.aimAt) inp.aim = o.aimAt(S); M.step(S, ch, inp, st, env, dt); S.events.length = 0; if (o.each) o.each(S.pose, S); }
       function run(sec) { for (var n = Math.round(sec / DT), i = 0; i < n; i++) step(DT); }
       var lastCarry = null;
       function grab() {
@@ -4191,6 +4192,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
         var dy = name === 'climb' || name === 'hang' || name === 'climbup' ? y0 - S.y : 0, p = R.shiftPose(S.pose, -S.px, dy, -S.pz); p.ladderShift = dy;
         // a crate that has been set down stays in the picture to the end of the clip
         if (p.carry) lastCarry = p.carry; else if (lastCarry && name === 'putdown') { p.carry = { c: lastCarry.c, f: lastCarry.f, u: lastCarry.u, side: lastCarry.side, size: lastCarry.size, held: false }; }
+        if (o.mark) o.mark(p, S);
         return p;
       }
       function cycle(T) {
@@ -5479,6 +5481,168 @@ a { color: inherit; text-decoration-color: var(--accent); }
 </script>
 <script>
 // Copyright 2026 Daniel Sandner. Licensed under the Apache License, Version 2.0 (see LICENSE). SPDX-License-Identifier: Apache-2.0
+/* What the hands do: loose at the end of a hanging arm, half closed in a run, fists on guard, and for each thing that is
+   held the way it is held. The motion core's hands are points; this gives them fingers, for models that have some.
+
+   var H = ClioHands.create(seed);                      // one for each body: what its hands were doing a moment ago
+   var two = ClioHands.step(H, pose, S, life, character);      // after each step of the core: [right, left], each
+     { f: 19 numbers (below), at: 0..1, how much it holds, kind: what for, thumb: which way the thumb should lie (a direction, or null) }
+
+   The 19: for the index, middle, ring and little finger the bend of the three joints (knuckle, middle, tip); how far the
+   fingers are spread (1: as they lie at ease); the thumb's direction (along the hand, out to its side, across the palm)
+   and the bend of its two joints; the bend of the wrist (towards the palm). Angles in radians.
+
+   SHAPES holds one row for each way of holding, in degrees. A hand at ease has the angles measured on forty people
+   (Lee and Jung 2014, 10.1080/10803548.2014.11077038); a handful of grips does most of what hands do in a day (Zheng, De
+   La Rosa and Dollar 2011), so there are few. A hand that goes to take something opens first, widest about two thirds of
+   the way there, and closes on it (Jeannerod 1984, 10.1080/00222895.1984.10735319). See notes/life-and-models.md. */
+(function (root, factory) { if (typeof module === 'object' && module.exports) module.exports = factory(); else root.ClioHands = factory(); })(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+  var RAD = Math.PI / 180, N = 19;
+  //            index         middle        ring          little        spread thumb: along out across  bends    wrist
+  var SHAPES = {
+    ease:     [27, 26, 10,   32, 27, 10,   24, 32, 8,    29, 34, 12,   0.8,  0.86, 0.40, 0.30,  18, 10,  -8],
+    loose:    [48, 50, 22,   53, 54, 24,   54, 58, 26,   52, 56, 26,   0.5,  0.80, 0.26, 0.54,  22, 18,  -10],      // a runner's hand
+    fist:     [78, 104, 72,  84, 106, 74,  86, 106, 74,  84, 102, 72,  0.2,  0.70, 0.22, 0.68,  58, 52,  -6],
+    flat:     [4, 5, 2,      3, 4, 2,      4, 5, 2,      6, 7, 3,      0.7,  0.82, 0.55, 0.12,  6, 4,    0],
+    splay:    [-6, 12, 6,    -4, 11, 6,    -5, 12, 6,    -7, 14, 7,    2.6,  0.58, 0.81, 0.05,  2, 2,    -22],
+    open:     [14, 26, 12,   14, 28, 12,   16, 28, 12,   18, 28, 12,   1.6,  0.62, 0.62, 0.48,  6, 8,    -16],      // about to take something
+    hook:     [40, 92, 52,   44, 94, 54,   46, 94, 54,   46, 88, 50,   0.3,  0.76, 0.20, 0.62,  28, 34,  2],        // a handle, a strap, a rung
+    ledge:    [58, 42, 14,   58, 44, 14,   58, 44, 14,   60, 42, 14,   0.8,  0.80, 0.42, 0.42,  10, 12,  -20],      // the edge of something, by the fingers
+    grip:     [56, 72, 42,   62, 76, 44,   66, 78, 44,   66, 74, 42,   0.4,  0.70, 0.20, 0.68,  24, 30,  -14],      // a bar in the fist
+    trigger:  [30, 26, 12,   62, 78, 44,   66, 80, 44,   66, 76, 42,   0.5,  0.78, 0.18, 0.60,  16, 18,  -8],
+    cradle:   [30, 38, 20,   34, 40, 22,   36, 42, 22,   36, 42, 22,   0.9,  0.62, 0.66, 0.42,  10, 14,  -12],      // something thick lying in the hand
+    cup:      [46, 74, 40,   52, 76, 40,   58, 80, 42,   54, 72, 36,   0.5,  0.74, 0.20, 0.64,  18, 34,  -10],      // a cup by its ear
+    pinch:    [52, 42, 18,   56, 48, 20,   52, 50, 22,   46, 46, 20,   0.6,  0.70, 0.20, 0.68,  20, 14,  -14],      // something small between the fingertips
+    ball:     [36, 42, 24,   38, 44, 24,   40, 44, 24,   42, 44, 24,   1.7,  0.60, 0.44, 0.66,  14, 22,  -14],
+    book:     [46, 18, 8,    48, 18, 8,    48, 20, 8,    48, 22, 8,    0.5,  0.72, 0.30, 0.62,  16, 10,  -10]
+  };
+  // where the middle of what is held lies: this far along the hand and this far out of the palm, in lengths of the palm
+  var GRASP = { hook: [1.12, 0.30], ledge: [1.30, 0.16], grip: [0.88, 0.32], trigger: [0.88, 0.32], cradle: [0.72, 0.42], cup: [1.15, 0.50], pinch: [1.36, 0.62], ball: [1.02, 0.60], book: [1.15, 0.34] };
+  var ITEM = { 0: 'pinch', 1: 'pinch', 2: 'cup', 3: 'book', 4: 'ball' }, LONG = { rifle: 1, shotgun: 1, launcher: 1, chaingun: 1, sidegun: 1, flamer: 1, pistol: 1 };
+  Object.keys(SHAPES).forEach(function (k) { SHAPES[k] = SHAPES[k].map(function (v, i) { return i === 12 || i > 12 && i < 16 ? v : v * RAD; }); });
+
+  function clamp(x, a, b) { return x < a ? a : x > b ? b : x; }
+  function smooth(a, b, x) { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }
+  function far(a, b) { var x = a[0] - b[0], y = a[1] - b[1], z = a[2] - b[2]; return Math.sqrt(x * x + y * y + z * z); }
+  function blend(a, b, k) { var o = [], i; for (i = 0; i < N; i++) o.push(a[i] + (b[i] - a[i]) * k); return o; }
+  function rnd(H) { H.rng = (Math.imul(H.rng, 1664525) + 1013904223) >>> 0; return H.rng / 4294967296; }
+
+  function create(seed) {
+    var H = { seed: seed || 0, rng: (Math.imul((seed || 0) >>> 0, 2654435761) ^ 0x2f6e2b1) >>> 0, t: null, two: [], own: [], idle: [], from: null }, i, k;
+    for (i = 0; i < 3; i++) rnd(H);
+    // a person's own hands: how closed at ease, how closed in a run, how restless, and a little for each finger
+    for (k = 0; k < 2; k++) {
+      var own = []; for (i = 0; i < 4; i++) own.push(seed ? 2 * rnd(H) - 1 : 0);
+      H.own.push(own); H.idle.push({ what: '', t: 0, dur: 0, wait: 2 + 6 * rnd(H) }); H.two.push(null);
+    }
+    H.close = seed ? 2 * rnd(H) - 1 : 0; H.runs = seed ? 2 * rnd(H) - 1 : 0; H.restless = seed ? rnd(H) : 0.5;
+    return H;
+  }
+
+  /* What is in each hand, or under it, and how much of the hand it has: [{ kind, hold, thumb }]. thumb: the way the thumb
+     lies along what is held; null where the arm decides. */
+  function holds(pose, ch) {
+    var out = [{ kind: '', hold: 0, thumb: null }, { kind: '', hold: 0, thumb: null }];
+    if (!pose.arms) return out;
+    var hd = pose.heading || 0, fw = [Math.cos(hd), 0, Math.sin(hd)], side = pose.side || [-fw[2], 0, fw[0]];
+    function near(p, r, kind, thumb) {
+      if (p) [0, 1].forEach(function (k) { var h = 1 - smooth(r, r + 0.06, far(pose.arms[k].hand, p)), sg = k ? -1 : 1; if (h > out[k].hold) out[k] = { kind: kind, hold: h, thumb: typeof thumb === 'function' ? thumb(sg) : thumb }; });
+    }
+    function inward(sg) { return [-sg * side[0], -sg * side[1], -sg * side[2]]; }
+    function outward(sg) { return [sg * side[0], sg * side[1], sg * side[2]]; }
+    (pose.props || []).forEach(function (w) {
+      if (w.kind === 'case') near(w.grip, 0.05, 'hook', fw);
+      else if (w.kind === 'trolley') near(w.grip, 0.05, 'hook', inward);
+      else if (w.kind === 'sword') near(w.grip, 0.05, 'grip', w.dir);
+      else if (w.kind === 'shield') near(w.grip, 0.05, 'grip', w.up);
+      else if (LONG[w.kind]) { near(w.grip, 0.04, 'trigger', w.up); near(w.fore, 0.04, w.kind === 'pistol' ? 'grip' : 'cradle', outward); }
+    });
+    var c = pose.carry;
+    if (c && c.held !== false && c.size) [0, 1].forEach(function (k) {
+      var r = pose.arms[k].hand, q = [r[0] - c.c[0], r[1] - c.c[1], r[2] - c.c[2]], d = function (a) { return Math.abs(q[0] * a[0] + q[1] * a[1] + q[2] * a[2]); };
+      if (d(c.side) < c.size.w / 2 + 0.06 && d(c.f) < c.size.d / 2 + 0.08 && d(c.u) < c.size.h / 2 + 0.08 && out[k].hold < 0.9) out[k] = { kind: 'hook', hold: 0.9, thumb: [c.u[0] + 0.6 * c.f[0], c.u[1] + 0.6 * c.f[1], c.u[2] + 0.6 * c.f[2]] };
+    });
+    if (pose.item) out[pose.item.hand] = { kind: ITEM[pose.item.kind] || 'pinch', hold: 1, thumb: [0, 1, 0] };
+    if (pose.climbing) out = [0, 1].map(function (k) { return { kind: ch && ch.onLedge ? 'ledge' : 'hook', hold: 1, thumb: inward(k ? -1 : 1) }; });
+    return out;
+  }
+
+  /* pose: of this step; S: the core's state (its clock, pace and the action in progress), or null for a pose by itself
+     (then the hands are at once where they are going); life: 0..1, how restless hands with nothing to do are */
+  function step(H, pose, S, life, ch) {
+    var dt = S && H.t != null && S.t > H.t ? Math.min(S.t - H.t, 0.1) : 0, first = !S || H.t == null || S.t < H.t; if (S) H.t = S.t;
+    var hold = holds(pose, { onLedge: !!(S && S.mode === 'ledge') }), act = S && S.act, run = S && S.stats ? S.stats.run || 0 : 0, v = S ? S.v || 0 : 0, out = [], k, i;
+    var guard = S && S.guard ? clamp(S.guard.x, 0, 1) : 0, air = S ? S.airB || 0 : 0, hit = S && S.flinch ? clamp(2.2 * Math.abs(S.flinch.x), 0, 1) : 0, moving = clamp(v / 1.2, 0, 1); life = life || 0;
+    for (k = 0; k < 2; k++) {
+      var q = hold[k], own = H.own[k], free = 1 - q.hold, want = SHAPES.ease, speed = 9, kind = '', I = H.idle[k];
+      // at ease: some people's hands are more closed than others'; a runner's half close, one more than another; a walker's lag behind the arm
+      want = blend(want, SHAPES.loose, clamp(0.16 * H.close + run * (0.75 + 0.35 * H.runs), -0.3, 1.1));
+      want = blend(want, SHAPES.fist, clamp(run * (H.runs - 0.55), 0, 0.4));
+      if (S && !pose.down) { var lag = 0.07 * moving * (1 - 0.5 * run) * Math.sin(2 * Math.PI * (S.phase + 0.5 * k) + 0.9); for (i = 0; i < 12; i++) want[i] += lag; }
+      for (i = 0; i < 4; i++) { want[3 * i] += 0.05 * own[i]; want[3 * i + 1] += 0.07 * own[i]; }
+      // restless hands: each finger drifts by itself; now and then a hand closes and opens, the thumb rubs the finger, the fingers drum, or the hand is stretched
+      if (life > 0 && S) {
+        for (i = 0; i < 4; i++) { var w = Math.sin(S.t * (0.61 + 0.13 * i) + 2.1 * i + 3 * k) + Math.sin(S.t * (0.37 + 0.09 * i) + 4.7 * k + i); want[3 * i] += 0.028 * life * w; want[3 * i + 1] += 0.040 * life * w; }
+        var busy = free < 0.5 || !!act || guard > 0.1 || !!pose.swimming || !!pose.down || air > 0.1;
+        if (dt > 0) {
+          I.t += dt; if (busy && I.what && I.what !== 'regrip') { I.what = ''; I.t = 0; }
+          if (I.what && I.t > I.dur) { I.what = ''; I.t = 0; I.wait = (3 + 11 * rnd(H)) * (1.4 - 0.8 * H.restless) * (1 + 0.8 * moving + run); }
+          else if (!I.what && !busy && I.t > I.wait) {
+            var a = rnd(H), b = rnd(H); I.t = 0;
+            if (moving > 0.3) { I.what = a < 0.7 ? 'close' : 'stretch'; I.dur = 0.8 + 0.7 * b; } else { I.what = a < 0.35 ? 'close' : a < 0.65 ? 'rub' : a < 0.85 ? 'drum' : 'stretch'; I.dur = I.what === 'rub' ? 1.4 + 1.6 * b : I.what === 'drum' ? 0.9 + 0.5 * b : 0.9 + 0.8 * b; }
+          }
+        }
+        var u = I.what ? I.t / I.dur : 0, env = I.what ? Math.sin(Math.PI * clamp(u, 0, 1)) * life * free * (1 - guard) : 0;
+        if (I.what === 'close') want = blend(want, SHAPES.fist, 0.62 * env);
+        else if (I.what === 'stretch') { want = blend(want, SHAPES.splay, 0.75 * env); }
+        else if (I.what === 'rub') { want = blend(want, SHAPES.pinch, 0.7 * Math.min(1, 2 * env)); var rb = Math.sin(15 * I.t) * env; want[17] += 0.12 * rb; want[1] += 0.10 * rb; want[15] += 0.05 * rb; }
+        else if (I.what === 'drum') for (i = 0; i < 4; i++) { var dr = Math.max(0, Math.sin(2 * Math.PI * (2 * u - 0.13 * (3 - i)))) * env; want[3 * i] += 0.34 * dr; want[3 * i + 1] += 0.12 * dr; }
+      }
+      // in the air and struck: hands fly open; swimming they are flat; on the ground after a fall they lie open
+      if (air > 0) { want = blend(want, SHAPES.open, 0.8 * air); speed = 14; }
+      if (pose.swimming) { want = blend(want, SHAPES.flat, 0.85); speed = 8; }
+      if (hit > 0) { want = blend(want, SHAPES.splay, 0.7 * hit); speed = 22; }
+      if (pose.down) want = blend(want, SHAPES.ease, 0.6);
+      if (S && S.stun > 0) { want = blend(want, SHAPES.splay, 0.8 * clamp(S.braceH || 0, 0, 1)); speed = 18; }
+      // on guard: fists, not quite closed until one is thrown
+      if (guard > 0) {
+        var tight = act && act.name === 'punch' ? act.hand === k ? 1 : 0.9 : 0.86; want = blend(want, SHAPES.fist, guard * tight); kind = 'fist'; speed = act && act.name === 'punch' ? 34 : 16;
+      }
+      // something is held
+      if (q.hold > 0) {
+        var sh = SHAPES[q.kind], tr = sh; kind = q.kind;
+        if (q.kind === 'trigger') (pose.props || []).forEach(function (p) { if (p.flash > 0.05 && p.grip && far(pose.arms[k].hand, p.grip) < 0.1) { tr = sh.slice(); tr[0] += 0.10; tr[1] += 0.42; tr[2] += 0.22; } });
+        want = blend(want, tr, q.hold); speed = Math.max(speed, 16);
+        // now and then a long hold is shifted: the fingers let go a little and close again
+        if (life > 0 && S && dt > 0 && q.hold > 0.9 && (q.kind === 'hook' || q.kind === 'grip' || q.kind === 'cradle') && !pose.climbing) {
+          if (I.what !== 'regrip' && I.t > I.wait) { I.what = 'regrip'; I.t = 0; I.dur = 0.55 + 0.3 * rnd(H); }
+          if (I.what === 'regrip') for (i = 0; i < 12; i++) want[i] *= 1 - 0.30 * life * Math.pow(Math.sin(Math.PI * clamp(I.t / I.dur - 0.09 * Math.floor(i / 3), 0, 1)), 2);
+        }
+      }
+      // going to take something, or putting it down: the hand opens on the way, closes on it, and opens to let it go
+      if (act && (act.name === 'take' || act.name === 'place') && (act.hand === k || act.hand < 0 && !k)) {
+        var it = SHAPES[ITEM[act.name === 'take' ? act.kind : pose.item ? pose.item.kind : 0]] || SHAPES.pinch, r, wide;
+        if (act.name === 'take' && act.got == null) { r = act.hop ? act.r : act.t / act.tc; wide = smooth(0, 0.62, r) * (1 - smooth(0.70, 1, r)); want = blend(blend(want, it, smooth(0.45, 1, r)), SHAPES.open, wide); speed = 22; kind = 'reach'; }
+        else if (act.name === 'place' && act.got != null) { want = blend(want, SHAPES.open, 1 - smooth(0.25 * act.back, 0.8 * act.back, act.t - act.got)); speed = 20; kind = 'release'; }
+      }
+      if (act && act.name === 'throw' && k === 0) { var tq = act.t / act.dur; want = blend(want, SHAPES.ball, smooth(0.08, 0.2, tq) * (1 - smooth(0.55, 0.6, tq))); want = blend(want, SHAPES.splay, smooth(0.57, 0.63, tq) * (1 - smooth(0.72, 0.95, tq))); speed = 26; }
+      if (act && (act.name === 'pickup' && act.t < 0.42 * act.dur || act.name === 'putdown' && act.t > 0.60 * act.dur)) { var pq = act.t / act.dur; want = blend(want, SHAPES.open, act.name === 'pickup' ? smooth(0.05, 0.2, pq) * (1 - smooth(0.34, 0.42, pq)) : smooth(0.60, 0.66, pq) * (1 - smooth(0.8, 0.95, pq))); speed = 20; }
+      // the fingers take a moment: a spring for each joint, the ring and little finger a touch slower
+      var st = H.two[k]; if (first || !st) st = H.two[k] = { x: want.slice(), v: want.map(function () { return 0; }) };
+      if (dt > 0) {
+        for (i = 0; i < N; i++) { var om = speed * (i > 5 && i < 12 ? 0.9 : 1), n = Math.max(1, Math.ceil(dt * om / 0.5)), h = dt / n, j; for (j = 0; j < n; j++) { st.v[i] += (om * om * (want[i] - st.x[i]) - 2 * om * st.v[i]) * h; st.x[i] += st.v[i] * h; } }
+      }
+      out.push({ f: st.x.slice(), at: q.hold, kind: kind, thumb: q.thumb });
+    }
+    return out;
+  }
+  return { create: create, step: step, holds: holds, SHAPES: SHAPES, GRASP: GRASP };
+});
+
+</script>
+<script>
+// Copyright 2026 Daniel Sandner. Licensed under the Apache License, Version 2.0 (see LICENSE). SPDX-License-Identifier: Apache-2.0
 /* A model of a person made elsewhere, moved by the motion core.
 
    var Models = ClioModel(MotionCore, ClioGlb), model = Models.open(bytes);      // a .glb with a skeleton in it
@@ -5504,8 +5668,9 @@ a { color: inherit; text-decoration-color: var(--accent); }
      .pose(pose, S)    each node's move from the rest pose: { q: [quaternions x y z w], t: [places] }, in the character's axes and metres
      .matrices(moves)  each node's matrix in the file's own world, the body in place there (its forward is the file's)
      .matrices(moves, frame)      the same in the world of the pose: frame 'world' (the core's axes, the file's metres)
-     .bake(clips, o)   the .glb again with these clips in it (GaitBake(...).recordAll(model.character, ...)) */
-(function (root, factory) { if (typeof module === 'object' && module.exports) module.exports = factory(); else root.ClioModel = factory(); })(typeof self !== 'undefined' ? self : this, function () {
+     .bake(clips, o)   the .glb again with these clips in it: model.bake(model.record(GaitBake(...), { seed: 7 }))
+   Hands at rest are as restless as S.lifeNow says (1 if unsaid; give it st.life): js/hands.js */
+(function (root, factory) { if (typeof module === 'object' && module.exports) module.exports = factory(require('./hands.js')); else root.ClioModel = factory(root.ClioHands); })(typeof self !== 'undefined' ? self : this, function (Hands) {
   'use strict';
   return function (M, G) {
     var PI = Math.PI;
@@ -5690,6 +5855,12 @@ a { color: inherit; text-decoration-color: var(--accent); }
         return out;
       };
       model.bake = function (clips, bo) { return bake(model, clips, bo || {}); };
+      // the clips for bake: B is GaitBake(...); o as for its recordAll. The hands are recorded with them
+      model.record = function (B, ro) {
+        var q = {}, k1, now = null; for (k1 in ro) q[k1] = ro[k1];
+        q.each = function (p, S) { now = handsOf(p, S, 0); }; q.mark = function (p, S) { p.hands = now || handsOf(p, S, 0); };
+        return B.recordAll(model.character, q);
+      };
       return model;
     }
     /* A skeleton without its file: nodes [{ name, parent, children }], order (parents first), at (each node's place at
@@ -5739,7 +5910,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
       var ch = {}, key; for (key in base) ch[key] = base[key];
       ch.id = base.id; ch.label = 'Model'; ch.legs = [0, 1].map(function (k) { var l = {}, q; for (q in base.legs[k]) l[q] = base.legs[k][q]; l.upper = fit.legUpper; l.lower = fit.legLower; l.attach = [0, 0, (k ? -1 : 1) * fit.hipW]; l.rest = [bl.rest[0], (k ? -1 : 1) * Math.max(fit.hipW, 0.075)]; l.foot = fit.foot; return l; });
       ch.torso = { len: fit.torso, neck: fit.neck, headR: base.torso.headR, shoulderW: fit.shoulderW };
-      ch.arms = { upper: fit.armUpper, lower: fit.armLower };
+      ch.arms = { upper: fit.armUpper, lower: fit.armLower + 0.9 * fit.palm };      // the core's hand is where things are held: in the palm, past the wrist
       ch.L = base.L + fit.foot.ah - bl.foot.ah; ch.rootHeight = base.rootHeight + fit.foot.ah - bl.foot.ah; ch.thick = fit.thick;
 
       var model = {
@@ -5748,6 +5919,12 @@ a { color: inherit; text-decoration-color: var(--accent); }
       model.state = function (env) { var S = M.createState(ch, env); if (model.seed) M.setSeed(S, model.seed); return S; };
       model.pose = poser(model);
       return model;
+    }
+    // what a body's hands are doing is kept with its state, so that one model can be many people
+    function handsOf(pose, S, life) {
+      if (!S) return Hands.step(Hands.create(0), pose, null, 0);
+      if (!S.hands || S.hands.seed !== (S.seed || 0)) S.hands = Hands.create(S.seed);
+      return Hands.step(S.hands, pose, S, life == null ? S.lifeNow == null ? 1 : S.lifeNow : life);
     }
     function moveOf(mv, i, p0) { var m = G.mat([0, 0, 0], mv.q[i], [1, 1, 1]), t = sub(mv.t[i], turn(mv.q[i], p0[i])); m[12] = t[0]; m[13] = t[1]; m[14] = t[2]; return m; }
 
@@ -5809,6 +5986,8 @@ a { color: inherit; text-decoration-color: var(--accent); }
       });
       function most(a, f) { if (!a.length) return 0; a.sort(function (x, y) { return x - y; }); return a[Math.min(a.length - 1, Math.floor(f * a.length))]; }
       out.wide = wide.map(function (a) { return most(a, 0.98); }); out.wideFrom = y0 - hipY; out.wideTo = y1 - hipY;
+      var mids = [0, 1].map(function (k) { var a = b.arm[k], f = a.fingers.filter(function (x) { return x.name === 'middle'; })[0] || a.fingers.filter(function (x) { return x.name === 'index'; })[0]; return a.hand != null && f ? d(f.bones[0], a.hand) : null; }).filter(function (x) { return x != null; });
+      out.palm = clamp(mids.length ? mids.reduce(function (x, y) { return x + y; }, 0) / mids.length : 0.36 * out.armLower, 0.05, 0.14);
       out.armR = clamp(most(fat.fore, 0.7) || 0.045, 0.02, 0.12); out.thick = clamp(most(fat.shank, 0.6) || base.thick, 0.035, 0.085);
       return out;
     }
@@ -5832,7 +6011,16 @@ a { color: inherit; text-decoration-color: var(--accent); }
         a.fingers.forEach(function (f) { if (f.name === 'middle' || f.name === 'index' && !mid) mid = f.bones[0]; });
         dh = mid != null ? unit(sub(p0[mid], p0[a.hand])) : df;
         // the palm looks at the body when the arm hangs, and turns with the arm: down for arms held out
+        a.palmLen = F.palm;
         a.palm = unit(off(turn(between([0, -1, 0], du), [0, 0, k ? 1 : -1]), dh)); a.along = dh; R0['h' + k] = frame(dh, nx);
+        a.out = cross(dh, a.palm); if (k) a.out = mul(a.out, -1);                      // towards the thumb
+        // how each finger is bent and spread at rest, so that what it is told to do is the angle it has in the end
+        a.fingers.forEach(function (f) {
+          var bo = f.bones, seg = [], e, tip, ch0; for (e = 0; e + 1 < bo.length; e++) seg.push(unit(sub(p0[bo[e + 1]], p0[bo[e]])));
+          ch0 = nodes[bo[bo.length - 1]].children; tip = ch0 && ch0.length ? sub(p0[ch0[0]], p0[bo[bo.length - 1]]) : null; seg.push(tip && len(tip) > 1e-4 ? unit(tip) : seg.length ? seg[seg.length - 1] : dh);
+          f.seg = seg; f.rest = seg.map(function (d, e) { var fl = Math.atan2(dot(d, a.palm), dot(d, dh)); return e ? fl - Math.atan2(dot(seg[e - 1], a.palm), dot(seg[e - 1], dh)) : fl; });
+          f.side = Math.atan2(dot(seg[0], a.out), Math.max(dot(seg[0], dh), 0.2)); f.axis = unit(cross(seg[0], a.palm));
+        });
       }
       [0, 1].forEach(function (k) { legRest(k); armRest(k); });
       var hipMid = mul(add(p0[b.leg[0].upper], p0[b.leg[1].upper]), 0.5);
@@ -5846,7 +6034,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
         var hs = legs.length > 1 ? unit(sub(legs[0].hip, legs[1].hip), rt) : rt, grounded = !pose.climbing && !pose.swimming && !pose.down && Math.abs(u[1]) > 0.5, hu = unit(off(grounded ? unit(add(mul(Y, 0.65), mul(u, 0.35))) : u, hs)), hf = cross(hu, hs);
         var qh = frame(cross(hu, hs), hs), cu = unit(sub(mul(u, 1.25), mul(hu, 0.25))), cs = unit(off(side, cu)), breath = 0;
         // breathing: the chest opens and the shoulders lift; faster and deeper the harder it works
-        if (S && !pose.down) { model.air = (model.air || 0) + (model.lastT != null && S.t > model.lastT ? (S.t - model.lastT) * lerp(0.25, 0.75, clamp(run + 0.15 * (S.v || 0), 0, 1)) : 0); model.lastT = S.t; breath = Math.sin(2 * PI * model.air) * lerp(0.012, 0.03, run); }
+        if (S && !pose.down) { var br = S.breath || (S.breath = { at: 0, t: null }); if (br.t != null && S.t > br.t) br.at += (S.t - br.t) * lerp(0.25, 0.75, clamp(run + 0.15 * (S.v || 0), 0, 1)); br.t = S.t; breath = Math.sin(2 * PI * br.at) * lerp(0.012, 0.03, run); }
         var qc = qmul(frame(cross(cu, cs), cs), about(Z, breath));
         set[b.hips] = qh; place[b.hips] = add(pose.root, turn(qh, sub(p0[b.hips], hipMid)));
         for (i = 0; i < ns; i++) set[b.spine[i]] = slerp(qh, qc, (i + 1) / ns);
@@ -5884,7 +6072,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
         above.forEach(function (i) { set[i] = [0, 0, 0, 1]; });
         // ---- arms: they need the shoulders' places, so the back is worked out first
         var armOf = {}; [0, 1].forEach(function (k) { var a = b.arm[k]; if (R0['au' + k]) { armOf[a.collar != null ? a.collar : a.upper] = k; } });
-        var hold = holds(pose), cf = turn(top, X), ct = turn(top, Y), cz = turn(top, Z);
+        var hands = pose.hands || handsOf(pose, S), cf = turn(top, X), ct = turn(top, Y), cz = turn(top, Z);
         model.order.forEach(function (i) {
           k = armOf[i];
           if (k !== undefined) arm(k, i);
@@ -5900,53 +6088,63 @@ a { color: inherit; text-decoration-color: var(--accent); }
             var qp = q[par] || top, cp = add(t[par], turn(qp, sub(p0[a.collar], p0[par])));
             sh0 = add(cp, turn(set[a.collar], sub(p0[a.upper], p0[a.collar])));
           } else sh0 = add(t[par], turn(q[par] || top, sub(p0[a.upper], p0[par])));
-          var h = hold[k], hand = add(ap.hand, mul(sub(sh0, ap.shoulder), 1 - h)), el = add(ap.elbow, sub(sh0, ap.shoulder)), lu = F.armUpper, lw = F.armLower;
-          if (h > 0) hand = sub(hand, mul(df, 0.06 * h));                          // what is held is in the palm, not at the wrist
+          var hh = hands[k], h = hh.at, lu = F.armUpper, lw = F.armLower, el = add(ap.elbow, sub(sh0, ap.shoulder)), hand = add(el, mul(df, lw));
           // an arm that hangs free stays outside the body, however wide that is
           if (h < 1 && grounded && F.wide) {
-            var out = 0; [[el, lu], [hand, len(sub(hand, sh0))]].forEach(function (e) {
-              var r = sub(e[0], pose.root), y = dot(r, ct), w = F.wide, at = (y - F.wideFrom) / (F.wideTo - F.wideFrom) * w.length - 0.5, i0 = clamp(Math.floor(at), 0, w.length - 1), i1 = Math.min(i0 + 1, w.length - 1), fr = clamp(at - i0, 0, 1);
+            var out = 0; [el, hand].forEach(function (e) {
+              var r = sub(e, pose.root), y = dot(r, ct), w = F.wide, at = (y - F.wideFrom) / (F.wideTo - F.wideFrom) * w.length - 0.5, i0 = clamp(Math.floor(at), 0, w.length - 1), i1 = Math.min(i0 + 1, w.length - 1), fr = clamp(at - i0, 0, 1);
               if (at < -1 || at > w.length - 2) return;
-              var need = lerp(w[i0], w[i1], fr) * Math.sqrt(Math.max(0, 1 - Math.pow(clamp(dot(r, cf) / 0.24, -1, 1), 2))) + F.armR + 0.005, have = sg * dot(r, cz); if (need > have) out = Math.max(out, Math.atan2(need - have, Math.max(Math.abs(dot(sub(e[0], sh0), ct)), 0.12)));
+              var need = lerp(w[i0], w[i1], fr) * Math.sqrt(Math.max(0, 1 - Math.pow(clamp(dot(r, cf) / 0.24, -1, 1), 2))) + F.armR + 0.005, have = sg * dot(r, cz); if (need > have) out = Math.max(out, Math.atan2(need - have, Math.max(Math.abs(dot(sub(e, sh0), ct)), 0.12)));
             });
             if (out > 0) { var qo = about(cf, -sg * Math.min(out, 0.8) * (1 - h)); el = add(sh0, turn(qo, sub(el, sh0))); hand = add(sh0, turn(qo, sub(hand, sh0))); }
           }
-          var two = M.ik2(sh0, hand, lu, lw, sub(el, mix(sh0, hand, 0.5)));
-          du = unit(sub(two.mid, sh0)); df = unit(sub(two.end, two.mid));
-          // the hinge of the elbow: from the bend itself; for an arm nearly straight, from the way an arm in that direction bends
-          var hx = cross(du, df), bent = len(hx), be = hang(du, ct, cf), hin = unit(cross(du, be));
-          if (bent > 0.02) hin = unit(mix(hin, mul(hx, 1 / bent), smooth(0.08, 0.4, bent)), hin);
+          /* The hand is laid so that what it holds is in the fingers' grasp and not at the wrist. Where that is follows from how the
+             hand is turned, and that from where the forearm comes from: so it is worked out, and once more from the result */
+          var F19 = hh.f, across = unit(cross(a.along, a.palm)), reach0 = h > 0 && Hands.GRASP[hh.kind], held = ap.hand, loose = hand, hin, q2, qw, pro;
+          if (h > 0) hand = mix(loose, sub(held, mul(df, 0.9 * a.palmLen)), h);
+          for (var pass = 0; pass < (reach0 ? 5 : 1); pass++) {
+            var two = M.ik2(sh0, hand, lu, lw, sub(el, mix(sh0, hand, 0.5)));
+            du = unit(sub(two.mid, sh0)); df = unit(sub(two.end, two.mid));
+            // the hinge of the elbow: from the bend itself; for an arm nearly straight, from the way an arm in that direction bends
+            var hx = cross(du, df), bent = len(hx), be = hang(du, ct, cf); hin = unit(cross(du, be));
+            if (bent > 0.02) hin = unit(mix(hin, mul(hx, 1 / bent), smooth(0.08, 0.4, bent)), hin);
+            /* the forearm turns the palm. The more level it is, the more the thumb is on top; hanging, the palm is turned a little
+               back; and round something held, the thumb lies along it. The skin shares the turn between the forearm and the hand */
+            q2 = qmul(frame(df, hin), qinv(R0['al' + k])); var level = smooth(0.25, 0.8, len(off(df, ct))), thumb0 = cross(hin, df);
+            pro = towards(ct) * level - sg * 0.35 * (1 - level) * (1 - h);
+            if (hh.thumb && h > 0) pro = lerp(pro, towards(hh.thumb), h * smooth(0.15, 0.5, len(off(unit(hh.thumb), df))));
+            qw = qmul(about(df, pro), q2);
+            if (reach0 && pass < 4) hand = mix(hand, mix(loose, sub(held, turn(qmul(qw, about(across, F19[18])), add(mul(a.along, reach0[0] * a.palmLen), mul(a.palm, reach0[1] * a.palmLen)))), h), pass ? 0.65 : 1);
+          }
+          function towards(d) { var e = off(d, df), l = len(e); return l > 1e-6 ? clamp(Math.atan2(dot(cross(thumb0, e), df), dot(thumb0, e)), -1.5, 1.5) : 0; }
           set[a.upper] = qmul(frame(du, hin), qinv(R0['au' + k]));
-          // the forearm turns the palm: a little back when the arm hangs; the more level the forearm, the more the thumb is on top. The skin shares the turn between the forearm and the hand
-          var q2 = qmul(frame(df, hin), qinv(R0['al' + k])), level = smooth(0.25, 0.8, len(off(df, ct))), thumb0 = cross(hin, df), up0 = unit(off(ct, df), thumb0), pro = clamp(Math.atan2(dot(cross(thumb0, up0), df), dot(thumb0, up0)), -1.4, 1.4) * level - sg * 0.35 * (1 - level) * (1 - h), tw = about(df, pro);
           set[a.lower] = qmul(about(df, 0.5 * pro), q2);
-          var qw = qmul(tw, q2), loose = (1 - h) * (1 - 0.5 * run), wv = S && !pose.down ? Math.sin(2 * PI * (S.phase + 0.5 * k) + 0.6) * 0.10 * (1 - h) * clamp((S.v || 0) / 1.2, 0, 1) : 0;
+          var wv = S && !pose.down ? Math.sin(2 * PI * (S.phase + 0.5 * k) + 0.6) * 0.10 * (1 - h) * clamp((S.v || 0) / 1.2, 0, 1) : 0;
           // the wrist: loose, it trails the swing of the arm
-          set[a.hand] = qmul(about(turn(qw, unit(cross(a.along, a.palm))), wv - 0.10 * loose), qw);
-          // the fingers: half closed at rest, more in a run, round whatever is held
+          set[a.hand] = qmul(qw, about(across, F19[18] + wv));
           a.fingers.forEach(function (f, fi) {
-            var thumb = f.name === 'thumb', curl = thumb ? lerp(0.10, 0.30, Math.max(h, 0.5 * run)) : lerp(0.22 + 0.05 * fi, 0.95, Math.max(h, 0.55 * run)), ax = turn(set[a.hand], unit(cross(a.along, a.palm))), acc = set[a.hand];
-            // the thumb lies nearer to the hand than a rest pose has it, more so when the hand closes
-            if (thumb && f.bones.length > 1) acc = qmul(acc, slerp([0, 0, 0, 1], between(unit(sub(p0[f.bones[1]], p0[f.bones[0]])), unit(add(a.along, mul(a.palm, 0.5)))), lerp(0.35, 0.6, Math.max(h, run))));
-            if (S && !thumb) curl += 0.04 * Math.sin(0.7 * S.t + fi) * (1 - h);
-            f.bones.forEach(function (bi, e) { acc = qmul(about(ax, curl * (e ? 1 : 0.8)), acc); set[bi] = acc; });
+            var hq = set[a.hand], bo = f.bones, e;
+            if (f.name === 'thumb') {
+              // the thumb: where it lies, then its two bends, towards the fingers' roots
+              var d = unit(add(add(mul(a.along, F19[13]), mul(a.out, F19[14])), mul(a.palm, F19[15]))), t0 = bo.length > 2 ? 0 : 1, base = between(f.seg[0], d), bend = unit(cross(d, unit(add(mul(a.palm, 0.15), mul(a.out, -1))))), done = [0, 0, 0];
+              for (e = 0; e < bo.length; e++) {
+                // a rest pose has bends of its own: they are taken out first
+                var stay = e ? between(turn(done.q, f.seg[e]), turn(done.q, f.seg[e - 1])) : null;
+                done.q = e ? qmul(about(bend, F19[15 + Math.min(e + t0, 2)]), qmul(stay, done.q)) : base;
+                set[bo[e]] = qmul(hq, done.q);
+              }
+              return;
+            }
+            var c = 3 * ({ index: 0, middle: 1, ring: 2, pinky: 3 })[f.name], fan = { index: 0.075, middle: 0, ring: -0.075, pinky: -0.165 }[f.name] * F19[12], b1 = F19[c], b2 = F19[c + 1], b3 = F19[c + 2];
+            if (bo.length === 2) b2 += 0.6 * b3; else if (bo.length === 1) b1 += 0.6 * (b2 + b3);
+            var acc = qmul(qmul(hq, about(across, b1 - f.rest[0])), about(a.palm, (k ? -1 : 1) * -(fan - f.side)));
+            set[bo[0]] = acc;
+            for (e = 1; e < bo.length; e++) set[bo[e]] = acc = qmul(acc, about(f.axis, (e === 1 ? b2 : b3) - f.rest[e]));
           });
         }
         return { q: q, t: t };
       };
     }
-    // is something in each hand, or is the hand on something? 0 to 1
-    function holds(pose) {
-      var h = [0, 0];
-      if (!pose.arms) return h;
-      function near(p, r) { if (p) [0, 1].forEach(function (k) { var d = len(sub(pose.arms[k].hand, p)); h[k] = Math.max(h[k], 1 - smooth(r, r + 0.06, d)); }); }
-      (pose.props || []).forEach(function (w) { near(w.grip, 0.04); near(w.fore, 0.04); near(w.gripLow, 0.04); if (w.kind === 'trolley' || w.kind === 'case') near(w.muzzle, 0.05); });
-      if (pose.carry && pose.carry.held !== false && pose.carry.size) { var c = pose.carry; [0, 1].forEach(function (k) { var r = sub(pose.arms[k].hand, c.c); if (Math.abs(dot(r, c.side)) < c.size.w / 2 + 0.06 && Math.abs(dot(r, c.f)) < c.size.d / 2 + 0.08 && Math.abs(dot(r, c.u)) < c.size.h / 2 + 0.08) h[k] = Math.max(h[k], 0.6); }); }
-      if (pose.item) h[pose.item.hand] = 1;
-      if (pose.climbing) h = [1, 1];
-      return h;
-    }
-
     // ---------------------------------------------------------------- the clips written into the file
     function bake(model, clips, o) {
       var g = model.glb, json = JSON.parse(JSON.stringify(g.json, function (k, v) { return k === 'cache' ? undefined : v; })), parts = [g.bin], size = g.bin.length, nodes = model.nodes, B = model.bones, ids = [B.hips].concat(B.spine, B.neck);
@@ -5970,7 +6168,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
         var fr = c.loop ? c.frames.concat([c.frames[0]]) : c.frames, m = fr.length, tm = new Float32Array(m), rots = {}, trs = new Float32Array(3 * m), i, an = { name: c.name, channels: [], samplers: [] }, ti;
         for (i = 0; i < m; i++) tm[i] = c.loop ? c.duration * i / (m - 1) : c.duration * i / Math.max(m - 1, 1);
         fr.forEach(function (p, e) {
-          var S = { t: tm[e], v: c.speed || 0, phase: e / Math.max(m - 1, 1), stats: { run: c.name === 'run' ? 1 : 0 } }; model.air = 0; model.lastT = null;
+          var S = { t: tm[e], v: c.speed || 0, phase: e / Math.max(m - 1, 1), stats: { run: c.name === 'run' ? 1 : 0 }, lifeNow: 0 };
           var mv = model.pose(p, c.loop ? S : null), w = model.matrices(mv);
           ids.forEach(function (i) {
             var par = nodes[i].parent, l = par < 0 ? w[i] : G.mul(G.inv(w[par]), w[i]), r = G.quat(l), prev = rots[i];
@@ -6293,7 +6491,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
   var set = { speed: 1.4, steer: 0, life: 1, crouch: 0, n: 1, show: 'model', kit: 'hands', seed: 7, watch: true, slow: false, paused: false, down: false, bones: false }, env = { terrain: height }, cast = [], STYLE = { bounce: 1, stride: 1, arm: 1, lean: 1, step: 1, snap: 0.3, life: 1 };
   var cam = { yaw: 0.75, pit: 0.12, dist: 3.6, at: [0, 0.9, 0], dt: 0 }, once = {}, clock = 0;
   function person(k) {
-    var ch = model ? model.character : M.CHARACTERS.person, S = M.createState(ch, env); M.setSeed(S, set.seed + 31 * k);
+    var ch = model ? model.character : M.CHARACTERS[M.KITS[set.kit].civil || set.kit === 'hands' ? 'person' : 'soldier'], S = M.createState(ch, env); M.setSeed(S, set.seed + 31 * k);
     var side = k ? Math.ceil(k / 2) * (k % 2 ? 1 : -1) : 0; M.place(S, ch, env, k ? -0.35 * Math.abs(side) - 0.4 * (k % 3) : 0, side * 0.95, 0);
     return { S: S, ch: ch, pose: null, pace: k ? 0.95 + 0.1 * ((k * 37) % 10) / 10 : 1, air: {}, home: side * 0.95 };
   }
@@ -6302,12 +6500,12 @@ a { color: inherit; text-decoration-color: var(--accent); }
     var s = model ? model.scale : 1, slow = Math.sqrt(s);
     STYLE.life = set.life;
     cast.forEach(function (c, k) {
-      var S = c.S, lead = cast[0].S, inp = { speed: set.speed * c.pace, steer: k ? 0 : set.steer, crouch: set.crouch, kit: M.kitFits(c.ch, set.kit) ? set.kit : 'hands' }, e;
+      var S = c.S, lead = cast[0].S, inp = { speed: set.speed * c.pace, steer: k ? 0 : set.steer, crouch: set.crouch, kit: M.kitFits(c.ch, set.kit) ? set.kit : 'hands', armed: c.ch.id === 'soldier' }, e;
       if (k) { var hc = Math.cos(lead.h), hs = Math.sin(lead.h), lat = -(S.px - lead.px) * hs + (S.pz - lead.pz) * hc, ahead = (S.px - lead.px) * hc + (S.pz - lead.pz) * hs; inp.heading = lead.h + clamp((c.home - lat) * 0.35, -0.5, 0.5); if (set.speed > 0.05) inp.speed *= clamp(1 - 0.12 * (ahead + 0.35 * Math.abs(c.home)), 0.85, 1.15); }
       for (e in once) if (e !== 'pickup' || !k) inp[e] = once[e];
-      if (guardT > 0) inp.guard = true;
+      if (guardT > 0 || set.guard) inp.guard = true;
       if (set.watch && set.n === 1 && lookNow()) inp.look = lookNow();
-      c.pose = M.step(S, c.ch, inp, STYLE, env, dt); S.events.length = 0;
+      c.pose = M.step(S, c.ch, inp, STYLE, env, dt); S.events.length = 0; S.lifeNow = set.life;
     });
     once = {}; guardT = Math.max(0, guardT - dt); if (punches.length && guardT < 2.0 - 0.35 * (3 - punches.length)) once.punch = punches.shift();
   }
@@ -6322,11 +6520,17 @@ a { color: inherit; text-decoration-color: var(--accent); }
   }
   function lights(p, svp) { gl.uniform3f(p.u.uSun, SUN[0], SUN[1], SUN[2]); gl.uniform3fv(p.u.uEye, eye); gl.uniform3f(p.u.uSky, 0.78, 0.86, 0.95); gl.uniform3f(p.u.uFloor, 0.42, 0.38, 0.34); gl.uniform3fv(p.u.uFog, pal.fog); gl.uniform1f(p.u.uFar, 34); gl.uniform1i(p.u.uShade, 1); if (svp) gl.uniformMatrix4fv(p.u.uSVP, false, svp); }
   var SUN = (function () { var v = [0.45, 0.80, 0.42], l = Math.hypot(v[0], v[1], v[2]); return v.map(function (x) { return x / l; }); })();
+  var ITEMS = { 1: [[[0, -0.035, 0], [0, 0.005, 0], 0.011, 0xe9dcc3], [[-0.012, 0.018, 0], [0.012, 0.018, 0], 0.026, 0xb5402f]], 2: [[[0.022, -0.026, 0], [0.022, 0.018, 0], 0.031, 0xf1ede4], [[-0.018, -0.018, 0], [-0.018, 0.012, 0], 0.006, 0xf1ede4]], 3: [[[-0.03, -0.07, 0], [0.05, -0.07, 0], 0.013, 0x7d2f3c], [[-0.03, -0.045, 0], [0.05, -0.045, 0], 0.013, 0x7d2f3c], [[-0.03, -0.02, 0], [0.05, -0.02, 0], 0.013, 0x7d2f3c], [[-0.03, 0.005, 0], [0.05, 0.005, 0], 0.013, 0x7d2f3c], [[-0.03, 0.03, 0], [0.05, 0.03, 0], 0.013, 0x7d2f3c], [[-0.03, 0.055, 0], [0.05, 0.055, 0], 0.013, 0x7d2f3c]], 4: [[[0, -0.004, 0], [0, 0.004, 0], 0.036, 0xb8322a], [[0, 0.034, 0], [0.004, 0.046, 0], 0.0025, 0x4b3320]] };
+  function lin(n, s) { return Math.pow((n >> s & 255) / 255, 2.2); }
+  function itemShape(it, s, d) {
+    var a = it.at || it.c, c = it.turn ? Math.cos(it.turn) : 1, z = it.turn ? Math.sin(it.turn) : 0; (ITEMS[it.kind] || ITEMS[4]).forEach(function (q) { function p(v) { return [(a[0] + v[0] * c - v[2] * z) * s, (a[1] + v[1]) * s, (a[2] + v[0] * z + v[2] * c) * s]; } var A = p(q[0]), B = p(q[1]); d.push(A[0], A[1], A[2], q[2] * s, B[0], B[1], B[2], 0, lin(q[3], 16), lin(q[3], 8), lin(q[3], 0)); });
+  }
   function capsuleData() {
     var d = [];
     cast.forEach(function (c) {
       if (!c.pose) return;
       var pr = R.buildPrims(c.pose, c.ch, { flash: false }), s = model ? model.scale : 1, only = model && set.show === 'model';
+      if (c.pose.item) { itemShape(c.pose.item, s, d); if (c === cast[0]) onTable = null; } else if (c === cast[0] && onTable && c.S.act) itemShape(onTable, s, d);
       pr.forEach(function (q) {
         if (only && !/prop|gun|case|carry|item|kit|weapon|grenade/.test((q.part || '') + ' ' + (q.of || '') + ' ' + q.g)) return;
         if (q.fx) return; var b = q.b || q.a, n = parseInt(q.col.slice(1), 16), o = set.show === 'both' && model ? [1.0 * s, 0] : [0, 0];
@@ -6365,7 +6569,9 @@ a { color: inherit; text-decoration-color: var(--accent); }
     if (set.show === 'both') { tgt[2] += 0.5 * s; }
     for (var i = 0; i < 3; i++) cam.at[i] += (tgt[i] - cam.at[i]) * (1 - Math.exp(-cam.dt * (i === 1 ? 5 : 26))); cam.dt = 0;
     if (Math.hypot(tgt[0] - cam.at[0], tgt[2] - cam.at[2]) > 3 * s) cam.at = tgt.slice();
-    var D = cam.dist * s * (cam.lift ? 1 : tallNow()) * Math.max(1, 0.8 * h / w), cp = Math.cos(cam.pit); eye = [cam.at[0] + D * cp * Math.cos(cam.yaw), cam.at[1] + D * Math.sin(cam.pit), cam.at[2] + D * cp * Math.sin(cam.yaw)];
+    if (set.close && c0.pose && c0.pose.arms) { var hq = c0.pose.arms[0].hand; cam.hand = [hq[0] * s, hq[1] * s, hq[2] * s]; }
+    if (cam.hand) cam.at = cam.hand.slice();
+    var D = (set.close ? 0.26 : 1) * cam.dist * s * (cam.lift || cam.hand ? 1 : tallNow()) * Math.max(1, 0.8 * h / w), cp = Math.cos(cam.pit); eye = [cam.at[0] + D * cp * Math.cos(cam.yaw), cam.at[1] + D * Math.sin(cam.pit), cam.at[2] + D * cp * Math.sin(cam.yaw)];
     eye[1] = Math.max(eye[1], height(eye[0] / s, eye[2] / s) * s + 0.12 * s);
     vp = mm(persp(0.62, w / h, 0.05 * s, 90 * s), look(eye, cam.at));
     var R0 = (set.n > 6 ? 7 : set.n > 1 ? 3.4 : 1.9) * s, le = [cam.at[0] + SUN[0] * 12 * s, cam.at[1] + SUN[1] * 12 * s, cam.at[2] + SUN[2] * 12 * s], svp = mm(ortho(R0, R0, 1 * s, 24 * s), look(le, cam.at));
@@ -6391,7 +6597,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
   }
   function advance(dt) { cam.dt += dt || 1 / 60; acc += dt / Math.sqrt(model ? model.scale : 1); while (acc >= DT) { step(DT); acc -= DT; clock += DT; } if (cast.length && !cast[0].pose) step(DT); readings(); }
   var held = false;
-  function readings() { var S = cast[0].S, st = S.stats || {}, k = model ? model.scale : 1; $('read').textContent = (st.gait || '') + '  ' + (S.v * Math.sqrt(k)).toFixed(1) + ' m/s' + (st.stride > 0.05 && S.v > 0.05 ? ', stride ' + (st.stride * k).toFixed(2) + ' m' : ''); }
+  var had = false; function readings() { var it = !!cast[0].S.item; if (it !== had) { had = it; sync(); } var S = cast[0].S, st = S.stats || {}, k = model ? model.scale : 1; $('read').textContent = (st.gait || '') + '  ' + (S.v * Math.sqrt(k)).toFixed(1) + ' m/s' + (st.stride > 0.05 && S.v > 0.05 ? ', stride ' + (st.stride * k).toFixed(2) + ' m' : ''); }
 
   // ------------------------------------------------------------- the pointer: turn the view; where it rests, the person looks
   var ptr = { on: false, at: null }, fingers = {};
@@ -6421,23 +6627,31 @@ a { color: inherit; text-decoration-color: var(--accent); }
   seg('ground', function () { return land.kind; }, function (v) { land.kind = v; recast(); });
   seg('many', function () { return set.n; }, function (v) { set.n = +v; cam.dist = set.n > 6 ? 9 : set.n > 1 ? 5.6 : 3.6; recast(); });
   seg('show', function () { return set.show; }, function (v) { set.show = v; });
-  seg('kit', function () { return set.kit; }, function (v) { set.kit = v; });
+  // a soldier's weapons need a soldier: the same model made into a character once more, from the other body
+  seg('kit', function () { return set.kit; }, function (v) { set.kit = v; var civil = !!M.KITS[v].civil || v === 'hands', want = civil ? 'person' : 'soldier'; if (model && model.base !== want) { model = Models.open(model.glb, { base: want }); recast(); } });
   function range(id, key, fmt) { $(id).addEventListener('input', function () { set[key] = +this.value; if (key === 'speed' && set.down) up(); sync(); }); segs.push(function () { $(id).value = set[key]; $(id + 'Out').textContent = fmt(set[key]); }); }
   range('speed', 'speed', function (v) { return v.toFixed(2) + ' m/s'; }); range('steer', 'steer', function (v) { return v === 0 ? 'straight' : v > 0 ? 'right' : 'left'; }); range('life', 'life', function (v) { return v.toFixed(2); }); range('crouch', 'crouch', function (v) { return Math.round(100 * v) + '%'; });
   var made = null; window.StageFigure = window.StageFigure || function () { return made || (made = ClioFigure(G)({ fine: 1.2 })); };
   function up() { cast.forEach(function (c) { M.stand(c.S, c.ch, env); }); set.down = false; }
   function act(id, f) { $(id).addEventListener('click', function () { f(); sync(); }); }
   act('jump', function () { once.jump = true; }); act('hit', function () { var h = cast[0].S.h + 2.4; once.hit = { impulse: [1.6 * Math.cos(h), 0, 1.6 * Math.sin(h)] }; });
+  act('fists', function () { set.guard = !set.guard; });
+  // something small at hip height in front, taken with the right hand; pressed again, it is put back
+  var things = ['apple', 'teacup', 'book', 'mushroom'], nth = 0, onTable = null; function front(S, x, z, y) { var c = Math.cos(S.h), s = Math.sin(S.h), px = S.px + x * c - z * s, pz = S.pz + x * s + z * c; return [px, height(px, pz) + y, pz]; }
+  act('take', function () { var S = cast[0].S; if (S.v > 0.3 || set.speed > 0) { set.speed = 0; return note('Standing still first: press it again.'); } if (S.item) once.place = { at: front(S, 0.5, 0.12, 0.92) }; else { onTable = { at: front(S, 0.55, 0.18, 0.95), kind: 1 + ['mushroom', 'teacup', 'book', 'apple'].indexOf(things[nth % 4]), item: things[nth++ % 4] }; once.take = { at: onTable.at, item: onTable.item, hand: 0 }; } });
+  act('hands', function () { set.close = !set.close; if (!set.close) { cam.hand = null; } });
   act('drop', function () { if (set.down) up(); else { var h = cast[0].S.h; once.die = { impulse: [2.4 * Math.cos(h + 2.8), 1.0, 2.4 * Math.sin(h + 2.8)] }; set.down = true; } });
   act('punch', function () { guardT = 2.4; punches = ['jab', 'cross', 'hook']; }); act('other', function () { set.seed = 1 + Math.floor(Math.random() * 998); cast.forEach(function (c, k) { M.setSeed(c.S, set.seed + 31 * k); }); });
   act('pause', function () { set.paused = !set.paused; }); act('slow', function () { set.slow = !set.slow; }); act('bones', function () { set.bones = !set.bones; });
   function sync() {
-    segs.forEach(function (f) { f(); }); press($('pause'), set.paused); press($('slow'), set.slow); press($('bones'), set.bones); press($('drop'), set.down); $('drop').textContent = set.down ? 'Get up' : 'Knock down'; $('who').textContent = 'person ' + set.seed;
+    segs.forEach(function (f) { f(); }); press($('pause'), set.paused); press($('slow'), set.slow); press($('bones'), set.bones); press($('drop'), set.down); press($('fists'), !!set.guard); press($('hands'), !!set.close); $('take').textContent = cast[0] && cast[0].S.item ? 'Put it down' : 'Take something'; $('drop').textContent = set.down ? 'Get up' : 'Knock down'; $('who').textContent = 'person ' + set.seed;
     $('show').hidden = !model; $('bones').hidden = !model; $('save').hidden = !model || !canSave;
   }
 
   // ------------------------------------------------------------- a model comes in
-  var canSave = true, fileName = 'figure';
+  // saving: a plain page hands the file over itself; one shown inside a host asks it for the means to
+  var inside = !!(window.claude && typeof window.claude.use === 'function'), canSave = !inside, saver = null, fileName = 'figure';
+  if (inside) window.claude.use('downloads').then(function (d) { saver = d; canSave = !!d; sync(); }, function () { });
   function show(bytes, name) {
     try {
       var m = Models.open(bytes, {}); return build(m).then(function (r) {
@@ -6458,8 +6672,13 @@ a { color: inherit; text-decoration-color: var(--accent); }
   $('save').addEventListener('click', function () {
     var bt = this; bt.disabled = true; note('Recording the clips ...'); setTimeout(function () {
       try {
-        var clips = B.recordAll(model.character, { frames: 24, fps: 24, kit: M.kitFits(model.character, set.kit) ? set.kit : 'hands', seed: set.seed }), out = model.bake(clips), u = URL.createObjectURL(new Blob([out], { type: 'model/gltf-binary' })), a = document.createElement('a'); a.href = u; a.download = fileName + '_clio.glb'; a.click(); setTimeout(function () { URL.revokeObjectURL(u); }, 5000);
-        note(clips.length + ' clips written into ' + a.download + ': ' + clips.map(function (c) { return c.name; }).join(', ') + '.');
+        var clips = model.record(B, { frames: 24, fps: 24, kit: M.kitFits(model.character, set.kit) ? set.kit : 'hands', seed: set.seed }), out = new Blob([model.bake(clips)], { type: 'model/gltf-binary' }), nm = fileName.replace(/[^A-Za-z0-9 ._-]/g, '') + '_clio.glb';
+        if (saver) out.arrayBuffer().then(function (ab) {
+          return saver.save({ filename: nm, data: out }).catch(function (e) {      // a host that does not hand over .glb files gets it packed
+            if (!/type|extension|format|support/i.test((e && e.code || '') + ' ' + (e && e.message || ''))) throw e; return saver.save({ filename: nm + '.zip', data: new Blob([B.zip([{ name: nm, data: new Uint8Array(ab) }])]) });
+          });
+        }).catch(function (e) { note('Not saved: ' + (e && e.message || 'declined') + '.', true); }); else { var u = URL.createObjectURL(out), a = document.createElement('a'); a.href = u; a.download = nm; a.click(); setTimeout(function () { URL.revokeObjectURL(u); }, 5000); }
+        note(clips.length + ' clips written into ' + nm + ': ' + clips.map(function (c) { return c.name; }).join(', ') + '.');
       } catch (e) { note('The clips could not be made: ' + e.message, true); } bt.disabled = false;
     }, 30);
   });
@@ -6467,7 +6686,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
 
   new MutationObserver(colours).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] }); if (window.matchMedia) matchMedia('(prefers-color-scheme: dark)').addEventListener('change', colours);
   // for tests and films: the clock in someone else's hands
-  window.Stage = { set: set, cam: cam, show: show, hold: function (h) { held = h; }, advance: function (s) { while (s > 0) { advance(Math.min(s, 0.05)); s -= 0.05; } frame(); }, sync: sync, recast: recast, land: land, cast: function () { return cast; }, model: function () { return model; }, once: function (k, v) { once[k] = v; } };
+  window.Stage = { set: set, cam: cam, show: show, hold: function (h) { held = h; }, advance: function (s) { while (s > 0) { advance(Math.min(s, 0.05)); s -= 0.05; } cam.hand = null; frame(); }, draw: frame, sync: sync, recast: recast, land: land, cast: function () { return cast; }, model: function () { return model; }, once: function (k, v) { once[k] = v; } };
   colours(); recast(); requestAnimationFrame(function (t) { last = t; tick(t); });
   if (window.StageFigure) show(window.StageFigure(), 'Figure'); else note('Drop a .glb with a skeleton on the page.');
 })();

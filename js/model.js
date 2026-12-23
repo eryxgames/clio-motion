@@ -24,8 +24,9 @@
      .pose(pose, S)    each node's move from the rest pose: { q: [quaternions x y z w], t: [places] }, in the character's axes and metres
      .matrices(moves)  each node's matrix in the file's own world, the body in place there (its forward is the file's)
      .matrices(moves, frame)      the same in the world of the pose: frame 'world' (the core's axes, the file's metres)
-     .bake(clips, o)   the .glb again with these clips in it (GaitBake(...).recordAll(model.character, ...)) */
-(function (root, factory) { if (typeof module === 'object' && module.exports) module.exports = factory(); else root.ClioModel = factory(); })(typeof self !== 'undefined' ? self : this, function () {
+     .bake(clips, o)   the .glb again with these clips in it: model.bake(model.record(GaitBake(...), { seed: 7 }))
+   Hands at rest are as restless as S.lifeNow says (1 if unsaid; give it st.life): js/hands.js */
+(function (root, factory) { if (typeof module === 'object' && module.exports) module.exports = factory(require('./hands.js')); else root.ClioModel = factory(root.ClioHands); })(typeof self !== 'undefined' ? self : this, function (Hands) {
   'use strict';
   return function (M, G) {
     var PI = Math.PI;
@@ -210,6 +211,12 @@
         return out;
       };
       model.bake = function (clips, bo) { return bake(model, clips, bo || {}); };
+      // the clips for bake: B is GaitBake(...); o as for its recordAll. The hands are recorded with them
+      model.record = function (B, ro) {
+        var q = {}, k1, now = null; for (k1 in ro) q[k1] = ro[k1];
+        q.each = function (p, S) { now = handsOf(p, S, 0); }; q.mark = function (p, S) { p.hands = now || handsOf(p, S, 0); };
+        return B.recordAll(model.character, q);
+      };
       return model;
     }
     /* A skeleton without its file: nodes [{ name, parent, children }], order (parents first), at (each node's place at
@@ -259,7 +266,7 @@
       var ch = {}, key; for (key in base) ch[key] = base[key];
       ch.id = base.id; ch.label = 'Model'; ch.legs = [0, 1].map(function (k) { var l = {}, q; for (q in base.legs[k]) l[q] = base.legs[k][q]; l.upper = fit.legUpper; l.lower = fit.legLower; l.attach = [0, 0, (k ? -1 : 1) * fit.hipW]; l.rest = [bl.rest[0], (k ? -1 : 1) * Math.max(fit.hipW, 0.075)]; l.foot = fit.foot; return l; });
       ch.torso = { len: fit.torso, neck: fit.neck, headR: base.torso.headR, shoulderW: fit.shoulderW };
-      ch.arms = { upper: fit.armUpper, lower: fit.armLower };
+      ch.arms = { upper: fit.armUpper, lower: fit.armLower + 0.9 * fit.palm };      // the core's hand is where things are held: in the palm, past the wrist
       ch.L = base.L + fit.foot.ah - bl.foot.ah; ch.rootHeight = base.rootHeight + fit.foot.ah - bl.foot.ah; ch.thick = fit.thick;
 
       var model = {
@@ -268,6 +275,12 @@
       model.state = function (env) { var S = M.createState(ch, env); if (model.seed) M.setSeed(S, model.seed); return S; };
       model.pose = poser(model);
       return model;
+    }
+    // what a body's hands are doing is kept with its state, so that one model can be many people
+    function handsOf(pose, S, life) {
+      if (!S) return Hands.step(Hands.create(0), pose, null, 0);
+      if (!S.hands || S.hands.seed !== (S.seed || 0)) S.hands = Hands.create(S.seed);
+      return Hands.step(S.hands, pose, S, life == null ? S.lifeNow == null ? 1 : S.lifeNow : life);
     }
     function moveOf(mv, i, p0) { var m = G.mat([0, 0, 0], mv.q[i], [1, 1, 1]), t = sub(mv.t[i], turn(mv.q[i], p0[i])); m[12] = t[0]; m[13] = t[1]; m[14] = t[2]; return m; }
 
@@ -329,6 +342,8 @@
       });
       function most(a, f) { if (!a.length) return 0; a.sort(function (x, y) { return x - y; }); return a[Math.min(a.length - 1, Math.floor(f * a.length))]; }
       out.wide = wide.map(function (a) { return most(a, 0.98); }); out.wideFrom = y0 - hipY; out.wideTo = y1 - hipY;
+      var mids = [0, 1].map(function (k) { var a = b.arm[k], f = a.fingers.filter(function (x) { return x.name === 'middle'; })[0] || a.fingers.filter(function (x) { return x.name === 'index'; })[0]; return a.hand != null && f ? d(f.bones[0], a.hand) : null; }).filter(function (x) { return x != null; });
+      out.palm = clamp(mids.length ? mids.reduce(function (x, y) { return x + y; }, 0) / mids.length : 0.36 * out.armLower, 0.05, 0.14);
       out.armR = clamp(most(fat.fore, 0.7) || 0.045, 0.02, 0.12); out.thick = clamp(most(fat.shank, 0.6) || base.thick, 0.035, 0.085);
       return out;
     }
@@ -352,7 +367,16 @@
         a.fingers.forEach(function (f) { if (f.name === 'middle' || f.name === 'index' && !mid) mid = f.bones[0]; });
         dh = mid != null ? unit(sub(p0[mid], p0[a.hand])) : df;
         // the palm looks at the body when the arm hangs, and turns with the arm: down for arms held out
+        a.palmLen = F.palm;
         a.palm = unit(off(turn(between([0, -1, 0], du), [0, 0, k ? 1 : -1]), dh)); a.along = dh; R0['h' + k] = frame(dh, nx);
+        a.out = cross(dh, a.palm); if (k) a.out = mul(a.out, -1);                      // towards the thumb
+        // how each finger is bent and spread at rest, so that what it is told to do is the angle it has in the end
+        a.fingers.forEach(function (f) {
+          var bo = f.bones, seg = [], e, tip, ch0; for (e = 0; e + 1 < bo.length; e++) seg.push(unit(sub(p0[bo[e + 1]], p0[bo[e]])));
+          ch0 = nodes[bo[bo.length - 1]].children; tip = ch0 && ch0.length ? sub(p0[ch0[0]], p0[bo[bo.length - 1]]) : null; seg.push(tip && len(tip) > 1e-4 ? unit(tip) : seg.length ? seg[seg.length - 1] : dh);
+          f.seg = seg; f.rest = seg.map(function (d, e) { var fl = Math.atan2(dot(d, a.palm), dot(d, dh)); return e ? fl - Math.atan2(dot(seg[e - 1], a.palm), dot(seg[e - 1], dh)) : fl; });
+          f.side = Math.atan2(dot(seg[0], a.out), Math.max(dot(seg[0], dh), 0.2)); f.axis = unit(cross(seg[0], a.palm));
+        });
       }
       [0, 1].forEach(function (k) { legRest(k); armRest(k); });
       var hipMid = mul(add(p0[b.leg[0].upper], p0[b.leg[1].upper]), 0.5);
@@ -366,7 +390,7 @@
         var hs = legs.length > 1 ? unit(sub(legs[0].hip, legs[1].hip), rt) : rt, grounded = !pose.climbing && !pose.swimming && !pose.down && Math.abs(u[1]) > 0.5, hu = unit(off(grounded ? unit(add(mul(Y, 0.65), mul(u, 0.35))) : u, hs)), hf = cross(hu, hs);
         var qh = frame(cross(hu, hs), hs), cu = unit(sub(mul(u, 1.25), mul(hu, 0.25))), cs = unit(off(side, cu)), breath = 0;
         // breathing: the chest opens and the shoulders lift; faster and deeper the harder it works
-        if (S && !pose.down) { model.air = (model.air || 0) + (model.lastT != null && S.t > model.lastT ? (S.t - model.lastT) * lerp(0.25, 0.75, clamp(run + 0.15 * (S.v || 0), 0, 1)) : 0); model.lastT = S.t; breath = Math.sin(2 * PI * model.air) * lerp(0.012, 0.03, run); }
+        if (S && !pose.down) { var br = S.breath || (S.breath = { at: 0, t: null }); if (br.t != null && S.t > br.t) br.at += (S.t - br.t) * lerp(0.25, 0.75, clamp(run + 0.15 * (S.v || 0), 0, 1)); br.t = S.t; breath = Math.sin(2 * PI * br.at) * lerp(0.012, 0.03, run); }
         var qc = qmul(frame(cross(cu, cs), cs), about(Z, breath));
         set[b.hips] = qh; place[b.hips] = add(pose.root, turn(qh, sub(p0[b.hips], hipMid)));
         for (i = 0; i < ns; i++) set[b.spine[i]] = slerp(qh, qc, (i + 1) / ns);
@@ -404,7 +428,7 @@
         above.forEach(function (i) { set[i] = [0, 0, 0, 1]; });
         // ---- arms: they need the shoulders' places, so the back is worked out first
         var armOf = {}; [0, 1].forEach(function (k) { var a = b.arm[k]; if (R0['au' + k]) { armOf[a.collar != null ? a.collar : a.upper] = k; } });
-        var hold = holds(pose), cf = turn(top, X), ct = turn(top, Y), cz = turn(top, Z);
+        var hands = pose.hands || handsOf(pose, S), cf = turn(top, X), ct = turn(top, Y), cz = turn(top, Z);
         model.order.forEach(function (i) {
           k = armOf[i];
           if (k !== undefined) arm(k, i);
@@ -420,53 +444,63 @@
             var qp = q[par] || top, cp = add(t[par], turn(qp, sub(p0[a.collar], p0[par])));
             sh0 = add(cp, turn(set[a.collar], sub(p0[a.upper], p0[a.collar])));
           } else sh0 = add(t[par], turn(q[par] || top, sub(p0[a.upper], p0[par])));
-          var h = hold[k], hand = add(ap.hand, mul(sub(sh0, ap.shoulder), 1 - h)), el = add(ap.elbow, sub(sh0, ap.shoulder)), lu = F.armUpper, lw = F.armLower;
-          if (h > 0) hand = sub(hand, mul(df, 0.06 * h));                          // what is held is in the palm, not at the wrist
+          var hh = hands[k], h = hh.at, lu = F.armUpper, lw = F.armLower, el = add(ap.elbow, sub(sh0, ap.shoulder)), hand = add(el, mul(df, lw));
           // an arm that hangs free stays outside the body, however wide that is
           if (h < 1 && grounded && F.wide) {
-            var out = 0; [[el, lu], [hand, len(sub(hand, sh0))]].forEach(function (e) {
-              var r = sub(e[0], pose.root), y = dot(r, ct), w = F.wide, at = (y - F.wideFrom) / (F.wideTo - F.wideFrom) * w.length - 0.5, i0 = clamp(Math.floor(at), 0, w.length - 1), i1 = Math.min(i0 + 1, w.length - 1), fr = clamp(at - i0, 0, 1);
+            var out = 0; [el, hand].forEach(function (e) {
+              var r = sub(e, pose.root), y = dot(r, ct), w = F.wide, at = (y - F.wideFrom) / (F.wideTo - F.wideFrom) * w.length - 0.5, i0 = clamp(Math.floor(at), 0, w.length - 1), i1 = Math.min(i0 + 1, w.length - 1), fr = clamp(at - i0, 0, 1);
               if (at < -1 || at > w.length - 2) return;
-              var need = lerp(w[i0], w[i1], fr) * Math.sqrt(Math.max(0, 1 - Math.pow(clamp(dot(r, cf) / 0.24, -1, 1), 2))) + F.armR + 0.005, have = sg * dot(r, cz); if (need > have) out = Math.max(out, Math.atan2(need - have, Math.max(Math.abs(dot(sub(e[0], sh0), ct)), 0.12)));
+              var need = lerp(w[i0], w[i1], fr) * Math.sqrt(Math.max(0, 1 - Math.pow(clamp(dot(r, cf) / 0.24, -1, 1), 2))) + F.armR + 0.005, have = sg * dot(r, cz); if (need > have) out = Math.max(out, Math.atan2(need - have, Math.max(Math.abs(dot(sub(e, sh0), ct)), 0.12)));
             });
             if (out > 0) { var qo = about(cf, -sg * Math.min(out, 0.8) * (1 - h)); el = add(sh0, turn(qo, sub(el, sh0))); hand = add(sh0, turn(qo, sub(hand, sh0))); }
           }
-          var two = M.ik2(sh0, hand, lu, lw, sub(el, mix(sh0, hand, 0.5)));
-          du = unit(sub(two.mid, sh0)); df = unit(sub(two.end, two.mid));
-          // the hinge of the elbow: from the bend itself; for an arm nearly straight, from the way an arm in that direction bends
-          var hx = cross(du, df), bent = len(hx), be = hang(du, ct, cf), hin = unit(cross(du, be));
-          if (bent > 0.02) hin = unit(mix(hin, mul(hx, 1 / bent), smooth(0.08, 0.4, bent)), hin);
+          /* The hand is laid so that what it holds is in the fingers' grasp and not at the wrist. Where that is follows from how the
+             hand is turned, and that from where the forearm comes from: so it is worked out, and once more from the result */
+          var F19 = hh.f, across = unit(cross(a.along, a.palm)), reach0 = h > 0 && Hands.GRASP[hh.kind], held = ap.hand, loose = hand, hin, q2, qw, pro;
+          if (h > 0) hand = mix(loose, sub(held, mul(df, 0.9 * a.palmLen)), h);
+          for (var pass = 0; pass < (reach0 ? 5 : 1); pass++) {
+            var two = M.ik2(sh0, hand, lu, lw, sub(el, mix(sh0, hand, 0.5)));
+            du = unit(sub(two.mid, sh0)); df = unit(sub(two.end, two.mid));
+            // the hinge of the elbow: from the bend itself; for an arm nearly straight, from the way an arm in that direction bends
+            var hx = cross(du, df), bent = len(hx), be = hang(du, ct, cf); hin = unit(cross(du, be));
+            if (bent > 0.02) hin = unit(mix(hin, mul(hx, 1 / bent), smooth(0.08, 0.4, bent)), hin);
+            /* the forearm turns the palm. The more level it is, the more the thumb is on top; hanging, the palm is turned a little
+               back; and round something held, the thumb lies along it. The skin shares the turn between the forearm and the hand */
+            q2 = qmul(frame(df, hin), qinv(R0['al' + k])); var level = smooth(0.25, 0.8, len(off(df, ct))), thumb0 = cross(hin, df);
+            pro = towards(ct) * level - sg * 0.35 * (1 - level) * (1 - h);
+            if (hh.thumb && h > 0) pro = lerp(pro, towards(hh.thumb), h * smooth(0.15, 0.5, len(off(unit(hh.thumb), df))));
+            qw = qmul(about(df, pro), q2);
+            if (reach0 && pass < 4) hand = mix(hand, mix(loose, sub(held, turn(qmul(qw, about(across, F19[18])), add(mul(a.along, reach0[0] * a.palmLen), mul(a.palm, reach0[1] * a.palmLen)))), h), pass ? 0.65 : 1);
+          }
+          function towards(d) { var e = off(d, df), l = len(e); return l > 1e-6 ? clamp(Math.atan2(dot(cross(thumb0, e), df), dot(thumb0, e)), -1.5, 1.5) : 0; }
           set[a.upper] = qmul(frame(du, hin), qinv(R0['au' + k]));
-          // the forearm turns the palm: a little back when the arm hangs; the more level the forearm, the more the thumb is on top. The skin shares the turn between the forearm and the hand
-          var q2 = qmul(frame(df, hin), qinv(R0['al' + k])), level = smooth(0.25, 0.8, len(off(df, ct))), thumb0 = cross(hin, df), up0 = unit(off(ct, df), thumb0), pro = clamp(Math.atan2(dot(cross(thumb0, up0), df), dot(thumb0, up0)), -1.4, 1.4) * level - sg * 0.35 * (1 - level) * (1 - h), tw = about(df, pro);
           set[a.lower] = qmul(about(df, 0.5 * pro), q2);
-          var qw = qmul(tw, q2), loose = (1 - h) * (1 - 0.5 * run), wv = S && !pose.down ? Math.sin(2 * PI * (S.phase + 0.5 * k) + 0.6) * 0.10 * (1 - h) * clamp((S.v || 0) / 1.2, 0, 1) : 0;
+          var wv = S && !pose.down ? Math.sin(2 * PI * (S.phase + 0.5 * k) + 0.6) * 0.10 * (1 - h) * clamp((S.v || 0) / 1.2, 0, 1) : 0;
           // the wrist: loose, it trails the swing of the arm
-          set[a.hand] = qmul(about(turn(qw, unit(cross(a.along, a.palm))), wv - 0.10 * loose), qw);
-          // the fingers: half closed at rest, more in a run, round whatever is held
+          set[a.hand] = qmul(qw, about(across, F19[18] + wv));
           a.fingers.forEach(function (f, fi) {
-            var thumb = f.name === 'thumb', curl = thumb ? lerp(0.10, 0.30, Math.max(h, 0.5 * run)) : lerp(0.22 + 0.05 * fi, 0.95, Math.max(h, 0.55 * run)), ax = turn(set[a.hand], unit(cross(a.along, a.palm))), acc = set[a.hand];
-            // the thumb lies nearer to the hand than a rest pose has it, more so when the hand closes
-            if (thumb && f.bones.length > 1) acc = qmul(acc, slerp([0, 0, 0, 1], between(unit(sub(p0[f.bones[1]], p0[f.bones[0]])), unit(add(a.along, mul(a.palm, 0.5)))), lerp(0.35, 0.6, Math.max(h, run))));
-            if (S && !thumb) curl += 0.04 * Math.sin(0.7 * S.t + fi) * (1 - h);
-            f.bones.forEach(function (bi, e) { acc = qmul(about(ax, curl * (e ? 1 : 0.8)), acc); set[bi] = acc; });
+            var hq = set[a.hand], bo = f.bones, e;
+            if (f.name === 'thumb') {
+              // the thumb: where it lies, then its two bends, towards the fingers' roots
+              var d = unit(add(add(mul(a.along, F19[13]), mul(a.out, F19[14])), mul(a.palm, F19[15]))), t0 = bo.length > 2 ? 0 : 1, base = between(f.seg[0], d), bend = unit(cross(d, unit(add(mul(a.palm, 0.15), mul(a.out, -1))))), done = [0, 0, 0];
+              for (e = 0; e < bo.length; e++) {
+                // a rest pose has bends of its own: they are taken out first
+                var stay = e ? between(turn(done.q, f.seg[e]), turn(done.q, f.seg[e - 1])) : null;
+                done.q = e ? qmul(about(bend, F19[15 + Math.min(e + t0, 2)]), qmul(stay, done.q)) : base;
+                set[bo[e]] = qmul(hq, done.q);
+              }
+              return;
+            }
+            var c = 3 * ({ index: 0, middle: 1, ring: 2, pinky: 3 })[f.name], fan = { index: 0.075, middle: 0, ring: -0.075, pinky: -0.165 }[f.name] * F19[12], b1 = F19[c], b2 = F19[c + 1], b3 = F19[c + 2];
+            if (bo.length === 2) b2 += 0.6 * b3; else if (bo.length === 1) b1 += 0.6 * (b2 + b3);
+            var acc = qmul(qmul(hq, about(across, b1 - f.rest[0])), about(a.palm, (k ? -1 : 1) * -(fan - f.side)));
+            set[bo[0]] = acc;
+            for (e = 1; e < bo.length; e++) set[bo[e]] = acc = qmul(acc, about(f.axis, (e === 1 ? b2 : b3) - f.rest[e]));
           });
         }
         return { q: q, t: t };
       };
     }
-    // is something in each hand, or is the hand on something? 0 to 1
-    function holds(pose) {
-      var h = [0, 0];
-      if (!pose.arms) return h;
-      function near(p, r) { if (p) [0, 1].forEach(function (k) { var d = len(sub(pose.arms[k].hand, p)); h[k] = Math.max(h[k], 1 - smooth(r, r + 0.06, d)); }); }
-      (pose.props || []).forEach(function (w) { near(w.grip, 0.04); near(w.fore, 0.04); near(w.gripLow, 0.04); if (w.kind === 'trolley' || w.kind === 'case') near(w.muzzle, 0.05); });
-      if (pose.carry && pose.carry.held !== false && pose.carry.size) { var c = pose.carry; [0, 1].forEach(function (k) { var r = sub(pose.arms[k].hand, c.c); if (Math.abs(dot(r, c.side)) < c.size.w / 2 + 0.06 && Math.abs(dot(r, c.f)) < c.size.d / 2 + 0.08 && Math.abs(dot(r, c.u)) < c.size.h / 2 + 0.08) h[k] = Math.max(h[k], 0.6); }); }
-      if (pose.item) h[pose.item.hand] = 1;
-      if (pose.climbing) h = [1, 1];
-      return h;
-    }
-
     // ---------------------------------------------------------------- the clips written into the file
     function bake(model, clips, o) {
       var g = model.glb, json = JSON.parse(JSON.stringify(g.json, function (k, v) { return k === 'cache' ? undefined : v; })), parts = [g.bin], size = g.bin.length, nodes = model.nodes, B = model.bones, ids = [B.hips].concat(B.spine, B.neck);
@@ -490,7 +524,7 @@
         var fr = c.loop ? c.frames.concat([c.frames[0]]) : c.frames, m = fr.length, tm = new Float32Array(m), rots = {}, trs = new Float32Array(3 * m), i, an = { name: c.name, channels: [], samplers: [] }, ti;
         for (i = 0; i < m; i++) tm[i] = c.loop ? c.duration * i / (m - 1) : c.duration * i / Math.max(m - 1, 1);
         fr.forEach(function (p, e) {
-          var S = { t: tm[e], v: c.speed || 0, phase: e / Math.max(m - 1, 1), stats: { run: c.name === 'run' ? 1 : 0 } }; model.air = 0; model.lastT = null;
+          var S = { t: tm[e], v: c.speed || 0, phase: e / Math.max(m - 1, 1), stats: { run: c.name === 'run' ? 1 : 0 }, lifeNow: 0 };
           var mv = model.pose(p, c.loop ? S : null), w = model.matrices(mv);
           ids.forEach(function (i) {
             var par = nodes[i].parent, l = par < 0 ? w[i] : G.mul(G.inv(w[par]), w[i]), r = G.quat(l), prev = rots[i];

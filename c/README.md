@@ -153,6 +153,13 @@ Since 0.32 the skeleton can be had from the library alone, with no rig file: `cm
 two ends in glTF's axes, radius, colour). A part moved by its joint's move (`cm_body_moves`) is where the pose has it:
 a model to look at, or collision shapes for an engine's cloth. `engines/` has what is built on this for Unity and Godot.
 
+Since 0.33 people walk and run as people do. `cm_style.life` (0 to 1) and `cm_set_seed(&S, n)` make them alive and
+somebody in particular; `cm_input.has_look` and `look` give a point to look at. Through the flat interface:
+`cm_body_life(b, amount, seed)` and `cm_body_look(b, at)` (NULL lets go). In `cm_pose`, `look` is where the eyes go and
+`hside` the head's own right-hand side (`has_look`: they are filled). `cm_body_init` still takes seven style numbers.
+`cm_style`, `cm_input`, `cm_pose` and `cm_state` have grown: compile against the new header.
+`cm_input_from_numbers_n` reads 98 numbers.
+
 Since 0.31 there is water, and there are bodies with no legs (a fish, a shark, an eel; a snake, a worm; a blob),
 which `cm_step` steps like any other. `cm_set_water(&S, fn, user)` gives the surface (the function answers its
 height at a place, or `CM_NO_WATER`); through the flat interface `cm_body_water(b, 1, level)` sets a level

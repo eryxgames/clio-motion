@@ -196,7 +196,7 @@ def step_swim_body(S, ch, inp, st, terrain_w, dt):
     props = []
     if kit:
         for i, kind in enumerate(kit["props"]):
-            pl = _b._mix_place(_b._stow_place(kind, i, root, u, f, 0), _b._ready_place(kind, i, chest, u, f, 0, 0), S.armed.x)
+            pl = _b._mix_place(_b._stow_place(kind, i, root, u, f, 0), _b._ready_place(kind, i, chest, u, f, 0, 0, ch), S.armed.x)
             w = _b.prop_at(kind, pl["o"], pl["th"], pl["z"])
             w["stow"] = 1 - S.armed.x
             if not (S.ammo[i] > 0):

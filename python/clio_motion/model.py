@@ -17,6 +17,7 @@ from __future__ import annotations
 import math
 import re
 
+from . import hands as _hands
 from .ground import create_state
 from .kernel import clamp, ik2, lerp, smooth
 from .people import set_seed
@@ -331,7 +332,6 @@ class Model:
     def __init__(self, names, parents, bones, rest, measures, character, scale, axes, origin, height, by_shape):
         self.names, self.parents, self.bones, self.rest, self.measures, self.character = names, parents, bones, rest, measures, character
         self.scale, self.axes, self.origin, self.height, self.by_shape, self.missing = scale, axes, origin, height, by_shape, _gaps(bones)
-        self.air, self.last_t = 0.0, None
         self._ready()
 
     def to_character(self, p):
@@ -349,6 +349,16 @@ class Model:
         if seed:
             set_seed(S, seed)
         return S
+
+    def hands(self, pose, S=None, life=None):
+        """What the two hands do (hands.py); kept with the state, so that one model can be many people.  life: how restless
+        hands with nothing to do are (S.life_now, or 1)."""
+        if S is None:
+            return _hands.step(_hands.create(0), pose)
+        seed = getattr(S, "seed", 0) or 0
+        if getattr(S, "hands", None) is None or S.hands["seed"] != seed:
+            S.hands = _hands.create(seed)
+        return _hands.step(S.hands, pose, S, getattr(S, "life_now", 1.0) if life is None else life)
 
     # rest frames: a direction and the axis its next joint bends about
     def _ready(self):
@@ -370,6 +380,17 @@ class Model:
                     mid = f["bones"][0]
             dh = _unit(_sub(p0[mid], p0[a["hand"]])) if mid is not None else df
             a["palm"], a["along"] = _unit(_off(turn(_between([0, -1, 0], du), [0, 0, 1 if k else -1]), dh)), dh
+            a["out"] = _cross(dh, a["palm"]) if not k else _mul(_cross(dh, a["palm"]), -1)          # towards the thumb
+            # how each finger is bent and spread at rest, so that what it is told to do is the angle it has in the end
+            for f in a["fingers"]:
+                bo = f["bones"]
+                seg = [_unit(_sub(p0[y], p0[x])) for x, y in zip(bo, bo[1:])]
+                kid = next((i for i, pr in enumerate(self.parents) if pr == bo[-1]), None)
+                tip = _sub(p0[kid], p0[bo[-1]]) if kid is not None else None
+                seg.append(_unit(tip) if tip and _len(tip) > 1e-4 else seg[-1] if seg else dh)
+                fl = [math.atan2(_dot(d, a["palm"]), _dot(d, dh)) for d in seg]
+                f["seg"], f["rest"] = seg, [fl[0]] + [y - x for x, y in zip(fl, fl[1:])]
+                f["side"], f["axis"] = math.atan2(_dot(seg[0], a["out"]), max(_dot(seg[0], dh), 0.2)), _unit(_cross(seg[0], a["palm"]))
         self.R0, self.hip_mid = R0, _mul(_add(p0[b["leg"][0]["upper"]], p0[b["leg"][1]["upper"]]), 0.5)
 
     def pose(self, pose, S=None):
@@ -393,10 +414,13 @@ class Model:
         cu = _unit(_sub(_mul(u, 1.25), _mul(hu, 0.25)))
         cs, breath = _unit(_off(side, cu)), 0.0
         if S is not None and not pose.get("down"):
-            if self.last_t is not None and S.t > self.last_t:
-                self.air += (S.t - self.last_t) * lerp(0.25, 0.75, clamp(run + 0.15 * (v or 0), 0, 1))
-            self.last_t = S.t
-            breath = math.sin(2 * PI * self.air) * lerp(0.012, 0.03, run)
+            br = getattr(S, "breath", None)
+            if br is None:
+                br = S.breath = {"at": 0.0, "t": None}
+            if br["t"] is not None and S.t > br["t"]:
+                br["at"] += (S.t - br["t"]) * lerp(0.25, 0.75, clamp(run + 0.15 * (v or 0), 0, 1))
+            br["t"] = S.t
+            breath = math.sin(2 * PI * br["at"]) * lerp(0.012, 0.03, run)
         qc = qmul(_frame(_cross(cu, cs), cs), _about(Z, breath))
         put[b["hips"]], place[b["hips"]] = qh, _add(pose["root"], turn(qh, _sub(p0[b["hips"]], self.hip_mid)))
         for i in range(ns):
@@ -447,7 +471,7 @@ class Model:
         while i >= 0:                                       # an armature, a root: they stay
             put[i] = NONE
             i = par[i]
-        hold, cf, ct, cz = holds(pose), turn(top, X), turn(top, Y), turn(top, Z)
+        two, cf, ct, cz = pose.get("hands") or self.hands(pose, S), turn(top, X), turn(top, Y), turn(top, Z)
         first = {}
         for k in (0, 1):
             if "au%d" % k in R0:
@@ -470,10 +494,9 @@ class Model:
                 sh0 = _add(cp, turn(put[a["collar"]], _sub(p0[a["upper"]], p0[a["collar"]])))
             else:
                 sh0 = _add(t[pr], turn(qp, _sub(p0[a["upper"]], p0[pr])))
-            h, lu, lw = hold[k], F["armUpper"], F["armLower"]
-            hand, el = _add(ap["hand"], _mul(_sub(sh0, ap["shoulder"]), 1 - h)), _add(ap["elbow"], _sub(sh0, ap["shoulder"]))
-            if h > 0:                                       # what is held is in the palm, not at the wrist
-                hand = _sub(hand, _mul(df, 0.06 * h))
+            hh, lu, lw = two[k], F["armUpper"], F["armLower"]
+            h, el = hh["at"], _add(ap["elbow"], _sub(sh0, ap["shoulder"]))
+            hand = _add(el, _mul(df, lw))
             if h < 1 and grounded and F.get("wide"):        # a free arm stays outside the body, however wide that is
                 out, w = 0.0, F["wide"]
                 for e in (el, hand):
@@ -490,34 +513,55 @@ class Model:
                 if out > 0:
                     qo = _about(cf, -sg * min(out, 0.8) * (1 - h))
                     el, hand = _add(sh0, turn(qo, _sub(el, sh0))), _add(sh0, turn(qo, _sub(hand, sh0)))
-            mid, end = ik2(sh0, hand, lu, lw, _sub(el, _mix(sh0, hand, 0.5)))
-            du, df = _unit(_sub(mid, sh0)), _unit(_sub(end, mid))
-            # the hinge of the elbow: from the bend itself; for an arm nearly straight, from the way an arm in that direction bends
-            hx = _cross(du, df)
-            bent, hin = _len(hx), _unit(_cross(du, _hang(du, ct, cf)))
-            if bent > 0.02:
-                hin = _unit(_mix(hin, _mul(hx, 1 / bent), smooth(0.08, 0.4, bent)), hin)
+            # the hand is laid so that what it holds is in the fingers' grasp and not at the wrist: worked out, and again from the result
+            F19, across, grasp, held, loose = hh["f"], _unit(_cross(a["along"], a["palm"])), _hands.GRASP.get(hh["kind"]) if h > 0 else None, ap["hand"], hand
+            if h > 0:
+                hand = _mix(loose, _sub(held, _mul(df, 0.9 * F["palm"])), h)
+            for turns in range(5 if grasp else 1):
+                mid, end = ik2(sh0, hand, lu, lw, _sub(el, _mix(sh0, hand, 0.5)))
+                du, df = _unit(_sub(mid, sh0)), _unit(_sub(end, mid))
+                # the hinge of the elbow: from the bend itself; for an arm nearly straight, from the way an arm in that direction bends
+                hx = _cross(du, df)
+                bent, hin = _len(hx), _unit(_cross(du, _hang(du, ct, cf)))
+                if bent > 0.02:
+                    hin = _unit(_mix(hin, _mul(hx, 1 / bent), smooth(0.08, 0.4, bent)), hin)
+                # the palm: a little back when the arm hangs; the more level the forearm, the more the thumb is on top; round something held, along it
+                q2, level, thumb0 = qmul(_frame(df, hin), _qinv(R0["al%d" % k])), smooth(0.25, 0.8, _len(_off(df, ct))), _cross(hin, df)
+
+                def towards(d, df=df, thumb0=thumb0):
+                    e = _off(d, df)
+                    return clamp(math.atan2(_dot(_cross(thumb0, e), df), _dot(thumb0, e)), -1.5, 1.5) if _len(e) > 1e-6 else 0
+                pro = towards(ct) * level - sg * 0.35 * (1 - level) * (1 - h)
+                if hh["thumb"] and h > 0:
+                    pro = lerp(pro, towards(hh["thumb"]), h * smooth(0.15, 0.5, _len(_off(_unit(hh["thumb"]), df))))
+                qw = qmul(_about(df, pro), q2)
+                if grasp and turns < 4:
+                    at = turn(qmul(qw, _about(across, F19[18])), _add(_mul(a["along"], grasp[0] * F["palm"]), _mul(a["palm"], grasp[1] * F["palm"])))
+                    hand = _mix(hand, _mix(loose, _sub(held, at), h), 0.65 if turns else 1)
             put[a["upper"]] = qmul(_frame(du, hin), _qinv(R0["au%d" % k]))
-            # the palm: a little back when the arm hangs; the more level the forearm, the more the thumb is on top
-            q2, level, thumb0 = qmul(_frame(df, hin), _qinv(R0["al%d" % k])), smooth(0.25, 0.8, _len(_off(df, ct))), _cross(hin, df)
-            up0 = _unit(_off(ct, df), thumb0)
-            pro = clamp(math.atan2(_dot(_cross(thumb0, up0), df), _dot(thumb0, up0)), -1.4, 1.4) * level - sg * 0.35 * (1 - level) * (1 - h)
             put[a["lower"]] = qmul(_about(df, 0.5 * pro), q2)
-            qw, loose = qmul(_about(df, pro), q2), (1 - h) * (1 - 0.5 * run)
             wv = math.sin(2 * PI * (S.phase + 0.5 * k) + 0.6) * 0.10 * (1 - h) * clamp((v or 0) / 1.2, 0, 1) if S is not None and not pose.get("down") else 0
-            across = _unit(_cross(a["along"], a["palm"]))
-            put[a["hand"]] = qmul(_about(turn(qw, across), wv - 0.10 * loose), qw)
-            ax = turn(put[a["hand"]], across)
-            for fi, f in enumerate(a["fingers"]):           # half closed at rest, more in a run, round whatever is held
-                thumb, acc, bones = f["name"] == "thumb", put[a["hand"]], f["bones"]
-                curl = lerp(0.10, 0.30, max(h, 0.5 * run)) if thumb else lerp(0.22 + 0.05 * fi, 0.95, max(h, 0.55 * run))
-                if thumb and len(bones) > 1:
-                    acc = qmul(acc, _slerp(NONE, _between(_unit(_sub(p0[bones[1]], p0[bones[0]])), _unit(_add(a["along"], _mul(a["palm"], 0.5)))), lerp(0.35, 0.6, max(h, run))))
-                if S is not None and not thumb:
-                    curl += 0.04 * math.sin(0.7 * S.t + fi) * (1 - h)
-                for e, bi in enumerate(bones):
-                    acc = qmul(_about(ax, curl * (1 if e else 0.8)), acc)
-                    put[bi] = acc
+            hq = put[a["hand"]] = qmul(qw, _about(across, F19[18] + wv))
+            for f in a["fingers"]:
+                bo = f["bones"]
+                if f["name"] == "thumb":                    # where it lies, then its two bends, across the palm
+                    d = _unit(_add(_add(_mul(a["along"], F19[13]), _mul(a["out"], F19[14])), _mul(a["palm"], F19[15])))
+                    bend, done, more = _unit(_cross(d, _unit(_add(_mul(a["palm"], 0.15), _mul(a["out"], -1))))), _between(f["seg"][0], d), 0 if len(bo) > 2 else 1
+                    put[bo[0]] = qmul(hq, done)
+                    for e in range(1, len(bo)):
+                        stay = _between(turn(done, f["seg"][e]), turn(done, f["seg"][e - 1]))
+                        done = qmul(_about(bend, F19[15 + min(e + more, 2)]), qmul(stay, done))
+                        put[bo[e]] = qmul(hq, done)
+                    continue
+                c, fan = {"index": (0, 0.075), "middle": (3, 0), "ring": (6, -0.075), "pinky": (9, -0.165)}[f["name"]]
+                b1, b2, b3, fan = F19[c], F19[c + 1], F19[c + 2], fan * F19[12]
+                if len(bo) == 2:
+                    b2 += 0.6 * b3
+                elif len(bo) == 1:
+                    b1 += 0.6 * (b2 + b3)
+                acc = put[bo[0]] = qmul(qmul(hq, _about(across, b1 - f["rest"][0])), _about(a["palm"], (-1 if k else 1) * -(fan - f["side"])))
+                for e in range(1, len(bo)):
+                    acc = put[bo[e]] = qmul(acc, _about(f["axis"], (b2 if e == 1 else b3) - f["rest"][e]))
         for i in range(n):
             if i in first:
                 arm(first[i], i)
@@ -529,33 +573,6 @@ class Model:
 
 def _hang(d, u, f):
     return turn(_between(_mul(u, -1), d), f)
-
-
-def holds(pose):
-    """Is something in each hand, or is the hand on something? 0 to 1, right and left."""
-    h, arms = [0, 0], pose.get("arms")
-    if not arms:
-        return h
-
-    def near(p, r):
-        if p:
-            for k in (0, 1):
-                h[k] = max(h[k], 1 - smooth(r, r + 0.06, _len(_sub(arms[k]["hand"], p))))
-    for w in pose.get("props") or ():
-        near(w.get("grip"), 0.04)
-        near(w.get("fore"), 0.04)
-        near(w.get("gripLow"), 0.04)
-        if w["kind"] in ("trolley", "case"):
-            near(w.get("muzzle"), 0.05)
-    c = pose.get("carry")
-    if c and c.get("held") is not False and c.get("size"):
-        for k in (0, 1):
-            r = _sub(arms[k]["hand"], c["c"])
-            if abs(_dot(r, c["side"])) < c["size"]["w"] / 2 + 0.06 and abs(_dot(r, c["f"])) < c["size"]["d"] / 2 + 0.08 and abs(_dot(r, c["u"])) < c["size"]["h"] / 2 + 0.08:
-                h[k] = max(h[k], 0.6)
-    if pose.get("item"):
-        h[pose["item"]["hand"]] = 1
-    return [1, 1] if pose.get("climbing") else h
 
 
 def _most(a, f):
@@ -632,6 +649,12 @@ def _measure(b, p0, parents, base, points):
                 fat[g[:-1]].append(_len(_off(r, ax)))
     out["wide"] = [_most(a, 0.98) for a in wide]
     out["wideFrom"], out["wideTo"] = y0 - hip_y, y1 - hip_y
+    mids = []
+    for k in (0, 1):
+        f = next((x for w in ("middle", "index") for x in arms[k]["fingers"] if x["name"] == w), None)
+        if f and arms[k].get("hand") is not None:
+            mids.append(d(f["bones"][0], arms[k]["hand"]))
+    out["palm"] = clamp(sum(mids) / len(mids) if mids else 0.36 * out["armLower"], 0.05, 0.14)
     out["armR"], out["thick"] = clamp(_most(fat["fore"], 0.7) or 0.045, 0.02, 0.12), clamp(_most(fat["shank"], 0.6) or base["thick"], 0.035, 0.085)
     return out
 
@@ -684,7 +707,7 @@ def fit(nodes, places, points=(), base="person", up=(0.0, 1.0, 0.0), roles=None)
     ch["legs"] = [dict(bc["legs"][k], upper=F["legUpper"], lower=F["legLower"], attach=[0, 0, (-1 if k else 1) * F["hipW"]],
                        rest=[bl["rest"][0], (-1 if k else 1) * max(F["hipW"], 0.075)], foot=F["foot"]) for k in (0, 1)]
     ch["torso"] = dict(bc["torso"], len=F["torso"], neck=F["neck"], shoulderW=F["shoulderW"])
-    ch["arms"] = dict(bc["arms"], upper=F["armUpper"], lower=F["armLower"])
+    ch["arms"] = dict(bc["arms"], upper=F["armUpper"], lower=F["armLower"] + 0.9 * F["palm"])      # the core's hand is where things are held: in the palm
     da = F["foot"]["ah"] - bl["foot"]["ah"]
     ch["L"], ch["rootHeight"], ch["thick"] = bc["L"] + da, bc["rootHeight"] + da, F["thick"]
     return Model(names, parents, b, p0, F, ch, scale, (fwd, up, right), o0, max(hs) - low if hs else None, shape is not None)

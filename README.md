@@ -12,7 +12,8 @@ It runs live inside a game loop, in 2D or 3D, or bakes to sprite sheets and glTF
 Godot, Unreal and CLIo load as ordinary animation.
 
 **Try it in a browser:** Gait Bench, in `docs/index.html` (one self-contained page; with GitHub
-Pages serving `/docs` it is at https://eryxgames.github.io/clio-motion/).
+Pages serving `/docs` it is at https://eryxgames.github.io/clio-motion/). And Model Stage, `docs/stage.html`: a person
+made elsewhere (Meshy, Mixamo ...) dropped on the page walks at once.
 
 ## What it does
 
@@ -54,6 +55,10 @@ Pages serving `/docs` it is at https://eryxgames.github.io/clio-motion/).
 - Riding: a rider sprung to the saddle, feet in the stirrups, hands on the reins, who can aim and
   fire from the back of a horse, a spider mech or a dragon in the air.
 - Hit reactions and a ragdoll the body can be handed to at any moment.
+- People who are alive: a stride, hips, shoulders and arms as measured on walkers and runners, steps that
+  differ from one another, eyes and head that go to things, and a number that makes each one somebody else.
+- Models from elsewhere (Meshy, Mixamo, VRoid, Unreal ...) on their own skeletons: the model is measured, and the
+  motion is worked out for that body. Try one: [Model Stage](https://eryxgames.github.io/clio-motion/stage.html).
 - Baking: looping clips to a sprite sheet with an atlas, a 2D cutout (every part a picture, moved
   by the game), a skinned `.glb`, a `.glb` of rigid parts, and CLIo sprite frames.
 - Your own art on the same skeletons: a drawing template for Inkscape and a rig for Blender for
@@ -64,16 +69,16 @@ Pages serving `/docs` it is at https://eryxgames.github.io/clio-motion/).
 
 | Folder | What it holds |
 |---|---|
-| `js/` | The reference implementation: `core.js` (motion), `rig.js` (looks), `bake.js` (clips and files), `drawing.js` (reads a drawn character), `cutout.js` (plays a 2D cutout), `fight.js` (example game code), tests. Guide: [`js/README.md`](js/README.md). |
+| `js/` | The reference implementation: `core.js` (motion), `rig.js` (looks), `bake.js` (clips and files), `drawing.js` (reads a drawn character), `cutout.js` (plays a 2D cutout), `fight.js` (example game code), `model.js` (moves a model made elsewhere), `glb.js` (reads and writes `.glb`), `figure.js` (a detailed person), tests. Guide: [`js/README.md`](js/README.md). |
 | `tools/` | `gaitbake.js`, the command-line baker (also puts the clips on a model of your own); `templates.js`, which writes the templates; `blender/`, the Blender add-on; `godot/`, a cutout player for Godot 4; `clio/carry.py`, which puts the Python package into a checkout of CLIo; `spec.js` and `golden.js`, which write what the other versions are checked against. |
 | `templates/` | For artists: a drawing template for Inkscape (`2d/`) and a skeleton with a stand-in model for Blender (`3d/`), per character. Guide: [`templates/README.md`](templates/README.md). |
 | `spec/` | The characters and their rigs as data, test vectors for the numeric kernel, and recorded runs of whole characters with their skeletons. |
 | `c/` | The C99 library. |
 | `python/` | The pure-Python version (standard library only), for CLIo. |
-| `bench/` | Gait Bench's sources; `python bench/build.py` builds `docs/index.html`. |
+| `bench/` | Gait Bench's and Model Stage's sources; `python bench/build.py` builds `docs/index.html` and `docs/stage.html`. |
 | `examples/` | Two pages to open in a browser: a drawn character run live in 2D, and a cutout played. (`c/examples/` and `python/examples/`: a character drawn live from C and from Python.) |
-| `docs/` | The built bench, for GitHub Pages. |
-| `notes/` | Design notes for work that has not started. |
+| `docs/` | The two built pages, for GitHub Pages. |
+| `notes/` | Design notes, and what was read and measured. |
 
 ## What is ported
 
@@ -97,12 +102,12 @@ the bottom, each stage checked against the reference before the next one starts.
 Stage 1 agrees with the reference to the last bit or two on 1,935 recorded cases, in both languages
 (some of them are stage 5a's rule for placing a part's picture).
 Stage 2 reproduces 39 recorded runs (1,374 sampled poses of every character) to the ten digits they are
-recorded with. Stages 3 and 4 reproduce 149 whole-body runs (6,828 poses of all
+recorded with. Stages 3 and 4 reproduce 157 whole-body runs (7,410 poses of all
 twenty-five characters: every number of the pose, the count of each event, what the events carry, and
 the mode the body is in); thirteen of them are in water or of the bodies with no legs. Stage 5a
-reproduces the skeleton of every third of those poses (2,276:
+reproduces the skeleton of every third of those poses (2,470:
 the joints, the parts they carry, the draw order and shading, the moves). Stage 5b, in Python,
-records every clip of every character as the reference's baker does (732 clips, 10,092 poses),
+records every clip of every character as the reference's baker does (732 clips, 10,114 poses),
 and dresses people from the wardrobe as the reference does (45 looks).
 
 So the C and Python versions now do everything the reference does: every character whole on the
@@ -164,6 +169,10 @@ Python:
     S = cm.create_state(ch, ground_height)
     pose = cm.step(S, ch, {"speed": 1.4, "steer": 0.5, "armed": True}, cm.STYLE, ground_height, 1 / 60)
 
+A model of a person made elsewhere, on its own skeleton (Meshy, Mixamo ...):
+
+    node tools/gaitbake.js person --fit my.glb --seed 7 --out out      # writes out/my_clio.glb
+
 A model of your own (built on `templates/3d`, see [`templates/README.md`](templates/README.md)):
 
     node tools/gaitbake.js soldier --model my_soldier.glb --out out    # writes out/my_soldier_clips.glb
@@ -177,10 +186,12 @@ A model of your own (built on `templates/3d`, see [`templates/README.md`](templa
     python python/tests/test_body.py    # Python: the whole-body replays and skeletons
     python python/tests/test_clips.py   # Python: every clip, as the reference's baker records it (half a minute)
     python python/tests/test_mesh.py    # Python: the stand-in model in triangles
+    python python/tests/test_model.py   # Python: models from elsewhere, against the JavaScript
     make -C c shared                    # the shared library: c/build/libclio_motion.so (.dylib; build.bat on Windows)
     CLIO_MOTION_LIB=c/build/libclio_motion.so python python/tests/test_native.py   # every recorded run through it, from Python
     python tools/blender/test_addon.py  # the Blender add-on, the whole way round (needs pip install bpy; not in CI)
     python tools/blender/test_scenes.py # Blender, live: four test scenes, measured (needs pip install bpy; not in CI)
+    python tools/blender/test_people.py out/figure.glb   # Blender: people on skeletons of their own
     python tools/blender/demo.py --out DIR --render   # demo shots with a moving camera: .blend files, frames and .mp4
     LD_LIBRARY_PATH=c/build dotnet run --project engines/csharp/test -- spec   # every recorded run through the C# binding
     LD_LIBRARY_PATH=c/build dotnet run --project engines/unity/Standin~        # the Unity package's arithmetic, with no Unity
@@ -221,6 +232,7 @@ a pose; the Python recorder has to give the same.
 
 - Unity and Godot run and mended in the engines; Unreal, on top of the live skeleton.
 - Jointed wings (the dragon, a bat, a winged person), with the present wing kept as the simple rig.
+- Models from elsewhere: four-legged ones, hair and skirts that swing, and the same in C for Unity and Godot.
 - A release of the shared library for every machine (the workflow is written; it has not run
   yet), and `--get-motion` in CLIo to fetch it.
 - Groups: a steering layer for flocks, swarms, herds and squads that gives each member the inputs

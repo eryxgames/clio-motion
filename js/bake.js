@@ -32,7 +32,7 @@
       var S = M.createState(ch, env), y0 = null;
       if (o.seed) M.setSeed(S, o.seed);
       var inp = { speed: 0, crouch: 0, aim: null, fire: false, armed: o.armed !== false, jump: false, die: null, hit: null, heading: null, reload: false, kit: null };
-      function step(dt) { if (o.aimAt) inp.aim = o.aimAt(S); M.step(S, ch, inp, st, env, dt); S.events.length = 0; }
+      function step(dt) { if (o.aimAt) inp.aim = o.aimAt(S); M.step(S, ch, inp, st, env, dt); S.events.length = 0; if (o.each) o.each(S.pose, S); }
       function run(sec) { for (var n = Math.round(sec / DT), i = 0; i < n; i++) step(DT); }
       var lastCarry = null;
       function grab() {
@@ -40,6 +40,7 @@
         var dy = name === 'climb' || name === 'hang' || name === 'climbup' ? y0 - S.y : 0, p = R.shiftPose(S.pose, -S.px, dy, -S.pz); p.ladderShift = dy;
         // a crate that has been set down stays in the picture to the end of the clip
         if (p.carry) lastCarry = p.carry; else if (lastCarry && name === 'putdown') { p.carry = { c: lastCarry.c, f: lastCarry.f, u: lastCarry.u, side: lastCarry.side, size: lastCarry.size, held: false }; }
+        if (o.mark) o.mark(p, S);
         return p;
       }
       function cycle(T) {
