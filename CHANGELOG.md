@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.34.0
+
+People walk on straight legs, and Model Stage makes videos.
+
+- **The leg of a walker** follows the joint angles measured in gait laboratories through the whole stride: 6° away from
+  them on average at the knee, where it was 21° before. People land on a nearly straight leg, no longer creep on bent
+  knees or lift the foot high before it lands, and the knee no longer jolts as the foot leaves the ground. Unarmed people
+  stand at ease on nearly straight legs. Runners leave the ground without the jolt. **All clips of people have changed**;
+  other bodies move as before. The same in C and Python (157 recorded runs, 0 wrong). What was measured is in
+  [`notes/life-and-models.md`](notes/life-and-models.md), and `js/test/human_test.js` keeps it.
+- **Videos from Model Stage**: "Make a video" frames the stage as a post (4:5), a story or reel (9:16) or wide (16:9) and
+  records an `.mp4` in the browser, 1080 pixels, 30 pictures a second. Five are ready-made: life off and on side by side,
+  the model over the rules that move it, five people, a hand that takes an apple, a run four times slower. Headline,
+  camera, background and length can be changed.
+- **They repeat without a jump** although no two steps are alike: the page looks for the stretch of movement that ends
+  most like it began and turns its end into its beginning, bone by bone (`bench/take.js`).
+- The eigensound lab name can stand on the page and in the videos, with Model Stage smaller under it, or be left out.
+- Five or more of our own figure on the stage wear different clothes.
+- What is taken from in front of a person lies on a post, and goes back there.
+
 ## 0.33.0
 
 People who walk and run as people do, and models from elsewhere moved on their own skeletons.

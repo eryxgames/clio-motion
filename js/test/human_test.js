@@ -47,6 +47,16 @@ const cv = (r) => { const t = r.lands.filter(l => l[1] === 0), d = t.slice(1).ma
   ok(f(5) === f(5) && f(5) !== f(6) && f(5) !== f(0), 'the same seed gives the same walk, another seed another person');
   const w = [3, 4, 5, 6, 7, 8].map(s => { const r = go('person', { speed: 1.4 }, { seed: s }); return r.S.stats.period; }); ok(Math.max(...w) - Math.min(...w) > 0.02, `their steps differ even with no life: a stride of ${w.map(x => x.toFixed(2)).join(' ')} s`); }
 
+// ---- the leg through a walking stride, against the averages of two gait laboratories (Pinzone and others 2014), every 4 % of
+// the stride from the foot's landing: how far the knee bends, and the thigh from upright (their hip less their pelvis' tilt)
+{ const KNEE = [6.1, 12.2, 17.9, 19.9, 18.6, 16, 13.2, 10.6, 8.4, 6.8, 6, 6.8, 9.9, 15.7, 25, 37.3, 50.1, 59, 61.4, 57.6, 48.9, 36.6, 22.8, 10.3, 3.9], THIGH = [24, 24.1, 23.1, 20, 15.5, 10.4, 5.4, 0.5, -4, -8.3, -12.3, -15.7, -18, -18.5, -16.2, -10.7, -2.9, 5.3, 12.3, 17.8, 21.7, 24, 24.7, 24.2, 23.5];
+  for (const v of [1.1, 1.3, 1.5]) {
+    const sum = KNEE.map(() => [0, 0, 0]); let last = [], jolt = 0;
+    go('person', { speed: v }, { t: 24, each: (t, S, p) => { const L = p.legs[0], th = sub(L.knee, L.hip), i = Math.round(S.legs[0].psi * 25) % 25, q = sum[i]; q[0] += ang(th, sub(L.ankle, L.knee)); q[1] += Math.atan2(th[0], -th[1]) * D; q[2]++; last.push(L.knee.slice()); if (last.length > 2) { const [a, b, c] = last.slice(-3); jolt = Math.max(jolt, Math.hypot(a[0] - 2 * b[0] + c[0], a[1] - 2 * b[1] + c[1], a[2] - 2 * b[2] + c[2]) * 14400); } } });
+    const rms = (T, e) => Math.sqrt(T.reduce((s, x, i) => s + (sum[i][e] / sum[i][2] - x) ** 2, 0) / 25), k = rms(KNEE, 0), h = rms(THIGH, 1);
+    ok(k < 9 && h < 6 && jolt < 500, `walking at ${v} m/s: the knee is ${k.toFixed(1)} degrees from people's through the stride, the thigh ${h.toFixed(1)} (people differ from one another by about 6 to 7); the knee's sharpest change ${(jolt / 9.81).toFixed(0)} g`); } }
+{ let lo = 1e9, hi = 0; go('person', { speed: 0 }, { t: 60, each: (t, S, p) => { const L = p.legs[0], k = ang(sub(L.knee, L.hip), sub(L.ankle, L.knee)); lo = Math.min(lo, k); hi = Math.max(hi, k); } }); ok(hi < 30, `standing at ease, the knees bend by ${lo.toFixed(0)} to ${hi.toFixed(0)} degrees`); }
+
 // ---- looking about
 for (const [name, v] of [['standing', 0], ['walking', 1.4], ['running', 3.5]]) {
   let n = 0, side = 0, down = 0, fast = 0, last = null, most = 0, led = 0, shifts = 0, prevEye = 0;

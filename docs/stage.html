@@ -6473,7 +6473,8 @@ var EigensoundLogo = { w: 213, h: 39, d: 'M170.20 37.80C169.88 37.48 169.88 1.52
    percent faster or slower so that all come round together.
 
    frames: [[person, ...], ...], a person { x, y, z: where it is, body, held: capsules (11 numbers each: end, radius,
-   end, 0, colour), m: { q: [[x y z w]], t: [[x y z]] } the bones' moves or null, hand: [x y z] }. All in the picture's metres.
+   end, 0, colour), m: { q: [[x y z w]], t: [[x y z]] } the bones' moves or null, hand: [x y z],
+   scale }. All in the picture's metres but the bones' moves, which are in the body's own: scale of the first to one of those.
 
    ClioTake.loop(frames, o)   o { want: frames, slack: how far off that may be, free: frames the start may move, seam: frames; N, match: the length and the
                               first person of another loop, to go in step with } -> { N, D, who: [{ s, n, dx, dz }] }
@@ -6487,12 +6488,13 @@ var EigensoundLogo = { w: 213, h: 39, d: 'M170.20 37.80C169.88 37.48 169.88 1.52
   function mixC(a, b, k) { if (a.length !== b.length) return k < 0.5 ? a : b; var o = new Float32Array(a.length), i; for (i = 0; i < o.length; i++) o[i] = a[i] + (b[i] - a[i]) * k; return o; }
   function mix(a, b, k) {
     if (k <= 1e-4) return a; if (k >= 1 - 1e-4) return b;
-    return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, z: a.z + (b.z - a.z) * k, body: mixC(a.body, b.body, k), held: mixC(a.held, b.held, k), hand: mix3(a.hand, b.hand, k),
+    return { scale: a.scale, x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, z: a.z + (b.z - a.z) * k, body: mixC(a.body, b.body, k), held: mixC(a.held, b.held, k), hand: mix3(a.hand, b.hand, k),
       m: a.m && b.m ? { q: a.m.q.map(function (q, i) { return mixQ(q, b.m.q[i], k); }), t: a.m.t.map(function (t, i) { return mix3(t, b.m.t[i], k); }) } : a.m || b.m };
   }
   function moved(p, dx, dz) {
+    var g = p.scale || 1;
     function caps(a) { var o = new Float32Array(a), i; for (i = 0; i < o.length; i += 11) { o[i] += dx; o[i + 4] += dx; o[i + 2] += dz; o[i + 6] += dz; } return o; }
-    return { x: p.x + dx, y: p.y, z: p.z + dz, body: caps(p.body), held: caps(p.held), hand: p.hand && [p.hand[0] + dx, p.hand[1], p.hand[2] + dz], m: p.m && { q: p.m.q, t: p.m.t.map(function (t) { return t && [t[0] + dx, t[1], t[2] + dz]; }) } };
+    return { scale: p.scale, x: p.x + dx, y: p.y, z: p.z + dz, body: caps(p.body), held: caps(p.held), hand: p.hand && [p.hand[0] + dx, p.hand[1], p.hand[2] + dz], m: p.m && { q: p.m.q, t: p.m.t.map(function (t) { return t && [t[0] + dx / g, t[1], t[2] + dz / g]; }) } };
   }
   function sample(frames, k, f) { var i = Math.min(Math.max(Math.floor(f), 0), frames.length - 1), j = Math.min(i + 1, frames.length - 1); return mix(frames[i][k], frames[j][k], f - i); }
   // how unlike two moments are: the mean square distance of the body's points, each taken from where the body is
@@ -6597,7 +6599,7 @@ var StageFilm = function (a) {
   // o: the layout; q: the panel; c: what the camera looks at
   function reach(who, c, yaw, pit, hw, hh) {
     var D = 0, cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pit), sp = Math.sin(pit), sc = a.scale(), H = 1.86 * a.tall() * sc;
-    who.forEach(function (p) { [[-1, 0], [1, 0], [-1, 1], [1, 1]].forEach(function (e) { var x = p.x - c[0], y = p.y + e[1] * H - c[1], z = p.z - c[2], r = -x * sy + z * cy + e[0] * 0.42 * sc, l = x * cy + z * sy, d = l * cp + y * sp, v = -l * sp + y * cp; D = Math.max(D, d + Math.abs(r) / (T * hw), d + Math.abs(v) / (T * hh)); }); }); return D;
+    who.forEach(function (p) { [[-1, 0], [1, 0], [-1, 1], [1, 1]].forEach(function (e) { var x = p.x - c[0], y = p.y + e[1] * H - c[1], z = p.z - c[2], r = -x * sy + z * cy + e[0] * 0.42 * sc, l = x * cy + z * sy + 0.18 * sc, d = l * cp + y * sp, v = -l * sp + y * cp; D = Math.max(D, d + Math.abs(r) / (T * hw), d + Math.abs(v) / (T * hh)); }); }); return D;
   }
   function view(o, q, c, u, D) {
     var s = SHAPES[f.shape], set = a.set, n = set.n, sc = a.scale(), tl = a.tall(), pw = q.w * s.w, x0 = Math.max(o.fig[0], q.x * s.w), x1 = Math.min(o.fig[2], (q.x + q.w) * s.w), h = o.fig[3] - o.fig[1];
@@ -6868,7 +6870,7 @@ var StageFilm = function (a) {
       var held = [], bod = [], S = c.S, hq = c.pose.arms && c.pose.arms[0].hand;
       if (c.pose.item) itemShape(c.pose.item, s, held); if (!k && t.table) { var q = t.table, low = { mushroom: 0.046, teacup: 0.057, book: 0.083, apple: 0.040 }[q.item]; if (!c.pose.item) itemShape(q, s, held); held.push(q.at[0] * s, height(q.at[0], q.at[2]) * s, q.at[2] * s, 0.034 * s, q.at[0] * s, (q.at[1] - low - 0.033) * s, q.at[2] * s, 0, 0.13, 0.17, 0.16); }
       R.buildPrims(c.pose, c.ch, { flash: false }).forEach(function (q) { if (!q.fx) capsule(/prop|gun|case|carry|item|kit|weapon|grenade/.test((q.part || '') + ' ' + (q.of || '') + ' ' + q.g) ? held : bod, q, s); });
-      return { x: S.px * s, y: height(S.px, S.pz) * s, z: S.pz * s, body: new Float32Array(bod), held: new Float32Array(held), m: model ? model.pose(c.pose, S) : null, hand: hq ? [hq[0] * s, hq[1] * s, hq[2] * s] : null };
+      return { scale: s, x: S.px * s, y: height(S.px, S.pz) * s, z: S.pz * s, body: new Float32Array(bod), held: new Float32Array(held), m: model ? model.pose(c.pose, S) : null, hand: hq ? [hq[0] * s, hq[1] * s, hq[2] * s] : null };
     });
   }
   function capsuleData(who, show) {

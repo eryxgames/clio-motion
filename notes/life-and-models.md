@@ -13,8 +13,8 @@ fault underneath: the regular motion itself was not a person's. Side by side at 
 |---|---|---|---|
 | stride | 2.74 m | 2.49 m | 2.46 m [1] |
 | strides a minute | 77 | 84 | 86 [1] |
-| thigh, back to front | -36 to 75° | -34 to 48° | the hip bends to 53° and straightens to -8°, from a pelvis that itself tips forward [1] |
-| knee, most bent | 120° | 112° | 109° (one person in three beyond 10° either way) [1] |
+| thigh, back to front | -36 to 75° | -24 to 46° | the hip bends to 53° and straightens to -8°, from a pelvis that itself tips forward [1] |
+| knee, most bent | 120° | 114° | 109° (one person in three beyond 10° either way) [1] |
 | hips turn (left and right together) | none | 14° | 16 to 21° [3] (not read in full) |
 | shoulders turn | 6° | 30° | 24° [2] to 45° [3] (not read in full) |
 | head turns | with the shoulders | 5° | 6° [2] |
@@ -28,6 +28,25 @@ and from person to person.
 
 A second fault only shows in turns: feet on the ground swivelled with the body. A planted foot now keeps its
 direction until it is lifted.
+
+**A third fault: the legs of the walker.** Making a slow-motion film showed it. Compared with the averages of two gait
+laboratories [15], through the whole stride at 1.3 m/s:
+
+| | before (0.33) | now (0.34) | people [15] |
+|---|---|---|---|
+| knee as the heel lands (first 2 %) | 32° | 12° | 8° |
+| knee with the body well over the foot (40 %) | 18° | 10° | 6° |
+| knee shortly before the next landing (93 %) | 60° | 16° | 8° |
+| thigh, most forward | 47° | 28° | 25° |
+| knee, all through the stride: how far from people's (root mean square) | 21° | 6° | they differ by 6 to 7° from one another |
+| the knee's sharpest change of speed | 77 g, as the foot leaves the ground | 27 g | |
+
+The old walker carried the hips 2 to 3 cm too low, let them sink early for a foot still in the air, and so crept on bent
+legs and lifted the foot high before landing. At lift-off the foot stood still for one step of the calculation and then
+jumped. Now the hips are as high as the leg allows over the planted foot, the heel eases up from mid-step on and the foot
+then goes over its toes, and the swing takes over with the speed the foot has. People at ease also stand on nearly
+straight legs with the ankles under the hips. The runner's leg was changed only where it leaves the ground: no curve
+through a whole running stride was at hand to compare with.
 
 ## 2. What differs from one step to the next, and from one person to the next
 
@@ -158,5 +177,9 @@ working on one thing, hands that talk, touching one's own face or clothes.
     Occupational Safety and Ergonomics. [10.1080/10803548.2014.11077038](https://doi.org/10.1080/10803548.2014.11077038)
 14. Jeannerod M (1984). The timing of natural prehension movements. Journal of Motor Behavior.
     [10.1080/00222895.1984.10735319](https://doi.org/10.1080/00222895.1984.10735319) (not read in full)
+
+15. Pinzone O, Schwartz MH, Thomason P, Baker R (2014). The comparison of normative reference data from different gait
+    analysis services. Gait & Posture. [10.1016/j.gaitpost.2014.03.185](https://doi.org/10.1016/j.gaitpost.2014.03.185)
+    (not read in full; its averages as given with [pyCGM2](https://github.com/pyCGM2/pyCGM2))
 
 Tools and models named: [Meshy's rigging page](https://docs.meshy.ai/), [UniRig](https://github.com/VAST-AI-Research/UniRig).

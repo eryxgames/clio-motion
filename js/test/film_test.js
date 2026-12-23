@@ -9,7 +9,7 @@ function film(speed, seeds, secs, slow) {
   var ch = model.character, who = seeds.map(function (q, k) { var S = M.createState(ch, env); M.setSeed(S, q); M.place(S, ch, env, 0, 0.95 * k, 0); return { S: S, p: null }; }), out = [], i, e;
   for (i = 0; i < 4 * 120 + secs * FPS * (slow ? 1 : 4); i++) {
     who.forEach(function (w) { w.p = M.step(w.S, ch, { speed: speed, steer: 0, kit: 'hands' }, ST, env, 1 / 120); w.S.events.length = 0; w.S.lifeNow = 1; });
-    if (i >= 480 && (slow || i % 4 === 3)) out.push(who.map(function (w) { var d = []; R.buildPrims(w.p, ch, { flash: false }).forEach(function (q) { if (q.fx) return; var b = q.b || q.a; d.push(q.a[0], q.a[1], q.a[2], q.r, b[0], b[1], b[2], 0, 0, 0, 0); }); return { x: w.S.px, y: 0, z: w.S.pz, body: new Float32Array(d), held: new Float32Array(0), hand: w.p.arms[0].hand.slice(), m: model.pose(w.p, w.S) }; }));
+    if (i >= 480 && (slow || i % 4 === 3)) out.push(who.map(function (w) { var d = []; R.buildPrims(w.p, ch, { flash: false }).forEach(function (q) { if (q.fx) return; var b = q.b || q.a; d.push(q.a[0], q.a[1], q.a[2], q.r, b[0], b[1], b[2], 0, 0, 0, 0); }); var G0 = 1.3; return { scale: G0, x: G0 * w.S.px, y: 0, z: G0 * w.S.pz, body: new Float32Array(d).map(function (x, i) { return i % 11 < 7 ? G0 * x : x; }), held: new Float32Array(0), hand: w.p.arms[0].hand.map(function (x) { return G0 * x; }), m: model.pose(w.p, w.S) }; }));      // (a model 1.3 times the body's size)
   }
   return out;
 }
@@ -18,8 +18,9 @@ function jolts(frames, n) { return function (i) { var a = frames(i - 1), b = fra
 [['one person walks', 1.4, [7], 11, false, 240, 30, 36], ['three people walk', 1.3, [7, 38, 69], 11, false, 240, 30, 36], ['one runs', 3.8, [7], 9, false, 180, 30, 36], ['one stands', 0, [7], 11, false, 240, 24, 36], ['a run at quarter speed', 3.8, [7], 14, true, 240, 48, 36]].forEach(function (q) {
   var fr = film(q[1], q[2], q[3], q[4]), L = Take.loop(fr, { want: q[5], free: q[7], seam: q[6], slack: q[4] ? 54 : 0 }), at = function (i) { return Take.at(fr, L, i); }, j = jolts(at), raw = jolts(function (i) { return fr[i]; }), most = 0, seam = 0, i;
   for (i = 1; i < fr.length - 1; i += 1) most = Math.max(most, raw(i)); for (i = -2; i <= L.seam; i++) seam = Math.max(seam, j(i));
-  var a = at(0), b = at(L.N), gap = 0; a.forEach(function (p, k) { p.m.t.forEach(function (t, e) { if (t) gap = Math.max(gap, Math.hypot(b[k].m.t[e][0] - t[0] - L.D, b[k].m.t[e][1] - t[1], b[k].m.t[e][2] - t[2])); }); });
-  check(gap < 1e-6 && seam < 1.25 * most, q[0] + ': ' + (L.N / FPS).toFixed(2) + ' s, ' + L.D.toFixed(2) + ' m on, comes round to ' + gap.toExponential(1) + ' m; sharpest change at the seam ' + (1000 * seam).toFixed(1) + ' mm a frame, in the take ' + (1000 * most).toFixed(1));
+  var a = at(0), b = at(L.N), gap = 0; a.forEach(function (p, k) { p.m.t.forEach(function (t, e) { if (t) gap = Math.max(gap, Math.hypot(b[k].m.t[e][0] - t[0] - L.D / 1.3, b[k].m.t[e][1] - t[1], b[k].m.t[e][2] - t[2])); }); });
+  var hip = model.bones.hips, away = [1e9, -1e9]; for (i = 0; i < L.N; i++) at(i).forEach(function (p) { var x = p.m.t[hip][0] - p.x / 1.3; away = [Math.min(away[0], x), Math.max(away[1], x)]; });
+  check(gap < 1e-6 && seam < 1.25 * most && away[1] - away[0] < 0.06, q[0] + ': ' + (L.N / FPS).toFixed(2) + ' s, ' + L.D.toFixed(2) + ' m on, comes round to ' + gap.toExponential(1) + ' m; sharpest change at the seam ' + (1000 * seam).toFixed(1) + ' mm a frame, in the take ' + (1000 * most).toFixed(1));
 });
 
 // the file: boxes nest and add up, and every frame is where the index says

@@ -45,7 +45,7 @@ the rig), keying the bones if asked:
 Blender's cloth; `body.capsules()` gives the solid parts as capsules.
 
 `tools/blender/test_scenes.py` builds four scenes, measures in Blender what came of them, and saves each as a
-`.blend` with the motion keyed (they play with nothing installed). With Blender 5.3.1 and CLIo Motion 0.33.0:
+`.blend` with the motion keyed (they play with nothing installed). With Blender 5.3.1 and CLIo Motion 0.34.0:
 
 - **parade**: all 25 characters driven live. Blender's bones are within 0.02 mm of the library's joints; 1.5 ms a
   body a frame in Python.

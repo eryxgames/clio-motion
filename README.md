@@ -58,7 +58,8 @@ made elsewhere (Meshy, Mixamo ...) dropped on the page walks at once.
 - People who are alive: a stride, hips, shoulders and arms as measured on walkers and runners, steps that
   differ from one another, eyes and head that go to things, and a number that makes each one somebody else.
 - Models from elsewhere (Meshy, Mixamo, VRoid, Unreal ...) on their own skeletons: the model is measured, and the
-  motion is worked out for that body. Try one: [Model Stage](https://eryxgames.github.io/clio-motion/stage.html).
+  motion is worked out for that body. Try one: [Model Stage](https://eryxgames.github.io/clio-motion/stage.html), which
+  also records videos of it for posts and stories that repeat without a jump.
 - Baking: looping clips to a sprite sheet with an atlas, a 2D cutout (every part a picture, moved
   by the game), a skinned `.glb`, a `.glb` of rigid parts, and CLIo sprite frames.
 - Your own art on the same skeletons: a drawing template for Inkscape and a rig for Blender for

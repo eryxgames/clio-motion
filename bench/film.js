@@ -67,7 +67,7 @@ var StageFilm = function (a) {
   // o: the layout; q: the panel; c: what the camera looks at
   function reach(who, c, yaw, pit, hw, hh) {
     var D = 0, cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pit), sp = Math.sin(pit), sc = a.scale(), H = 1.86 * a.tall() * sc;
-    who.forEach(function (p) { [[-1, 0], [1, 0], [-1, 1], [1, 1]].forEach(function (e) { var x = p.x - c[0], y = p.y + e[1] * H - c[1], z = p.z - c[2], r = -x * sy + z * cy + e[0] * 0.42 * sc, l = x * cy + z * sy, d = l * cp + y * sp, v = -l * sp + y * cp; D = Math.max(D, d + Math.abs(r) / (T * hw), d + Math.abs(v) / (T * hh)); }); }); return D;
+    who.forEach(function (p) { [[-1, 0], [1, 0], [-1, 1], [1, 1]].forEach(function (e) { var x = p.x - c[0], y = p.y + e[1] * H - c[1], z = p.z - c[2], r = -x * sy + z * cy + e[0] * 0.42 * sc, l = x * cy + z * sy + 0.18 * sc, d = l * cp + y * sp, v = -l * sp + y * cp; D = Math.max(D, d + Math.abs(r) / (T * hw), d + Math.abs(v) / (T * hh)); }); }); return D;
   }
   function view(o, q, c, u, D) {
     var s = SHAPES[f.shape], set = a.set, n = set.n, sc = a.scale(), tl = a.tall(), pw = q.w * s.w, x0 = Math.max(o.fig[0], q.x * s.w), x1 = Math.min(o.fig[2], (q.x + q.w) * s.w), h = o.fig[3] - o.fig[1];
