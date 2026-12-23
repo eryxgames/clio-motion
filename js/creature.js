@@ -101,10 +101,10 @@
 
       function pose(p, S) {
         var q = new Array(n), t = new Array(n), up = p.up || p.u || [0, 1, 0], X = unit(p.axis || [Math.cos(p.heading), 0, Math.sin(p.heading)]), Z = unit(cross(X, up)), Rb = frame(X, Z), U = cross(Z, X), tm = S ? S.t : 0, v = S ? S.v || 0 : 0, om = S ? S.om || 0 : 0, moving = smooth(0.02, 0.25, v / Math.sqrt(GRAV * L)), life = S && S.lifeNow != null ? S.lifeNow : 1, Tn = 2 * PI * Math.sqrt(L / GRAV);
-        var ph = S && S.stats && S.stats.phases || ch.gait.walk.phases, phase = S ? S.phase : 0, C = S ? S.creature || (S.creature = { t: tm, link: {}, y: p.root[1] }) : { t: tm, link: {}, y: p.root[1] }, dt = clamp(tm - C.t, 0, 0.1); C.t = tm;
+        var ph = S && S.stats && S.stats.phases || ch.gait.walk.phases, phase = S ? S.phase : 0, C = S ? S.creature || (S.creature = { t: tm, link: {}, y: p.root[1] }) : { t: tm, link: {}, y: p.root[1] }, dt = clamp(tm - C.t, 0, 0.1), root = sub(p.root, [0, C.sink || 0, 0]), far = 0; C.t = tm;      // (sink: the hips give way when a foot is far out)
         // slow and never quite the same again: three waves whose lengths do not fit
         function drift(w, s) { return (Math.sin(w * tm + s) + 0.6 * Math.sin(1.618 * w * tm + 2.1 * s) + 0.4 * Math.sin(2.71 * w * tm + 3.7 * s)) / 2; }
-        function put(i, rot) { var a = parentOf[i]; q[i] = rot; t[i] = a >= 0 && t[a] ? add(t[a], turn(q[a], sub(p0[i], p0[a]))) : add(p.root, turn(rot, sub(p0[i], r0))); }
+        function put(i, rot) { var a = parentOf[i]; q[i] = rot; t[i] = a >= 0 && t[a] ? add(t[a], turn(q[a], sub(p0[i], p0[a]))) : add(root, turn(rot, sub(p0[i], r0))); }
         // ---- the spine: each girdle turns with its legs, the front leads into a turn, the back breathes
         var ys = sp.map(function (s, e) { var w = s.leg != null ? st.wave * moving * (four ? 1 : 0.45) * Math.cos(2 * PI * (phase + ph[s.leg] - 0.04)) : null; return w; });
         ys.forEach(function (y, e) { if (y == null) { var a = e - 1, b = e + 1; while (a >= 0 && ys[a] == null) a--; while (b < ys.length && ys[b] == null) b++; ys[e] = [a, b]; } });
@@ -152,12 +152,13 @@
               for (j = 2; j < (l.toes > 0 ? l.toes : m); j++) { Q[j] = qmul(tip, Q[j]); P[j] = add(A, turn(tip, sub(P[j], A))); } T = P[2];
             }
           }
-          var dv = sub(T, H), d = len(dv); if (S && d > most) C.over = Math.max(C.over || 0, d - most); d = clamp(d, 1.001 * Math.abs(l1 - l2), most); dv = unit(dv);
+          var dv = sub(T, H), d = len(dv); if (S && d > most) { C.over = Math.max(C.over || 0, d - most); } far = Math.max(far, d - 0.994 * most); d = clamp(d, 1.001 * Math.abs(l1 - l2), most); dv = unit(dv);
           // the first two: the knee stays on the side it is on in the file, turned with the leg
           var Qh = qmul(between(turn(q[l.from], l.d0), dv), q[l.from]), kn = unit(off(turn(Qh, l.k0), dv)), nn = cross(dv, kn), c = clamp((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d), -1, 1), K = add(H, add(mul(dv, l1 * c), mul(kn, l1 * Math.sqrt(1 - c * c)))), T1 = add(H, mul(dv, d));
           q[b[0]] = qmul(frame(sub(K, H), nn), qinv(l.f[0])); t[b[0]] = H; if (m > 1) { q[b[1]] = qmul(frame(sub(T1, K), nn), qinv(l.f[1])); t[b[1]] = K; }
           for (j = 2; j < m; j++) { q[b[j]] = Q[j]; t[b[j]] = j === 2 ? T1 : add(t[b[j - 1]], turn(Q[j - 1], sub(l.p[j], l.p[j - 1]))); }
         });
+        C.sink = clamp((C.sink || 0) + (far > 0 ? 1.5 * far * decay(60, dt) : -(C.sink || 0) * decay(5 / Tn, dt)), 0, 0.12 * L);
         g.order.forEach(function (i) { if (q[i]) return; var a = parentOf[i]; if (a >= 0 && q[a]) { q[i] = q[a]; t[i] = add(t[a], turn(q[a], sub(p0[i], p0[a]))); } else { q[i] = [0, 0, 0, 1]; t[i] = p0[i].slice(); } });
         return { q: q, t: t };
       }

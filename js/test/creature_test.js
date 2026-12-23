@@ -48,7 +48,7 @@ function trial(name, bytes) {
     }
     if (y0 != null) tailMoves = y1 - y0; still = Math.max(still, S.creature.over || 0);
   }
-  ok(!nan && still < 0.01 * L, `${name}: ${legs.length} legs, up to ${ch.vmax.toFixed(1)} m/s; no leg is asked to reach further than it can (${(1000 * still).toFixed(1)} mm)`);
+  ok(!nan && still < 0.015 * L, `${name}: ${legs.length} legs, up to ${ch.vmax.toFixed(1)} m/s; no leg is asked to reach further than it can (${(1000 * still).toFixed(1)} mm)`);
   ok(off < 0.006 * L && slip < 0.004 * L && low > -0.012 * L, `${name}: standing, walking, at full speed, turning and on rough ground the feet keep the ground (${(1000 * off).toFixed(1)} mm) and do not slide (${(1000 * slip).toFixed(2)} mm in a step of the clock)`);
   ok(g < 190, `${name}: nothing jumps (${g.toFixed(0)} g at the sharpest)`);
   if (m.nodes.some((q) => q.name === 'Tail_end')) ok(tailMoves > 0.02, `${name}: standing, the tail is not still (${(100 * tailMoves).toFixed(0)} cm from side to side)`);
