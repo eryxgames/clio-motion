@@ -254,7 +254,7 @@
       for (i = 0; i < N0; i++) { P[i].v = mul(sub(X[i], P[i].p), 1 / dt); P[i].p = I.grain3(X[i]); P[i].n = 0; }
       R.pins.forEach(function (p) { if (t >= p[1] && t <= p[2]) P[p[0]].n = 1; });
       while (R.seen < R.ev.length) { var next = null; R.ev.forEach(function (v) { if (!v.done && v.t <= t) next = v; }); if (!next) break; next.done = true; R.seen++; S.events.push({ type: 'set', part: next.part, hard: next.hard / Math.sqrt(R.pace), share: next.share, pos: P[next.i].p.slice() }); }
-      var p = I.pose(S, ch, F); p.rising = full; p.feet = null; press(p, R, env, t); if (full > 0) p = over(p, q, full, L);
+      var p = I.pose(S, ch, F, env); p.rising = full; p.feet = null; press(p, R, env, t); if (full > 0) p = over(p, q, full, L);
       S.pose = S.local = p; S.px = p.root[0]; S.pz = p.root[2]; S.y = S.lastY = p.root[1]; S.flash = [0, 0];
       S.stats = { Fr: 0, stride: 0, period: 1, duty: 1, run: 0, phases: ch.gait.walk.phases, v: 0, gait: 'Getting up', steps: 0, air: 0, idlePeriod: M.idlePeriod(ch) };
       if (t >= R.end) finish(S, ch, F, R);

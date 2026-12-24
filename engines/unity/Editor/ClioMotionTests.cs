@@ -12,6 +12,8 @@
 // aim        a target going all the way round a soldier, up and down: the weapon against the line to the target
 // ground     bodies cross hills given to the library as a grid: no part under the ground, the lowest on it
 // colliders  the capsule colliders on the bones against where the pose has the solid parts
+// falls      people pushed over from all sides: which way they go, no part in the ground, up again; a box to trip over
+// flight     a person on wings: off the ground, round and down again, the wings' corners where the library has them
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -215,12 +217,62 @@ namespace ClioMotion
             Clear(new[] { c });
         }
 
+        static void Falls()
+        {
+            var bodies = new List<ClioMotionBody>(); int went = 0, up = 0; float sink = 0, off = 0; string deep = ""; const int N = 8;
+            for (int i = 0; i < N; i++) { var c = Make(i % 2 == 0 ? "person" : "soldier", new Vector3(4f * (i - 3.5f), 0, 0)); c.getUpAfter = 0.5f; bodies.Add(c); }
+            var from = new Vector3[N]; var push = new Vector3[N];
+            for (int f = 0; f < (int)(9 * Hz); f++)
+                for (int i = 0; i < N; i++)
+                {
+                    var c = bodies[i]; float a = 2 * Mathf.PI * i / N;
+                    if (f == 60) { from[i] = c.Position; push[i] = new Vector3(300 * Mathf.Sin(a), 0, 300 * Mathf.Cos(a)); if (c.Knock(push[i]) != Knocked.Falls) sink = 9; }
+                    c.StepAndPose(1 / Hz);
+                    if (f == 60 + 110) { Vector3 d = c.Position - from[i]; if (d.x * push[i].x + d.z * push[i].z > 0) went++; }
+                    if (f % 10 != 0) continue;
+                    off = Mathf.Max(off, BonesOff(c));
+                    foreach (var k in c.PartColliders)
+                    {
+                        var cap = k as CapsuleCollider; if (cap == null) continue;
+                        for (int h = -1; h <= 1; h += 2) { float d = -c.transform.InverseTransformPoint(k.transform.position + k.transform.up * ((cap.height * 0.5f - cap.radius) * h)).y; if (d > sink) { sink = d; deep = c.character + "'s " + k.transform.parent.name + " at " + F(f / Hz, "f1") + " s"; } }
+                    }
+                }
+            foreach (var c in bodies) if (c.Body.Mode == Mode.Ground) up++;
+            Ok(off < 1e-3f, "falls: bones on the library's joints within " + F(off * 1000, "f3") + " mm, lying down too");
+            Ok(went == N, "falls: " + went + " of " + N + " go down the way they were pushed");
+            Ok(sink < 0.03f, "falls: the axis of the deepest part is " + F(sink * 1000, "f0") + " mm under the ground (" + deep + ")");
+            Ok(up == N, "falls: " + up + " of " + N + " are on their feet again");
+            Clear(bodies);
+            var w = Make("person", Vector3.zero); var go = new GameObject("box"); var box = go.AddComponent<BoxCollider>(); box.size = new Vector3(1.6f, 0.2f, 0.2f); go.transform.position = new Vector3(0, 0.1f, 3f);
+            w.SetThings(new[] { box }); w.Body.Minds(0, 1, 0.5); var ev = new int[Body.EventCount]; int trips = 0; w.Body.Speed = 3;
+            for (int f = 0; f < (int)(4 * Hz); f++) { w.StepAndPose(1 / Hz); w.Body.Events(ev); trips += ev[(int)Event.Trip]; }
+            Ok(trips > 0, "falls: over a box he does not see he trips"); UnityEngine.Object.DestroyImmediate(go); Clear(new[] { w });
+        }
+
+        static void Flight()
+        {
+            var c = Make("person", Vector3.zero); c.wings = Wings.Feathers; c.Create();
+            float top = 0, off = 0; c.StepAndPose(1 / Hz);
+            Ok(c.TakeOff(), "flight: he takes off"); c.Body.Speed = 5; c.Body.Height = 2.5;
+            for (int f = 0; f < (int)(8 * Hz); f++)
+            {
+                c.Body.Steer = f > 200 ? 0.6 : 0; c.StepAndPose(1 / Hz); top = Mathf.Max(top, c.Position.y);
+                if (f % 20 != 0) continue;
+                off = Mathf.Max(off, BonesOff(c)); var m = c.Sail(1); if (m == null) { off = 9; continue; }
+                c.Body.WingCounts(out int nc, out _); var p = new float[3 * nc]; c.Body.Wing(1, null, p, null);
+                for (int k = 0; k < nc; k += 7) off = Mathf.Max(off, Vector3.Distance(m.vertices[k], ClioMotionBody.FromLibrary(p[3 * k], p[3 * k + 1], p[3 * k + 2])));
+            }
+            Ok(top > 2f, "flight: he is " + F(top, "f1") + " m up"); Ok(off < 1e-3f, "flight: bones and wings are where the library has them, within " + F(off * 1000, "f3") + " mm");
+            c.Land(); c.Body.Speed = 1; c.Body.Steer = 0; for (int f = 0; f < (int)(8 * Hz); f++) c.StepAndPose(1 / Hz);
+            Ok(c.Body.Mode == Mode.Ground, "flight: and walks on"); Clear(new[] { c });
+        }
+
         [MenuItem("CLIo Motion/Run the test scenes")]
         public static void Run()
         {
             failed = 0;
             Debug.Log("Unity " + Application.unityVersion + ", CLIo Motion " + Body.Version);
-            foreach (Action scene in new Action[] { Parade, Aim, Ground, Colliders })
+            foreach (Action scene in new Action[] { Parade, Aim, Ground, Colliders, Falls, Flight })
             {
                 try { scene(); }
                 catch (Exception e) { failed++; Debug.LogError("FAIL  " + scene.Method.Name + " stopped: " + e); }

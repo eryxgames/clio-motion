@@ -51,7 +51,7 @@ namespace UnityEngine {
     public Vector3 InverseTransformPoint(Vector3 p) => worldToLocalMatrix.MultiplyPoint3x4(p);
     public Quaternion rotation { get => par != null ? par.rotation * localRotation : localRotation; set => localRotation = par != null ? Quaternion.Inverse(par.rotation) * value : value; }
     public Vector3 position { get => par != null ? par.TransformPoint(localPosition) : localPosition; set => localPosition = par != null ? par.InverseTransformPoint(value) : value; }
-    public Vector3 up => rotation * Vector3.up;
+    public Vector3 up => rotation * Vector3.up; public Vector3 lossyScale => par != null ? new Vector3(par.lossyScale.x * localScale.x, par.lossyScale.y * localScale.y, par.lossyScale.z * localScale.z) : localScale;
     public void SetPositionAndRotation(Vector3 p, Quaternion q) { position = p; rotation = q; }
   }
   public struct Vector3 {
@@ -67,7 +67,7 @@ namespace UnityEngine {
     public static bool operator ==(Vector3 a, Vector3 b) => (a - b).magnitude < 1e-5f; public static bool operator !=(Vector3 a, Vector3 b) => !(a == b);
     public override bool Equals(object o) => o is Vector3 v && this == v; public override int GetHashCode() => 0;
   }
-  public struct Vector4 { public float x, y, z, w; public static implicit operator Vector3(Vector4 v) => new Vector3(v.x, v.y, v.z); }
+  public struct Vector4 { public float x, y, z, w; public Vector4(float x, float y, float z, float w) { this.x = x; this.y = y; this.z = z; this.w = w; } public static implicit operator Vector3(Vector4 v) => new Vector3(v.x, v.y, v.z); }
   public struct Quaternion {
     public float x, y, z, w; public Quaternion(float x, float y, float z, float w) { this.x = x; this.y = y; this.z = z; this.w = w; }
     public static Quaternion identity => new Quaternion(0, 0, 0, 1);
@@ -118,6 +118,10 @@ namespace UnityEngine {
   public class Collider : Component {}
   public class CapsuleCollider : Collider { public int direction; public float radius, height; }
   public class SphereCollider : Collider { public float radius; }
+  public class BoxCollider : Collider { public Vector3 center, size = Vector3.one; }
+  public class Shader : Object { public static Shader Find(string n) => n == "Sprites/Default" ? new Shader() : null; } public class Material : Object { public Material(Shader s) {} }
+  public class Mesh : Object { public Vector3[] vertices, normals; public Color[] colors; public int[] triangles; public void MarkDynamic() {} public void RecalculateBounds() {} }
+  public class MeshFilter : Component { public Mesh sharedMesh; } public class MeshRenderer : Renderer { public Material sharedMaterial; }
   public class TerrainData : Object { public Vector3 size; }
   public class Terrain : Behaviour { public TerrainData terrainData; public float SampleHeight(Vector3 world) => 0; }
   public static class Time { public static float deltaTime = 1 / 60f; }

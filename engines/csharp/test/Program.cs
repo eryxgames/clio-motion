@@ -147,6 +147,58 @@ namespace ClioMotion.Test
             }
         }
 
+        // a recorded fall, trip, slip or flight (spec/falls): where he is, his mode and his skeleton
+        static (int n, int wrong, double worst, string first) Fall(string path)
+        {
+            var lines = File.ReadAllLines(path); var head = Words(lines[0]);
+            int hz = int.Parse(head[3]), steps = int.Parse(head[4]), every = int.Parse(head[5]), at = 2, n = 0, wrong = 0; double worst = 0; string first = null;
+            var g = Nums(Words(lines[1]), 1); int nw = (int)g[0];
+            var things = new List<double>(); var wet = new List<double>(); double[] style = null, minds = null, bulk = null; bool hull = false; double life = 0; int seed = 0;
+            for (; at < lines.Length && "shbtwn".Contains(lines[at][0]); at++)
+            {
+                var v = Nums(Words(lines[at]), 1);
+                switch (lines[at][0]) { case 's': style = v.Take(7).ToArray(); life = v[7]; seed = (int)v[8]; break; case 'h': hull = true; break; case 'b': bulk = v; break; case 't': things.AddRange(v); break; case 'w': wet.AddRange(v); break; case 'n': minds = v; break; }
+            }
+            using (var b = new Body(head[2], style))
+            {
+                b.Life(life, seed);
+                bool wall = g[1 + 4 * nw] != 0; b.GroundWaves(g.Skip(1).Take(4 * nw).ToArray(), wall, wall ? g[2 + 4 * nw] : 0, wall ? g[3 + 4 * nw] : 0);
+                if (g.Length > 11 + 4 * nw && g[6 + 4 * nw] != 0) b.GroundSteps(g[7 + 4 * nw], g[8 + 4 * nw], g[9 + 4 * nw], (int)g[10 + 4 * nw], g[11 + 4 * nw]);
+                b.Things(things.ToArray()); b.Slippery(wet.ToArray()); if (!hull) b.Surface(new double[0]);
+                if (minds != null) b.Minds(minds[0], minds[1], minds[2], (Way)(int)minds[3], minds[4], minds[5] != 0);
+                if (bulk != null) b.Build(bulk[0], bulk[1], bulk[2], bulk[3], bulk[4]);
+                b.Reset(); var inp = new double[Body.InputCount]; var joints = new double[12 * Body.MaxJoints];
+                for (int i = 0; i < steps; i++)
+                {
+                    for (; at < lines.Length && (lines[at][0] == 'c' || lines[at][0] == 'i') && int.Parse(Words(lines[at])[1]) == i; at++)
+                    {
+                        var w = Words(lines[at]);
+                        if (w[0] == "i") { inp = Nums(w, 2, Body.InputCount); continue; }
+                        var a = Nums(w, 3); double? to(int k) => a[k] != 0 ? a[k + 1] : (double?)null;
+                        switch (int.Parse(w[2]))
+                        {
+                            case 20: b.Knock(a[0], a[1], a[2], (Where)(int)a[3], a[7], a[4] != 0, a[5], a[6], to(8), (Way)(int)a[10], a[11], a[12] != 0); break;
+                            case 21: b.GetUp(to(0), (Way)(int)a[2], a[3], a[4] != 0); break;
+                            case 22: b.Wear((Wings)(int)a[0], a[1]); break; case 23: b.TakeOffOnWings(); break; case 24: b.ComeDown(); break;
+                        }
+                    }
+                    if (!b.StepNumbers(inp, 1.0 / hz)) return (n, wrong + 1, worst, "step " + i + " failed");
+                    if (i % every != every - 1) continue;
+                    var p = Nums(Words(lines[at++]), 2); int mode = b.Mode == Mode.Fallen ? 1 : b.Mode == Mode.Rising ? 2 : b.Mode == Mode.OnWings ? 3 : 0;
+                    double e = Math.Max(Math.Max(Math.Abs(b.X - p[0]), Math.Abs(b.Z - p[1])), Math.Abs(b.RootHeight - p[4])); n++;
+                    if (mode != (int)p[7]) { wrong++; first = first ?? "step " + i + ": mode " + b.Mode; }
+                    if (at < lines.Length && lines[at][0] == 'k')
+                    {
+                        var w = Words(lines[at++]); var want = Nums(w, 3); int nj = b.Joints(joints);
+                        if (b.Rig != w[1] || nj != int.Parse(w[2])) { wrong++; first = first ?? "step " + i + ": rig " + b.Rig; }
+                        else for (int j = 0; j < nj; j++) { int o = 12 * j; e = Math.Max(e, Math.Abs(joints[o] + 0.7 * joints[o + 1] + 0.3 * joints[o + 2] - want[2 * j]) / (1 + Math.Abs(want[2 * j]))); }
+                    }
+                    if (!(e <= Tol)) { wrong++; first = first ?? "step " + i + ": off by " + e.ToString("g3", CultureInfo.InvariantCulture); } else worst = Math.Max(worst, e);
+                }
+            }
+            return (n, wrong, worst, first);
+        }
+
         static int Main(string[] argv)
         {
             string spec = argv.Length > 0 ? argv[0] : "spec";
@@ -159,6 +211,27 @@ namespace ClioMotion.Test
                 if (r.wrong > 0) { wrongRuns++; Check(false, Path.GetFileNameWithoutExtension(path) + ": " + r.wrong + " wrong; " + r.first); }
             }
             Check(runs > 100, "the recorded runs were found (" + runs + " in " + spec + "/body)");
+
+            int falls = 0, fsamples = 0; double fworst = 0;
+            foreach (var path in Directory.GetFiles(Path.Combine(spec, "falls"), "*.txt").OrderBy(p => p, StringComparer.Ordinal))
+            {
+                var r = Fall(path); falls++; fsamples += r.n; fworst = Math.Max(fworst, r.worst);
+                Check(r.wrong == 0, Path.GetFileNameWithoutExtension(path) + ": " + r.wrong + " wrong; " + r.first);
+            }
+            Check(falls > 10, "the recorded falls were found (" + falls + ")");
+            Console.WriteLine(falls + " falls and flights from C#, " + fsamples + " samples, largest difference " + fworst.ToString("g3", CultureInfo.InvariantCulture));
+            // a wing's corners in another frame are the same corners there
+            using (var a = new Body("person"))
+            {
+                Check(a.Wear(Wings.Bat, 4) && !a.WingCounts(out _, out _), "wings are worn; their corners come with the first step"); a.Speed = 1; for (int i = 0; i < 40; i++) a.Step(1.0 / 60);
+                a.WingCounts(out int nc, out int ni); var p = new float[3 * nc]; var n = new float[3 * nc]; var q = new float[3 * nc]; var ix = new int[ni]; var rgb = new float[3 * nc]; a.WingLook(ix, rgb);
+                a.Wing(0, null, p, n); a.Wing(0, new double[] { 0, 0, 1, 0, 1, 0, 1, 0, 0, 1, 2, 3 }, q, n); double off = 0;
+                for (int i = 0; i < nc; i++) off = Math.Max(off, Math.Abs(q[3 * i] - p[3 * i + 2] - 1) + Math.Abs(q[3 * i + 1] - p[3 * i + 1] - 2) + Math.Abs(q[3 * i + 2] - p[3 * i] - 3));
+                Check(nc > 100 && ix.All(k => k >= 0 && k < nc) && rgb.All(c => c >= 0 && c <= 1) && off < 1e-5, "a wing of " + nc + " corners, in another frame the same (" + off + ")");
+                var hap = new double[11 * 32]; Check(a.Knock(260, 0, 0, upAfter: -1) == Knocked.Falls && a.Knock(0, 0, 10) == Knocked.Not, "a tackle floors him, and a man who falls is not knocked down again");
+                int thuds = 0; for (int i = 0; i < 200; i++) { a.Step(1.0 / 60); int k = a.Happened(hap); for (int j = 0; j < k; j++) if ((int)hap[11 * j] == (int)Event.Thud + 1 && hap[11 * j + 4] > 0) thuds++; }
+                Check(thuds > 2 && a.Mode == Mode.Fallen, "and how hard each part met the ground is told (" + thuds + ")");
+            }
 
             // the named inputs are the numbers; what is asked for once is asked once
             using (var a = new Body("soldier"))

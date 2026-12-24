@@ -243,6 +243,16 @@ static void carried(const cm_prop_pose *w, const ways_t *fr, v3 chest, cm_prop_p
 #undef OUT
   put(o->dir, on_chest(fr, w->dir)); put(o->up, on_chest(fr, w->up));
 }
+/* slung on the back or in its sheath it gives way to the ground: it slides up along itself, and is lifted for the rest */
+static void ride(cm_prop_pose *w, const env_t *env) {
+  v3 d = V(w->dir), by, a;
+  double need = fmax(ter(env, w->muzzle[0], w->muzzle[2]) + 0.03 - w->muzzle[1], 0), s = d.y < 0 ? fmin(need / fmax(-d.y, 0.35), 0.5) : 0;
+  by = vec(-d.x * s, fmax(need, -d.y * s), -d.z * s); a = add(V(w->o), by); by.y += fmax(ter(env, a.x, a.z) + 0.03 - a.y, 0); a = add(V(w->mag_b), by); by.y += fmax(ter(env, a.x, a.z) + 0.03 - a.y, 0);
+  if (!(need > 0 || by.y > 0)) return;
+#define UPBY(f) put(f, add(V(f), by))
+  EACH_PLACE(w, UPBY);
+#undef UPBY
+}
 static void prop_now(const rod *r, cm_prop_pose *w) {
   double o[3], d[3], n[3];
   put(o, r->a.p); put(d, unit(sub(r->b.p, r->a.p))); put(n, r->up); cm_prop_along(r->kind, o, d, n, w);
@@ -630,7 +640,7 @@ static void moment(cm_state *S, fall_t *F, const env_t *env, double h, mass **al
 }
 
 /* ------------------------------------------------------------------------------------------ and back to a pose */
-static void pose_of(const cm_state *S, const cm_character *ch, const fall_t *F, cm_pose *o) {
+static void pose_of(const cm_state *S, const cm_character *ch, const fall_t *F, const env_t *env, cm_pose *o) {
   const mass *P = F->P;
   ways_t fr = frames(F);
   v3 mid = mix(P[0].p, P[1].p, 0.5), sm = mix(P[3].p, P[4].p, 0.5), root0 = mad(mid, fr.hu, F->root_up), chest = mad(sm, fr.cu, F->hz), hd = unit(sub(P[HEAD].p, sm)), hu = unit(mix(fr.cu, hd, 0.8)), gz = unit_or(off(fr.cf, hu), fr.cf);
@@ -647,7 +657,7 @@ static void pose_of(const cm_state *S, const cm_character *ch, const fall_t *F, 
     l->planted = P[ANK + k].n > 0; l->has_foot = 1; l->side = k ? -1 : 1;
     put(o->arm[k].shoulder, P[SHO + k].p); put(o->arm[k].elbow, P[ELB + k].p); put(o->arm[k].hand, P[HAND + k].p); o->arm[k].side = k ? -1 : 1;
   }
-  for (k = 0; k < F->n_worn && o->n_props < CM_MAX_PROPS; k++) carried(&F->worn[k], &fr, chest, &o->prop[o->n_props++]);
+  for (k = 0; k < F->n_worn && o->n_props < CM_MAX_PROPS; k++) { carried(&F->worn[k], &fr, chest, &o->prop[o->n_props]); ride(&o->prop[o->n_props++], env); }
   for (k = 0; k < F->n_rods && o->n_props < CM_MAX_PROPS; k++) prop_now(&F->rods[k], &o->prop[o->n_props++]);
 }
 static void lying_numbers(cm_pose *p, int gait) { p->base.Fr = 0; p->base.stride = 0; p->base.period = 1; p->base.duty = 1; p->base.run = 0; p->base.v = 0; p->base.turn = 0; p->base.gait = gait; }
@@ -683,7 +693,7 @@ static void fall_step(cm_state *S, const cm_character *ch, const cm_input *inp, 
     }
   }
   F->lying = F->asleep || (F->met && F->t - F->met > 0.8 && F->still > 0) ? F->lying + dt : 0;
-  pose_of(S, ch, F, &S->last); lying_numbers(&S->last, CM_GAIT_DOWN); S->has_last = 1;
+  pose_of(S, ch, F, env, &S->last); lying_numbers(&S->last, CM_GAIT_DOWN); S->has_last = 1;
   S->px = S->last.base.root[0]; S->pz = S->last.base.root[2]; S->y = S->last_y = S->last.base.root[1];
   if (F->then.on && F->lying > F->then.after) rise_up(S, ch, env, &F->then.rise);
 }
@@ -1160,7 +1170,7 @@ static void rise_step(cm_state *S, const cm_character *ch, const cm_input *inp0,
     if (next < 0) break;
     R->ev[next].done = 1; R->seen++; e.part = R->ev[next].part; e.hard = R->ev[next].hard / sqrt(R->pace); e.share = R->ev[next].share; put(e.pos, P[R->ev[next].i].p); cm_event_push(S, &e);
   }
-  pose_of(S, ch, F, &p); p.rising = full;
+  pose_of(S, ch, F, &env, &p); p.rising = full;
   /* a hand that bears weight lies flat on the ground */
   for (i = 0; i < R->n_pins; i++) {
     double s, on_;

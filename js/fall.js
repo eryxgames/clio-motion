@@ -313,7 +313,7 @@
         F.rods.forEach(function (r) { var d = unit(sub(r.b.p, r.a.p)), f = off(Y, d), l = len(f); if (r.a.n + r.b.n > 0 && l > 0.05) { f = mul(f, 1 / l); var s = r.kind === 'shield' ? f : cross(d, f), want = dot(r.up, s) < 0 ? mul(s, -1) : s; r.up = unit(mix(r.up, want, 1 - Math.exp(-dt / 0.09))); } r.up = grain3(unit(off(r.up, d), Y)); });
       }
       F.lying = F.asleep || F.met && F.t - F.met > 0.8 && F.still > 0 ? (F.lying || 0) + dt : 0;
-      S.pose = S.local = pose(S, ch, F); var r = S.pose.root; S.px = r[0]; S.pz = r[2]; S.x += 0; S.y = S.lastY = r[1];
+      S.pose = S.local = pose(S, ch, F, env); var r = S.pose.root; S.px = r[0]; S.pz = r[2]; S.x += 0; S.y = S.lastY = r[1];
       S.stats = { Fr: 0, stride: 0, period: 1, duty: 1, run: 0, phases: ch.gait.walk.phases, v: 0, gait: 'Down', steps: 0, air: 0, idlePeriod: M.idlePeriod(ch), asleep: F.asleep };
       if (F.then && F.lying > F.then.after && M.fall.rise) M.fall.rise.up(S, ch, env, F.then);
     }
@@ -326,7 +326,7 @@
     }
 
     // ------------------------------------------------------------ and back to a pose
-    function pose(S, ch, F) {
+    function pose(S, ch, F, env) {
       var P = F.P, fr = frames(F), mid = mix(P[0].p, P[1].p, 0.5), sm = mix(P[3].p, P[4].p, 0.5), breath = F.out ? 0.5 : 1;
       var root0 = mad(mid, fr.hu, F.rootUp), chest = mad(sm, fr.cu, F.hz), hd = unit(sub(P[HEAD].p, sm)), hu = unit(mix(fr.cu, hd, 0.8)), gz = unit(off(fr.cf, hu), fr.cf), hside = unit(cross(gz, hu));
       var o = { kind: ch.kind, down: true, heading: S.h, pitch: 0, crouch: 0, pack: 0, lean: 0, root: root0, chest: chest, u: unit(sub(chest, root0)), cu: fr.cu, hu: fr.hu, hside: hside, f: fr.cf, side: fr.cs, head: P[HEAD].p.slice(), gaze: gz, legs: [], arms: [], props: [] };
@@ -335,10 +335,15 @@
         if (Q) { var ax = kneeAxis(th, sh, fr.hs), ff = footFrame(a, t, sh, ax, Q), d = ff[0], nn = ff[1]; leg.heel = mad(mad(a, d, -Q.hb), nn, -Q.ah); leg.ball = mad(mad(a, d, Q.fb), nn, -Q.ah); leg.toe = mad(leg.ball, d, Q.toe); leg.across = ax; }
         o.legs.push(leg); o.arms.push({ shoulder: P[SHO + k].p.slice(), elbow: P[ELB + k].p.slice(), hand: P[HAND + k].p.slice(), side: k ? -1 : 1 });
       }
-      F.worn.forEach(function (w) { o.props.push(carried(w, fr, chest)); }); F.rods.forEach(function (r) { o.props.push(propNow(r)); }); return o;
+      F.worn.forEach(function (w) { o.props.push(ride(carried(w, fr, chest), env)); }); F.rods.forEach(function (r) { o.props.push(propNow(r)); }); return o;
     }
     // what is worn keeps its place on the body
     function carried(w, fr, chest) { var o = {}, k; for (k in w.w) { var q = w.l[k]; if (!q) o[k] = w.w[k]; else { var v = add(add(mul(fr.cf, q[1]), mul(fr.cu, q[2])), mul(fr.cs, q[3])); o[k] = q[0] ? v : add(chest, v); } } return o; }
+    // slung on the back or in its sheath it gives way to the ground: it slides up along itself, and is lifted for the rest
+    function ride(w, env) {
+      var d = w.dir, need = Math.max(env.terrain(w.muzzle[0], w.muzzle[2]) + 0.03 - w.muzzle[1], 0), s = d[1] < 0 ? Math.min(need / Math.max(-d[1], 0.35), 0.5) : 0, by = [-d[0] * s, Math.max(need, -d[1] * s), -d[2] * s], a = add(w.o, by), k;
+      by[1] += Math.max(env.terrain(a[0], a[2]) + 0.03 - a[1], 0); a = add(w.magB, by); by[1] += Math.max(env.terrain(a[0], a[2]) + 0.03 - a[1], 0); if (need > 0 || by[1] > 0) for (k in w) if (Array.isArray(w[k]) && w[k].length === 3 && k !== 'dir' && k !== 'up') w[k] = add(w[k], by); return w;
+    }
     function propNow(r) {
       var D = M.PROPS[r.kind], o = r.a.p, d = unit(sub(r.b.p, o)), n = r.up; function pt(a) { return a ? add(add(o, mul(d, a[0])), mul(n, a[1])) : null; }
       return { kind: r.kind, o: o.slice(), muzzle: pt([D.len, 0]), body: pt([D.body, 0]), grip: pt(D.grip), gripLow: pt(D.gripLow), fore: pt(D.fore), magA: pt(D.magA), magB: pt(D.magB), dir: d, up: n.slice(), flash: 0, stow: 0 };

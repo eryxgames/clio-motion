@@ -18,23 +18,31 @@ using System.Runtime.InteropServices;
 
 namespace ClioMotion
 {
-    public enum Mode { Ground = 0, Ladder, Ragdoll, Swim, Fly, Ledge, Ride }
+    public enum Mode { Ground = 0, Ladder, Ragdoll, Swim, Fly, Ledge, Ride, Fallen, Rising, OnWings }
 
     /// <summary>The kinds of event, in the order Events() counts them.</summary>
     public enum Event
     {
         Hit = 0, Jump, Land, Fire, Reload, Loaded, Throw, Grab, Putdown, Punch, Strike, Drop, Bite, Pounce, Pinch, Sting, Ink,
-        Grip, Top, Die, Mount, Dismount, Take, Place, Fall, Bump, Impact, Splash, Dart
+        Grip, Top, Die, Mount, Dismount, Take, Place, Fall, Bump, Impact, Splash, Dart,
+        Knock, Thud, GetUp, SetDown, Up, Fetched, Trip, Slip, WingBeat, Alight, WingsFold, WingsUnfold
     }
 
     public enum Kit { AsItIs = 0, Rifle, Pistols, Sword, Hands, Case, Trolley, Chaingun, Chainguns, Shotgun, Rpg, Flamer }
 
     public enum Item { None = 0, Mushroom, Teacup, Book, Apple }
 
+    /// <summary>Where a push lands, what it did, the way somebody gets up, what meets the ground, and kinds of wings.</summary>
+    public enum Where { Chest = 0, Head, Hips, Knees }
+    public enum Knocked { Not = 0, Sways, Steps, Staggers, Falls }
+    public enum Way { Any = 0, Sit, Knees }
+    public enum Part { Hip = 0, Back, Shoulder, Head, Elbow, Hand, Knee, Foot, Gun }
+    public enum Wings { None = 0, Bat, Dragon, Feathers }
+
     public sealed class Body : IDisposable
     {
         public const int InputCount = 82;       // CM_NIN
-        public const int EventCount = 29;       // CM_NEV
+        public const int EventCount = 41;       // CM_NEV
         public const int MaxJoints = 56;
         public const int MaxParts = 64;
         const string Lib = "clio_motion";
@@ -69,10 +77,25 @@ namespace ClioMotion
         [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] static extern int cm_body_rest(IntPtr body, double[] numbers);
         [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] static extern int cm_body_capsules(IntPtr body, double[] numbers);
 
-        IntPtr mem;
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] static extern int cm_body_falls_size();
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] static extern void cm_body_give_falls(IntPtr body, IntPtr room);
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] static extern int cm_body_wings_size();
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] static extern void cm_body_give_wings(IntPtr body, IntPtr room);
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] static extern void cm_body_things(IntPtr body, int n, double[] things);
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] static extern void cm_body_floor(IntPtr body, int n, double[] places);
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] static extern void cm_body_minds(IntPtr body, double heed, double steady, double up, int way, double pace, int fetch);
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] static extern int cm_body_hull(IntPtr body, int n, double[] points);
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] static extern void cm_body_bulk(IntPtr body, double[] five);
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] static extern int cm_body_lost(IntPtr body);
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] static extern int cm_body_happened(IntPtr body, double[] numbers, int n);
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] static extern int cm_body_wing_counts(IntPtr body, int[] out4);
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] static extern void cm_body_wing_look(IntPtr body, int[] index, float[] color);
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] static extern int cm_body_wing(IntPtr body, int side, double[] frame, float[] p, float[] n, double[] joints);
+
+        IntPtr mem, fallsRoom, wingsRoom;
         GCHandle grid;                           // a ground given as a grid is not copied by the library: kept here
         Body kept;                               // the mount, while ridden
-        readonly double[] state = new double[8], at = new double[3], args = new double[6];
+        readonly double[] state = new double[8], at = new double[3], args = new double[16];
 
         /// <summary>The inputs of the next step as numbers (c/clio_motion.h lists them). The properties below set the
         /// usual ones; what is asked for once (a jump, a reload, a bite) is cleared by Step.</summary>
@@ -95,6 +118,8 @@ namespace ClioMotion
         public void Dispose()
         {
             if (mem != IntPtr.Zero) { Marshal.FreeHGlobal(mem); mem = IntPtr.Zero; }
+            if (fallsRoom != IntPtr.Zero) { Marshal.FreeHGlobal(fallsRoom); fallsRoom = IntPtr.Zero; }
+            if (wingsRoom != IntPtr.Zero) { Marshal.FreeHGlobal(wingsRoom); wingsRoom = IntPtr.Zero; }
             if (grid.IsAllocated) grid.Free();
             GC.SuppressFinalize(this);
         }
@@ -197,8 +222,12 @@ namespace ClioMotion
         // ---- changes of what the body is doing (c/clio_motion.h: cm_body_call)
         public bool Call(int call, params double[] a)
         {
-            for (int i = 0; i < 6; i++) args[i] = i < a.Length ? a[i] : 0;
-            return cm_body_call(mem, call, args) == 1;
+            return CallFor(call, a) == 1;
+        }
+        int CallFor(int call, double[] a)
+        {
+            for (int i = 0; i < args.Length; i++) args[i] = i < a.Length ? a[i] : 0;
+            return cm_body_call(mem, call, args);
         }
         public bool EnterSwim() => Call(1);
         public bool LeaveSwim() => Call(2);
@@ -209,6 +238,57 @@ namespace ClioMotion
         public bool Dismount() { bool ok = Call(11); kept = null; return ok; }
         /// <summary>Riding: each step, step the mount first, then the rider.</summary>
         public bool Mount(Body mount) { bool ok = cm_body_mount(mem, mount.mem) != 0; if (ok) kept = mount; return ok; }
+
+        // ---- people: knocked down by a force and up again, over what lies about, on wings. The room it takes (about a
+        // third of a megabyte for falls, a quarter for wings) is made the first time one of these is asked for.
+        void MakeFalls() { if (fallsRoom == IntPtr.Zero) { fallsRoom = Marshal.AllocHGlobal(cm_body_falls_size()); cm_body_give_falls(mem, fallsRoom); } }
+        void MakeWings() { if (wingsRoom == IntPtr.Zero) { wingsRoom = Marshal.AllocHGlobal(cm_body_wings_size()); cm_body_give_wings(mem, wingsRoom); } }
+
+        /// <summary>A push of so many newton-seconds: for a person of 75 kg some 60 a shove in a crowd, 120 a real one,
+        /// 250 a tackle, 500 a car. upAfter: up again after lying still for so many seconds (below 0: he stays down).
+        /// heading: the way to face in the end. fetch: what was dropped is picked up again.</summary>
+        public Knocked Knock(double x, double y, double z, Where where = Where.Chest, double upAfter = 1.2, bool knockedOut = false,
+                             double mass = 0, double steady = 1, double? heading = null, Way way = Way.Any, double pace = 1, bool fetch = true)
+        {
+            MakeFalls();
+            return (Knocked)Math.Max(CallFor(20, new double[] { x, y, z, (int)where, knockedOut ? 1 : 0, mass, steady, upAfter, heading.HasValue ? 1 : 0, heading ?? 0, (int)way, pace, fetch ? 1 : 0 }), 0);
+        }
+        /// <summary>Up from the ground, if he lies there.</summary>
+        public bool GetUp(double? heading = null, Way way = Way.Any, double pace = 1, bool fetch = true)
+        {
+            return CallFor(21, new double[] { heading.HasValue ? 1 : 0, heading ?? 0, (int)way, pace, fetch ? 1 : 0 }) > 0;
+        }
+        /// <summary>What lies about, six numbers each: x and z of its middle, how deep, high and wide it is, its yaw (at
+        /// most 64). What a person sees he steps over or onto; what he does not see he trips over.</summary>
+        public void Things(double[] things) { MakeFalls(); cm_body_things(mem, (things ?? new double[0]).Length / 6, things); }
+        /// <summary>Slippery places, four numbers each: x, z, radius, hold (0.25 wet tiles, 0.12 oil, 0.05 ice; it is 0.7 elsewhere). At most 32.</summary>
+        public void Slippery(double[] places) { MakeFalls(); cm_body_floor(mem, (places ?? new double[0]).Length / 4, places); }
+        /// <summary>heed: how often he sees what lies there, and how careful he is where it is slippery (0..1); steady: how
+        /// well he catches himself (1 as people do); upAfter: up again after so many seconds (below 0: he stays down).</summary>
+        public void Minds(double heed, double steady = 1, double upAfter = 1.2, Way way = Way.Any, double pace = 1, bool fetch = true) { cm_body_minds(mem, heed, steady, upAfter, (int)way, pace, fetch ? 1 : 0); }
+        /// <summary>A model thicker than the stand-in: its surface, five numbers a point (c/clio_motion.h: cm_hull_point; at most 512;
+        /// null: the stand-in's own), which is what he lies on; and how far its chest reaches to the front and to the sides, its
+        /// hips to the side, how thick a forearm is and how high the shoulders stand, in metres: how he holds things.</summary>
+        public int Surface(double[] points) { MakeFalls(); return points == null ? cm_body_hull(mem, -1, null) : cm_body_hull(mem, points.Length / 5, points); }
+        public void Build(double chestFront, double chestSide, double hipSide = 0, double forearm = 0, double shoulders = 0) { cm_body_bulk(mem, new double[] { chestFront, chestSide, hipSide, forearm, shoulders }); }
+        public void PlainBuild() { cm_body_bulk(mem, null); }
+        /// <summary>How many things he has dropped that still lie there.</summary>
+        public int Dropped => cm_body_lost(mem);
+        /// <summary>What happened in the last step, eleven numbers for each: the event (as Event, plus one), leg, Part, kind,
+        /// how hard (m/s), share of the weight, over (1: more than he can catch), x, y, z, last (s). For sound and dust. Returns how many.</summary>
+        public int Happened(double[] numbers) { return cm_body_happened(mem, numbers, numbers.Length / 11); }
+
+        /// <summary>A pair of wings (span in metres, tip to tip; 0: as fits), for a person or in place of a dragon's own.</summary>
+        public bool Wear(Wings kind, double span = 0) { MakeWings(); return CallFor(22, new double[] { (int)kind, span }) == 1; }
+        public bool TakeOffOnWings() => Call(23);
+        public bool ComeDown() => Call(24);
+        /// <summary>The wings worn: how many corners each has, how many numbers its index. False for none.</summary>
+        public bool WingCounts(out int corners, out int indices) { var c = new int[4]; bool has = wingsRoom != IntPtr.Zero && cm_body_wing_counts(mem, c) != 0; corners = c[0]; indices = c[1]; return has; }
+        /// <summary>What stays as long as the kind does: three corners to a face, and r, g, b of each corner (0..1, linear).</summary>
+        public void WingLook(int[] index, float[] colors) { cm_body_wing_look(mem, index, colors); }
+        /// <summary>One wing (0 the right, 1 the left) as it is now: corners and normals, three numbers each, in the library's
+        /// axes or by frame (twelve numbers: three rows of a matrix, then an offset).</summary>
+        public int Wing(int side, double[] frame, float[] corners, float[] normals, double[] joints = null) { return cm_body_wing(mem, side, frame, corners, normals, joints); }
 
         // ---- what came of it
         double[] State() { cm_body_state(mem, state); return state; }

@@ -40,6 +40,22 @@ namespace ClioMotion
         public Transform lookAt;
         [Tooltip("Turn the feet when the target is further than this off the facing (degrees). 0: never.")]
         public float turnToTargetPast = 40f;
+        [Tooltip("People: boxes that lie about and can be tripped over (upright ones; read when the body is made and by SetThings).")]
+        public BoxCollider[] things;
+        [Tooltip("People: how often they see what lies there, and how careful they are where it is slippery. 0: never.")]
+        [Range(0f, 1f)] public float heed = 0.5f;
+        [Tooltip("People: how well they catch themselves. 1: as people do.")]
+        public float steady = 1f;
+        [Tooltip("People: up again after lying still for so many seconds. Below 0: they stay down.")]
+        public float getUpAfter = 1.2f;
+        [Tooltip("People (and the dragon, in place of its own): a pair of wings. TakeOff() and Land() fly them.")]
+        public Wings wings = Wings.None;
+        [Tooltip("Tip to tip, in metres. 0: as fits the body.")]
+        public float wingSpan;
+        [Tooltip("In the air: metres above the ground.")]
+        public float height = 2f;
+        [Tooltip("For the wings: one that shows vertex colours. None: one is looked for.")]
+        public Material wingMaterial;
 
         public Body Body { get; private set; }
         public int JointCount { get; private set; }
@@ -81,6 +97,9 @@ namespace ClioMotion
             if (Body != null) Body.Dispose();
             Body = new Body(character);
             Body.Life(life, Person);
+            if (things != null && things.Length > 0) SetThings(things);
+            Body.Minds(heed, steady, getUpAfter);
+            Wear();
             Body.Step(1.0 / 60);
             Map();
         }
@@ -200,6 +219,103 @@ namespace ClioMotion
 
         public void AimAt(Vector3 local) { Body.Aim(local.z, local.y, local.x); }
 
+        // ---- people: falls, what lies about, wings
+        /// <summary>A push in this object's space, in newton-seconds: for a person of 75 kg some 60 a shove in a crowd,
+        /// 120 a real one, 250 a tackle, 500 a car. He gets up again after getUpAfter seconds.</summary>
+        public Knocked Knock(Vector3 push, Where where = Where.Chest, bool knockedOut = false)
+        {
+            return Body.Knock(push.z, push.y, push.x, where, getUpAfter, knockedOut, 0, steady);
+        }
+        public bool GetUp() { return Body.GetUp(); }
+        public bool TakeOff() { return Body.TakeOffOnWings(); }
+        public bool Land() { return Body.ComeDown(); }
+
+        /// <summary>Boxes that lie about, where they are now (their tilt is not looked at). What a person sees he steps over or
+        /// on to, what he does not see he trips over. Call it again when they have moved; null: nothing lies there.</summary>
+        public void SetThings(BoxCollider[] boxes)
+        {
+            var list = new List<double>();
+            if (boxes != null)
+                foreach (var b in boxes)
+                {
+                    if (b == null) continue;
+                    Vector3 at = transform.InverseTransformPoint(b.transform.TransformPoint(b.center)), s = b.transform.lossyScale;
+                    Vector3 ahead = transform.InverseTransformPoint(transform.position + b.transform.rotation * new Vector3(0, 0, 1));
+                    list.AddRange(new double[] { at.z, at.x, Mathf.Abs(b.size.z * s.z), Mathf.Abs(b.size.y * s.y), Mathf.Abs(b.size.x * s.x), Mathf.Atan2(ahead.x, ahead.z) });
+                }
+            Body.Things(list.ToArray());
+        }
+
+        /// <summary>Slippery places in this object's space: x and z of the middle, radius, and in w what the floor holds there
+        /// (0.25 wet tiles, 0.12 oil, 0.05 ice; it is 0.7 elsewhere).</summary>
+        public void SetSlippery(Vector4[] places)
+        {
+            var list = new List<double>();
+            if (places != null) foreach (var p in places) list.AddRange(new double[] { p.y, p.x, p.z, p.w });
+            Body.Slippery(list.ToArray());
+        }
+
+        Wings worn = Wings.None;
+        float wornSpan;
+        Mesh[] sails;
+        float[] corners, normals;
+        Vector3[] at3, up3;
+        // the library's x forward, y up, z right to this object's space
+        static readonly double[] WingFrame = { 0, 0, 1, 0, 1, 0, 1, 0, 0, 0, 0, 0 };
+
+        void Wear()
+        {
+            worn = wings; wornSpan = wingSpan;
+            foreach (string n in new[] { "wing R", "wing L" })
+            {
+                var old = transform.Find(n);
+                if (old != null) { if (Application.isPlaying) Destroy(old.gameObject); else DestroyImmediate(old.gameObject); }
+            }
+            sails = null;
+            if (worn != Wings.None || Body.WingCounts(out _, out _)) Body.Wear(worn, wingSpan);
+        }
+
+        void MakeSails(int nc, int ni)
+        {
+            var index = new int[ni]; var rgb = new float[3 * nc]; var both = new int[2 * ni]; var colors = new Color[nc];
+            Body.WingLook(index, rgb);
+            for (int i = 0; i < ni; i++) { both[i] = index[i]; both[ni + i] = index[ni - 1 - i]; }      // a sail is seen from both sides
+            for (int i = 0; i < nc; i++) colors[i] = new Color(rgb[3 * i], rgb[3 * i + 1], rgb[3 * i + 2]);
+            corners = new float[3 * nc]; normals = new float[3 * nc]; at3 = new Vector3[nc]; up3 = new Vector3[nc];
+            if (wingMaterial == null)
+                foreach (string n in new[] { "Universal Render Pipeline/Particles/Lit", "Particles/Standard Surface", "Sprites/Default" })
+                {
+                    var s = Shader.Find(n);
+                    if (s != null) { wingMaterial = new Material(s); break; }
+                }
+            sails = new Mesh[2];
+            for (int k = 0; k < 2; k++)
+            {
+                var go = new GameObject(k == 0 ? "wing R" : "wing L");
+                go.transform.SetParent(transform, false);
+                var m = sails[k] = new Mesh();
+                m.MarkDynamic();
+                Lay(k);
+                m.colors = colors; m.triangles = both;
+                go.AddComponent<MeshFilter>().sharedMesh = m;
+                go.AddComponent<MeshRenderer>().sharedMaterial = wingMaterial;
+            }
+        }
+        void Lay(int side)
+        {
+            int nc = Body.Wing(side, WingFrame, corners, normals);
+            for (int i = 0; i < nc; i++) { at3[i] = new Vector3(corners[3 * i], corners[3 * i + 1], corners[3 * i + 2]); up3[i] = new Vector3(normals[3 * i], normals[3 * i + 1], normals[3 * i + 2]); }
+            sails[side].vertices = at3; sails[side].normals = up3; sails[side].RecalculateBounds();
+        }
+        void PoseWings()
+        {
+            if (!Body.WingCounts(out int nc, out int ni)) return;
+            if (sails == null || at3.Length != nc) MakeSails(nc, ni);
+            else for (int k = 0; k < 2; k++) Lay(k);
+        }
+        /// <summary>The corners of a wing (0 the right, 1 the left) as a mesh; null if none is worn.</summary>
+        public Mesh Sail(int side) { return sails != null ? sails[side] : null; }
+
         // ---- every frame
         void Update()
         {
@@ -214,6 +330,9 @@ namespace ClioMotion
             }
             else { Body.NoAim(); Body.Heading = null; }
             Body.Life(life, Person);
+            Body.Minds(heed, steady, getUpAfter);
+            if (wings != worn || wingSpan != wornSpan) Wear();
+            if (wings != Wings.None) Body.Height = height;
             if (lookAt != null) { Vector3 l = transform.InverseTransformPoint(lookAt.position); Body.LookAt(l.z, l.y, l.x); } else Body.LookAnywhere();
             StepAndPose(Mathf.Min(Time.deltaTime, 0.05f));
         }
@@ -224,6 +343,7 @@ namespace ClioMotion
         public void Pose()
         {
             int n = Body.Moves(moves);
+            PoseWings();
             if (n <= 0) return;
             if (n != JointCount || Body.Rig != mappedRig) { Map(); return; }       // another kit in the hands: another rig
             foreach (int j in order)
