@@ -27,3 +27,4 @@ engines/godot/project/.godot/
 *.dll
 *.exe
 c/test_falls
+python/lib/
