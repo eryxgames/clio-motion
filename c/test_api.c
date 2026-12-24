@@ -183,6 +183,50 @@ int main(void) {
     check(head >= 0 && fabs(atan2(-ja[12 * head + 3], ja[12 * head + 5]) - 0.785 * 0.85) < 0.05, "a point to look at turns the head towards it", "life");
     free(a); free(b); free(d);
   }
+  {
+    /* what came with 0.39: knocked down by a force and up again, over what lies about, on wings; a thick chest */
+    void *p = malloc((size_t)cm_body_size()), *falls = malloc((size_t)cm_body_falls_size()), *wings = malloc((size_t)cm_body_wings_size());
+    double v[CM_NIN4] = { 0 }, st[8], j[12 * CM_MAX_JOINTS], hap[11 * CM_MAX_EVENTS], low = 9, high = 0, push[13] = { 240, 0, 30, 0, 0, 0, 1, 0.5, 0, 0, 0, 1, 1 }, log[6] = { 3.0, 0, 0.2, 0.2, 1.7, 0.1 }, ice[4] = { 3.5, 0, 1.2, 0.05 }, wear[2] = { 3, 0 }, bulk[5] = { 0.24, 0.26, 0.25, 0.07, 0.06 }, wj[45];
+    int i, k, n, ev[CM_NEV], thuds = 0, ups = 0, trips = 0, slips = 0, downs = 0, said = 0, c[4], ok = 1, *index;
+    float *q, *m;
+    cm_body_init(p, "person", NULL);
+    check(cm_body_call(p, 20, push) == -1, "with no room for a fall he is not knocked down", "falls");
+    cm_body_give_falls(p, falls); v[0] = 1.3; for (i = 0; i < 90; i++) cm_body_step(p, i ? NULL : v, 1.0 / 60);
+    check(cm_body_call(p, 20, push) == 4 && cm_body_hull(p, -1, NULL) > 20, "240 N s: he falls", "falls");
+    for (i = 0; i < 600; i++) {
+      cm_body_step(p, NULL, 1.0 / 60); cm_body_state(p, st); n = cm_body_joints(p, j); if (n < 0) ok = 0;
+      if (st[5] == 7) { for (k = 0; k < n; k++) if (strcmp(cm_body_joint_name(p, k), "Carry")) low = fmin(low, j[12 * k + 1]); }      /* (the place for a crate is no part of him) */
+      n = cm_body_happened(p, hap, CM_MAX_EVENTS); for (k = 0; k < n; k++) if (hap[11 * k] == CM_EV_THUD && hap[11 * k + 4] > 0) said++;
+      cm_body_events_n(p, ev, CM_NEV); thuds += ev[CM_EV_THUD - 1]; ups += ev[CM_EV_UP - 1];
+    }
+    check(ok && thuds > 2 && said == thuds && ups == 1 && st[5] == 0 && low > 0 && low < 0.15, "meets the ground, no joint under it, and gets up again and walks on", "falls");
+    cm_body_things(p, 1, log); cm_body_minds(p, 0, 1, 0.5, 0, 1, 1); cm_body_reset(p); v[0] = 3.0;
+    for (i = 0; i < 600; i++) { cm_body_step(p, i ? NULL : v, 1.0 / 60); cm_body_events_n(p, ev, CM_NEV); trips += ev[CM_EV_TRIP - 1]; ups += ev[CM_EV_UP - 1]; }
+    check(trips >= 1 && ups == 2, "running he trips over a log he does not see, and gets up", "falls");
+    cm_body_things(p, 0, NULL); cm_body_floor(p, 1, ice); cm_body_reset(p); v[0] = 1.8;
+    for (i = 0; i < 300; i++) { cm_body_step(p, i ? NULL : v, 1.0 / 60); cm_body_events_n(p, ev, CM_NEV); slips += ev[CM_EV_SLIP - 1]; downs += ev[CM_EV_DIE - 1]; }
+    check(slips >= 1 && downs >= 1, "on ice he slips and falls", "falls");
+    cm_body_floor(p, 0, NULL); cm_body_give_wings(p, wings); cm_body_reset(p); v[0] = 1.0;
+    check(cm_body_call(p, 22, wear) == 1, "wings are put on", "wings");
+    for (i = 0; i < 60; i++) cm_body_step(p, i ? NULL : v, 1.0 / 60);
+    check(cm_body_wing_counts(p, c) == 1 && c[0] > 100 && c[0] <= CM_WING_CORNERS && c[1] % 3 == 0 && c[1] <= CM_WING_INDEX && c[2] == 4 && c[3] == 3, "a wing has corners and faces", "wings");
+    q = (float *)malloc((size_t)c[0] * 3 * sizeof *q); m = (float *)malloc((size_t)c[0] * 3 * sizeof *m); index = (int *)malloc((size_t)c[1] * sizeof *index);
+    cm_body_wing_look(p, index, q); for (i = 0; i < c[1]; i++) if (index[i] < 0 || index[i] >= c[0]) ok = 0;
+    check(cm_body_call(p, 23, NULL) == 1, "he takes off", "wings"); v[0] = 5; v[74] = 1; v[75] = 2;
+    for (i = 0; i < 360; i++) {
+      cm_body_step(p, i ? NULL : v, 1.0 / 60); cm_body_state(p, st); high = fmax(high, st[4]); if (cm_body_wing(p, i & 1, NULL, q, m, wj) != c[0]) ok = 0;
+      for (k = 0; k < 3 * c[0]; k++) if (!(fabs(q[k]) < 1e4) || !(fabs(m[k]) < 1.01)) ok = 0;
+    }
+    check(ok && st[5] == 9 && high > 2, "and flies", "wings"); cm_body_call(p, 24, NULL); v[0] = 1;
+    for (i = 0; i < 480; i++) cm_body_step(p, i ? NULL : v, 1.0 / 60);
+    cm_body_state(p, st); check(st[5] == 0 && cm_body_joints(p, j) > 0, "comes down and walks on", "wings");
+    free(q); free(m); free(index);
+    /* a thick chest: the hands are further out in front of it */
+    { double a = 0, b = 0; int r; cm_body_init(p, "soldier", NULL); memset(v, 0, sizeof v); v[24] = 1; v[25] = 1;
+      for (r = 0; r < 2; r++) { double *to = r ? &b : &a; int hd = -1, ch = -1; if (r) cm_body_bulk(p, bulk); cm_body_reset(p); for (i = 0; i < 120; i++) cm_body_step(p, i ? NULL : v, 1.0 / 60); n = cm_body_joints(p, j); for (k = 0; k < n; k++) { if (!strcmp(cm_body_joint_name(p, k), "Hand_R")) hd = k; if (!strcmp(cm_body_joint_name(p, k), "Spine")) ch = k; } *to = hd >= 0 && ch >= 0 ? j[12 * hd] - j[12 * ch] : 0; }
+      check(b > a + 0.05, "a thick chest holds the rifle further out", "bulk"); }
+    free(p); free(falls); free(wings);
+  }
   printf("C interface for other languages (%s): %d characters, %d wrong\n", cm_version(), bodies, bad);
   return bad ? 1 : 0;
 }

@@ -63,6 +63,7 @@ static void make_rig(wing_rig *R, const bones_t *B, double s) {
   v3 S, E, W, far, last, mid = vec(0, 0, 0), back, tips[CM_WING_FINGERS], roots[CM_WING_FINGERS];
   double elbow, most = 0;
   int i, n = B->n;
+  memset(tips, 0, sizeof tips); memset(roots, 0, sizeof roots);
 #define PUT(a) vec((a)[0], (a)[1], (a)[2] * s)
   R->s = s; R->p[0] = S = PUT(B->S); R->p[1] = E = PUT(B->E); R->p[2] = W = PUT(B->W);
   for (i = 0; i < n; i++) {

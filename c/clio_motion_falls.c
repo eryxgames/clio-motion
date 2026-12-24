@@ -99,6 +99,7 @@ int cm_falls_size(void) { return (int)sizeof(fall_t); }
 void cm_give_falls(cm_state *S, void *room) { if (room) memset(room, 0, sizeof(fall_t)); S->falls = (fall_t *)room; }
 void cm_falls_forget(cm_state *S) { fall_t *F = S->falls; if (F) { F->on = 0; F->shove.on = 0; F->n_lost = 0; F->fetch.on = 0; F->fetch.has_two = 0; } }
 int cm_lost(const cm_state *S) { return S->falls ? S->falls->n_lost : 0; }
+int cm_lies_still(const cm_state *S) { return S->mode == CM_MODE_FALL && S->falls && S->falls->asleep; }
 void cm_knock_init(cm_knock *k) { memset(k, 0, sizeof *k); k->steady = 1; k->up = -1; k->rise.pace = 1; }
 void cm_set_things(cm_state *S, const cm_thing *things, int n) { S->things = things; S->n_things = things ? (n < CM_MAX_THINGS ? n : CM_MAX_THINGS) : 0; memset(S->path.saw, 0, sizeof S->path.saw); }
 void cm_set_friction(cm_state *S, cm_terrain_fn friction, void *user) { S->friction = friction; S->friction_user = user; }

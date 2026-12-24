@@ -501,6 +501,7 @@ int cm_knock_down(cm_state *s, const cm_character *ch, const cm_knock *k, cm_ter
 int cm_get_up(cm_state *s, const cm_character *ch, const cm_rise_wish *wish, cm_terrain_fn terrain, void *user);
 /* What was dropped in a fall and still lies there, or is being fetched: how many things. They are in the pose's props. */
 int cm_lost(const cm_state *s);
+int cm_lies_still(const cm_state *s);          /* down, and nothing of him moves any more */
 /* Things that lie about (not copied: they stay where they are; at most CM_MAX_THINGS), what the floor holds at a place (0.7
    dry, 0.25 wet tiles, 0.12 oil, 0.05 ice; 0: dry everywhere), and how he goes about it (0: he sees nothing, stands as people
    do and stays down). Without cm_give_falls he always catches himself. */
@@ -635,12 +636,17 @@ CM_API void cm_body_look(void *body, const double *at);
 CM_API int cm_body_item(const void *body, double out[5]);
 /* A call that changes what the body is doing, by the numbers the recorded runs use: 1 dive in (swim), 2 out of the
    water, 3 take off, 4 land, 5 take hold of a ladder (args: x y0 spacing amp freq phase), 6 let go of it, 7 grab a
-   ledge (args: x y z), 8 place (args: x z heading), 9 stand up, 11 dismount. Returns what the call returns (1 done). */
+   ledge (args: x y z), 8 place (args: x z heading), 9 stand up, 11 dismount. Returns what the call returns (1 done).
+   With room for falls (cm_body_give_falls): 20 knock (args, thirteen: the push x y z in newton-seconds, where 0 chest 1
+   head 2 hips 3 knees, knocked out, mass or 0, steady 1, up again after so many seconds or -1, has heading, heading, way 0
+   any 1 sit 2 knees, pace 1, fetch what was dropped 1; returns 0 not, 1 sways, 2 steps, 3 staggers, 4 falls), 21 get up
+   (args, five: the last five of those; returns the way or 0). With room for wings: 22 wear (args: kind 0 none 1 bat 2
+   dragon 3 feathers, span in metres or 0), 23 take off on them, 24 come down. */
 CM_API int cm_body_call(void *body, int call, const double *args);
 /* Riding: the rider on the mount (0 if it cannot be ridden). Each step, step the mount first, then the rider. */
 CM_API int cm_body_mount(void *rider, void *mount);
 /* out: where it is (x, z), its heading, its speed, its root's height, the mode it is in (0 ground, 1 ladder,
-   2 ragdoll, 3 swim, 4 fly, 5 ledge, 6 ride), whether it lies still (a ragdoll at rest), its kit (0 none). */
+   2 ragdoll, 3 swim, 4 fly, 5 ledge, 6 ride, 7 falling or lying, 8 getting up, 9 in the air on wings), whether it lies still (a ragdoll at rest), its kit (0 none). */
 CM_API void cm_body_state(const void *body, double out[8]);
 /* How many of each kind of event since the last call: out[CM_EV_FIRE - 1] and so on. cm_body_events gives the first
    22 kinds (all there were up to 0.29, so a caller built for those is not written past its end); cm_body_events_n
@@ -671,6 +677,36 @@ CM_API int cm_body_points(void *body, int n, const int *joint, const double *loc
    listed one after another in joint and weight. out as for cm_body_points, from glTF's axes. Returns n, or -1. */
 CM_API int cm_body_skin(void *body, int n, const double *rest, const int *count, const int *joint, const double *weight,
                         const double *frame, double *out);
+/* People knocked down by a force, up again, tripping and slipping, and wings. Each needs room of its own beside the body,
+   as many bytes as its size says, which stays where it is as long as the body is used (NULL takes it away). With room for
+   falls a person's stand-in surface is what he lies on, until cm_body_hull says otherwise. */
+CM_API int cm_body_falls_size(void);
+CM_API void cm_body_give_falls(void *body, void *room);
+CM_API int cm_body_wings_size(void);
+CM_API void cm_body_give_wings(void *body, void *room);
+/* What lies about: n things (copied; at most CM_MAX_THINGS), six numbers each: x and z of the middle, deep, high, wide, yaw.
+   Slippery places: n of them (copied; at most 32), four numbers each: x z radius hold (0.25 wet tiles, 0.12 oil, 0.05 ice;
+   0.7 everywhere else). How somebody goes about them: heed 0..1 (how often he sees a thing, how careful he is on ice),
+   steady (1 as people do), up (up again after so many seconds; below 0: he stays down), way, pace, fetch as for a knock. */
+CM_API void cm_body_things(void *body, int n, const double *things);
+CM_API void cm_body_floor(void *body, int n, const double *places);
+CM_API void cm_body_minds(void *body, double heed, double steady, double up, int way, double pace, int fetch);
+/* A model that is thicker than the stand-in. Its surface, n points of five numbers (part x y z r: cm_hull_point; copied into
+   the room for falls; at most CM_MAX_HULL); n 0: none, below 0: the stand-in's own. And how it holds things (five numbers: cm_bulk_fit;
+   NULL: as the stand-in does). Both stay through a reset. */
+CM_API int cm_body_hull(void *body, int n, const double *points);
+CM_API void cm_body_bulk(void *body, const double *b);
+/* How many things it has dropped that still lie there. And what happened in the last step, eleven numbers for each event, at
+   most n of them: CM_EV_..., leg (-1: none), part (CM_PART_...), kind, hard, share, over, x y z, last. Returns how many. */
+CM_API int cm_body_lost(const void *body);
+CM_API int cm_body_happened(const void *body, double *out, int n);
+/* The wings that are worn: 0 for none, else 1 and out = corners, numbers in the index, fingers on each wing, kind. Their
+   index (three corners to a face, the same for both wings) and colours (r g b of each corner, linear), which stay as long as the
+   kind does. And one wing (0 the right one) as it is now: its corners and normals, three floats each, in the pose's axes or by
+   frame as for cm_body_points; its joints: shoulder, elbow, wrist, then three to each finger. Any of the three may be NULL. */
+CM_API int cm_body_wing_counts(void *body, int out[4]);
+CM_API void cm_body_wing_look(void *body, int *index, float *color);
+CM_API int cm_body_wing(void *body, int side, const double *frame, float *p, float *n, double *joints);
 
 
 #ifdef __cplusplus

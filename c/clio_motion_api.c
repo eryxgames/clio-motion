@@ -3,10 +3,12 @@
 
    CLIo Motion, for other languages: a body behind calls that take and give plain numbers (see clio_motion.h). */
 #include "clio_motion.h"
+#include <stddef.h>
 #include <math.h>
 #include <string.h>
 
 #define MAXW 8
+#define MAXWET 32
 
 typedef struct cm_body {
   const cm_character *ch;
@@ -26,7 +28,27 @@ typedef struct cm_body {
   int seed, looks; double look_at[3];    /* a person's own ways; a point to look at */
   int has_water, dart; double water_level, dive;      /* a level water surface; a fish's burst at the next step; how far under a swimmer wants to be */
   int take, take_hand, take_item, put; double take_at[3], put_at[3];      /* asked for the next step */
+  void *falls, *wings;                   /* room given for them */
+  cm_character own; cm_bulk bulk;        /* the character with a surface or a build of its own */
+  int n_things, n_wet; cm_thing things[CM_MAX_THINGS]; double wet[MAXWET][4]; int has_minds; cm_minds minds;
+  int n_last;                            /* events of the last step */
+  int dressed; cm_wings_now W;
 } cm_body;
+static double floor_hold(double x, double z, void *user) {
+  const cm_body *b = (const cm_body *)user;
+  int i;
+  for (i = 0; i < b->n_wet; i++) { double dx = x - b->wet[i][0], dz = z - b->wet[i][1]; if (dx * dx + dz * dz < b->wet[i][2] * b->wet[i][2]) return b->wet[i][3]; }
+  return 0.7;
+}
+/* the character is the library's until something about it is changed */
+static cm_character *own_ch(cm_body *b) { if (b->ch != &b->own) { b->own = *b->ch; b->ch = &b->own; } return &b->own; }
+/* the surface's points lie behind the room for falls */
+static size_t falls_room(void) { return ((size_t)cm_falls_size() + 15) / 16 * 16; }
+static cm_hull_point *hull_room(cm_body *b) { return (cm_hull_point *)(void *)((char *)b->falls + falls_room()); }
+static void own_hull(cm_body *b, int n) {
+  if (n < 0) n = cm_hull_of(b->ch, hull_room(b));
+  if (n > 0 || b->ch->hull) { cm_character *c = own_ch(b); c->hull = n > 0 ? hull_room(b) : 0; c->n_hull = n > 0 ? n : 0; }
+}
 
 /* how many steps of a flight a point d beyond its first edge has behind it */
 static int steps_at(double d, double deep, int n) { return d < 0 ? 0 : (int)fmin(floor(d / deep) + 1, n); }
@@ -112,7 +134,11 @@ CM_API void cm_body_reset(void *body) {
   if (b->seed) cm_set_seed(&b->S, (unsigned)b->seed);
   memset(&b->P, 0, sizeof b->P); memset(&b->sk, 0, sizeof b->sk); memset(&b->in, 0, sizeof b->in); memset(b->tally, 0, sizeof b->tally);
   b->in.armed = 1;
-  b->has_pose = 0; b->sk_n = 0; b->mount = 0;
+  b->has_pose = 0; b->sk_n = 0; b->mount = 0; b->n_last = 0; b->dressed = 0;
+  if (b->falls) cm_give_falls(&b->S, b->falls);
+  if (b->wings) cm_give_wings(&b->S, b->wings);
+  cm_set_things(&b->S, b->things, b->n_things); cm_set_friction(&b->S, b->n_wet ? floor_hold : 0, b);
+  if (b->has_minds) cm_set_minds(&b->S, &b->minds);
 }
 CM_API int cm_body_init(void *body, const char *character, const double *style) {
   cm_body *b = (cm_body *)body;
@@ -192,7 +218,9 @@ CM_API int cm_body_step(void *body, const double *in, double dt) {
   b->in.has_look = b->looks; c3(b->in.look, b->look_at);
   if (cm_step(&b->S, b->ch, &b->in, &b->style, height, b, dt, &b->P) != 0) return -1;
   for (k = 0; k < b->S.n_events; k++) { int t = b->S.events[k].type; if (t >= 1 && t <= CM_NEV) b->tally[t - 1]++; }
-  b->S.n_events = 0;
+  b->dressed = b->wings ? cm_dress(&b->S, b->ch, &b->style, dt, &b->W) : 0;
+  for (; k < b->S.n_events; k++) { int t = b->S.events[k].type; if (t >= 1 && t <= CM_NEV) b->tally[t - 1]++; }      /* (wings that open or close) */
+  b->n_last = b->S.n_events; b->S.n_events = 0;
   b->has_pose = 1; b->sk_n = 0;
   return 0;
 }
@@ -216,6 +244,18 @@ CM_API int cm_body_call(void *body, int call, const double *args) {
     case 8: if (!args) return -1; cm_place(S, ch, height, b, args[0], args[1], args[2]); return 1;
     case 9: cm_stand(S, ch, height, b); return 1;
     case 11: b->mount = 0; return cm_dismount(S, ch, height, b);
+    case 20: case 21: {
+      cm_knock k;
+      const double *r = call == 20 ? args + 8 : args;
+      if (!args || !b->falls) return -1;
+      cm_knock_init(&k); k.rise.has_to = r[0] != 0; k.rise.to = r[1]; k.rise.way = (int)r[2]; k.rise.pace = r[3]; k.rise.leave = r[4] == 0;
+      if (call == 21) return cm_get_up(S, ch, &k.rise, height, b);
+      c3(k.push, args); k.where = (int)args[3]; k.out = args[4] != 0; k.mass = args[5]; k.steady = args[6]; k.up = args[7];
+      return cm_knock_down(S, ch, &k, height, b);
+    }
+    case 22: return args && b->wings ? cm_wear_wings(S, ch, (int)args[0], args[1]) : -1;
+    case 23: return cm_take_off(S, ch);
+    case 24: return cm_land(S);
   }
   return -1;
 }
@@ -229,7 +269,7 @@ CM_API int cm_body_mount(void *rider, void *mount) {
 CM_API void cm_body_state(const void *body, double out[8]) {
   const cm_body *b = (const cm_body *)body;
   out[0] = b->S.px; out[1] = b->S.pz; out[2] = b->S.h; out[3] = b->S.v; out[4] = b->S.y; out[5] = b->S.mode;
-  out[6] = b->has_pose && b->P.down && b->S.rag.asleep ? 1 : 0; out[7] = b->S.kit;
+  out[6] = b->has_pose && b->P.down && (cm_lies_still(&b->S) || (b->S.mode == CM_MODE_RAGDOLL && b->S.rag.asleep)) ? 1 : 0; out[7] = b->S.kit;
 }
 /* The first 22 kinds, as in every version up to 0.29 (a caller built for those has room for no more). */
 CM_API void cm_body_events(void *body, int *out) {
@@ -349,4 +389,92 @@ CM_API int cm_body_skin(void *body, int n, const double *rest, const int *count,
     framed(frame, x, y, z, out + 3 * k);
   }
   return n;
+}
+CM_API int cm_body_falls_size(void) { return (int)(falls_room() + CM_MAX_HULL * sizeof(cm_hull_point)); }
+CM_API void cm_body_give_falls(void *body, void *room) {
+  cm_body *b = (cm_body *)body;
+  if (!room && b->falls) own_hull(b, 0);
+  b->falls = room; cm_give_falls(&b->S, room);
+  if (room) own_hull(b, -1);
+}
+CM_API int cm_body_wings_size(void) { return cm_wings_size(); }
+CM_API void cm_body_give_wings(void *body, void *room) { cm_body *b = (cm_body *)body; b->wings = room; b->dressed = 0; cm_give_wings(&b->S, room); }
+CM_API void cm_body_things(void *body, int n, const double *things) {
+  cm_body *b = (cm_body *)body;
+  int i;
+  if (n > CM_MAX_THINGS) n = CM_MAX_THINGS;
+  for (i = 0; i < n; i++) { const double *t = things + 6 * i; cm_thing *o = &b->things[i]; o->at[0] = t[0]; o->at[1] = t[1]; c3(o->size, t + 2); o->yaw = t[5]; }
+  b->n_things = n > 0 ? n : 0; cm_set_things(&b->S, b->things, b->n_things);
+}
+CM_API void cm_body_floor(void *body, int n, const double *places) {
+  cm_body *b = (cm_body *)body;
+  if (n > MAXWET) n = MAXWET;
+  if (n > 0) memcpy(b->wet, places, (size_t)n * 4 * sizeof(double));
+  b->n_wet = n > 0 ? n : 0; cm_set_friction(&b->S, b->n_wet ? floor_hold : 0, b);
+}
+CM_API void cm_body_minds(void *body, double heed, double steady, double up, int way, double pace, int fetch) {
+  cm_body *b = (cm_body *)body;
+  memset(&b->minds, 0, sizeof b->minds);
+  b->minds.heed = heed; b->minds.steady = steady; b->minds.up = up; b->minds.rise.way = way; b->minds.rise.pace = pace; b->minds.rise.leave = fetch == 0; b->has_minds = 1;
+  cm_set_minds(&b->S, &b->minds);
+}
+CM_API int cm_body_hull(void *body, int n, const double *points) {
+  cm_body *b = (cm_body *)body;
+  int i;
+  if (!b->falls) return -1;
+  if (n > CM_MAX_HULL) n = CM_MAX_HULL;
+  for (i = 0; i < n; i++) { const double *q = points + 5 * i; cm_hull_point *o = hull_room(b) + i; o->part = (int)q[0]; o->x = q[1]; o->y = q[2]; o->z = q[3]; o->r = q[4]; }
+  own_hull(b, n);
+  return b->ch->n_hull;
+}
+CM_API void cm_body_bulk(void *body, const double *v) {
+  cm_body *b = (cm_body *)body;
+  cm_character *c = own_ch(b);
+  if (v) cm_bulk_fit(c, v[0], v[1], v[2], v[3], v[4], &b->bulk);
+  c->bulk = v ? &b->bulk : 0;
+}
+CM_API int cm_body_lost(const void *body) { return cm_lost(&((const cm_body *)body)->S); }
+CM_API int cm_body_happened(const void *body, double *out, int n) {
+  const cm_body *b = (const cm_body *)body;
+  int i;
+  for (i = 0; i < b->n_last && i < n; i++) {
+    const cm_event *e = &b->S.events[i];
+    double *o = out + 11 * i;
+    int own = e->type == CM_EV_LAND;             /* (where a step came down is in x, y, z) */
+    o[0] = e->type; o[1] = e->leg; o[2] = e->part; o[3] = e->kind; o[4] = e->hard; o[5] = e->share; o[6] = e->over;
+    o[7] = own ? e->x : e->pos[0]; o[8] = own ? e->y : e->pos[1]; o[9] = own ? e->z : e->pos[2]; o[10] = e->last;
+  }
+  return b->n_last < n ? b->n_last : n;
+}
+CM_API int cm_body_wing_counts(void *body, int out[4]) {
+  cm_body *b = (cm_body *)body;
+  if (!b->dressed) { out[0] = out[1] = out[2] = out[3] = 0; return 0; }
+  out[0] = b->W.corners; out[1] = b->W.indices; out[2] = b->W.fingers; out[3] = b->W.kind;
+  return 1;
+}
+CM_API void cm_body_wing_look(void *body, int *index, float *color) {
+  cm_body *b = (cm_body *)body;
+  int i;
+  if (!b->dressed) return;
+  if (index) for (i = 0; i < b->W.indices; i++) index[i] = b->W.index[i];
+  if (color) memcpy(color, b->W.color, (size_t)b->W.corners * 3 * sizeof(float));
+}
+CM_API int cm_body_wing(void *body, int side, const double *frame, float *p, float *n, double *joints) {
+  cm_body *b = (cm_body *)body;
+  double turn[12], o[3];
+  const cm_wing_joints *J;
+  int i, k, s = side ? 1 : 0;
+  if (!b->dressed) return -1;
+  if (frame) { memcpy(turn, frame, 9 * sizeof *turn); turn[9] = turn[10] = turn[11] = 0; }
+  for (i = 0; i < b->W.corners; i++) {
+    const float *a = b->W.p[s] + 3 * i, *c = b->W.n[s] + 3 * i;
+    if (p) { framed(frame, a[0], a[1], a[2], o); for (k = 0; k < 3; k++) p[3 * i + k] = (float)o[k]; }
+    if (n) { framed(frame ? turn : 0, c[0], c[1], c[2], o); for (k = 0; k < 3; k++) n[3 * i + k] = (float)o[k]; }
+  }
+  J = &b->W.joints[s];
+  if (joints) {
+    for (i = 0; i < 3; i++) framed(frame, J->arm[i][0], J->arm[i][1], J->arm[i][2], joints + 3 * i);
+    for (i = 0; i < b->W.fingers; i++) for (k = 0; k < 3; k++) framed(frame, J->finger[i][k][0], J->finger[i][k][1], J->finger[i][k][2], joints + 9 + 9 * i + 3 * k);
+  }
+  return b->W.corners;
 }
