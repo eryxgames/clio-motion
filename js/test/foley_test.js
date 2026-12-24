@@ -44,4 +44,10 @@ for (const n in walks) {
   const T = (o) => F2.hear(Object.assign({ t: 0, type: 'thud', who: 0, far: 5 }, o)), g = (o) => (T(o)[0] || { gain: 0 }).gain; ok(g({ part: 'hip', hard: 3, share: 0.1 }) > 2 * g({ part: 'hip', hard: 1, share: 0.1 }) && g({ part: 'back', hard: 3, share: 0.16 }) > g({ part: 'elbow', hard: 3, share: 0.025 }) && T({ part: 'hand', hard: 3, share: 0.02 })[0].key === 'slap~0', 'a part that goes down is as loud as it is fast and heavy');
   const near = F2.hear({ t: 0, type: 'land', leg: 0, who: 0, down: 0.5, speed: 1.4, far: 3 })[0], F3 = Foley.make({ nature: 'person', legs: 2, seed: 3 }), off = F3.hear({ t: 0, type: 'land', leg: 0, who: 0, down: 0.5, speed: 1.4, far: 14 })[0]; ok(off.send > near.send && off.cut > 0 && off.gain < near.gain, 'further off: softer, duller, and more of the place in it');
 }
+{ // a gun: its shot is what the lab's engine makes of its bullet, louder than a step and short; a shotgun is worked after it
+  const say = (kit, type) => { const f = Foley.make({ nature: 'person', shoe: 'boot', kit, legs: 2, seed: 3 }), ev = f.hear({ t: 1, type, who: 0, far: 5 }); return { f, ev, s: ev[0] && f.sound(ev[0].key, ev[0].i) }; };
+  const step = Foley.make({ nature: 'person', shoe: 'boot', legs: 2, seed: 3 }).hear({ t: 0, type: 'land', leg: 0, who: 0, down: 0.5, speed: 1.4, far: 5 })[0].gain;
+  for (const kit of ['rifle', 'pistols', 'shotgun', 'chaingun', 'rpg']) { const q = say(kit, 'fire'), n = q.s.ch.length; ok(q.ev[0].key.startsWith('shot/') && q.s.how.engine === 'ballistic' && q.ev[0].gain > 1.3 * step && n > 0.1 * SR && n < 0.95 * SR && !q.s.ch.some((x) => x !== x), kit + ': a shot, ' + (n / SR).toFixed(2) + ' s, ' + (20 * Math.log10(q.ev[0].gain / step)).toFixed(0) + ' dB over a step'); }
+  ok(say('shotgun', 'fire').ev.length === 3 && say('hands', 'fire').ev.length === 0 && say('rifle', 'reload').ev.length === 1, 'a shotgun is worked after its shot, empty hands do not fire');
+}
 console.log(bad ? bad + ' FAILED' : 'foley: all passed'); process.exit(bad ? 1 : 0);

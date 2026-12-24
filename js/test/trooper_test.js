@@ -19,12 +19,13 @@ for (const k of ['shotgun', 'rpg', 'flamer']) ok(!M.kitFits(M.CHARACTERS.person,
 ok(JSON.stringify(B.kitsKept(M.CHARACTERS.soldier)) === JSON.stringify(ARMS) && B.kitsKept(M.CHARACTERS.commando).length === 1, 'the soldier\'s templates and clips are kept for every weapon');
 for (const id of BODIES) {
   // ---- the shotgun
-  { const shots = [], ev2 = []; let pump = 0, atShot = 9, grip = 0, bad = false, lean = 0, muz = [];
+  { const shots = [], ev2 = []; let pump = 0, rest = 0, atShot = 9, grip = 0, bad = false, lean = 0, muz = [];
     const S = run(id, (t, S2) => ({ armed: true, kit: 'shotgun', aim: ahead(S2), fire: t >= 3 && t < 12, speed: t < 2.5 ? 1.2 : 0 }), 12.5, (p, S2, t, ev) => {
       if (!fin(p)) bad = true;
       ev.forEach(e => { if (e.type === 'fire') { shots.push(t); atShot = Math.min(atShot, 9); } if (e.type === 'reload' || e.type === 'loaded') ev2.push([e.type, t]); });
       if (t > 2.6) { const w = p.props[0]; grip = Math.max(grip, dist(p.arms[0].hand, w.grip)); lean = Math.max(lean, Math.abs(Math.atan2(S2.local.u[0], S2.local.u[1])));
-        if (!S2.act) { const d = dist(p.arms[1].hand, w.fore); pump = Math.max(pump, d); if (shots.length && Math.abs(t - shots[shots.length - 1]) < 0.02) atShot = Math.min(atShot, d); muz.push(S2.local.props[0].muzzle[1] - S2.gRef.x); } } });
+        if (!shots.length) rest = dist(p.arms[1].hand, w.fore);      // (an arm too short for it takes the fore-end a little nearer)
+        if (!S2.act) { const d = dist(p.arms[1].hand, w.fore) - rest; pump = Math.max(pump, d); if (shots.length && Math.abs(t - shots[shots.length - 1]) < 0.02) atShot = Math.min(atShot, d); muz.push(S2.local.props[0].muzzle[1] - S2.gRef.x); } } });
     const gaps = shots.slice(1, 8).map((t, i) => t - shots[i]), tag = id + ' shotgun: ';
     ok(!bad && S.kit === 'shotgun' && S.local.props[0].kind === 'shotgun', tag + 'in hand');
     ok(shots.length >= 9 && Math.abs(shots[0] - 3) < 0.02 && gaps.every(g => g > 0.68 && g < 0.76), tag + 'a shot at once, then one every ' + gaps[0].toFixed(2) + ' s');

@@ -157,7 +157,7 @@
     }
 
     // ------------------------------------------------------------ a person in the air
-    function self(S) { function copy(o) { if (Array.isArray(o)) return o.map(copy); if (o && typeof o === 'object') { var r = {}, k; for (k in o) r[k] = copy(o[k]); return r; } return o; } var skip = { pose: 1, local: 1, events: 1, asked: 1, stats: 1, breath: 1, wear: 1, wings: 1, air: 1, soar: 1 }, w = {}, k; for (k in S) if (S.hasOwnProperty(k) && !skip[k]) w[k] = copy(S[k]); w.events = []; w.pose = w.local = w.stats = null; return w; }
+    function self(S) { function copy(o) { if (Array.isArray(o)) return o.map(copy); if (o && typeof o === 'object') { var r = {}, k; for (k in o) r[k] = copy(o[k]); return r; } return o; } var skip = { pose: 1, local: 1, events: 1, asked: 1, stats: 1, breath: 1, wear: 1, wings: 1, air: 1, soar: 1, eased: 1, raw: 1 }, w = {}, k; for (k in S) if (S.hasOwnProperty(k) && !skip[k]) w[k] = copy(S[k]); w.inner = true; w.events = []; w.pose = w.local = w.stats = null; return w; }
     // between two poses a bone is a little short: the knees and elbows are put where they belong
     function between(a, b, t, ch) {
       var o = M.blendPose(Object.assign({}, a, { props: null }), b, t); ['u', 'cu', 'hu', 'f', 'side', 'gaze', 'look', 'hside'].forEach(function (k) { if (o[k]) o[k] = unit(o[k]); }); o.legs.forEach(function (l, i) { var j = M.ik2(l.hip, l.ankle, ch.legs[i].upper, ch.legs[i].lower, sub(l.knee, mix(l.hip, l.ankle, 0.5))); l.knee = j.mid; }); o.arms.forEach(function (r) { r.elbow = M.ik2(r.shoulder, r.hand, ch.arms.upper, ch.arms.lower, sub(r.elbow, mix(r.shoulder, r.hand, 0.5))).mid; }); o.props = b.props; return o;

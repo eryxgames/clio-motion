@@ -93,10 +93,16 @@
     var hold = holds(pose, { onLedge: !!(S && S.mode === 'ledge') }), act = S && S.act, run = S && S.stats ? S.stats.run || 0 : 0, v = S ? S.v || 0 : 0, out = [], k, i;
     var guard = S && S.guard ? clamp(S.guard.x, 0, 1) : 0, air = S ? S.airB || 0 : 0, hit = S && S.flinch ? clamp(2.2 * Math.abs(S.flinch.x), 0, 1) : 0, moving = clamp(v / 1.2, 0, 1); life = life || 0;
     for (k = 0; k < 2; k++) {
-      var q = hold[k], own = H.own[k], free = 1 - q.hold, want = SHAPES.ease, speed = 9, kind = '', I = H.idle[k];
+      var q = hold[k], own = H.own[k];
+      // taking hold and letting go take a moment: the palm comes to a thing as the hand gets there, and leaves it by degrees
+      if (act && act.name === 'take' && act.got == null && !(q.hold > 0) && (act.hand === k || act.hand < 0 && !k)) q = { kind: ITEM[act.kind] || 'pinch', hold: smooth(0.45, 1, act.hop ? act.r : act.t / act.tc), thumb: [0, 1, 0] };
+      var A = H.at || (H.at = [{ x: 0, v: 0, q: null }, { x: 0, v: 0, q: null }]), at = A[k]; if (first || !at.q) { at.x = q.hold; at.v = 0; } if (q.hold > 0 || !at.q) at.q = { kind: q.kind, hold: q.hold, thumb: q.thumb };
+      if (dt > 0) { var nh = Math.max(1, Math.ceil(dt * 120 - 0.01)), hh = dt / nh; while (nh-- > 0) { at.v += (900 * (q.hold - at.x) - 60 * at.v) * hh; at.x += at.v * hh; } at.x = clamp(at.x, 0, 1); } if (at.x < 1e-3 && !(q.hold > 0)) { at.x = 0; at.v = 0; }
+      q = { kind: q.hold > 0 ? q.kind : at.x > 0 ? at.q.kind : '', hold: at.x, thumb: q.hold > 0 ? q.thumb : at.q.thumb };
+      var free = 1 - q.hold, want = SHAPES.ease, speed = 9, kind = '', I = H.idle[k];
       // at ease: some people's hands are more closed than others'; a runner's half close, one more than another; a walker's lag behind the arm
       want = blend(want, SHAPES.loose, clamp(0.16 * H.close + run * (0.75 + 0.35 * H.runs), -0.3, 1.1));
-      want = blend(want, SHAPES.fist, clamp(run * (H.runs - 0.55), 0, 0.4));
+      want = blend(want, SHAPES.fist, clamp(run * (H.runs - 0.55), 0, 0.4)); if (S && S.manner) want = blend(want, SHAPES.fist, 0.8 * S.manner.fist * (1 - 0.4 * run));
       if (S && !pose.down) { var lag = 0.07 * moving * (1 - 0.5 * run) * Math.sin(2 * Math.PI * (S.phase + 0.5 * k) + 0.9); for (i = 0; i < 12; i++) want[i] += lag; }
       for (i = 0; i < 4; i++) { want[3 * i] += 0.05 * own[i]; want[3 * i + 1] += 0.07 * own[i]; }
       // restless hands: each finger drifts by itself; now and then a hand closes and opens, the thumb rubs the finger, the fingers drum, or the hand is stretched

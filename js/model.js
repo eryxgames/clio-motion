@@ -25,7 +25,7 @@
      .pose(pose, S)    each node's move from the rest pose: { q: [quaternions x y z w], t: [places] }, in the character's axes and metres
      .matrices(moves)  each node's matrix in the file's own world, the body in place there (its forward is the file's)
      .matrices(moves, frame)      the same in the world of the pose: frame 'world' (the core's axes, the file's metres)
-     .bake(clips, o)   the .glb again with these clips in it: model.bake(model.record(GaitBake(...), { seed: 7 }))
+     .bake(clips, o)   the .glb again with these clips in it: model.bake(model.record(GaitBake(...), { seed: 7, manner: 'trained man', much: 1 }))
    Hands at rest are as restless as S.lifeNow says (1 if unsaid; give it st.life): js/hands.js */
 (function (root, factory) { if (typeof module === 'object' && module.exports) module.exports = factory(require('./hands.js'), require('./fingers.js'), require('./creature.js')); else root.ClioModel = factory(root.ClioHands, root.ClioFingers, root.ClioCreature); })(typeof self !== 'undefined' ? self : this, function (Hands, Fingers, Creature) {
   'use strict';
@@ -282,7 +282,7 @@
       ch.L = base.L + fit.foot.ah - bl.foot.ah; ch.rootHeight = base.rootHeight + fit.foot.ah - bl.foot.ah; ch.thick = fit.thick; if (fit.hull) ch.hull = fit.hull;
       if (fit.deep) {      // how thick the chest and how broad the hips are, for what is held in front of them and beside them
         var band = function (a, lo, hi) { var m = 0; a.forEach(function (x, i) { var y = fit.wideFrom + (i + 0.5) / a.length * (fit.wideTo - fit.wideFrom); if (y > lo && y < hi) m = Math.max(m, x); }); return m; };
-        M.bulk(ch, { front: band(fit.deep.front, fit.torso - 0.32, fit.torso), wide: band(fit.wide, fit.torso - 0.32, fit.torso - 0.04), hip: band(fit.wide, -0.30, 0.10), arm: fit.armR, top: fit.shoulderTop });
+        M.bulk(ch, ch.broad = { front: band(fit.deep.front, fit.torso - 0.32, fit.torso), wide: band(fit.wide, fit.torso - 0.32, fit.torso - 0.04), hip: band(fit.wide, -0.30, 0.10), arm: fit.armR, top: fit.shoulderTop });
       }
 
       var model = {
@@ -470,7 +470,7 @@
             if (dot(flat, kf) < 0) flat = mul(flat, -1); flat = fl > 0.02 ? unit(mix(kf, unit(flat), smooth(0.1, 0.4, fl)), kf) : kf;
             // lying down there is no level to go by: the foot lies across the hinge of the knee
             var fs = L.across && pose.down ? unit(mix(unit(off(L.across, fd)), [-flat[2], 0, flat[0]], calm)) : [-flat[2], 0, flat[0]], td = unit(sub(L.toe, L.ball)), qf = frame(fd, fs), qt = frame(td, fs);
-            set[l.foot] = qmul(qf, R0['f' + k]); if (l.toe != null) set[l.toe] = qmul(dot(td, fd) > 0.2 ? qt : qf, R0['f' + k]);
+            set[l.foot] = qmul(qf, R0['f' + k]); if (l.toe != null) { set[l.toe] = qmul(dot(td, fd) > 0.2 ? qt : qf, R0['f' + k]); if (S && S.eased && M.easeTurn) set[l.toe] = qmul(set[l.foot], M.easeTurn(S, 't' + k, qmul(qinv(set[l.foot]), set[l.toe]), 0.8)); }
           } else set[l.foot] = set[l.lower];
         }
         // what is not set follows what it hangs from; places are worked out from the hips down
@@ -535,26 +535,35 @@
             }
             return x;
           }
+          /* An arm all but straight has no hinge to go by, and what is worked out for it can turn over from one moment to the next. An
+             upper arm does not: it goes round its own length no faster than so many radians a second. */
+          var RL = S && S.eased && M.easeTurn && S.now != null ? S.eased.roll || (S.eased.roll = [null, null]) : null, was1 = RL && RL[k], gone = was1 ? S.now - was1.t : 1, roll = RL && gone < 0.1 && gone > -1e-9 && S.eased.k > 0 ? function (h, d) {
+            var p = unit(off(turn(top, was1.h), d), h), an = Math.atan2(dot(cross(p, h), d), dot(p, h)), mx = 16 * gone; if (Math.abs(an) <= mx) return h; return turn(about(d, an < 0 ? -mx : mx), p);
+          } : null;
           for (var pass = 0; pass < (reach0 ? 5 : 1); pass++) {
             var two = M.ik2(sh0, hand, lu, lw, sub(el, mix(sh0, hand, 0.5)));
             du = unit(sub(two.mid, sh0)); df = unit(sub(two.end, two.mid));
             // the hinge of the elbow: from the bend itself; for an arm nearly straight, from the way an arm in that direction bends
             var hx = cross(du, df), bent = len(hx), be = hang(du, ct, cf); hin = unit(cross(du, be));
             if (bent > 0.02) hin = unit(mix(hin, mul(hx, 1 / bent), smooth(0.08, 0.4, bent)), hin);
+            if (roll) hin = roll(hin, du);
             /* the forearm turns the palm. The more level it is, the more the thumb is on top; hanging, the palm is turned a little
                back; and round something held, the thumb lies along it. The skin shares the turn between the forearm and the hand */
             q2 = qmul(frame(df, hin), qinv(R0['al' + k])); var level = smooth(0.25, 0.8, len(off(df, ct))), thumb0 = cross(hin, df);
-            pro = towards(ct) * level - sg * 0.35 * (1 - level) * (1 - h);
+            pro = towards(ct) * level - sg * (0.35 + 0.40 * (S && S.manner ? S.manner.fist : 0)) * (1 - level) * (1 - h);
             if (hh.thumb && h > 0) pro = lerp(pro, towards(hh.thumb), h * smooth(0.15, 0.5, len(off(unit(hh.thumb), df))));
             qw = qmul(about(df, pro), q2);
             if (reach0 && pass < 4) hand = mix(hand, mix(loose, sub(held, turn(qmul(qw, about(across, F19[18])), add(mul(a.along, reach0[0] * a.palmLen), mul(a.palm, reach0[1] * a.palmLen)))), h), pass ? 0.65 : 1);
           }
+          if (RL && (!was1 || gone > 0 || !roll)) RL[k] = { t: S.now, h: turn(qinv(top), hin) };
           function towards(d) { var e = off(d, df), l = len(e); return l > 1e-6 ? clamp(Math.atan2(dot(cross(thumb0, e), df), dot(thumb0, e)), -1.5, 1.5) : 0; }
           set[a.upper] = qmul(frame(du, hin), qinv(R0['au' + k]));
           set[a.lower] = qmul(about(df, 0.5 * pro), q2);
           var wv = S && calm > 0 ? Math.sin(2 * PI * (S.phase + 0.5 * k) + 0.6) * 0.10 * (1 - h) * clamp((S.v || 0) / 1.2, 0, 1) * calm : 0;
           // the wrist: loose, it trails the swing of the arm
           set[a.hand] = qmul(qw, about(across, F19[18] + wv));
+          // where the elbow or the grip has changed its mind, that is taken gently (js/ease.js)
+          if (S && S.eased && M.easeTurn) { var tq = qinv(top); set[a.upper] = qmul(top, M.easeTurn(S, 'u' + k, qmul(tq, set[a.upper]), 0.5)); set[a.lower] = qmul(top, M.easeTurn(S, 'l' + k, qmul(tq, set[a.lower]), 0.6)); set[a.hand] = qmul(top, M.easeTurn(S, 'h' + k, qmul(tq, set[a.hand]), 0.8)); }
           // leant on: the palm on the ground, the fingers forward
           if (ap.press) set[a.hand] = slerp(set[a.hand], qmul(frame(unit(off(ap.press.way, ap.press.up)), mul(ap.press.up, -1)), qinv(frame(a.along, a.palm))), ap.press.on);
           a.fingers.forEach(function (f, fi) {

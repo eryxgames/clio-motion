@@ -110,6 +110,11 @@
         var f = w.floor === 'wood' && i % 7 ? 'plank' : w.floor, p = { kind: 'footsteps', ftFoot: w.foot || (w.nature === 'person' ? SHOES[w.shoe] : NATURES[w.nature]).foot, ftSurface: f, ftMass: Math.max(0.5, w.mass * (w.legs > 2 ? 2 / w.legs : 1) / Math.pow(w.pitch, 3)), ftSteps: 1, ftGait: w.fast ? 'run' : 'walk', ftGear: 0, ftDist: 1, env: 'none', ground: 0 }, x = B.renderRaw(B.merge(B.DEFAULTS, p), w.seed * 1000 + i), e = x.events.filter(function (q) { return q.k === 'impact'; })[0], o = new Float32Array(x.L.length), k;
         for (k = 0; k < o.length; k++) o[k] = 0.5 * (x.L[k] + x.R[k]) * x.peakPa; if (NATURES[w.nature].dull) o = filter(filter(o, 'low', NATURES[w.nature].dull), 'low', 1.3 * NATURES[w.nature].dull); o = level2(o); o.hit = e ? e.t : 0; how.engine = 'ballistic'; how.params = p; how.seed = w.seed * 1000 + i; return o;
       },
+      // a gun as the one who holds it hears it: what leaves the muzzle, and no bullet passing by
+      shot: function (r, w, T, i, how) {
+        var G = GUNS[w.what] || GUNS.rifle, p = { D: 0, miss: 1.4, v0: G[0], cal: G[1], mass: G[2], lenRatio: G[3], target: 'none', env: 'none', ground: 0.3, trimWake: -24 }, x = B.renderRaw(B.merge(B.DEFAULTS, p), w.seed * 1000 + i), e = x.events.filter(function (q) { return q.k !== 'end'; })[0], a = Math.max(0, Math.round(((e ? e.t : 0) - 0.004) * SR)), n = Math.min(x.L.length - a, Math.round(G[4] * SR)), o = new Float32Array(n), k;
+        for (k = 0; k < n; k++) o[k] = 0.5 * (x.L[a + k] + x.R[a + k]) * x.peakPa * Math.min(1, (n - k) / (0.5 * n)); o = level2(o); o.hit = e ? Math.min(e.t, 0.004) : 0; how.engine = 'ballistic'; how.params = p; how.seed = w.seed * 1000 + i; return o;
+      },
       // the heel's edge on a hard floor, and the ball of the foot after it
       heel: function (r, w) { var o = new Float32Array(0.3 * SR), f = w.floor === 'wood' ? ['wood', 2.1] : w.floor === 'metal' ? ['steel', 1.1] : ['concrete', 0.8], t = w.floor === 'metal' ? 0.05 : 1, q = { maxModes: 5, noGrains: true, t60Scale: t }, h = w.heel || 1, sc = f[1] * (0.92 + 0.16 * r()) / h * w.pitch, roll = (w.fast ? 0.035 : 0.078) * w.roll; into(o, filter(hit(f[0], sc, r, q), 'low', 2900 / h), 0, 1); into(o, filter(hit(f[0], 0.85 * sc, r, q), 'low', 1700 / h), roll + 0.02 * r(), 0.30 + 0.22 * r()); o.hit = 0; return o; },
       // a bare sole on a hard floor: flat and soft, the air pressed out from under it, and then the toes
@@ -183,6 +188,9 @@
     function bubble(o, at, a, g, r) { var f = 3.26 / a, d = 0.13 / a + 0.0072 * Math.pow(a, -1.5), n = Math.min(Math.round(5 / d * SR), o.length), s = Math.round(at * SR), ph = 0, up = 0.1 * r() * d, i; for (i = 0; i < n && s + i < o.length; i++) { var t = i / SR; ph += f * (1 + up * t) / SR; o[s + i] += g * Math.min(1, i / 40) * Math.sin(TAU * ph) * Math.exp(-d * t); } }
     // what the core's other events sound like: [sound, dB against a step]
     var DEEDS = { impact: ['blow', 5], hit: ['blow', 5], strike: ['blow', 3], fall: ['flop', 6], drop: ['blow', 3], punch: ['whoosh', -9], throw: ['whoosh', -10], knock: ['blow', 5], jump: ['swing', -12], grab: ['pat', -12], take: ['pat', -12], grip: ['pat', -14], fetched: ['clatter', -13], slip: ['whoosh', -13], place: ['knock', -8], putdown: ['knock', -8], splash: ['splash', 2] };
+    // guns: m/s, mm, kg, how many times as long as it is thick, seconds that are heard; and how loud against a step (far less than in life, or no step could be heard)
+    var GUNS = { rifle: [900, 5.7, 0.004, 4, 0.5], pistol: [300, 11.4, 0.0149, 1.5, 0.4], shotgun: [400, 18.5, 0.032, 1.2, 0.7], chaingun: [840, 7.8, 0.0095, 4, 0.35], launcher: [120, 60, 1.6, 4, 0.9] };
+    var SHOTS = { rifle: ['rifle', 8], pistols: ['pistol', 7], shotgun: ['shotgun', 11], chaingun: ['chaingun', 6], chainguns: ['chaingun', 6], rpg: ['launcher', 12] };
     var MANY = 6, TIMES = [0.1, 0.14, 0.2, 0.28, 0.4, 0.56, 0.8, 1.1, 1.6, 2.2, 3.1];
 
     function make(o) {
@@ -194,7 +202,7 @@
       var VOICES = Math.min(w.legs, 6), takes = w.legs > 2 ? 4 : MANY, vr = B.rng(w.seed * 131 + 7), voice = [], vi; for (vi = 0; vi < VOICES; vi++) { var wide = w.legs > 2 ? 1 : 0.5; voice.push({ pitch: 1 + wide * 0.11 * ((vi * 2 % VOICES) / Math.max(VOICES - 1, 1) * 2 - 1) + wide * 0.03 * (vr() - 0.5), dB: wide * 2.6 * (vr() - 0.5), roll: 0.72 + 0.56 * vr(), late: 0.005 * vr() }); }
       function many(key) { return key.indexOf('~') > 0 ? takes : MANY; }
       function want(a) { return a <= 0 ? 0 : db((a - 0.5) * 24); }      // 0: off, 0.5: as meant, 1: 12 dB more
-      function place(key) { var u = key.split('~'), p = u[0].split('/'), q = {}, k; for (k in w) q[k] = w[k]; if (u[1]) { var V = voice[+u[1]]; q.pitch = V.pitch; q.roll = V.roll; q.high = w.high * V.pitch; q.low = w.low * V.pitch; } if (p[1] && p[1] in FLOORS) q.floor = p[1]; if (p[2] === 'fast') q.fast = true; return q; }
+      function place(key) { var u = key.split('~'), p = u[0].split('/'), q = {}, k; for (k in w) q[k] = w[k]; if (u[1]) { var V = voice[+u[1]]; q.pitch = V.pitch; q.roll = V.roll; q.high = w.high * V.pitch; q.low = w.low * V.pitch; } if (p[1] && p[1] in FLOORS) q.floor = p[1]; q.what = p[1]; if (p[2] === 'fast') q.fast = true; return q; }
       // a sound of the pool, as strong as every other of its key on average: 1 is the strength of a step
       F.sound = function (key, i) {
         i = i % many(key); var s = pool[key] || (pool[key] = []); if (s[i]) return s[i]; var p = key.split('~')[0].split('/'), how = { sound: p[0] }, T = +p[1] || 0, n = 0; for (var c = 0; c < key.length; c++) n = (n * 31 + key.charCodeAt(c)) % 65521;
@@ -271,6 +279,10 @@
           if (S1) { var k9 = S1[0] === 'floor' ? keyOf('floor', fl, false, 0) : S1[0]; out.push(event(m, k9, S1[1] + (m.part === 'foot' ? FLOORS[fl] : 0.5 * FLOORS[fl]) + 20 * Math.log(clamp((m.hard || 0.4) / 0.4, 0.4, 2)) / Math.LN10, 'steps', g)); if (m.part !== 'hand' && !hardFloor.test(fl)) out.push(event(m, keyOf('floor', fl, false, 0), -14 + FLOORS[fl], 'steps', g)); }
           if (bw && m.type !== 'up' && swing) { var ru = event(m, swing[0] + '/0.56', swing[1] + 11, 'body', g * bw); ru.t += 0.04; ru.x *= 0.7; out.push(ru); }
           if (b9 && man && (m.type === 'rise' || m.type === 'up' || me.sets === 3)) { var ef = event(m, 'breath/' + (m.type === 'rise' ? '1.1' : '0.8'), m.type === 'up' ? -24 : -26, 'breath', g * b9); ef.t += m.type === 'rise' ? 0.10 : 0.02; ef.x *= 0.5; out.push(ef); }
+        } else if (m.type === 'fire') {
+          var b1 = lead > 0.5 ? want(w.body) : 0, gn = SHOTS[w.kit]; if (gn) { out.push(event(m, 'shot/' + gn[0], gn[1], 'deeds', g)); if (w.kit === 'shotgun') [0.24, 0.42].forEach(function (t, e) { var q = event(m, 'clank', e ? -9 : -12, 'body', g * b1); q.t += t * (w.slow ? 4 : 1); out.push(q); }); }
+        } else if (m.type === 'reload' || m.type === 'loaded') {
+          out.push(event(m, m.type === 'reload' ? 'sling' : 'clank', m.type === 'reload' ? -9 : -8, 'deeds', g));
         } else if (DEEDS[m.type]) { var d = DEEDS[m.type], key2 = d[0] === 'swing' ? swing ? swing[0] + '/0.4' : 'whoosh' : d[0]; if (key2 === 'splash') key2 = 'splash/water'; out.push(event(m, key2, d[1], 'deeds', g)); }
         return out;
       };

@@ -6,7 +6,7 @@
      o { nature, floor, space, mass, body, breath, room, seed, lufs, focus: 'all' or 'lead', file, date, author }              */
 (function (root, factory) { if (typeof module === 'object' && module.exports) module.exports = factory(); else root.ClioSoundSheet = factory(); })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
-  var FLOOR = { flat: 'concrete', rough: 'dirt', stairs: 'wood', hills: 'grass' }, VERSION = '0.39.0';
+  var FLOOR = { flat: 'concrete', rough: 'dirt', stairs: 'wood', hills: 'grass' }, VERSION = '0.40.0';
   return function (Foley) {
     // what a model is likely to be made of, by its name and kind
     function guess(m) { if (!m || m.kind === 'person') return 'person'; if (m.kind === 'machine') return (m.legs || []).length > 4 || m.height > 1.4 ? 'hydraulic' : 'servo'; return (m.legs || []).length > 4 ? 'insect' : 'beast'; }

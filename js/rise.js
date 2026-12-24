@@ -188,8 +188,8 @@
       var d = sub(at, w.pose.legs[R.stand.f].ankle); M.place(w, ch, env, w.px + d[0], w.pz + d[2], h); for (i = 0; i < 24; i++) M.step(w, ch, one, st, env, 1 / 60); w.events.length = 0; w.t = S.t; return w;
     }
     // another of him, to go on by itself; and back into the first
-    function self(S) { var skip = { fall: 1, pose: 1, local: 1, events: 1, asked: 1, stats: 1, breath: 1, lost: 1, fetch: 1, shove: 1, wear: 1, wings: 1, air: 1, soar: 1 }, w = {}, k; for (k in S) if (S.hasOwnProperty(k) && !skip[k]) w[k] = copy(S[k]); w.events = []; w.pose = w.local = w.stats = w.fall = w.shove = w.lost = w.fetch = null; return w; }
-    function take(S, w) { var ev = S.events, br = S.breath, t = S.t, k; for (k in w) if (w.hasOwnProperty(k)) S[k] = w[k]; S.events = ev; S.breath = br; S.t = t; }
+    function self(S) { var skip = { fall: 1, pose: 1, local: 1, events: 1, asked: 1, stats: 1, breath: 1, lost: 1, fetch: 1, shove: 1, wear: 1, wings: 1, air: 1, soar: 1, eased: 1, raw: 1 }, w = {}, k; for (k in S) if (S.hasOwnProperty(k) && !skip[k]) w[k] = copy(S[k]); w.events = []; w.pose = w.local = w.stats = w.fall = w.shove = w.lost = w.fetch = null; w.inner = true; return w; }      // (inner: his standing self, whose pose is not the one that is eased)
+    function take(S, w) { var ev = S.events, br = S.breath, t = S.t, k; for (k in w) if (w.hasOwnProperty(k) && k !== 'inner') S[k] = w[k]; S.events = ev; S.breath = br; S.t = t; }
     function calm(inp, R) { var o = { speed: 0, kit: inp.kit }; if (inp.armed != null) o.armed = inp.armed; if (inp.look) o.look = inp.look; if (R.bare) o.armed = false; return o; }
 
     // ------------------------------------------------------------ begin

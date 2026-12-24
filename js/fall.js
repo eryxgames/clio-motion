@@ -85,10 +85,11 @@
       o[HEAD] = p.head.slice(); return o;
     }
     function down(S, ch, env, b) {
+      if (S.raw) { S.pose = S.raw; S.raw = null; }      // (from where the rules have him, not from where he is drawn)
       var p0 = S.pose, dt = 1 / 240, m = massOf(ch, b), g = ch.L / 0.92, i, k;
       // one short step more shows how fast each part is going
       var a = points(p0), props = (p0.props || []).map(function (w) { return { o: w.o.slice(), m: w.muzzle.slice() }; }), ev = S.events.length, was = S.asked || {}, one = { speed: S.v, kit: S.kit, armed: ch.id === 'soldier' }; ['steer', 'heading', 'dir', 'crouch', 'aim', 'look', 'guard', 'armed', 'kit'].forEach(function (k) { if (was.inp && was.inp[k] != null) one[k] = was.inp[k]; }); S.shove = null;
-      M.step(S, ch, one, was.st || { bounce: 1, stride: 1, arm: 1, lean: 1, step: 1, snap: 0.3 }, env, dt); S.events.length = ev;
+      M.step(S, ch, one, Object.assign({}, was.st || { bounce: 1, stride: 1, arm: 1, lean: 1, step: 1, snap: 0.3 }, { ease: 0 }), env, dt); S.events.length = ev;
       var p = S.pose, c = points(p), F = { P: [], B: [], t: 0, still: 0, asleep: false, m: m, g: g, out: !!b.out, frame: { ox: 0, px: 0, pz: 0, c: 1, s: 0, h: 0 }, tone: 1, met: 0, h0: S.h, rods: [], worn: [], rest: {}, hurt: b.at || 'chest', seed: 0, slick: 1, then: b.up != null && b.up !== false ? Object.assign({ after: b.up === true ? 0.6 : +b.up }, b.rise || {}) : null };
       for (i = 0; i < N0; i++) { var v = mul(sub(c[i], a[i]), 1 / dt), l = len(v); if (l > 9) v = mul(v, 9 / l); F.P.push({ p: grain3(c[i]), q: c[i].slice(), v: grain3(v), m: SHARE[i] * m, w: 1 / (SHARE[i] * m), r: ROUND[i] * g, mu: GRIP[i], part: PART[i], on: 0, off: 9, hard: 0 }); }
       function bone(x, y) { F.B.push([x, y, len(sub(c[x], c[y]))]); }
@@ -106,7 +107,7 @@
       (p.props || []).forEach(function (w, k) {
         if (w.stow > 0.5) { F.worn.push({ w: w, l: inside(fr, w, p.chest) }); return; }
         var was = props[k] || { o: w.o, m: w.muzzle }, vo = mul(sub(w.o, was.o), 1 / dt), vm = mul(sub(w.muzzle, was.m), 1 / dt), lim = function (v) { var l = len(v); return l > 3 ? mul(v, 3 / l) : v; };
-        F.rods.push({ kind: w.kind, L: len(sub(w.muzzle, w.o)) || 0.3, up: w.up ? w.up.slice() : Y, a: { p: grain3(w.o), q: w.o.slice(), v: grain3(lim(vo)), r: 0.035 * g, m: 1.6, w: 1 / 1.6, mu: 0.4, part: 'gun', on: 0, off: 9 }, b: { p: grain3(w.muzzle), q: w.muzzle.slice(), v: grain3(lim(vm)), r: 0.03 * g, m: 1.4, w: 1 / 1.4, mu: 0.4, part: 'gun', on: 0, off: 9 }, tw: k });
+        F.rods.push({ kind: w.kind, own: M.thing(ch, w.kind), L: len(sub(w.muzzle, w.o)) || 0.3, up: w.up ? w.up.slice() : Y, a: { p: grain3(w.o), q: w.o.slice(), v: grain3(lim(vo)), r: 0.035 * g, m: 1.6, w: 1 / 1.6, mu: 0.4, part: 'gun', on: 0, off: 9 }, b: { p: grain3(w.muzzle), q: w.muzzle.slice(), v: grain3(lim(vm)), r: 0.03 * g, m: 1.4, w: 1 / 1.4, mu: 0.4, part: 'gun', on: 0, off: 9 }, tw: k });
       });
       S.mode = 'fall'; S.fall = F; S.jump = null; S.lad = null; S.v = 0; S.om = 0; S.kv = [0, 0]; S.act = null; S.carry = null; S.item = null; S.shove = null;
       S.events.push({ type: 'die' });
@@ -345,7 +346,7 @@
       by[1] += Math.max(env.terrain(a[0], a[2]) + 0.03 - a[1], 0); a = add(w.magB, by); by[1] += Math.max(env.terrain(a[0], a[2]) + 0.03 - a[1], 0); if (need > 0 || by[1] > 0) for (k in w) if (Array.isArray(w[k]) && w[k].length === 3 && k !== 'dir' && k !== 'up') w[k] = add(w[k], by); return w;
     }
     function propNow(r) {
-      var D = M.PROPS[r.kind], o = r.a.p, d = unit(sub(r.b.p, o)), n = r.up; function pt(a) { return a ? add(add(o, mul(d, a[0])), mul(n, a[1])) : null; }
+      var D = r.own || M.PROPS[r.kind], o = r.a.p, d = unit(sub(r.b.p, o)), n = r.up; function pt(a) { return a ? add(add(o, mul(d, a[0])), mul(n, a[1])) : null; }
       return { kind: r.kind, o: o.slice(), muzzle: pt([D.len, 0]), body: pt([D.body, 0]), grip: pt(D.grip), gripLow: pt(D.gripLow), fore: pt(D.fore), magA: pt(D.magA), magB: pt(D.magB), dir: d, up: n.slice(), flash: 0, stow: 0 };
     }
 

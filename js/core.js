@@ -31,6 +31,9 @@
     s.v += a * dt; s.x += s.v * dt;
   }
 
+  // The same on its way back to nothing, without swinging, worked out exactly: for one so stiff that a long step would upset it
+  function settle(s, omega, dt) { var x = Math.exp(-omega * dt), c = s.v + omega * s.x; s.x = (s.x + c * dt) * x; s.v = c * x - omega * s.x; }
+
   // Two-bone inverse kinematics. Works unchanged in 2D and 3D: the joint
   // bends in the plane that holds root, target and the pole direction.
   function ik2(root, target, l1, l2, pole) {
@@ -328,6 +331,19 @@
     }
     return a;
   }
+  // how far the toes are up (radians; 0 if they are not), and in the air (w) coming on by degrees, so that the foot is not jerked up by the heel
+  function heelDown(a, w) { return a >= w ? Math.max(a, 0) : a <= -w ? 0 : (a + w) * (a + w) / (4 * w); }
+  /* a foot on the ground that its leg cannot quite reach: the heel comes up round the ball, until the ankle is R from the hip or as far as it
+     goes (0.5 radians). The ball and the toes stay where they stand */
+  function heelGive(an, hip, R) {
+    var a = an.ankle, b = an.ball, fx = b[0] - a[0], fz = b[2] - a[2], fl = Math.sqrt(fx * fx + fz * fz); if (fl < 1e-6) return;
+    fx /= fl; fz /= fl;
+    var gx = hip[0] - b[0], gy = hip[1] - b[1], gz = hip[2] - b[2], ax = -fl, ay = a[1] - b[1], hx = gx * fx + gz * fz;
+    var ra = Math.sqrt(ax * ax + ay * ay), rh = Math.sqrt(hx * hx + gy * gy), phi = Math.atan2(ay * hx - ax * gy, ax * hx + ay * gy); if (phi <= 0 || rh < 1e-6) return;
+    var t = Math.min(phi - Math.acos(clamp((ra * ra + gx * gx + gy * gy + gz * gz - R * R) / (2 * ra * rh), -1, 1)), 0.5); if (t <= 0) return;
+    var c = Math.cos(t), s = Math.sin(t);
+    ['ankle', 'heel'].forEach(function (q) { var p = an[q]; if (!p) return; var u = (p[0] - b[0]) * fx + (p[2] - b[2]) * fz, v = p[1] - b[1], w = u * c + v * s; an[q] = [p[0] + (w - u) * fx, b[1] + v * c - u * s, p[2] + (w - u) * fz]; });
+  }
   // how high a foot on its way over the treads has to be at x: up before the edge, down only when the heel is past it
   function overEdges(T, x, F, L) {
     var e = T.edges, y = -1e9, i; for (i = 0; i < e.length; i++) {
@@ -449,22 +465,24 @@
       mode: 'ground', lad: null, events: [], stats: null, pose: null,
       jump: null, hop: sp(0), airB: 0, idleT: 0,
       px: 0, pz: 0, h: 0, om: 0, kv: [0, 0], bank: sp(0), side: sp(0), flinch: sp(0), flinchDir: -1, local: null, ladFrame: null,
-      twist: sp(0), kit: ch.mount.kit || null, ammo: ch.mount.kit ? fullAmmo(ch.mount.kit) : null, act: null,
+      twist: sp(0), kit: ch.mount.kit || null, ammo: ch.mount.kit ? fullAmmo(ch.mount.kit, ch) : null, act: null,
       jaw: sp(0), gal: 0, galWant: false, chains: {}, vl: null, tv: [1, 0],
       guard: sp(0), block: sp(0), stance: sp(0), carry: null, mv: [0, 0], actCrouch: 0, actBack: 0, acTw: 0, hoRel: [null, null],
       item: null, actRise: 0, hopWant: 0, brace: sp(0), braceH: 0, stun: 0, faced: false, wade: 0, swim: null,
       tread: { edges: [], deep: 0, rise: 0, many: 1, way: 0, slope: 0, on: 0, push: 0, off: 0 }, seed: 0, rng: 0, habit: {}, vary: [], varyNow: [], look: null, rest: null, strideK: 1, aimK: 0, tall: 0
     };
-    setSeed(S, 0);
+    S.crouchV = 0; S.manner = null; S.load = null; S.had = null; setSeed(S, 0); if (ch.manner) manner(S, ch.manner);
     S.legs = ch.legs.map(function (l) {
-      var fx = l.rest[0] + (ch.human ? EASY * ch.tall : 0); return { ball: [fx, env.terrain(fx), l.rest[1]], swing: null, alpha: 0, strike: 0, slope: 0, fwd: 0, drop: 0, refY: g0, w: null, hd: 0 };
+      var fx = l.rest[0] + (ch.human ? EASY * ch.tall : 0); return { ball: [fx, env.terrain(fx), l.rest[1]], swing: null, alpha: 0, strike: sp(0), join: null, slope: 0, fwd: 0, drop: 0, refY: g0, w: null, hd: 0 };
     });
     if (ch.fish) { S.mode = 'swim'; S.y = S.lastY = g0 + 1.5 * ch.L; }
     return S;
   }
 
   // the slope under a foot; across the edge of a step there is none: the foot is flat on one side of it
-  function slopeAt(terrain, x, w) { var d = terrain(x + w) - terrain(x - w); return Math.abs(d) > 2 * w ? 0 : clamp(Math.atan2(d, 2 * w), -0.45, 0.45); }
+  function slopeAt(terrain, x, w) { var a = terrain(x + w), b = terrain(x - w), d = a - b; return Math.abs(d) > 2 * w || Math.abs(d) > 0.25 * w && Math.abs(terrain(x) - 0.5 * (a + b)) > 0.45 * Math.abs(d) ? 0 : clamp(Math.atan2(d, 2 * w), -0.45, 0.45); }
+  // a foot that leaves the ground is tilted as it stood there: with the ground
+  function tilt(lg) { var a = lg.alpha = lg.alpha - lg.slope; lg.slope = 0; return a; }
 
   // ------------------------------------------------------- ground movement
   function stepGround(S, ch, inp, st, env, dt) {
@@ -481,6 +499,7 @@
     if (roomT) omSpot = Math.min(omSpot, roomT.travel / (roomT.far * roomT.sets * 0.17 * Tn0));      // many feet: no faster than they can all be brought round without crossing
     var omMax = Math.max(omSpot, S.v > 0.01 ? Math.min(0.35 * G / S.v, S.v / (1.1 * L)) : 0) * clamp(1 - S.reachDrop / (0.05 * L), 0.1, 1);   // and never faster than the legs can reach
     var omT = inp.heading != null ? clamp(he * 6, -omMax, omMax) : clamp(inp.steer || 0, -1, 1) * omMax;
+    if (S.load) omT /= 1 + 0.8 * S.load.q;
     if (S.jump && S.jump.stage === 'air') omT = S.om;
     S.om += (omT - S.om) * decay(16 / Tn0, dt);
     S.h = wrapPi(S.h + S.om * dt);
@@ -507,13 +526,15 @@
       S.events.push({ type: 'hit' });
     }
     // an action can ask for a deeper crouch than the player does (squatting down to a crate)
-    S.crouch += (Math.max(clamp(inp.crouch || 0, 0, 1), S.actCrouch || 0) - S.crouch) * decay(14 / Tn0, dt);
-    var vT = clamp(inp.speed || 0, 0, ch.vmax * (1 - 0.65 * Math.min(S.crouch, 1)));
+    var crT = Math.max(clamp(inp.crouch || 0, 0, 1), S.actCrouch || 0), crW = 28 / Tn0; S.crouchV += (crW * crW * (crT - S.crouch) - 2 * crW * S.crouchV) * dt; S.crouch = Math.max(S.crouch + S.crouchV * dt, 0);
+    var W = S.manner || PLAIN, LD = st.weight > 0 && ch.human ? feelLoad(S, ch, st, dt) : (S.load = null), LQ = LD ? LD.q : 0;
+    var vT = clamp(inp.speed || 0, 0, ch.vmax * (1 - 0.65 * Math.min(S.crouch, 1)) * (1 - 0.45 * Math.min(LQ, 1)));
     if (S.stun > 0) { S.stun -= dt; vT = 0; }                  // getting up out of a hard landing
     if (wade > 0) vT = Math.min(vT, ch.vmax * (1 - 0.88 * wk));
     if (S.carry) vT = S.act ? 0 : Math.min(vT, 0.62 * Math.sqrt(G * L));       // a load is walked, not run; lifting and setting down are done standing
     var kitNow = heldKit(S, ch);
     if (kitNow && kitNow.pace && S.armed.x > 0.5) vT = Math.min(vT, kitNow.pace * Math.sqrt(G * L));       // nor is a case on wheels run with
+    if (LD && LD.hands > 9) vT = Math.min(vT, lerp(ch.vmax, Math.sqrt(9 / LD.hands) * 1.1 * Math.sqrt(G * L), st.weight));      // (nor with a heavy gun)
     if (inp.heading != null) vT *= clamp(1.5 - Math.abs(he) / 0.8, 0, 1);      // brake for a sharp turn, pivot, then go
     var Tr = S.tread, down = 0, stairs = ch.human && !inp.dir && !S.vl ? st.stairs == null ? 1 : st.stairs : 0;
     if (stairs > 0) {
@@ -527,6 +548,7 @@
     var aMax = (vT > S.v ? 0.4 : 0.65 * (1 - 0.85 * down)) * G;
     if (S.jump && S.jump.pounce && S.jump.stage === 'land') aMax = 1.3 * G;      // dig in after a pounce
     if (S.stun > 0) aMax = (0.65 + 0.9 * S.braceH) * G;        // and after coming down hard
+    aMax /= 1 + LQ;
     if (wade > 0) aMax *= vT > S.v ? 1 - 0.55 * wade : 1 + 1.5 * wade;      // water holds a body back, and stops it sooner
     var dv = clamp(vT - S.v, -aMax * dt, aMax * dt), dx = 1, dz = 0;
     if (S.jump && S.jump.stage === 'air') dv = 0;              // no steering in the air
@@ -547,7 +569,7 @@
     }
     S.a += (dv / dt - S.a) * decay(30 / Tn0, dt);
     S.v += dv;
-    var gp = gaitParams(ch, S, st, dt); gaitRoom(ch, S, gp, Math.abs(dz)); beat(ch, S, gp, st.life || 0, dt);
+    var gp = gaitParams(ch, S, st, dt); gaitRoom(ch, S, gp, Math.abs(dz)); beat(ch, S, gp, (st.life || 0) * W.own, dt); if (LQ > 0) gp.duty = Math.min(gp.duty + 0.06 * Math.min(LQ, 1) * (1 - gp.run), 0.8);
     if (Tr.on > 0.01 && Tr.deep > 0) { gp.stride = lerp(gp.stride, 2 * Tr.many * Tr.deep, Tr.on * stairs); gp.period = Math.max(gp.stride / Math.max(S.v, 1e-4), 0.25 * gp.Tn); gp.stride = gp.period * S.v; }
     // jump: crouch (prep), leave the ground on a ballistic arc (air), absorb the landing with a spring (land)
     var J = S.jump, n = S.legs.length;
@@ -578,7 +600,7 @@
         J.phi = frac(0.02 - gp.phases[0] + 1);                 // the stride phase to land in
         for (i = 0; i < n; i++) {
           lg = S.legs[i];
-          lg.swing = { air: true, s: 0, manual: true, rate: 0, start: lg.ball.slice(), alpha0: lg.alpha, tx: lg.ball[0], ty: lg.ball[1] };
+          lg.swing = { air: true, s: 0, manual: true, rate: 0, start: lg.ball.slice(), alpha0: tilt(lg), tx: lg.ball[0], ty: lg.ball[1] };
         }
         S.events.push({ type: 'jump' });
       }
@@ -603,7 +625,7 @@
       // the ground has gone from under the body (walked, run or pushed off an edge): it falls, on the arc its speed gives
       J = S.jump = { stage: 'air', t: 0, vy: 0, y: S.y, top: S.y, v0: Math.sqrt(2 * G * ch.jumpH * L), phi: frac(0.02 - gp.phases[0] + 1), landed: false, fell: true };
       S.reachDrop = 0; S.hop.x = S.hop.v = 0;
-      for (i = 0; i < n; i++) { lg = S.legs[i]; lg.swing = { air: true, s: 0, manual: true, rate: 0, start: lg.ball.slice(), alpha0: lg.alpha, tx: lg.ball[0], ty: lg.ball[1] }; }
+      for (i = 0; i < n; i++) { lg = S.legs[i]; lg.swing = { air: true, s: 0, manual: true, rate: 0, start: lg.ball.slice(), alpha0: tilt(lg), tx: lg.ball[0], ty: lg.ball[1] }; }
       S.events.push({ type: 'fall' });
     }
     var air = !!J && J.stage === 'air';
@@ -633,11 +655,15 @@
           lg = S.legs[i];
           var lx = lg.ball[0], ly = terrain(lx);
           if (Math.abs(ly - gl) > CLEAR * L) { lx = S.x + ch.legs[i].rest[0]; ly = terrain(lx); }      // not on another level than the body comes down on
-          lg.ball = [lx, ly, lg.ball[2]]; lg.swing = null; lg.w = null; lg.hd = S.h; lg.strike = 0; lg.alpha = 0; lg.refY = ly; lg.drop = 0;
-          lg.slope = ch.legs[i].foot ? slopeAt(terrain, lx, 0.5 * ch.legs[i].foot.fb) : 0;
+          lg.drop = clamp(lg.ball[1] - ly, 0, 0.1 * L); lg.ball = [lx, ly, lg.ball[2]]; lg.swing = null; lg.w = null; lg.hd = S.h; lg.refY = ly;
+          lg.slope = ch.legs[i].foot ? slopeAt(terrain, lx, 0.5 * ch.legs[i].foot.fb) : 0; lg.join = lg.alpha + lg.slope;
           var wj = toW(lg.ball); S.events.push({ type: 'land', leg: i, x: wj[0], y: ly, z: wj[2], hd: S.h, side: ch.legs[i].side });
         }
       }
+    }
+    if (air) {      // the arms and the hips go on, to the place in the stride that it lands in
+      var dph = frac(J.phi - S.phase + 1), tlb = (J.vy + Math.sqrt(J.vy * J.vy + 2 * G * Math.max(0, J.y - (S.gRef.x + ch.rootHeight)))) / G;
+      S.phase = frac(S.phase + (dph > 0.65 ? dph - 1 : dph) * Math.min(dt / Math.max(tlb, dt), 1) + 1);
     }
     S.airB += ((air ? 1 : 0) - S.airB) * decay(24 / Tn0, dt);
     var standing = vT <= 1e-4 && S.v < 0.05 * Math.sqrt(G * L);
@@ -647,7 +673,7 @@
         var sw0 = S.legs[i].swing;
         if (sw0 && !sw0.manual) {
           var tr = clamp((1 - sw0.s) * (1 - gp.duty) * gp.period, 0.06 * gp.Tn, 0.2 * gp.Tn);
-          sw0.manual = true; sw0.rate = Math.max(1 - sw0.s, 0.05) / tr;
+          sw0.manual = true; sw0.rate = Math.max(1 - sw0.s, 0.05) / tr; sw0.from = [S.legs[i].ball[0], S.legs[i].ball[1], S.legs[i].ball[2], S.legs[i].alpha];
         }
       }
     }
@@ -681,8 +707,8 @@
 
     var stanceTravel = gp.duty * gp.stride, hb = S.habit, vn = S.varyNow, life = ch.human ? st.life || 0 : 0;
     if (ch.human) {
-      for (i = 0; i < 8; i++) vn[i] += (life * S.vary[i] - vn[i]) * decay(8 / Tn0, dt);
-      S.strideK = (1 + 0.05 * hb.stride) * (1 + 0.045 * vn[0]);
+      for (i = 0; i < 8; i++) vn[i] += (life * W.own * S.vary[i] - vn[i]) * decay(8 / Tn0, dt);
+      S.strideK = (1 + 0.05 * hb.stride) * (1 + 0.045 * vn[0]) * W.stride * (1 - 0.16 * Math.min(LQ, 1));
     }
     /* Two legs on a side, one behind the other: once the steps are long enough for the hind foot to come forward
        past where the fore foot goes back, they cannot share a track. The hind feet then go down outside the fore
@@ -710,11 +736,11 @@
         var txa = S.x + ld.rest[0] + offx * dx;
         if (terrain(txa) - gl > CLEAR * L && terrain(txa) - (J.y - hStand) > CLEAR * L) txa = S.x + ld.rest[0];      // a face ahead: the foot stays this side of it
         var tya = Math.max(J.y + ld.attach[1] - hStand * ext * (1 - tuck), terrain(txa) + 0.01 * L);
-        var kA = decay(34 / Tn0, dt);
-        lg.ball = [lerp(lg.ball[0] + S.v * dt, txa, kA), lerp(lg.ball[1], tya, kA), ld.rest[1]];
+        // (they are where they land by the time they land)
+        var tl = (J.vy + Math.sqrt(J.vy * J.vy + 2 * G * Math.max(0, J.y - (S.gRef.x + ch.rootHeight)))) / G, kA = Math.max(decay(34 / Tn0, dt), Math.min(dt / Math.max(tl, dt), 1));
+        lg.ball = [lerp(lg.ball[0] + S.v * dt, txa, kA), lerp(lg.ball[1], tya, kA), lerp(lg.ball[2], ld.rest[1], kA)];
         lg.ball[1] = Math.max(lg.ball[1], terrain(lg.ball[0]) + 0.004 * L);      // (over an edge that comes up under it, too)
-        lg.alpha = ld.foot ? 0.12 + 0.6 * Math.max(0, J.vy / J.v0) : 0;
-        var tl = (J.vy + Math.sqrt(J.vy * J.vy + 2 * G * Math.max(0, J.y - (S.gRef.x + ch.rootHeight)))) / G;
+        lg.alpha = ld.foot ? lerp(lg.alpha, 0.12 + 0.6 * Math.max(0, J.vy / J.v0), kA) : 0;
         lg.swing.tx = txa + S.v * tl; lg.swing.ty = terrain(lg.swing.tx);
         lg.refY = terrain(S.x + ld.rest[0]); lg.psi = psiL; lg.drop = 0;
         continue;
@@ -723,7 +749,7 @@
       lg.psi = psi;
       lg.drop *= Math.exp(-dt / 0.03);
       if (!lg.swing && !standing && psi >= gp.duty) {
-        lg.swing = { s: 0, psi0: Math.min(psi, 0.97) - (ch.human ? dt / gp.period : 0), start: lg.ball.slice(), alpha0: lg.alpha, roll0: lg.roll || 0, on: (lg.turn || 0) * (1 - gp.duty) * gp.period / gp.Tn, manual: false, rate: 0, ty: lg.ball[1] };
+        lg.swing = { s: 0, psi0: Math.min(psi, 0.97) - (ch.human ? dt / gp.period : 0), start: lg.ball.slice(), alpha0: tilt(lg), roll0: lg.roll || 0, on: (lg.turn || 0) * (1 - gp.duty) * gp.period / gp.Tn, manual: false, rate: 0, ty: lg.ball[1] };
         if (stairs > 0) feel(S, terrain, L);
       }
       var sw = lg.swing;
@@ -746,7 +772,7 @@
         var rr = restOf(i), rx = rr[0] + lead * dx, rz = rr[1] + lead * dz + lane[i], own2 = ch.human ? 0 : (st.life || 0) * looseOf(ch), ch2 = Math.cos(ang / 2), sh2 = Math.sin(ang / 2);
         if (own2 > 0 && !standing) { rx += 0.008 * L * own2 * S.beat.at[i][0]; rz += 0.006 * L * own2 * S.beat.at[i][1]; }
         // on the move a person's feet come down nearer the middle line than they stand, as near as the legs are thick; no two steps quite alike
-        if (ch.human) rz = lerp(rz, (ld.side > 0 ? 1 : -1) * Math.max(lerp(0.66, 0.56, gp.run) * Math.abs(rr[1]) + 0.012 * hb.width + 0.017 * vn[1], 0.95 * ch.thick), gp.moving * dx * dx * (1 - 0.7 * clamp(Math.abs(S.om) / 1.5, 0, 1)));
+        if (ch.human) rz = lerp(rz, (ld.side > 0 ? 1 : -1) * Math.max(lerp(0.66, 0.56, gp.run) * Math.abs(rr[1]) * W.width + 0.012 * hb.width + 0.017 * vn[1], 0.95 * ch.thick), gp.moving * dx * dx * (1 - 0.7 * clamp(Math.abs(S.om) / 1.5, 0, 1)));
         if (dz) {
           // going sideways, a foot closes up to the other but does not cross it, nor come nearer than the legs are thick:
           // the feet are set that much wider apart, as a side step is taken
@@ -809,10 +835,8 @@
           Rp += Math.min(0.4 * Math.abs(S.om) * S.v / G * ch.rootHeight, 0.6 * Rp);      // leaning into a turn brings the knees over: more room
           for (jp = 0; jp < n; jp++) {
             if (jp === i || S.legs[jp].swing || ch.legs[jp].side === ld.side) continue;
-            var px2 = bx - S.legs[jp].ball[0], pr = Rp * Rp - px2 * px2;
-            if (pr <= 0) continue;
-            var zl = S.legs[jp].ball[2] + sgp * Math.sqrt(pr);
-            if (sgp * (zl - bz) > 0) bz = zl;
+            var px2 = bx - S.legs[jp].ball[0], zl = S.legs[jp].ball[2] + sgp * (Rp - 0.5 * px2 * px2 / Rp);
+            bz += sgp * heelDown(sgp * (zl - bz), 0.02 * L);      // (in a bow, not in a zigzag)
           }
         }
         var dist = Math.sqrt(Math.pow(tx - sw.start[0], 2) + Math.pow(tz - sw.start[2], 2));
@@ -825,6 +849,9 @@
         var by = lerp(sw.start[1], ty, eY) + (own ? own * L * swingUp(sw.s, S.run, gp.Fr) + (sw.roll0 || 0) * (1 - smooth(0, 0.45, sw.s)) : lift * Math.sin(Math.PI * sw.s));
         if (stairs > 0 && Tr.edges.length && ld.foot && Math.abs(S.om) < 0.6) { var cl = overEdges(Tr, bx, ld.foot, L); if (cl > by) by = lerp(by, cl, stairs * smooth(0, 0.12, sw.s) * (1 - smooth(0.92, 1, sw.s))); }
         by = Math.max(by, terrain(bx, bz) + 0.004 * L);
+        // a step that has changed its mind (the body stops): it goes on from where the foot is, and what that differs from the new way wears off on the way down
+        if (sw.from) { sw.off = [sw.from[0] - bx, sw.from[1] - by, sw.from[2] - bz, Math.min(sw.s, 0.95)]; }
+        if (sw.off) { var ko = 1 - smooth(sw.off[3], 1, sw.s); bx += sw.off[0] * ko; by = Math.max(by + sw.off[1] * ko, terrain(bx, bz) + 0.004 * L); bz += sw.off[2] * ko; }
         if (S.path) { var qw0 = toL(api.stumble.foot(S, ch, env, i, toW([bx, by, bz]), sw.s, dt)); bx = qw0[0]; by = qw0[1]; bz = qw0[2]; }
         if (ld.foot) {
           var landA = -ld.foot.strike * (1 - 0.8 * S.run) * clamp(dist / (0.3 * L), 0, 1) * (sw.manual ? 0.3 : 1);
@@ -832,12 +859,15 @@
           lg.alpha = own ? swingFoot(sw.s, S.run, gp.Fr, sw.alpha0, sw.on || 0, landA, own)
             : sw.alpha0 * (1 - smooth(0, 0.55, sw.s)) + landA * smooth(0.5, 0.95, sw.s);
           if (stairs > 0 && up && lg.alpha > 0.15) lg.alpha = lerp(lg.alpha, 0.15, 0.8 * stairs * clamp((ty - sw.start[1]) / (0.13 * L), 0, 1) * smooth(0, 0.22, sw.s));      // up a step the toes are held up
+          if (sw.from) sw.offA = sw.from[3] - lg.alpha;
+          if (sw.off) lg.alpha += sw.offA * (1 - smooth(sw.off[3], 1, sw.s));
         }
+        sw.from = null;
         if (done && over) { done = false; sw.s = 1; }
         if (done) {
           var gy = S.path ? Math.max(terrain(bx, bz), ty) : terrain(bx, bz);
           lg.drop = by - gy; lg.ball = [bx, gy, bz]; lg.swing = null; lg.w = null; lg.hd = S.h;
-          lg.strike = lg.alpha; lg.slope = ld.foot ? slopeAt(terrain, bx, 0.5 * ld.foot.fb) : 0;
+          lg.slope = ld.foot ? slopeAt(terrain, bx, 0.5 * ld.foot.fb) : 0; lg.join = lg.alpha + lg.slope;
           lg.refY = gy;
           if (life > 0) newStep(S);
           if (st.life > 0) newBeat(S, i);
@@ -865,7 +895,7 @@
         var grp = (ch.gait.run || ch.gait.walk).phases;
         if (i !== worst && (offs[i] < 0.045 * L || Math.abs(wrapPi(TAU * (grp[i] - grp[worst]))) > 0.1)) continue;
         lg = S.legs[i];
-        lg.swing = { s: 0, psi0: 0, start: lg.ball.slice(), alpha0: lg.alpha, manual: true, rate: 1 / ((0.17 - 0.05 * clamp(mvs / (0.5 * mvMax), 0, 1)) * gp.Tn), tx: lg.ball[0], ty: lg.ball[1], tz: lg.ball[2] };
+        lg.swing = { s: 0, psi0: 0, start: lg.ball.slice(), alpha0: tilt(lg), manual: true, rate: 1 / ((0.17 - 0.05 * clamp(mvs / (0.5 * mvMax), 0, 1)) * gp.Tn), tx: lg.ball[0], ty: lg.ball[1], tz: lg.ball[2] };
       }
     }
 
@@ -890,14 +920,14 @@
     var cp = Math.cos(pitch), sn = Math.sin(pitch);
 
     if (ch.human) S.tall += ((J || S.act || S.carry || S.stun > 0 || inp.guard || S.guard.x > 0.05 ? 0 : lerp(lerp(ch.tall, hipsAt(ch, gp.stride)[0] - ch.rootHeight, gp.moving * (1 - gp.run)), ch.legs[0].foot.ah + 0.97 * (ch.legs[0].upper + ch.legs[0].lower) - ch.legs[0].attach[1] - ch.rootHeight - 0.5 * Tr.rise * Tr.many - (Tr.way < 0 ? 0.11 * Tn0 * Tr.rise * Tr.many / gp.period : 0), Tr.on * stairs) * (1 - S.crouch) * (1 - 0.4 * gp.run) * (1 - S.wade) * dx * dx) - S.tall) * decay(12 / Tn0, dt);
-    var h = ch.rootHeight * (1 - ch.crouchDrop * S.crouch) * (1 - ch.runDrop * gp.run) + S.tall;
+    var h = ch.rootHeight * (1 - ch.crouchDrop * S.crouch) * (1 - ch.runDrop * gp.run) + S.tall - 0.035 * L * Math.min(LQ, 1);
     var phiMid = gp.duty / 2 - gp.phases[0];
     function rise(ph) { var c0 = Math.cos(2 * TAU * (ph - phiMid)); return (c0 < 0 ? -1 : 1) * Math.pow(Math.abs(c0), 1 - 0.6 * st.snap); }
     var c = rise(S.phase);
-    var bobA = st.bounce * (1 + 0.15 * hb.bounce) * ch.bob * gp.moving * ((1 - gp.run) * (ch.human ? lerp(gp.Aw, hipsAt(ch, gp.stride)[1], dx * dx * (1 - S.crouch)) : gp.Aw) - gp.run * gp.Ar) * (1 - 0.6 * S.wade) * (1 - 0.85 * Tr.on * stairs), bob = bobA * c;
+    var bobA = st.bounce * (1 + 0.15 * hb.bounce) * W.bounce * (1 - 0.3 * Math.min(LQ, 1)) * ch.bob * gp.moving * ((1 - gp.run) * (ch.human ? lerp(gp.Aw, hipsAt(ch, gp.stride)[1], dx * dx * (1 - S.crouch)) : gp.Aw) - gp.run * gp.Ar) * (1 - 0.6 * S.wade) * (1 - 0.85 * Tr.on * stairs), bob = bobA * c;
     var bobL = ch.human ? (bobA * rise(-gp.phases[0]) - bob) * (1 - gp.run) : 0;      // how much lower a walker's hips will be when a foot comes down
     if (gp.gal > 1e-3) bob = lerp(bob, st.bounce * ch.bob * 0.075 * L * Math.cos(TAU * (S.phase - 0.95)), gp.gal);   // one rise and fall a stride, highest in flight
-    var sway = 0.02 * L * ch.sway * (1 - gp.run) * gp.moving * Math.cos(TAU * (S.phase - phiMid)) * ch.legs[0].side;
+    var sway = 0.02 * L * ch.sway * W.sway * (1 - gp.run) * gp.moving * Math.cos(TAU * (S.phase - phiMid)) * ch.legs[0].side;
     // idle: slow weight shifts; the planted feet stay put, so the knees and hips do the work
     // style.still (0..1) takes the life out of a standing body: no shifting of weight, no breathing, no looking about
     var idle = (1 - gp.moving) * (J ? 0 : 1) * (1 - (st.still || 0)), P = idlePeriod(ch);
@@ -931,9 +961,9 @@
        the leg in the air. hy: right side forward; hr: right side up. */
     var hy = 0, hr = 0;
     if (ch.human) {
-      var psR = frac(S.phase + gp.phases[0]), hk = gp.moving * (1 + 0.2 * hb.hips) * (1 - 0.5 * S.wade);
-      hy = lerp(0.080, 0.125, gp.run) * hk * dx * Math.cos(TAU * (psR - lerp(1, 0.6, gp.run)));
-      hr = lerp(0.055, 0.080, gp.run) * ch.sway * hk * Math.cos(TAU * (psR - lerp(0.22, 0.13, gp.run))) + 0.055 * S.rest.x.x;
+      var psR = frac(S.phase + gp.phases[0]), hk = gp.moving * (1 + 0.2 * hb.hips) * (1 - 0.5 * S.wade), ht = W.turn * (1 - 0.35 * Math.min(LQ, 1));
+      hy = lerp(0.080, 0.125, gp.run) * ht * hk * dx * Math.cos(TAU * (psR - lerp(1, 0.6, gp.run)));
+      hr = lerp(0.055, 0.080, gp.run) * W.hips * ch.sway * hk * Math.cos(TAU * (psR - lerp(0.22, 0.13, gp.run))) + 0.055 * S.rest.x.x;
     }
     var hips = [], ankles = [], footYaw = [], need = 0;
     for (i = 0; i < S.legs.length; i++) {
@@ -948,25 +978,27 @@
       if (ld.foot) {
         var F = ld.foot;
         if (!lg.swing) {
-          lg.strike *= Math.exp(-dt / ((ch.human ? 0.026 : 0.035) * gp.Tn));
           var behind = (hip[0] - ball[0]) / L, most = ch.human ? Math.max(lerp(0.42, (0.5 * gp.duty - 0.013) * gp.stride / L, 0.8), 0.2) : 1;
-          var was = lg.alpha; lg.alpha = lg.strike + (ch.human ? lerp(heelUp(behind, most, gp.moving), F.heelLift * (smooth(0.06, 0.46, behind) + 0.25 * smooth(0.44, 0.60, behind)), gp.run) : F.heelLift * smooth(0.2, 0.62, behind)) * (0.4 + 0.6 * gp.moving);
+          var was = lg.alpha, heelA = (ch.human ? lerp(heelUp(behind, most, gp.moving), F.heelLift * (smooth(0.06, 0.46, behind) + 0.25 * smooth(0.44, 0.60, behind)), gp.run) : F.heelLift * smooth(0.2, 0.62, behind)) * (0.4 + 0.6 * gp.moving);
+          // it lands as it was held in the air, and from there is let down on to the ground: not with a jolt, and quickly
+          if (lg.join != null) { lg.strike = sp(lg.join - heelA); lg.join = null; } else settle(lg.strike, 2 / ((ch.human ? 0.026 : 0.035) * gp.Tn), dt);
+          lg.alpha = lg.strike.x + heelA;
           lg.turn = ch.human ? clamp((lg.alpha - was) / dt * gp.Tn, 0, 15) : 0;      // how fast it tips, for the swing to go on with
           lg.roll = ch.human ? F.toe * toeRoll(behind, most) * gp.moving * (1 - gp.run) : 0;
         }
         var al = lg.alpha + (lg.swing ? 0 : TIPTOE * (S.actRise || 0)), rot = al - (lg.swing ? 0 : lg.slope);
         var ca = Math.cos(rot), sa = Math.sin(rot);
-        var up2 = lg.swing ? 0 : lg.roll, b2 = [ball[0] + (up2 ? F.toe - Math.sqrt(F.toe * F.toe - up2 * up2) : 0), ball[1] + Math.max(0, (F.fb + F.hb) * Math.sin(-al)) + up2, ball[2]];   // toes up: pivot on the heel
+        var up2 = lg.swing ? 0 : lg.roll, b2 = [ball[0] + (up2 ? F.toe - Math.sqrt(F.toe * F.toe - up2 * up2) : 0), ball[1] + (F.fb + F.hb) * Math.sin(heelDown(-al, lg.swing && !lg.swing.air ? 0.25 * smooth(0, 0.2, lg.swing.s) * (1 - smooth(0.85, 1, lg.swing.s)) : 0)) + up2, ball[2]];   // toes up: pivot on the heel
         ankle = [b2[0] - F.fb * ca + F.ah * sa, b2[1] + F.fb * sa + F.ah * ca, b2[2]];
         heel = [b2[0] - (F.fb + F.hb) * ca, b2[1] + (F.fb + F.hb) * sa, b2[2]];
         // the toes: flat on the ground while the heel comes up; in the air, in line with the foot
-        var ta = rot > 0 ? (ch.human && lg.swing && !lg.swing.air ? rot * smooth(0, 0.25, lg.swing.s) : 0) : rot;
+        var ta = rot > 0 ? (ch.human && lg.swing && !lg.swing.air ? lerp(Math.asin(clamp((lg.swing.roll0 || 0) / F.toe, 0, 1)), rot, smooth(0, 0.25, lg.swing.s)) : 0) : rot;
         toe = up2 ? [ball[0] + F.toe, ball[1], ball[2]] : ta === 0 ? [b2[0] + F.toe, b2[1], b2[2]] : [b2[0] + F.toe * Math.cos(ta), b2[1] - F.toe * Math.sin(ta), b2[2]];
         ball = b2;
         if (ch.human) {
           /* the foot keeps the way it was put down while the body turns over it, and swings round to the body's new way in the air; people's toes point a little out */
           fy = wrapPi(lg.hd - S.h); fy = clamp(fy, -0.9, 0.9) * lerp(0.5, 1, gp.moving) * (lg.swing ? lg.swing.air ? 1 - S.airB : 1 - smooth(0, 0.7, lg.swing.s) : 1);
-          var fo = fy + (ld.side > 0 ? 1 : -1) * lerp(0.12, 0.04, gp.run) * Math.abs(dx), cf = Math.cos(fo), sf = Math.sin(fo);
+          var fo = fy + (ld.side > 0 ? 1 : -1) * lerp(0.12, 0.04, gp.run) * W.toes * Math.abs(dx), cf = Math.cos(fo), sf = Math.sin(fo);
           ankle = [b2[0] + (ankle[0] - b2[0]) * cf, ankle[1], b2[2] + (ankle[0] - b2[0]) * sf]; heel = [b2[0] + (heel[0] - b2[0]) * cf, heel[1], b2[2] + (heel[0] - b2[0]) * sf]; toe = [b2[0] + (toe[0] - b2[0]) * cf, toe[1], b2[2] + (toe[0] - b2[0]) * sf];
         }
       }
@@ -976,7 +1008,7 @@
         var dh2 = Math.pow(ankle[0] - hip[0], 2) + Math.pow(ankle[2] - hip[2], 2);
         var top = ankle[1] + Math.sqrt(Math.max(Lmax * Lmax - dh2, 0));
         lg.over = hip[1] - top; lg.behind = hip[0] - ankle[0];
-        need = Math.max(need, lg.over);
+        need = Math.max(need, ch.human ? heelDown(lg.over, 0.006 * L) : lg.over);      // (the last of the reach is given up by degrees, or the knee would lock with a snap)
         // a planted foot that the body has been carried across in a side step has run out of room as surely as one out of reach
         if (dz && (ld.side > 0 ? 1 : -1) * lg.ball[2] < 0.25 * footClear(ch)) { lg.over = Math.max(lg.over, 0.04 * L); lg.behind = Math.max(lg.behind, 1e-3); }
       } else {
@@ -1003,10 +1035,10 @@
           if (lg.psi > gp.duty - 0.2) {
             // close to its normal lift-off: simply start the real step a little early
             if (stairs > 0) feel(S, terrain, L);
-            lg.swing = { s: 0, psi0: lg.psi, early: true, start: lg.ball.slice(), alpha0: lg.alpha, roll0: lg.roll || 0, on: (lg.turn || 0) * (1 - gp.duty) * gp.period / gp.Tn, manual: false, rate: 0, tx: lg.ball[0], ty: lg.ball[1], tz: lg.ball[2] };
+            lg.swing = { s: 0, psi0: lg.psi, early: true, start: lg.ball.slice(), alpha0: tilt(lg), roll0: lg.roll || 0, on: (lg.turn || 0) * (1 - gp.duty) * gp.period / gp.Tn, manual: false, rate: 0, tx: lg.ball[0], ty: lg.ball[1], tz: lg.ball[2] };
           } else {
             // far out of step (a gait change): one quick corrective step
-            lg.swing = { s: 0, psi0: 0, start: lg.ball.slice(), alpha0: lg.alpha, manual: true, rate: 1 / Math.max(0.7 * (1 - gp.duty) * gp.period, 0.08 * gp.Tn), tx: lg.ball[0], ty: lg.ball[1], tz: lg.ball[2] };
+            lg.swing = { s: 0, psi0: 0, start: lg.ball.slice(), alpha0: tilt(lg), manual: true, rate: 1 / Math.max(0.7 * (1 - gp.duty) * gp.period, 0.08 * gp.Tn), tx: lg.ball[0], ty: lg.ball[1], tz: lg.ball[2] };
           }
           down--;
         }
@@ -1022,9 +1054,15 @@
     for (i = 0; i < S.legs.length; i++) {
       lg = S.legs[i]; ld = ch.legs[i];
       hips[i][1] -= S.reachDrop;
-      if (ch.human && lg.swing) {      // a leg in the air comes gently to its full length, and not with a snap
+      if (ch.human) {      // a leg comes gently to its full length, and not with a snap
         var an = ankles[i], full = ld.upper + ld.lower, r0 = len(sub(an.ankle, hips[i])) / full;
-        if (r0 > 0.985) { var in0 = mul(sub(hips[i], an.ankle), (r0 - 0.985 - 0.012 * (1 - Math.exp((0.985 - r0) / 0.012))) / r0 * (1 - smooth(0.88, 1, lg.swing.s))); ['ankle', 'heel', 'toe', 'ball'].forEach(function (q) { if (an[q]) an[q] = add(an[q], in0); }); }
+        // (in the air its knee stays a little bent; on the ground, as it leaves it and as it comes back to it, hardly)
+        var fs0 = lg.swing && !lg.swing.air ? Math.max(smooth(0.80, 1, lg.swing.s), 1 - smooth(0, 0.30, lg.swing.s)) : 1, r1 = lerp(0.980, 0.9925, fs0), room1 = lerp(0.016, 0.004, fs0);
+        if (r0 > r1) {
+          // (with the foot on the ground it is the heel that gives, not the hold of the ball)
+          var ex0 = r0 - r1 - room1 * (1 - Math.exp((r1 - r0) / room1)); if (an.heel) heelGive(an, hips[i], full * (r0 - fs0 * ex0));
+          var in1 = sub(hips[i], an.ankle), l1 = len(in1), in0 = mul(in1, Math.max(0, l1 - full * (r0 - ex0)) / l1); ['ankle', 'heel', 'toe', 'ball'].forEach(function (q) { if (an[q]) an[q] = add(an[q], in0); });
+        }
       }
       var k = ik2(hips[i], ankles[i].ankle, ld.upper, ld.lower, ch.human ? [1, 0, (ld.side > 0 ? 0.14 : -0.14) * gp.moving + 0.5 * footYaw[i]] : ld.pole);      // (a person's knees point a little out, and half-way to where the foot points)
       legs.push({
@@ -1053,9 +1091,9 @@
       human: ch.human ? { dx: dx, psi: frac(S.phase + gp.phases[0]) } : null, om: S.om,
       drift: [mvl[0] + S.kv[0] * hc + S.kv[1] * hs, mvl[1] - S.kv[0] * hs + S.kv[1] * hc],
       prep: J && (J.stage === 'prep' || J.stage === 'push') ? clamp(-S.hop.x / (0.22 * h), 0, 1) : 0,
-      leanBase: ((0.03 + 0.05 * Math.min(gp.Fr, 2) + 0.09 * gp.run) * st.lean * dx + accLean * dx + 0.42 * S.crouch) - 0.8 * S.hop.x / h - 0.06 * S.airB + (ch.human ? 0.03 * hb.lean + 0.015 * vn[7] - 0.045 * gp.run * dx : 0)
+      leanBase: ((0.03 + 0.05 * Math.min(gp.Fr, 2) + 0.09 * gp.run) * st.lean * dx + accLean * dx + 0.42 * S.crouch) - 0.8 * S.hop.x / h - 0.06 * S.airB + (ch.human ? 0.03 * hb.lean + 0.015 * vn[7] - 0.045 * gp.run * dx + W.lean * (1 - 0.5 * gp.run) + (LD ? LD.lean : 0) : 0)
     });
-    S.local.heading = S.h;
+    S.local.heading = S.h; if (ch.human) S.had = S.local;      // (where what he carries was, for its weight at the next step)
     if (ch.fly) S.local.wings = wingPose(ch, S.local.root, S.local.axis, S.local.up, 0, 0, 1);
     for (i = 0; i < S.legs.length; i++) { lg = S.legs[i]; if (!lg.swing && !lg.w) lg.w = toW(lg.ball); }
     S.stats.heading = S.h; S.stats.turn = S.om; S.stats.ammo = S.ammo ? S.ammo.slice() : null; S.stats.kit = S.kit; S.stats.action = S.act ? S.act.name : null;
@@ -1065,30 +1103,32 @@
   // ------------------------------------------------- props, kits and firing
   /* A prop is a thing held in the hands. Its points are [along, up] in metres from its rear end, in the
      prop's own plane. A kit is the set of props a character carries. Every prop has a place when held
-     ready and a place when stowed: the rifle across the back, pistols in hip holsters. */
+     ready and a place when stowed: the rifle across the back, pistols in hip holsters.
+     mass: what it weighs (kg), feed: and what it is loaded with when full; com: where on it that weight is.
+     ch.things = { rifle: { ... } } says how a character's own rifle differs: any of these numbers, and rate (rounds a second). */
   var PROPS = {
-    rifle: { len: 0.91, body: 0.57, grip: [0.24, -0.06], gripLow: [0.225, -0.115], fore: [0.53, -0.035], magA: [0.35, -0.035], magB: [0.35, -0.15],
+    rifle: { mass: 3.6, feed: 0.5, com: [0.40, -0.03], len: 0.91, body: 0.57, grip: [0.24, -0.06], gripLow: [0.225, -0.115], fore: [0.53, -0.035], magA: [0.35, -0.035], magB: [0.35, -0.15],
       kick: 1.5, rise: 5, rounds: 30, reload: 1.7, seat: 0.80 },
-    pistol: { len: 0.20, body: 0.12, grip: [0.025, -0.03], gripLow: [0.0, -0.11], fore: null, magA: [0.012, -0.045], magB: [0.012, -0.12],
+    pistol: { mass: 0.8, feed: 0.2, com: [0.07, -0.03], len: 0.20, body: 0.12, grip: [0.025, -0.03], gripLow: [0.0, -0.11], fore: null, magA: [0.012, -0.045], magB: [0.012, -0.12],
       kick: 1.6, rise: 3, rounds: 12, reload: 1.1, seat: 0.60 },
     // a sword: 'muzzle' is its point, 'body' where the blade starts. A shield: a board held by a grip behind its middle; it faces the way its 'up' points away from
-    sword: { len: 0.95, body: 0.15, grip: [0.07, 0], gripLow: [0.13, -0.09], fore: null, magA: [0.13, 0.09], magB: [0.13, -0.09], kick: 0, rise: 0, rounds: 0, reload: 0, seat: 0 },
-    shield: { len: 0.62, body: 0.31, grip: [0.31, 0.06], gripLow: [0.31, 0.02], fore: null, magA: [0.26, 0.0], magB: [0.36, 0.0], kick: 0, rise: 0, rounds: 0, reload: 0, seat: 0 },
+    sword: { mass: 1.2, com: [0.27, 0], len: 0.95, body: 0.15, grip: [0.07, 0], gripLow: [0.13, -0.09], fore: null, magA: [0.13, 0.09], magB: [0.13, -0.09], kick: 0, rise: 0, rounds: 0, reload: 0, seat: 0 },
+    shield: { mass: 4.5, com: [0.31, 0], len: 0.62, body: 0.31, grip: [0.31, 0.06], gripLow: [0.31, 0.02], fore: null, magA: [0.26, 0.0], magB: [0.36, 0.0], kick: 0, rise: 0, rounds: 0, reload: 0, seat: 0 },
     // what people who are not soldiers carry. A case by its handle: 'o' and 'muzzle' are its top corners, 'magA' and 'magB' its bottom ones.
     // A case on wheels pulled by its handle: 'o' is the axle, 'body' where the case ends and the handle's rods begin, 'muzzle' the grip;
     // 'magA' to 'magB' is the middle line of the case itself, which lies on the side of the rods away from the ground.
-    'case': { len: 0.42, body: 0.21, grip: [0.21, 0.035], gripLow: [0.21, 0], fore: null, magA: [0, -0.30], magB: [0.42, -0.30], kick: 0, rise: 0, rounds: 0, reload: 0, seat: 0 },
-    trolley: { len: 0.98, body: 0.56, grip: [0.98, 0], gripLow: [0.90, 0], fore: null, magA: [0.03, 0.11], magB: [0.56, 0.11], kick: 0, rise: 0, rounds: 0, reload: 0, seat: 0, wheel: 0.035 },
+    'case': { mass: 6, com: [0.21, -0.17], len: 0.42, body: 0.21, grip: [0.21, 0.035], gripLow: [0.21, 0], fore: null, magA: [0, -0.30], magB: [0.42, -0.30], kick: 0, rise: 0, rounds: 0, reload: 0, seat: 0 },
+    trolley: { mass: 14, com: [0.30, 0.11], len: 0.98, body: 0.56, grip: [0.98, 0], gripLow: [0.90, 0], fore: null, magA: [0.03, 0.11], magB: [0.56, 0.11], kick: 0, rise: 0, rounds: 0, reload: 0, seat: 0, wheel: 0.035 },
     // a gunner's: a chaingun carried at the hip by its rear grip and the handle on top, its barrels from 'body' to the muzzle and its
     // ammunition in a box under it ('magA' to 'magB'); and the same gun as one of a pair, one in each hand
-    chaingun: { len: 1.05, body: 0.50, grip: [0.10, -0.07], gripLow: [0.08, -0.16], fore: [0.42, 0.11], magA: [0.30, -0.07], magB: [0.30, -0.24], kick: 0.32, rise: 0.5, rounds: 200, reload: 3.2, seat: 0.80 },
-    sidegun: { len: 1.05, body: 0.50, grip: [0.10, -0.07], gripLow: [0.08, -0.16], fore: null, magA: [0.30, -0.07], magB: [0.30, -0.24], kick: 0.32, rise: 0.5, rounds: 150, reload: 3.2, seat: 0.80 },
+    chaingun: { mass: 15, feed: 7, com: [0.42, -0.06], len: 1.05, body: 0.50, grip: [0.10, -0.07], gripLow: [0.08, -0.16], fore: [0.42, 0.11], magA: [0.30, -0.07], magB: [0.30, -0.24], kick: 0.32, rise: 0.5, rounds: 200, reload: 3.2, seat: 0.80 },
+    sidegun: { mass: 11, feed: 5, com: [0.42, -0.06], len: 1.05, body: 0.50, grip: [0.10, -0.07], gripLow: [0.08, -0.16], fore: null, magA: [0.30, -0.07], magB: [0.30, -0.24], kick: 0.32, rise: 0.5, rounds: 150, reload: 3.2, seat: 0.80 },
     // a shotgun: shouldered as a rifle is, its fore-end worked back and forward after every shot; 'magA' to 'magB' is a shell at the port
     // a launcher: a tube on the right shoulder; 'magA' to 'magB' is the rocket in its mouth (inside the tube when there is none: 'back')
     // a flamethrower: a lance at the hip, fed from the tanks on the back; 'magA' to 'magB' is the canister under it
-    shotgun: { len: 0.95, body: 0.50, grip: [0.26, -0.06], gripLow: [0.245, -0.115], fore: [0.58, -0.045], magA: [0.42, -0.035], magB: [0.42, -0.08], kick: 3.4, rise: 10, rounds: 8, reload: 2.2, seat: 0.80, pump: 0.10 },
-    launcher: { len: 0.95, body: 0.30, grip: [0.50, -0.07], gripLow: [0.49, -0.16], fore: [0.68, -0.06], magA: [0.92, 0], magB: [1.14, 0], kick: 2.2, rise: 3, rounds: 1, reload: 2.8, seat: 0.78, back: 0.62 },
-    flamer: { len: 0.90, body: 0.42, grip: [0.10, -0.07], gripLow: [0.08, -0.16], fore: [0.40, -0.06], magA: [0.22, -0.06], magB: [0.22, -0.20], kick: 0.04, rise: 0, rounds: 120, reload: 3.0, seat: 0.80 }
+    shotgun: { mass: 3.3, feed: 0.4, com: [0.42, -0.03], len: 0.95, body: 0.50, grip: [0.26, -0.06], gripLow: [0.245, -0.115], fore: [0.58, -0.045], magA: [0.42, -0.035], magB: [0.42, -0.08], kick: 3.4, rise: 10, rounds: 8, reload: 2.2, seat: 0.80, pump: 0.10 },
+    launcher: { mass: 6.4, feed: 2.6, com: [0.55, 0], len: 0.95, body: 0.30, grip: [0.50, -0.07], gripLow: [0.49, -0.16], fore: [0.68, -0.06], magA: [0.92, 0], magB: [1.14, 0], kick: 2.2, rise: 3, rounds: 1, reload: 2.8, seat: 0.78, back: 0.62 },
+    flamer: { mass: 7, feed: 2, com: [0.35, -0.04], len: 0.90, body: 0.42, grip: [0.10, -0.07], gripLow: [0.08, -0.16], fore: [0.40, -0.06], magA: [0.22, -0.06], magB: [0.22, -0.20], kick: 0.04, rise: 0, rounds: 120, reload: 3.0, seat: 0.80 }
   };
   // civil: a kit for people who are not soldiers (and only for them); it is in the hand whether or not weapons are asked for.
   // pace: the fastest it can be taken along, as a Froude number's root (1 is a hurried jog)
@@ -1108,12 +1148,16 @@
   function kitsOf(ch) { return ch.mount.type === 'held' ? Object.keys(KITS).filter(function (k) { return kitFits(ch, k); }) : []; }
   // the three ways to swing a blade: when it lands (as a share of the whole) and how long it takes
   var SWINGS = { slash: { dur: 0.62 }, chop: { dur: 0.70 }, thrust: { dur: 0.55 } };
-  function fullAmmo(kitName) { return KITS[kitName].props.map(function (k) { return PROPS[k].rounds; }); }
+  function thing(ch, kind) {
+    var D = PROPS[kind], T = ch && ch.things && ch.things[kind], o, k; if (!T || !D) return D; if (T.full) return T.full;
+    o = {}; for (k in D) o[k] = D[k]; for (k in T) if (T[k] != null) o[k] = T[k]; o.was = D.mass + (D.feed || 0); T.full = o; return o;
+  }
+  function fullAmmo(kitName, ch) { return KITS[kitName].props.map(function (k) { return thing(ch, k).rounds; }); }
   function heldKit(S, ch) { return ch.mount.type === 'held' && S.kit ? KITS[S.kit] : null; }
 
   // A prop at a place: o is its rear end, th its angle in the body's forward-up plane, z how far to the side.
-  function propAt(kind, o, th, z, yaw, fore) {      // yaw: turned about its rear end to the left, for a body too thick to hold it straight ahead; fore: where along it the other hand is
-    var D = PROPS[kind], d = [Math.cos(th), Math.sin(th), 0], n = [-Math.sin(th), Math.cos(th), 0];
+  function propAt(kind, o, th, z, yaw, fore, ch) {      // yaw: turned about its rear end to the left, for a body too thick to hold it straight ahead; fore: where along it the other hand is
+    var D = thing(ch, kind), d = [Math.cos(th), Math.sin(th), 0], n = [-Math.sin(th), Math.cos(th), 0];
     if (yaw) { var cy = Math.cos(yaw), sy = Math.sin(yaw); d = [d[0] * cy, d[1], -d[0] * sy]; n = [n[0] * cy, n[1], -n[0] * sy]; }
     function pt(a) { return [o[0] + d[0] * a[0] + n[0] * a[1], o[1] + d[1] * a[0] + n[1] * a[1], yaw ? z + d[2] * a[0] + n[2] * a[1] : z]; }
     return { kind: kind, o: [o[0], o[1], z], muzzle: pt([D.len, 0]), body: pt([D.body, 0]), grip: pt(D.grip), gripLow: pt(D.gripLow), fore: D.fore ? pt(fore ? [fore, D.fore[1]] : D.fore) : null,
@@ -1138,7 +1182,7 @@
     var H = {}, A = ch.arms, reach = 0.94 * (A.upper + A.lower), sw = ch.torso.shoulderW, F = o.front, w = Math.max(o.wide, 0.12), room = 0.02 + (o.arm || 0.05);
     function face(z) { return Math.abs(z) >= w ? 0 : F * Math.sqrt(1 - z * z / (w * w)); }
     function two(kind, z, y, x, least, most) {
-      var D = PROPS[kind], best = null, yaw, s, i; for (yaw = 0; yaw <= most + 1e-9; yaw += 0.05) for (s = D.fore[0]; s >= least - 1e-9; s -= 0.02) {
+      var D = thing(ch, kind), best = null, yaw, s, i; for (yaw = 0; yaw <= most + 1e-9; yaw += 0.05) for (s = D.fore[0]; s >= least - 1e-9; s -= 0.02) {
         var c = Math.cos(yaw), n = Math.sin(yaw), l = [x + s * c, y + D.fore[1], z - s * n], g = [x + D.grip[0] * c, y + D.grip[1], z - D.grip[0] * n], dl = Math.sqrt(l[0] * l[0] + (l[1] + 0.04) * (l[1] + 0.04) + (l[2] + sw) * (l[2] + sw)), dg = Math.sqrt(g[0] * g[0] + (g[1] + 0.04) * (g[1] + 0.04) + (g[2] - sw) * (g[2] - sw)), cost = yaw + 1.6 * (D.fore[0] - s) + 12 * Math.max(0, dl - reach) + 12 * Math.max(0, dg - reach) + 12 * Math.max(0, face(l[2]) + room - l[0]) + 12 * Math.max(0, face(g[2]) + room - g[0]);
         for (i = 1; i < 4; i++) cost += 4 * Math.max(0, face(lerp(-sw, l[2], 0.25 * i)) + 0.5 * room - 0.25 * i * l[0]);      // (and the arm has to come round the chest to it)
         if (!best || cost < best.cost) best = { cost: cost, x: x, y: y, z: z, yaw: yaw, fore: s };
@@ -1173,8 +1217,8 @@
     return { o: [chest[0] + 0.03 * u[0] + Math.cos(W) * r, chest[1] + 0.03 * u[1] + Math.sin(W) * r], th: W - 8 * kick, z: chest[2] + (k === 0 ? 0.08 : -0.08) };
   }
   // an empty launcher has no rocket in its mouth: the one it is drawn with is drawn back inside the tube, out of sight
-  function unload(w) {
-    var bk = PROPS[w.kind].back, k;
+  function unload(w, ch) {
+    var bk = thing(ch, w.kind).back, k;
     if (!bk) return;
     for (k = 0; k < 3; k++) { w.magA[k] -= w.dir[k] * bk; w.magB[k] -= w.dir[k] * bk; }
   }
@@ -1188,15 +1232,15 @@
   function startReload(S, ch, asked) {
     var kit = heldKit(S, ch), q = [], i;
     if (!kit || kit.melee || S.act || S.armed.x < 0.8 || (S.mode !== 'ground' && S.mode !== 'ride')) return false;
-    for (i = 0; i < kit.props.length; i++) if (S.ammo[i] < PROPS[kit.props[i]].rounds) q.push(i);
+    for (i = 0; i < kit.props.length; i++) if (S.ammo[i] < thing(ch, kit.props[i]).rounds) q.push(i);
     if (!q.length && asked) for (i = 0; i < kit.props.length; i++) q.push(i);
     if (!q.length) return false;
-    S.act = { name: 'reload', queue: q, gun: q[0], t: 0, done: false, dur: PROPS[kit.props[q[0]]].reload * Math.sqrt(ch.L / 0.92) };
+    S.act = { name: 'reload', queue: q, gun: q[0], t: 0, done: false, dur: thing(ch, kit.props[q[0]]).reload * Math.sqrt(ch.L / 0.92) };
     S.events.push({ type: 'reload', gun: q[0] });
     return true;
   }
 
-  function fireControl(S, ch, inp, dt) {
+  function fireControl(S, ch, inp, dt, st) {
     var m = ch.mount, kit = heldKit(S, ch), n = kit ? kit.props.length : (m.n || 1), i, g = -1;
     if (kit && kit.melee) { for (i = 0; i < 2; i++) S.flash[i] = 0; return; }      // blades are swung, not fired: see inp.swing
     S.cool -= dt;
@@ -1212,11 +1256,74 @@
       S.ammo[g]--;
     } else g = n === 2 ? 1 - S.gun : 0;
     S.gun = g;
-    var D = kit ? PROPS[kit.props[g]] : m;
-    S.cool = 1 / (kit ? kit.rate : m.rate); S.flash[g] = 1; S.kick[g].v -= D.kick; S.rise.v += D.rise;
-    S.lean.v -= (kit && kit.bodyKick) || m.bodyKick || 0.5;
+    var D = kit ? thing(ch, kit.props[g]) : m;
+    S.cool = 1 / (kit ? D.rate || kit.rate : m.rate); S.flash[g] = 1; S.kick[g].v -= D.kick * lighter(D, st); S.rise.v += D.rise * lighter(D, st);
+    S.lean.v -= ((kit && kit.bodyKick) || m.bodyKick || 0.5) * (st && st.weight > 0 ? lerp(1, 75 / (ch.mass || 75), st.weight) : 1);
     S.events.push({ type: 'fire', gun: g });
     if (kit && kit.auto && S.ammo[g] === 0) startReload(S, ch);      // a launcher is loaded again as soon as it has fired
+  }
+
+  // ------------------------------------------------------------------------- weight
+  /* What is carried has weight (st.weight, 0..1: how much of that is minded; 0 is a body that does not feel it).
+     Standing: the body leans the other way, so that it and its load together are over its feet. A gun held in front leans
+     him back, a pack or a rifle on the back forward, a case in one hand to the other side.
+     Going: shorter steps with both feet down for longer, hips that turn less, slower to start, to stop and to turn.
+     And what is in the hands is held as if by springs, softer for its weight: it stays behind when the body sets off and goes
+     on when it stops, it dips with every step, comes round after him in a turn and swings past what he aims at.
+     Loads: S.had.props and S.carry, by where they are; ch.burden { back, body } in kg for a pack and for armour. ch.mass
+     is the body itself (75). Sources: notes/life-and-models.md. */
+  function lighter(D, st) { return st && st.weight > 0 && D.was ? lerp(1, clamp(D.was / (D.mass + (D.feed || 0)), 0.2, 4), st.weight) : 1; }      // a lighter gun of the same power kicks harder
+  function heft(ch, S, i, kind) { var D = thing(ch, kind); return (D.mass || 0) + (D.feed || 0) * (D.rounds && S.ammo ? clamp((S.ammo[i] || 0) / D.rounds, 0, 1) : D.feed ? 1 : 0); }
+  // how hard it is to swing round, held at its grip (kg m2)
+  function swinging(ch, S, i, kind) { var D = thing(ch, kind), m = heft(ch, S, i, kind), a = (D.com ? D.com[0] : 0.45 * D.len) - D.grip[0]; return m * (a * a + D.len * D.len / 12); }
+  function feelLoad(S, ch, st, dt) {
+    var F = S.load || (S.load = { m: sp(0), x: sp(0), z: sp(0), hands: 0, q: 0, lean: 0, side: 0, hold: null }), w = st.weight, P = S.had, m = 0, x = 0, z = 0, h = 0, i, mb = ch.mass || 75, k = ch.L / 0.92, B = ch.burden;
+    if (P && P.root) {
+      (P.props || []).forEach(function (p, e) {
+        var D = thing(ch, p.kind), g = heft(ch, S, e, p.kind) * (p.kind === 'trolley' ? 0.12 : 1), c = D.com || [0.45 * D.len, 0]; m += g; if (p.stow < 0.5) h = Math.max(h, g);
+        x += g * (p.o[0] + p.dir[0] * c[0] + p.up[0] * c[1] - P.root[0]); z += g * (p.o[2] + p.dir[2] * c[0] + p.up[2] * c[1] - P.root[2]);
+      });
+      if (P.carry && S.carry && S.carry.held) { var cm = S.carry.mass || 0; m += cm; h = Math.max(h, cm); x += cm * (P.carry.c[0] - P.root[0]); z += cm * (P.carry.c[2] - P.root[2]); }
+    }
+    if (B) { m += (B.back || 0) + (B.body || 0); x -= 0.20 * k * (B.back || 0); }
+    var om = 7 / Math.sqrt(k); spring(F.m, m, om, 1, dt); spring(F.x, x, om, 1, dt); spring(F.z, z, om, 1, dt); F.hands += (h - F.hands) * decay(8, dt);
+    // the trunk, head and arms are some 55 % of the body, their middle a third of a metre above the hips: that is what there is to balance with. The hips and ankles do a part of it
+    var arm = 0.55 * mb * 0.36 * k; F.q = w * clamp(F.m.x / mb, 0, 1.5); F.lean = -0.24 * Math.tanh(0.60 * w * F.x.x / arm / 0.24); F.side = -0.17 * Math.tanh(0.60 * w * F.z.x / arm / 0.17); return F;
+  }
+  /* What is in the hands against the body that holds it: o, how far it is from its place (forward, up, right), and the same for the way
+     it points (up, right). at: where the shoulders are in the world; hd: which way they face. */
+  function holdOn(S, ch, st, dt, at, hd, m, firm) {
+    var F = S.load, H = F.hold, w = st.weight, k = ch.L / 0.92, i, n, a, c, s, fr; if (!H) { F.hold = { at: at, hd: hd, v: null, yv: 0, a: [0, 0, 0], ya: 0, o: [0, 0, 0], d: [0, 0, 0], r: [0, 0], e: [0, 0] }; return F.hold; }
+    var v = [(at[0] - H.at[0]) / dt, (at[1] - H.at[1]) / dt, (at[2] - H.at[2]) / dt], yv = wrapPi(hd - H.hd) / dt; H.at = at; H.hd = hd; if (!H.v || len(sub(v, H.v)) > 6) { H.v = v; H.yv = yv; return H; }
+    var kd = decay(45, dt); for (i = 0; i < 3; i++) H.a[i] += (clamp((v[i] - H.v[i]) / dt, -40, 40) - H.a[i]) * kd; H.ya += (clamp((yv - H.yv) / dt, -60, 60) - H.ya) * kd; H.v = v; H.yv = yv;
+    // two arms and a shoulder hold a rifle to some 2.5 swings a second, a chaingun to one and a bit
+    var om = 26 / Math.sqrt(1 + m / 2.5) / Math.sqrt(k) * (1 + 0.5 * firm), ze = 0.45 + 0.15 * firm; c = Math.cos(hd); s = Math.sin(hd); fr = [H.a[0] * c + H.a[2] * s, H.a[1], -H.a[0] * s + H.a[2] * c];
+    n = Math.max(1, Math.ceil(dt * 90)); a = dt / n; while (n-- > 0) {
+      for (i = 0; i < 3; i++) { H.d[i] += (-om * om * H.o[i] - 2 * ze * om * H.d[i] - 0.55 * w * fr[i]) * a; H.o[i] += H.d[i] * a; }
+      for (i = 0; i < 2; i++) { H.e[i] += (-om * om * H.r[i] - 2 * ze * om * H.e[i] - w * (i ? 0.5 * H.ya : 0.3 * fr[1] / k)) * a; H.r[i] += H.e[i] * a; }
+    }
+    return H;
+  }
+  function within(x, most) { return most * Math.tanh(x / most); }
+
+  // ------------------------------------------- manners
+  /* How somebody goes about walking: a man, a woman, and the same trained - a soldier, somebody who lifts and carries. All numbers
+     say how that differs from the average person: stride, hips (how far they tip), turn (how far they turn), sway (go from side to
+     side), chest (how much of that sway the chest leaves out: 0.5; less than nothing, and the shoulders roll), twist (of the shoulders
+     against the hips), arm (their swing), width (between the feet), toes (turned out), bounce, own (how much one step differs from the next)
+     are times that; out (elbows away from the body), elbow (bent), lean, chin (radians) and fist (0..1) are added.
+     M.manner(S, 'trained man'), M.manner(S, 'woman', 0.5), M.manner(S, { arm: 1.3 }) or M.manner(S, null).
+     Where these come from is in notes/life-and-models.md; how much, by eye. */
+  var PLAIN = { stride: 1, hips: 1, turn: 1, sway: 1, chest: 0.5, twist: 1, arm: 1, width: 1, toes: 1, bounce: 1, own: 1, out: 0, elbow: 0, lean: 0, chin: 0, fist: 0 };
+  var MANNERS = {
+    man: { stride: 1.03, hips: 0.88, turn: 0.88, sway: 1.1, chest: -0.30, twist: 1.0, arm: 0.95, width: 1.30, toes: 1.6, bounce: 1.0, own: 1.0, out: 0.10, elbow: 0.05, lean: 0, chin: 0, fist: 0.2 },
+    woman: { stride: 0.97, hips: 1.65, turn: 1.35, sway: 1.5, chest: 0.85, twist: 1.2, arm: 1.12, width: 0.80, toes: 0.7, bounce: 0.95, own: 1.0, out: -0.03, elbow: 0.02, lean: -0.01, chin: 0, fist: 0 },
+    'trained man': { stride: 1.06, hips: 0.72, turn: 0.88, sway: 1.35, chest: -0.75, twist: 1.35, arm: 0.95, width: 1.60, toes: 2.2, bounce: 0.95, own: 0.5, out: 0.24, elbow: 0.16, lean: -0.04, chin: 0.03, fist: 0.55 },
+    'trained woman': { stride: 1.03, hips: 1.35, turn: 1.20, sway: 1.2, chest: 0.40, twist: 1.25, arm: 1.05, width: 0.95, toes: 0.9, bounce: 0.95, own: 0.5, out: 0.06, elbow: 0.10, lean: -0.04, chin: 0.03, fist: 0.3 }
+  };
+  function manner(S, who, much) {
+    var W = typeof who === 'string' ? MANNERS[who] : who, o = null, k; if (W) { much = much == null ? 1 : much; o = {}; for (k in PLAIN) o[k] = lerp(PLAIN[k], W[k] == null ? PLAIN[k] : W[k], much); }
+    S.manner = o; return S;
   }
 
   // ------------------------------------------- actions with the hands and body
@@ -1290,9 +1397,9 @@
       sz = inp.pickup.size || CRATE;
       S.carry = {
         at: inp.pickup.at ? inp.pickup.at.slice() : B.toW([S.x + 0.20 * k + sz.d / 2, B.terrain(S.x + 0.20 * k + sz.d / 2, 0) + sz.h / 2, 0]),
-        size: sz, yaw: inp.pickup.heading != null ? foldHalf(inp.pickup.heading - S.h) : 0, ca: 0, hk: 0, held: false
+        size: sz, yaw: inp.pickup.heading != null ? foldHalf(inp.pickup.heading - S.h) : 0, ca: 0, hk: 0, held: false, mass: inp.pickup.mass || 150 * sz.w * sz.h * sz.d      // (packed as a parcel is)
       };
-      a = S.act = { name: 'pickup', t: 0, dur: 1.7 * k, done: false };
+      a = S.act = { name: 'pickup', t: 0, dur: 1.7 * k * (S.load ? 1 + 0.35 * clamp((S.carry.mass - 10) / 20, 0, 1.5) : 1), done: false };
     }
     if (inp.putdown && idle && S.carry && S.carry.held && S.standing) {
       c = S.carry; c.yaw = 0;
@@ -1529,14 +1636,15 @@
     // hands that are busy with a load or a fight cannot hold weapons: those are put away first
     var busy = !!S.carry || S.guard.x > 0.05 || (ch.kind === 'biped' && !!inp.guard);
     var ready = (!!inp.armed || !!m.civil) && kitWant === S.kit && !busy;
-    if (kitWant !== S.kit && S.armed.x < 0.04) { S.kit = kitWant; S.ammo = fullAmmo(S.kit); S.gun = 0; }
+    if (kitWant !== S.kit && S.armed.x < 0.04) { S.kit = kitWant; S.ammo = fullAmmo(S.kit, ch); S.gun = 0; }
     if (!ready && S.act && S.act.name === 'reload') S.act = null;
     if (inp.reload) startReload(S, ch, true);
-    fireControl(S, ch, inp, dt);
+    fireControl(S, ch, inp, dt, st);
     spring(S.brace, S.stun > 0 ? S.braceH : 0, 60 / B.Tn, 1, dt);
     var br = clamp(S.brace.x, 0, 1);
     spring(S.lean, (B.leanBase + AC.lean) * (ch.kind === 'biped' ? 1 : 0.45), 38 / B.Tn, 0.8, dt);
-    spring(S.armed, ready ? 1 : 0, 14, 1, dt);
+    var LW = S.load && st.weight > 0 && S.kit && KITS[S.kit].props.length ? st.weight : 0, hv = LW ? lerp(1, Math.sqrt((0.6 + swinging(ch, S, 0, KITS[S.kit].props[0])) / 1.1), LW) : 1;      // (1: a rifle)
+    spring(S.armed, ready ? 1 : 0, 14 / clamp(hv, 0.8, 1.8), 1, dt);
     spring(S.flinch, 0, 27 / B.Tn, 0.5, dt);
     var lean = S.lean.x + 0.55 * br, FL = clamp(S.flinch.x, -0.3, 1.2), bank = B.bank || 0, sway0 = B.sway0 || 0;       // a hard landing folds the body forward over the knees
     var u = [Math.sin(lean), Math.cos(lean), 0], f = [Math.cos(lean), -Math.sin(lean), 0];
@@ -1553,7 +1661,7 @@
        allows; a point behind the body is out of reach and is let go. share: how much of the turn is taken. */
     function aimFrom(pivot, share) {
       var lim = m.yaw === undefined ? 1 : m.yaw, round = lim >= Math.PI;
-      var want = m.type === 'held' ? -0.5 * smooth(0.8, 2.2, S.idleT) : 0.12 * (B.idle || 0) * idleNoise(S.t, B.P || 4, 6.0);
+      var want = m.type === 'held' ? -0.5 * Math.max(smooth(0.8, 2.2, S.idleT), clamp(inp.low || 0, 0, 1)) : 0.12 * (B.idle || 0) * idleNoise(S.t, B.P || 4, 6.0);
       var yw = round ? S.twist.x - wrapPi(S.twist.x) : 0;
       if (B.aim) {
         var dx = B.aim[0] - pivot[0], dz = B.aim[2] - pivot[2], y = Math.atan2(dz, dx), reach = 1;
@@ -1561,17 +1669,17 @@
         else { reach = 1 - smooth(lim + 0.25, lim + 0.8, Math.abs(y)); yw = clamp(y, -lim, lim) * reach * share; }
         want = reach * Math.atan2(B.aim[1] - pivot[1], Math.max(Math.sqrt(dx * dx + dz * dz), 0.05 * ch.L));
       }
-      spring(S.aim, clamp(want, m.min, m.max), m.aimOmega, 0.9, dt);
-      spring(S.twist, yw, m.aimOmega * 0.7, 1, dt);
+      spring(S.aim, clamp(want, m.min, m.max), m.aimOmega / hv, 0.9 / clamp(Math.sqrt(hv), 1, 1.5), dt);
+      spring(S.twist, yw, m.aimOmega * 0.7 / hv, 1 / clamp(Math.sqrt(hv), 1, 1.45), dt);
       return S.aim.x + S.rise.x;
     }
 
     if (ch.kind === 'biped') {
-      var T = ch.torso, A = ch.arms, gp = B.gp, kit = heldKit(S, ch), e = S.armed.x, i;
+      var T = ch.torso, A = ch.arms, gp = B.gp, kit = heldKit(S, ch), e = S.armed.x, i, W0 = S.manner || PLAIN, LD = S.load && st.weight > 0 ? S.load : null, HD = null, roll = LD ? LD.side : 0;
       var breath = 0.007 * ch.L * B.idle * Math.sin(TAU * S.t / B.P);
-      var chest = [root[0] + u[0] * T.len, root[1] + u[1] * T.len + breath, root[2] - 0.5 * sway0 + bank * T.len];
+      var chest = [root[0] + u[0] * T.len, root[1] + u[1] * T.len + breath, root[2] - W0.chest * sway0 + bank * T.len + roll * T.len];
       var hl = lean * 0.35 + 0.5 * FL * S.flinchDir;
-      var head = [chest[0] + Math.sin(hl) * (T.neck + T.headR * 0.7), chest[1] + Math.cos(hl) * (T.neck + T.headR * 0.7), chest[2] + bank * (T.neck + T.headR * 0.7)];
+      var head = [chest[0] + Math.sin(hl) * (T.neck + T.headR * 0.7), chest[1] + Math.cos(hl) * (T.neck + T.headR * 0.7), chest[2] + bank * (T.neck + T.headR * 0.7) + 0.3 * roll * (T.neck + T.headR * 0.7)];
       var W = aimFrom(add(chest, add(mul(u, -0.11), mul(f, 0.10))), lerp(0.5, 1, e)) + st.bounce * 0.012 * gp.moving * Math.sin(2 * TAU * S.phase) + 0.25 * FL;
       // the turn of everything above the hips: sideways aim plus whatever the action adds
       var tws = S.twist.x + AC.tw;
@@ -1581,7 +1689,7 @@
       S.aimK += ((B.aim ? 1 : 0) - S.aimK) * decay(12, dt);
       if (hu) {
         cr = Math.cos(TAU * (hu.psi - lerp(0.50, 0.38, gp.run))) * hu.dx;
-        tg = -lerp(0.085, 0.26, gp.run) * gp.moving * (1 + 0.2 * hb.turn + 0.2 * vn[5]) * (1 - eh * lerp(0.7, 1, S.aimK)) * (1 - 0.8 * (S.carry ? 1 : 0)) * (1 - S.guard.x) * cr;
+        tg = -lerp(0.085, 0.26, gp.run) * W0.twist * (LD ? 1 - 0.25 * Math.min(LD.q, 1) : 1) * gp.moving * (1 + 0.2 * hb.turn + 0.2 * vn[5]) * (1 - eh * lerp(0.7, 1, S.aimK)) * (1 - 0.8 * (S.carry ? 1 : 0)) * (1 - S.guard.x) * cr;
         if (kit && kit.props[0] === 'trolley') tg = 0;      // its wheels are on the ground
         tws += tg;
       }
@@ -1594,11 +1702,11 @@
       var act = S.act, rs = -1;
       if (act && act.name === 'reload' && kit) {
         act.t += dt; rs = act.t / act.dur;
-        var AD = PROPS[kit.props[act.gun]];
+        var AD = thing(ch, kit.props[act.gun]);
         if (!act.done && rs >= AD.seat) { act.done = true; S.ammo[act.gun] = AD.rounds; S.kick[act.gun].v += 0.6; S.events.push({ type: 'loaded', gun: act.gun }); }
         if (rs >= 1) {
           act.queue.shift();
-          if (act.queue.length) { act.gun = act.queue[0]; act.t = 0; act.done = false; act.dur = PROPS[kit.props[act.gun]].reload * Math.sqrt(ch.L / 0.92); rs = 0; }
+          if (act.queue.length) { act.gun = act.queue[0]; act.t = 0; act.done = false; act.dur = thing(ch, kit.props[act.gun]).reload * Math.sqrt(ch.L / 0.92); rs = 0; }
           else { S.act = act = null; rs = -1; }
         }
       }
@@ -1610,12 +1718,16 @@
       if (an === 'throw') { tk = smooth(0, 0.16, q) * (1 - smooth(0.82, 1, q)); eH[0] = e * (1 - tk); if (kit && kit.props[0] === 'pistol') eP[0] = eH[0]; }
 
       var props = [], hold = [null, null];
+      // what is in the hands is behind when they move off, and goes on when they stop
+      if (LD && kit && kit.props.length && S.mode === 'ground') HD = holdOn(S, ch, st, dt, B.toW(chest), S.h + S.twist.x, heft(ch, S, 0, kit.props[0]), kit.civil ? 0 : S.aimK);
       if (kit) for (i = 0; i < kit.props.length; i++) {
         var kind = kit.props[i], rel = an === 'reload' && act.gun === i ? rs : -1, Wi = W, place, slide = 0;
         if ((kind === 'rifle' || kind === 'shotgun' || kind === 'launcher') && rel >= 0) Wi -= 0.32 * smooth(0, 0.12, rel) * (1 - smooth(0.84, 1, rel));          // muzzle dips while the hand is away
         if (kind === 'rifle' || kind === 'shotgun' || kind === 'launcher') Wi -= 0.45 * tk;
         if ((kind === 'chaingun' || kind === 'sidegun' || kind === 'flamer') && rel >= 0) Wi -= 0.5 * smooth(0, 0.15, rel) * (1 - smooth(0.8, 1, rel));          // a new belt: the muzzle goes down while it is fed in
+        if (HD && kind !== 'trolley' && kind !== 'case') Wi += within(HD.r[0], 0.12);
         place = readyPlace(kind, i, chest, u, f, Wi, S.kick[i].x, ch);
+        if (HD && kind !== 'trolley') { place.o = [place.o[0] + Math.max(within(HD.o[0], 0.07), ch.bulk ? -0.01 : -0.05), place.o[1] + within(HD.o[1], 0.09)]; place.z += within(HD.o[2], 0.07); if (kind !== 'case') place.yaw = (place.yaw || 0) - within(HD.r[1], 0.12); }
         if (kind === 'case' || kind === 'trolley') place.z = Math.max(place.z, legs[0].hip[2] + 2 * ch.thick + 0.05, ch.bulk ? chest[2] + ch.bulk.side : -1);      // what hangs from the hand hangs outside the hip, however the body leans
         if (kind === 'pistol' && rel >= 0) {
           // one-handed: the pistol comes down to the belt, the magazine drops into the holder and a fresh one is pushed home
@@ -1652,24 +1764,29 @@
           place.z = lerp(place.z, chest[2] - 0.04, bk2) - 0.08 * opn;
         }
         place = mixPlace(stowPlace(kind, i, root, u, f, chest[2]), place, eP[i]);
-        var w = propAt(kind, place.o, place.th, place.z, place.yaw, ch.bulk && ch.bulk[kind] ? ch.bulk[kind].fore : 0);
+        var w = propAt(kind, place.o, place.th, place.z, place.yaw, ch.bulk && ch.bulk[kind] ? ch.bulk[kind].fore : 0, ch);
         w.flash = S.flash[i]; w.stow = 1 - eP[i];
         if (slide) { w.magA = [w.magA[0] - w.up[0] * slide, w.magA[1] - w.up[1] * slide, w.magA[2]]; w.magB = [w.magB[0] - w.up[0] * slide, w.magB[1] - w.up[1] * slide, w.magB[2]]; }
-        if (!(S.ammo[i] > 0)) unload(w);
+        if (!(S.ammo[i] > 0)) unload(w, ch);
         props.push(w);
       }
       // hands: the right hand holds prop 0; the left holds prop 1, or the foregrip of a two-handed prop
       if (props.length) { hold[0] = props[0].grip; hold[1] = props.length > 1 ? props[1].grip : props[0].fore; }
+      // a gun longer in the front than his arms are: the other hand takes it nearer, as far out as it reaches
+      if (props.length === 1 && hold[1]) {
+        var s1 = [chest[0] - 0.04 * u[0], chest[1] - 0.04 * u[1], chest[2] - T.shoulderW], hr1 = sub(hold[1], s1), hf = props[0].dir, hb0 = dot(hr1, hf), hc = dot(hr1, hr1) - Math.pow(0.985 * (A.upper + A.lower), 2), hd2 = hb0 * hb0 - hc;
+        if (hc > 0 && hb0 > 0) { var hs = hb0 - Math.sqrt(Math.max(hd2, 0)); hold[1] = sub(hold[1], mul(hf, Math.min(hs, 0.6 * Math.max(dot(sub(hold[1], hold[0]), hf), 0)))); }
+      }
       // a shotgun's fore-end is worked back and forward between shots
       if (props.length && props[0].kind === 'shotgun' && hold[1] && S.cool > 0 && an !== 'reload') {
-        var pm = PROPS.shotgun.pump * Math.sin(Math.PI * smooth(0.12, 0.70, 1 - S.cool * kit.rate));
+        var pm = thing(ch, 'shotgun').pump * Math.sin(Math.PI * smooth(0.12, 0.70, 1 - S.cool * (thing(ch, 'shotgun').rate || kit.rate)));
         hold[1] = [hold[1][0] - props[0].dir[0] * pm, hold[1][1] - props[0].dir[1] * pm, hold[1][2] - props[0].dir[2] * pm];
       }
       if (an === 'reload' && act.gun === 0 && props.length && (props[0].kind === 'rifle' || props[0].kind === 'shotgun' || props[0].kind === 'launcher')) {
         // reloading the rifle: the off hand leaves the foregrip, takes the magazine to the pouch on the hip, comes back
         // with a fresh one, seats it and returns. Every waypoint is a live point, so it works on the move.
         var w0 = props[0], nn = w0.up, seat = w0.magB, mlen = 0.115, kq = 0, magHeld = true, hp;
-        if (PROPS[w0.kind].back && !(S.ammo[0] > 0)) seat = [seat[0] + w0.dir[0] * PROPS[w0.kind].back, seat[1] + w0.dir[1] * PROPS[w0.kind].back, seat[2] + w0.dir[2] * PROPS[w0.kind].back];      // an empty launcher is loaded at its mouth
+        var bk0 = thing(ch, w0.kind).back; if (bk0 && !(S.ammo[0] > 0)) seat = [seat[0] + w0.dir[0] * bk0, seat[1] + w0.dir[1] * bk0, seat[2] + w0.dir[2] * bk0];      // an empty launcher is loaded at its mouth
         var pouch = [root[0] + 0.10 * u[0] + 0.12 * f[0], root[1] + 0.10 * u[1] + 0.12 * f[1], root[2] - 0.16];
         var below = [seat[0] - 0.07 * nn[0], seat[1] - 0.07 * nn[1], seat[2]];
         if (rs < 0.16) { hp = lerp3(w0.fore, seat, smooth(0, 0.16, rs)); magHeld = false; }
@@ -1779,12 +1896,12 @@
           /* A person's arms. They swing further back than forward; the elbow is more bent behind than in front; going
              forward the hand comes in towards the middle, going back the elbow goes out. ao: the upper arm out to the
              side, ai: the forearm in (radians). No two swings are quite alike (S.varyNow), nor the two arms (habit). */
-          var ca2 = side > 0 ? cr : -cr, w1 = gp.moving, amp = st.arm * (1 + 0.18 * hb.arm + 0.12 * side * hb.armSide + 0.16 * vn[s + 2]);
+          var ca2 = side > 0 ? cr : -cr, w1 = gp.moving, amp = st.arm * W0.arm * (1 + 0.18 * hb.arm + 0.12 * side * hb.armSide + 0.16 * vn[s + 2]);
           th = w1 * (amp * lerp(0.40, 0.86, gp.run) * ca2 - lerp(0.06, 0.17, gp.run)) + lean * lerp(0.3, 1, gp.run) + 0.9 * S.airB - 0.6 * B.prep - 0.6 * FL * S.flinchDir
             + 0.035 * B.idle * idleNoise(S.t, B.P, 7 + 2 * s);
           el = lerp(0.24 + w1 * (0.12 + 0.13 * ca2), 1.62 - 0.33 * ca2, gp.run) + (0.14 * hb.elbow + 0.10 * side * hb.elbowSide + 0.12 * vn[4]) * (0.4 + 0.6 * gp.run)
-            + 0.3 * S.crouch + 0.4 * S.airB + 0.6 * Math.abs(FL) + 0.04 * B.idle * idleNoise(S.t, B.P, 8 + 2 * s);
-          ao = lerp(0.13 + 0.04 * ca2 * w1, 0.31 - 0.12 * ca2, gp.run) + 0.06 * hb.out; ai = lerp(0.02 + 0.10 * ca2 * w1, 0.44 + 0.36 * ca2, gp.run);
+            + 0.3 * S.crouch + 0.4 * S.airB + 0.6 * Math.abs(FL) + 0.04 * B.idle * idleNoise(S.t, B.P, 8 + 2 * s) + W0.elbow;
+          ao = lerp(0.13 + 0.04 * ca2 * w1, 0.31 - 0.12 * ca2, gp.run) + 0.06 * hb.out + W0.out; ai = lerp(0.02 + 0.10 * ca2 * w1, 0.44 + 0.36 * ca2, gp.run);
         }
         var eb = [sh[0] + Math.sin(th) * Math.cos(ao) * A.upper, sh[1] - Math.cos(th) * Math.cos(ao) * A.upper, sh[2] + side * (hu ? Math.sin(ao) * A.upper : 0.03)];
         var free = [eb[0] + Math.sin(th + el) * Math.cos(ai) * A.lower, eb[1] - Math.cos(th + el) * Math.cos(ai) * A.lower, eb[2] - side * Math.sin(ai) * A.lower];
@@ -1826,7 +1943,7 @@
       var LK = null, hyw = tws - bt, hpt = gz, eyw = tws - bt, ept = gz;
       if (ch.human && B.om != null) {
         LK = lookTick(S, ch, inp, st, dt, { run: gp.run, moving: gp.moving, om: S.om, free: (1 - eh * S.aimK) * (1 - gA) * (an ? 0.3 : 1), from: head, target: inp.look ? B.toL(inp.look) : null });
-        hyw = tws - bt - 0.84 * tg + LK.head[0].x; hpt = gz + LK.head[1].x + 0.05 * hb.chin; eyw = tws - bt - tg + LK.eye[0]; ept = gz + LK.eye[1];
+        hyw = tws - bt - 0.84 * tg + LK.head[0].x; hpt = gz + LK.head[1].x + 0.05 * hb.chin + W0.chin; eyw = tws - bt - tg + LK.eye[0]; ept = gz + LK.eye[1];
       }
       pose.chest = chest; pose.head = head; pose.gaze = twd([Math.cos(hpt), Math.sin(hpt), 0], hyw); pose.look = twd([Math.cos(ept), Math.sin(ept), 0], eyw); pose.hside = twd([0, 0, 1], hyw);
       pose.arms = arms; pose.props = props; pose.u = u; pose.f = twd(f, tws); pose.side = twd([0, 0, 1], tws);
@@ -2376,7 +2493,7 @@
     S.gRef.x = env.terrain(S.px, S.pz); S.gRef.v = 0; S.y = S.lastY = S.gRef.x + ch.rootHeight;
     for (var i = 0; i < S.legs.length; i++) {
       var r = ch.legs[i].rest;
-      S.legs[i] = { ball: [S.x + r[0], env.terrain(S.px + r[0] * hc - r[1] * hs, S.pz + r[0] * hs + r[1] * hc), r[1]], swing: null, alpha: 0, strike: 0, slope: 0, fwd: 0, drop: 0, refY: S.gRef.x, w: null, hd: S.h };
+      S.legs[i] = { ball: [S.x + r[0], env.terrain(S.px + r[0] * hc - r[1] * hs, S.pz + r[0] * hs + r[1] * hc), r[1]], swing: null, alpha: 0, strike: sp(0), join: null, slope: 0, fwd: 0, drop: 0, refY: S.gRef.x, w: null, hd: S.h };
     }
   }
   // stand a character somewhere in the world, facing a given way, feet on the ground there
@@ -2449,7 +2566,7 @@
     var kit = heldKit(S, ch), props = [];
     if (kit) for (i = 0; i < kit.props.length; i++) {
       var pl = mixPlace(stowPlace(kit.props[i], i, root, u, f, chest[2]), readyPlace(kit.props[i], i, chest, u, f, 0, 0, ch), S.armed.x);
-      var w = propAt(kit.props[i], pl.o, pl.th, pl.z, pl.yaw, ch.bulk && ch.bulk[kit.props[i]] ? ch.bulk[kit.props[i]].fore : 0); w.stow = 1 - S.armed.x; if (!(S.ammo[i] > 0)) unload(w); props.push(w);
+      var w = propAt(kit.props[i], pl.o, pl.th, pl.z, pl.yaw, ch.bulk && ch.bulk[kit.props[i]] ? ch.bulk[kit.props[i]].fore : 0, ch); w.stow = 1 - S.armed.x; if (!(S.ammo[i] > 0)) unload(w, ch); props.push(w);
     }
     S.local = {
       kind: 'biped', heading: S.h, root: root, pitch: 0, lean: lean, legs: legs, crouch: 0, pack: 0, chest: chest, head: head,
@@ -2524,7 +2641,7 @@
     var kit = heldKit(S, ch), props = [];
     if (kit) for (i = 0; i < kit.props.length; i++) {
       var pl = mixPlace(stowPlace(kit.props[i], i, root, u, f, 0), readyPlace(kit.props[i], i, chest, u, f, 0, 0, ch), S.armed.x);
-      var w = propAt(kit.props[i], pl.o, pl.th, pl.z, pl.yaw, ch.bulk && ch.bulk[kit.props[i]] ? ch.bulk[kit.props[i]].fore : 0); w.stow = 1 - S.armed.x; if (!(S.ammo[i] > 0)) unload(w); props.push(w);
+      var w = propAt(kit.props[i], pl.o, pl.th, pl.z, pl.yaw, ch.bulk && ch.bulk[kit.props[i]] ? ch.bulk[kit.props[i]].fore : 0, ch); w.stow = 1 - S.armed.x; if (!(S.ammo[i] > 0)) unload(w, ch); props.push(w);
     }
     S.x = root[0]; S.y = root[1]; S.lastY = S.y;
     var wr = l2w(S.ladFrame, [root[0], 0, 0]); S.px = wr[0]; S.pz = wr[2];
@@ -2626,7 +2743,7 @@
     var kit = heldKit(S, ch), props = [];
     if (kit) for (i = 0; i < kit.props.length; i++) {
       var pl = mixPlace(stowPlace(kit.props[i], i, root, u, f, 0), readyPlace(kit.props[i], i, chest, u, f, 0, 0, ch), S.armed.x);
-      var w = propAt(kit.props[i], pl.o, pl.th, pl.z, pl.yaw, ch.bulk && ch.bulk[kit.props[i]] ? ch.bulk[kit.props[i]].fore : 0); w.stow = 1 - S.armed.x; if (!(S.ammo[i] > 0)) unload(w); props.push(w);
+      var w = propAt(kit.props[i], pl.o, pl.th, pl.z, pl.yaw, ch.bulk && ch.bulk[kit.props[i]] ? ch.bulk[kit.props[i]].fore : 0, ch); w.stow = 1 - S.armed.x; if (!(S.ammo[i] > 0)) unload(w, ch); props.push(w);
     }
     S.local = { kind: 'biped', heading: S.h, root: root, pitch: 0, lean: pit, legs: legs, crouch: 0, pack: 0, chest: chest, head: head,
       gaze: [Math.cos(0.25 * tread), Math.sin(0.25 * tread), 0], arms: arms, u: u, f: f, props: props, swim: true };
@@ -3165,8 +3282,8 @@
         });
         pose.props = (b.props || []).map(function (bp, k) {
           var w;
-          if (R.P['w' + k + 'S']) { var s0 = pt('w' + k + 'S'), m0 = pt('w' + k + 'M'); w = propAt(bp.kind, s0, Math.atan2(m0[1] - s0[1], m0[0] - s0[0]), s0[2]); }
-          else { var pl = stowPlace(bp.kind, k, r, u, f, c[2]); w = propAt(bp.kind, pl.o, pl.th, pl.z); w.stow = 1; }
+          if (R.P['w' + k + 'S']) { var s0 = pt('w' + k + 'S'), m0 = pt('w' + k + 'M'); w = propAt(bp.kind, s0, Math.atan2(m0[1] - s0[1], m0[0] - s0[0]), s0[2], 0, 0, ch); }
+          else { var pl = stowPlace(bp.kind, k, r, u, f, c[2]); w = propAt(bp.kind, pl.o, pl.th, pl.z, 0, 0, ch); w.stow = 1; }
           return w;
         });
       } else {
@@ -3240,7 +3357,14 @@
   function stand(S, ch, env) { S.rag = null; S.fall = null; S.shove = null; S.lost = null; S.fetch = null; leaveLadder(S, ch, env); }
 
   var api;                                       // what this file hands out: fall.js adds itself to it
+  // st.ease (0..1): how much of the breaks in a part's speed is taken out at the end (js/ease.js)
   function step(S, ch, inp, st, env, dt) {
+    S.now = (S.now || 0) + dt; if (S.raw) { S.pose = S.raw; S.raw = null; }
+    var ev0 = S.events.length, p = move(S, ch, inp, st, env, dt);
+    if (st.ease > 0 && api.soften && !S.inner) { S.raw = S.pose; p = S.pose = api.soften(S, ch, dt, st.ease, ev0); }
+    return p;
+  }
+  function move(S, ch, inp, st, env, dt) {
     if (ch.own) { ch.own(S, ch, inp, st, env, dt); return S.pose; }      // a body with a way of its own to go (js/wings.js)
     if (S.mode === 'fall' || S.mode === 'rise') { api.fall.step(S, ch, inp, st, env, dt); return S.pose; }
     if (S.mode === 'soar') { api.soar.step(S, ch, inp, st, env, dt); return S.pose; }      // (on wings: js/winged.js)
@@ -3282,8 +3406,9 @@
   api = {
     G: G, CHARACTERS: CHARACTERS, createState: createState, setSeed: setSeed, step: step, enterLadder: enterLadder, leaveLadder: leaveLadder, stand: stand, place: place, enterSwim: enterSwim, leaveSwim: leaveSwim, enterFly: enterFly, leaveFly: leaveFly, grabLedge: grabLedge, mountUp: mountUp, dismount: dismount,
     // the numeric kernel on its own, for the ports in other languages to be checked against
+    manner: manner, MANNERS: MANNERS, thing: thing,
     kernel: { clamp: clamp, lerp: lerp, frac: frac, smooth: smooth, decay: decay, spring: spring, ease: ease, idleNoise: idleNoise, idlePeriod: idlePeriod, gaitParams: gaitParams, reachChain: reachChain }, frameOf: frameOf, l2w: l2w, w2l: w2l, wrapPi: wrapPi,
-    blendPose: blendPose, bulk: bulk, ik2: ik2, PROPS: PROPS, KITS: KITS, kitFits: kitFits, kitsOf: kitsOf, CRATE: CRATE, PUNCH: PUNCH, SWINGS: SWINGS, lob: lob, startReload: startReload, LAD_PH: LAD_PH, LAD_DUTY: LAD_DUTY, idlePeriod: idlePeriod
+    eased: function (f) { api.soften = f; }, blendPose: blendPose, bulk: bulk, ik2: ik2, PROPS: PROPS, KITS: KITS, kitFits: kitFits, kitsOf: kitsOf, CRATE: CRATE, PUNCH: PUNCH, SWINGS: SWINGS, lob: lob, startReload: startReload, LAD_PH: LAD_PH, LAD_DUTY: LAD_DUTY, idlePeriod: idlePeriod
   };
   return api;
 });

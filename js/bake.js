@@ -31,6 +31,7 @@
       if (st.life) { st = {}; for (k0 in o.style) st[k0] = o.style[k0]; st.life = 0; }
       var S = M.createState(ch, env), y0 = null;
       if (o.seed) M.setSeed(S, o.seed);
+      if (o.manner && M.manner) M.manner(S, o.manner, o.much);      // whom it walks like, and how much
       var inp = { speed: 0, crouch: 0, aim: null, fire: false, armed: o.armed !== false, jump: false, die: null, hit: null, heading: null, reload: false, kit: null };
       function step(dt) { if (o.aimAt) inp.aim = o.aimAt(S); M.step(S, ch, inp, st, env, dt); S.events.length = 0; if (o.each) o.each(S.pose, S); }
       function run(sec) { for (var n = Math.round(sec / DT), i = 0; i < n; i++) step(DT); }
