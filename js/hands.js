@@ -30,6 +30,7 @@
     grip:     [56, 72, 42,   62, 76, 44,   66, 78, 44,   66, 74, 42,   0.4,  0.70, 0.20, 0.68,  24, 30,  -14],      // a bar in the fist
     trigger:  [30, 26, 12,   62, 78, 44,   66, 80, 44,   66, 76, 42,   0.5,  0.78, 0.18, 0.60,  16, 18,  -8],
     cradle:   [30, 38, 20,   34, 40, 22,   36, 42, 22,   36, 42, 22,   0.9,  0.62, 0.66, 0.42,  10, 14,  -12],      // something thick lying in the hand
+    pump:     [44, 58, 30,   48, 62, 32,   50, 62, 32,   50, 60, 30,   0.6,  0.76, 0.28, 0.60,  28, 34,  -14],      // round a fore-end that is worked
     support:  [50, 60, 30,   54, 64, 32,   56, 64, 32,   56, 62, 30,   0.3,  0.84, 0.44, 0.30,  8, 6,    -14],      // round the other hand on a pistol
     cup:      [46, 74, 40,   52, 76, 40,   58, 80, 42,   54, 72, 36,   0.5,  0.74, 0.20, 0.64,  18, 34,  -10],      // a cup by its ear
     pinch:    [52, 42, 18,   56, 48, 20,   52, 50, 22,   46, 46, 20,   0.6,  0.70, 0.20, 0.68,  20, 14,  -14],      // something small between the fingertips
@@ -37,7 +38,7 @@
     book:     [46, 18, 8,    48, 18, 8,    48, 20, 8,    48, 22, 8,    0.5,  0.72, 0.30, 0.62,  16, 10,  -10]
   };
   // where the middle of what is held lies: this far along the hand and this far out of the palm, in lengths of the palm
-  var GRASP = { hook: [1.12, 0.30], ledge: [1.30, 0.16], grip: [0.88, 0.32], trigger: [0.88, 0.32], cradle: [0.72, 0.42], support: [0.80, 0.62], cup: [1.15, 0.50], pinch: [1.36, 0.62], ball: [1.02, 0.60], book: [1.15, 0.34] };
+  var GRASP = { hook: [1.12, 0.30], ledge: [1.30, 0.16], grip: [0.88, 0.32], trigger: [0.88, 0.32], cradle: [0.72, 0.42], pump: [0.78, 0.36], support: [0.80, 0.62], cup: [1.15, 0.50], pinch: [1.36, 0.62], ball: [1.02, 0.60], book: [1.15, 0.34] };
   var ITEM = { 0: 'pinch', 1: 'pinch', 2: 'cup', 3: 'book', 4: 'ball' }, LONG = { rifle: 1, shotgun: 1, launcher: 1, chaingun: 1, sidegun: 1, flamer: 1, pistol: 1 };
   Object.keys(SHAPES).forEach(function (k) { SHAPES[k] = SHAPES[k].map(function (v, i) { return i === 12 || i > 12 && i < 16 ? v : v * RAD; }); });
 
@@ -79,7 +80,7 @@
       else if (w.kind === 'shield') near(w.grip, 0.05, 'grip', w.up);
       else if (w.kind === 'pistol' && w.fore) { near(w.grip, 0.04, 'trigger', w.up, 0); near(w.fore, 0.04, 'support', w.up, 1); }
       else if (w.kind === 'chaingun') { near(w.grip, 0.04, 'trigger', w.up, 0); near(w.fore, 0.04, 'grip', [-w.dir[0], -w.dir[1], -w.dir[2]], 1); }      // the bar over its barrels, from above
-      else if (LONG[w.kind]) { near(w.grip, 0.04, 'trigger', w.up); near(w.fore && along(w, pose.arms[1].hand), 0.04, 'cradle', outward); }
+      else if (LONG[w.kind]) { near(w.grip, 0.04, 'trigger', w.up); near(w.fore && along(w, pose.arms[1].hand), 0.04, w.kind === 'shotgun' ? 'pump' : 'cradle', outward); if (w.load > 0) near(w.magB, 0.05, 'pinch', w.up, 1); }
     });
     var c = pose.carry;
     if (c && c.held !== false && c.size) [0, 1].forEach(function (k) {
@@ -145,7 +146,7 @@
         if (q.kind === 'trigger') (pose.props || []).forEach(function (p) { if (p.flash > 0.05 && p.grip && far(pose.arms[k].hand, p.grip) < 0.1) { tr = sh.slice(); tr[0] += 0.10; tr[1] += 0.42; tr[2] += 0.22; } });
         want = blend(want, tr, q.hold); speed = Math.max(speed, 16);
         // now and then a long hold is shifted: the fingers let go a little and close again
-        if (life > 0 && S && dt > 0 && q.hold > 0.9 && (q.kind === 'hook' || q.kind === 'grip' || q.kind === 'cradle') && !pose.climbing) {
+        if (life > 0 && S && dt > 0 && q.hold > 0.9 && (q.kind === 'hook' || q.kind === 'grip' || q.kind === 'cradle' || q.kind === 'pump') && !pose.climbing) {
           if (I.what !== 'regrip' && I.t > I.wait) { I.what = 'regrip'; I.t = 0; I.dur = 0.55 + 0.3 * rnd(H); }
           if (I.what === 'regrip') for (i = 0; i < 12; i++) want[i] *= 1 - 0.30 * life * Math.pow(Math.sin(Math.PI * clamp(I.t / I.dur - 0.09 * Math.floor(i / 3), 0, 1)), 2);
         }

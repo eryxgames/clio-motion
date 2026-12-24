@@ -8,7 +8,7 @@
      var Thing = ClioThing, t = Thing.read(pos, idx, o);        // corners (x y z ...) and faces of the model, in its own measure
      o (all optional): like 'rifle' | 'shotgun' | 'pistol' | 'chaingun' | 'launcher'; len: metres from end to end; mass: kg; flip: the other
         end is the muzzle; muzzle: [x, y, z] the way it points; up: [x, y, z] and thin: [x, y, z] where they are not to be guessed; grip, fore: [along, up] in shares of its length
-     t { like, len, scale, mass, com, grip, gripLow, fore, magA, magB, body, m: [16], sure, seen }
+     t { like, len, scale, mass, com, grip, gripLow, fore, near, magA, magB, body, butt, eye, m: [16], sure, seen }
         m: from the model's own coordinates to the core's for a thing (x along it from its rear end, y up, z to its right; metres)
      ch.things[t.like] = Thing.numbers(t);                      // from then on the character holds it by its own grip, and feels its weight
    Everything it finds can be said instead. How it goes about it is in the comments; tried on five guns out of image-to-3D services
@@ -34,7 +34,7 @@
       var a = 3 * idx[i], b = 3 * idx[i + 1], c = 3 * idx[i + 2], ax = (pos[a + along] - lo[along]) / cell, ay = (pos[a + up] - lo[up]) / cell, bx = (pos[b + along] - lo[along]) / cell, by = (pos[b + up] - lo[up]) / cell, cx = (pos[c + along] - lo[along]) / cell, cy = (pos[c + up] - lo[up]) / cell, z0 = Math.min(pos[a + thin], pos[b + thin], pos[c + thin]), z1 = Math.max(pos[a + thin], pos[b + thin], pos[c + thin]);
       var x0 = Math.floor(Math.min(ax, bx, cx)), x1 = Math.floor(Math.max(ax, bx, cx)), y0 = Math.floor(Math.min(ay, by, cy)), y1 = Math.floor(Math.max(ay, by, cy)), d = (bx - ax) * (cy - ay) - (cx - ax) * (by - ay), e = d < 0 ? -1 : 1, x, y;
       for (y = y0; y <= y1; y++) for (x = x0; x <= x1; x++) {
-        if ((x1 > x0 || y1 > y0) && Math.abs(d) > 1e-9) { var px = x + 0.5, py = y + 0.5; if (e * ((bx - ax) * (py - ay) - (by - ay) * (px - ax)) < -0.5 * (Math.abs(bx - ax) + Math.abs(by - ay)) || e * ((cx - bx) * (py - by) - (cy - by) * (px - bx)) < -0.5 * (Math.abs(cx - bx) + Math.abs(cy - by)) || e * ((ax - cx) * (py - cy) - (ay - cy) * (px - cx)) < -0.5 * (Math.abs(ax - cx) + Math.abs(ay - cy))) continue; }
+        if (x1 > x0 || y1 > y0) { var px = x + 0.5, py = y + 0.5; if (e * ((bx - ax) * (py - ay) - (by - ay) * (px - ax)) < -0.5 * (Math.abs(bx - ax) + Math.abs(by - ay)) || e * ((cx - bx) * (py - by) - (cy - by) * (px - bx)) < -0.5 * (Math.abs(cx - bx) + Math.abs(cy - by)) || e * ((ax - cx) * (py - cy) - (ay - cy) * (px - cx)) < -0.5 * (Math.abs(ax - cx) + Math.abs(ay - cy))) continue; }
         k = y * W + x; map[k] = 1; if (z0 < near[k]) near[k] = z0; if (z1 > far[k]) far[k] = z1;
       }
     }
@@ -67,11 +67,13 @@
     }
     // each begins where it is no longer much wider than it is for the most part: a stock may run straight into the grip
     hung = hung.map(function (h) {
-      var R = h.run, k0 = 0, i; for (i = 1; i < R.length - 6; i++) if (R[i][1] - R[i - 1][1] > 0.08 * W && R[i - 1][1] < 0.08 * W) R = R.slice(i); var lower = R.slice(Math.floor(0.4 * R.length)), w0 = median(lower.map(function (r) { return r[2] - r[1] + 1; })); while (k0 < R.length - 1 && R[k0][2] - R[k0][1] + 1 > 1.5 * w0) k0++; R = R.slice(k0);
-      return { top: R[0][0], bot: R[R.length - 1][0], tall: R[0][0] - R[R.length - 1][0] + 1, wide: w0, from: Math.min.apply(null, R.map(function (r) { return r[1]; })), mid: function (y) { var b = R[0]; R.forEach(function (r) { if (Math.abs(r[0] - y) < Math.abs(b[0] - y)) b = r; }); return 0.5 * (b[1] + b[2]); }, run: R };
+      var R = h.run, k0 = 0, i, wd = function (a, b) { return median(R.slice(Math.floor(a * R.length), Math.max(Math.floor(a * R.length) + 1, Math.floor(b * R.length))).map(function (r) { return r[2] - r[1] + 1; })); }, grow = wd(0.1, 0.4) / Math.max(wd(0.7, 1), 1); for (i = 1; i < R.length - 6; i++) if (R[i][1] - R[i - 1][1] > 0.08 * W && R[i - 1][1] < 0.08 * W) R = R.slice(i); var lower = R.slice(Math.floor(0.4 * R.length)), w0 = median(lower.map(function (r) { return r[2] - r[1] + 1; })); while (k0 < R.length - 1 && R[k0][2] - R[k0][1] + 1 > 1.5 * w0) k0++; R = R.slice(k0);
+      // and where a trigger guard has led from one to the other for a moment, it is the one it follows for longer
+      var part = [[]]; R.forEach(function (r) { var p = part[part.length - 1], l = p[p.length - 1], m = 0.5 * (r[1] + r[2]); if (r[2] - r[1] + 1 > 1.7 * w0) return; if (l && Math.abs(m - 0.5 * (l[1] + l[2])) > 0.05 * W) part.push([r]); else p.push(r); }); part.sort(function (p, q) { return q.length - p.length; }); if (part.length > 1) R = part[0];
+      return { top: R[0][0], bot: R[R.length - 1][0], tall: R[0][0] - R[R.length - 1][0] + 1, wide: w0, grow: grow, from: Math.min.apply(null, R.map(function (r) { return r[1]; })), mid: function (y) { var b = R[0]; R.forEach(function (r) { if (Math.abs(r[0] - y) < Math.abs(b[0] - y)) b = r; }); return 0.5 * (b[1] + b[2]); }, run: R };
     }).filter(function (h) { return h.tall > 0.04 * W && h.wide > 0.028 * W; }).sort(function (p, q) { return p.mid(p.top) - q.mid(q.top); });
     // the grip is the one furthest back; what is at the very end, with something longer before it, is the toe of a stock
-    var grip = null; hung.some(function (h, i) { if (h.from < 0.08 * W && hung.slice(i + 1).some(function (q) { return q.tall > h.tall && q.mid(q.top) < 0.62 * W; })) return false; grip = h; return true; });
+    var grip = null; hung.some(function (h, i) { if (h.from < 0.08 * W && hung.slice(i + 1).some(function (q) { return q.tall > (h.grow > 1.8 ? 0.5 : 1) * h.tall && q.mid(q.top) < 0.62 * W; })) return false; grip = h; return true; });
     if (!grip) { var gx = 0.27 * W; grip = { top: under, bot: under - 0.15 * W, tall: 0.15 * W, wide: 0.06 * W, run: [[under, gx - 0.03 * W, gx + 0.03 * W]], mid: function () { return gx; } }; }
     var tall = grip.tall, g1 = grip.top - 0.36 * tall, g2 = grip.top - 0.75 * tall, m1 = grip.mid(g1), m2 = grip.mid(g2);
     // a stock: something behind the grip that has the body above it
@@ -82,10 +84,16 @@
     tall = Math.min(tall, 0.115 / (cell * s)); g1 = grip.top - 0.36 * tall; g2 = grip.top - 0.75 * tall; m1 = grip.mid(g1); m2 = grip.mid(g2);
     var mass = o.mass || clamp(across * cell * cell * s * s * s * K.dense, K.least, K.most), com = across > 0 ? [px1(sx / across - 0.5), py1(sy / across - 0.5)] : [0.45 * len, 0];
     // a magazine: the next thing that hangs down before the grip
-    var mg = like === 'pistol' ? null : hung.filter(function (h) { return h.mid(h.top) > m1 + 0.03 * W && h !== grip && h.tall > 0.35 * tall; })[0] || null, mx = mg ? mg.mid(mg.top) : m1 + (like === 'pistol' ? 0 : 0.14 * W), mt = mg ? mg.top : like === 'pistol' ? grip.top : under, mb = mg ? mg.bot : mt - 0.5 * tall, mx2 = mg ? mg.mid(mg.bot) : mx - 0.02 * W, mw = mg ? Math.max.apply(null, mg.run.map(function (r) { return r[2]; })) : 0;
+    var mg = like === 'pistol' ? null : hung.filter(function (h) { return h.mid(h.top) > m1 + 0.03 * W && h !== grip && h.top <= bore && h.tall > 0.35 * tall; })[0] || null, mx = mg ? mg.mid(mg.top) : m1 + (like === 'pistol' ? 0 : 0.14 * W), mt = mg ? mg.top : like === 'pistol' ? grip.top : under, mb = mg ? mg.bot : mt - 0.5 * tall, mx2 = mg ? mg.mid(mg.bot) : mx - 0.02 * W, mw = mg ? Math.max.apply(null, mg.run.map(function (r) { return r[2]; })) : 0;
     /* The other hand: as far ahead of the first as is comfortable, but clear of the magazine and not past the end; it takes the thing from below. */
     var fore = null; if (like !== 'pistol') { var fx = m1 + K.reach / (cell * s), lim = Math.round(0.90 * W), xg; if (mg && fx < mw + 0.05 / (cell * s)) fx = mw + 0.05 / (cell * s); fx = Math.min(fx, lim); var bs = [], fi; for (fi = Math.round(fx - 0.03 * W); fi <= fx + 0.03 * W; fi++) if (C[clamp(fi, 0, W - 1)].n) bs.push(C[clamp(fi, 0, W - 1)].bot); fore = [px1(fx), py1(median(bs)) + 0.012]; }
-    var t = { like: like, len: len, scale: s, mass: Math.round(100 * mass) / 100, com: com, grip: o.grip ? [o.grip[0] * len, o.grip[1] * len] : [px1(m1), py1(g1)], gripLow: [px1(m2), py1(g2)], fore: o.fore ? [o.fore[0] * len, o.fore[1] * len] : fore, magA: [px1(mx), py1(mt)], magB: [px1(mx2), py1(mb)], body: 0.6 * len, wide: wide * s, high: H * s, stock: stock, sure: sure, seen: { map: map, W: W, V: V, cell: cell * s } };
+    /* For the shoulder and the eye: the middle of the butt plate, and the line one looks along: over the top of it, or, where something stands up there
+       that is longer than a sight and shorter than the gun, through that: a scope. */
+    var rr = C.slice(rear, rear + Math.max(2, Math.round(0.03 * W))).filter(function (q) { return q.n; }), butt = py1(0.5 * (median(rr.map(function (q) { return q.top; })) + median(rr.map(function (q) { return q.bot; })))), over1 = C.slice(Math.round(m1), Math.round(0.85 * W)).filter(function (q) { return q.n; }).map(function (q) { return q.top; }).sort(function (x, y) { return x - y; }), line1 = over1.length ? over1[over1.length >> 1] : topLine, eye = py1(over1.length ? over1[Math.floor(0.6 * over1.length)] : topLine) + 0.006, cm = 0.01 / (cell * s), hi0 = -1, x2;
+    if (like !== 'pistol') for (x2 = Math.round(0.5 * m1); x2 <= W; x2++) { var up2 = x2 < W && C[x2].n && C[x2].top > line1 + 2.0 * cm; if (up2 && hi0 < 0) hi0 = x2; if (!up2 && hi0 >= 0) { if (x2 - hi0 > 5 * cm && x2 - hi0 < 36 * cm) eye = py1(median(C.slice(hi0, x2).map(function (q) { return q.top; }))) - 0.018; hi0 = -1; } }
+    eye = clamp(eye, 0.012, 0.13); butt = clamp(butt, -0.16, 0.05);
+    var near1 = fore ? Math.max(px1(m1) + 0.17, fore[0] - 0.14, mg ? Math.min(px1(mw) + 0.05, fore[0]) : 0) : 0;
+    var held = like === 'rifle' || like === 'shotgun', t = { butt: held ? butt : null, eye: eye, near: held ? near1 : null, like: like, len: len, scale: s, mass: Math.round(100 * mass) / 100, com: com, grip: o.grip ? [o.grip[0] * len, o.grip[1] * len] : [px1(m1), py1(g1)], gripLow: [px1(m2), py1(g2)], fore: o.fore ? [o.fore[0] * len, o.fore[1] * len] : fore, magA: [px1(mx), py1(mt)], magB: [px1(mx2), py1(mb)], body: 0.6 * len, wide: wide * s, high: H * s, stock: stock, sure: sure, seen: { map: map, W: W, V: V, cell: cell * s } };
     // from the model's own coordinates
     var m = new Array(16).fill(0), ca = front > 0 ? 1 : -1; m[4 * along] = ca * s; m[4 * up + 1] = su * s; var hand = det(along, up, thin) * ca * su; m[4 * thin + 2] = hand * s; m[15] = 1;
     m[12] = -ca * s * (front > 0 ? lo[along] : hi[along]) - (like === 'pistol' ? rear * cell * s : 0); m[13] = -su * s * (su > 0 ? lo[up] : hi[up]) - (bore) * cell * s; m[14] = -hand * s * (lo[thin] + hi[thin]) / 2; t.m = m; return t;
@@ -95,6 +103,6 @@
   function det(a, b, c) { return (a - b) * (b - c) * (c - a) / 2 > 0 ? 1 : -1; }
   // what the core wants to know of it (core.js, ch.things)
   // (a gun that is heavier than ours of its kind is taken to fire something heavier, too: how hard it kicks follows, unless it is said)
-  function numbers(t) { var K = KINDS[t.like] || {}, x = K.was && t.mass > K.was ? Math.pow(t.mass / K.was, 0.9) : 1; return { kick: t.kick || (K.kick || 1.5) * x, rise: t.rise || (K.rise || 5) * Math.sqrt(x), len: t.len, body: t.body, grip: t.grip, gripLow: t.gripLow, fore: t.fore, magA: t.magA, magB: t.magB, mass: t.mass, feed: 0, com: t.com }; }
+  function numbers(t) { var K = KINDS[t.like] || {}, x = K.was && t.mass > K.was ? Math.pow(t.mass / K.was, 0.9) : 1; return { kick: t.kick || (K.kick || 1.5) * x, rise: t.rise || (K.rise || 5) * Math.sqrt(x), len: t.len, body: t.body, grip: t.grip, gripLow: t.gripLow, fore: t.fore, near: t.near, butt: t.butt, eye: t.eye, magA: t.magA, magB: t.magB, mass: t.mass, feed: 0, com: t.com }; }
   return { read: read, numbers: numbers, KINDS: KINDS };
 });

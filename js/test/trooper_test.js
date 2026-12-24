@@ -19,19 +19,18 @@ for (const k of ['shotgun', 'rpg', 'flamer']) ok(!M.kitFits(M.CHARACTERS.person,
 ok(JSON.stringify(B.kitsKept(M.CHARACTERS.soldier)) === JSON.stringify(ARMS) && B.kitsKept(M.CHARACTERS.commando).length === 1, 'the soldier\'s templates and clips are kept for every weapon');
 for (const id of BODIES) {
   // ---- the shotgun
-  { const shots = [], ev2 = []; let pump = 0, rest = 0, atShot = 9, grip = 0, bad = false, lean = 0, muz = [];
+  { const shots = [], ev2 = []; let pump = 0, apart = 0, atShot = 9, grip = 0, bad = false, lean = 0, muz = [];
     const S = run(id, (t, S2) => ({ armed: true, kit: 'shotgun', aim: ahead(S2), fire: t >= 3 && t < 12, speed: t < 2.5 ? 1.2 : 0 }), 12.5, (p, S2, t, ev) => {
       if (!fin(p)) bad = true;
       ev.forEach(e => { if (e.type === 'fire') { shots.push(t); atShot = Math.min(atShot, 9); } if (e.type === 'reload' || e.type === 'loaded') ev2.push([e.type, t]); });
       if (t > 2.6) { const w = p.props[0]; grip = Math.max(grip, dist(p.arms[0].hand, w.grip)); lean = Math.max(lean, Math.abs(Math.atan2(S2.local.u[0], S2.local.u[1])));
-        if (!shots.length) rest = dist(p.arms[1].hand, w.fore);      // (an arm too short for it takes the fore-end a little nearer)
-        if (!S2.act) { const d = dist(p.arms[1].hand, w.fore) - rest; pump = Math.max(pump, d); if (shots.length && Math.abs(t - shots[shots.length - 1]) < 0.02) atShot = Math.min(atShot, d); muz.push(S2.local.props[0].muzzle[1] - S2.gRef.x); } } });
+        if (!S2.act) { const d = w.work; apart = Math.max(apart, dist(p.arms[1].hand, w.fore)); pump = Math.max(pump, d); if (shots.length && Math.abs(t - shots[shots.length - 1]) < 0.02) atShot = Math.min(atShot, d); muz.push(S2.local.props[0].muzzle[1] - S2.gRef.x); } } });
     const gaps = shots.slice(1, 8).map((t, i) => t - shots[i]), tag = id + ' shotgun: ';
     ok(!bad && S.kit === 'shotgun' && S.local.props[0].kind === 'shotgun', tag + 'in hand');
     ok(shots.length >= 9 && Math.abs(shots[0] - 3) < 0.02 && gaps.every(g => g > 0.68 && g < 0.76), tag + 'a shot at once, then one every ' + gaps[0].toFixed(2) + ' s');
-    ok(pump > 0.085 && pump < 0.115 && atShot < 0.02, tag + 'the fore-end is worked ' + pump.toFixed(3) + ' m back, and is forward again for the shot');
+    ok(pump > 0.095 && pump < 0.115 && atShot < 0.002 && apart < 0.004, tag + 'the fore-end is worked ' + pump.toFixed(3) + ' m back, is forward again for the shot, and the hand goes with it (' + apart.toFixed(4) + ')');
     ok(grip < 0.012 && lean < 0.5, tag + 'the right hand keeps the grip (' + grip.toFixed(4) + '), the kick is stood (' + lean.toFixed(2) + ' rad)');
-    ok(ev2.length >= 2 && ev2[0][0] === 'reload' && ev2[0][1] > shots[7] + 0.6 && ev2[1][0] === 'loaded' && shots[8] > ev2[1][1], tag + 'eight shells, then it is loaded again and the fire goes on');
+    ok(ev2.length >= 2 && ev2[0][0] === 'reload' && ev2[0][1] > shots[7] + 0.6 && ev2[1][0] === 'loaded' && shots[8] > ev2[1][1] && shots[8] < ev2[1][1] + 1.2, tag + 'eight shells, then one is loaded, and with that the fire goes on');
     ok(Math.min.apply(null, muz) > 1.1, tag + 'shouldered (the muzzle is ' + Math.min.apply(null, muz).toFixed(2) + ' m up at least)'); }
   // ---- the launcher
   { const shots = [], rel = [], loaded = []; let grip = 0, fore = 0, bad = false, out = [], inside = [], inHand = 9, away = 9, muz = [], lean = 0, vmax = 0;
@@ -74,10 +73,10 @@ for (const id of BODIES) {
     ok(back.length === 2 && back.every(q => q.col === C.metal) && Math.abs(back[0].a[2] - back[1].a[2]) > 0.1, tag + 'two tanks on the back, side by side, in place of the pack'); }
   // ---- what they are made of
   for (const kit of ['shotgun', 'rpg', 'flamer']) { const ch = M.CHARACTERS[id], S = run(id, (t, S2) => ({ armed: true, kit: kit, speed: 1.2 }), 3), pr = R.buildPrims(S.local, ch, { flash: false }), names = pr.joints.map(j => j.name);
-    ok(names.length === 22 && names.indexOf('Weapon') >= 0 && names.indexOf('Magazine') >= 0, id + ' ' + kit + ': the soldier\'s joints, a weapon and what it is loaded with');
+    ok(names.length === (kit === 'shotgun' ? 23 : 22) && (kit !== 'shotgun' || names.indexOf('ForeEnd') >= 0) && names.indexOf('Weapon') >= 0 && names.indexOf('Magazine') >= 0, id + ' ' + kit + ': the soldier\'s joints, a weapon and what it is loaded with');
     ok(pr.every(q => /^#[0-9a-f]{6}$/.test(q.col) && q.r > 0) && pr.filter(q => q.part === 'weapon').length === 1 && pr.length === R.buildPrims(S.local, ch, { flash: false, model: true }).length, id + ' ' + kit + ': whole parts');
     ok((pr.filter(q => q.j === 'Pack').length === 2) === (kit === 'flamer'), id + ' ' + kit + ': the pack is as it should be');
-    const d = B.rigData(ch, { kit: kit }); ok(d.name === id + '_' + kit && d.joints.length === 22, id + ' ' + kit + ': its rig is ' + d.name);
+    const d = B.rigData(ch, { kit: kit }); ok(d.name === id + '_' + kit && d.joints.length === (kit === 'shotgun' ? 23 : 22), id + ' ' + kit + ': its rig is ' + d.name);
     const c = B.record(ch, 'attack', { kit: kit, fps: 12 }), fl = c.frames.map(p => p.props[0].flash || 0);
     ok(Math.abs(c.duration - (kit === 'shotgun' ? 0.5 : 1.0)) < 0.1 && fl.some(x => x > 0) && (kit !== 'rpg' || fl.slice(0, 5).every(x => x === 0)), id + ' ' + kit + ': its attack clip'); }
 }

@@ -48,6 +48,6 @@ for (const n in walks) {
   const say = (kit, type) => { const f = Foley.make({ nature: 'person', shoe: 'boot', kit, legs: 2, seed: 3 }), ev = f.hear({ t: 1, type, who: 0, far: 5 }); return { f, ev, s: ev[0] && f.sound(ev[0].key, ev[0].i) }; };
   const step = Foley.make({ nature: 'person', shoe: 'boot', legs: 2, seed: 3 }).hear({ t: 0, type: 'land', leg: 0, who: 0, down: 0.5, speed: 1.4, far: 5 })[0].gain;
   for (const kit of ['rifle', 'pistols', 'shotgun', 'chaingun', 'rpg']) { const q = say(kit, 'fire'), n = q.s.ch.length; ok(q.ev[0].key.startsWith('shot/') && q.s.how.engine === 'ballistic' && q.ev[0].gain > 1.3 * step && n > 0.1 * SR && n < 0.95 * SR && !q.s.ch.some((x) => x !== x), kit + ': a shot, ' + (n / SR).toFixed(2) + ' s, ' + (20 * Math.log10(q.ev[0].gain / step)).toFixed(0) + ' dB over a step'); }
-  ok(say('shotgun', 'fire').ev.length === 3 && say('hands', 'fire').ev.length === 0 && say('rifle', 'reload').ev.length === 1, 'a shotgun is worked after its shot, empty hands do not fire');
+  ok(say('shotgun', 'fire').ev.length === 1 && say('shotgun', 'pump').ev[0].key === 'clank' && say('hands', 'fire').ev.length === 0 && say('rifle', 'reload').ev.length === 1, 'a shotgun is worked after its shot, empty hands do not fire');
 }
 console.log(bad ? bad + ' FAILED' : 'foley: all passed'); process.exit(bad ? 1 : 0);

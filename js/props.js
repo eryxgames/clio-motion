@@ -5,10 +5,10 @@
    hand that closes on 'grip' closes on a grip. Plain shapes of nobody's make.
 
      var Props = ClioProps(ClioMotion)
-     Props.mesh(kind)        -> { main: mesh, mag: mesh or null }     mesh: { p, n, c (xyz, normals, rgb 0..1 linear), i, faces }
+     Props.mesh(kind)        -> { main: mesh, mag: mesh or null, fore: mesh or null (a fore-end that is worked) }     mesh: { p, n, c (xyz, normals, rgb 0..1 linear), i, faces }
      Props.scene(kind)       -> mesh of a thing that lies about (Props.LIES: log, kerb, crate, stone; with its size as env.things wants it)
                                 or of a slippery place (Props.WET: ice, puddle; with its radius and its friction)
-     Props.places(pose.props) -> [{ kind, part: 'main' or 'mag', m: 4 x 4, column by column }]        where each stands now
+     Props.places(pose.props) -> [{ kind, part: 'main', 'mag' or 'fore', m: 4 x 4, column by column }]        where each stands now
    In a prop's own space x runs along it, y up from it, z to its right; metres. */
 (function (root, make) { if (typeof module === 'object' && module.exports) module.exports = make(); else root.ClioProps = make(); })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
@@ -85,10 +85,12 @@
       grip(s, [0.10, -0.050], [0.078, -0.175], 0.040, 0.030, POLY); guard(s, 0.115, 0.175, -0.086, -0.056, DARK); for (k = 0; k < 5; k++) box(s, [0.06 + 0.05 * k, 0.010, -0.0535], [0.085 + 0.05 * k, 0.030, 0.0535], 0.001, BLACK); if (!one) { box(s, [0.33, 0.045, -0.009], [0.35, 0.118, 0.009], 0.003, DARK); box(s, [0.495, 0.045, -0.009], [0.515, 0.118, 0.009], 0.003, DARK); tube(s, [0.325, 0.112, 0], [0.52, 0.112, 0], 0.014, BLACK, 12); }
     },
     sidegun: function (s, D) { MAKE.chaingun(s, D, true); },
-    shotgun: function (s) {
-      box(s, [0.0, -0.095, -0.020], [0.24, 0.006, 0.020], 0.009, WOOD, function (q) { var u = clamp(q[0] / 0.24); return [q[0], q[1] < -0.04 ? q[1] + 0.045 * u : q[1], q[2]]; }); box(s, [-0.012, -0.098, -0.019], [0.006, 0.009, 0.019], 0.005, BLACK); box(s, [0.235, -0.046, -0.020], [0.50, 0.022, 0.020], 0.007, STEEL); box(s, [0.36, -0.012, 0.0195], [0.44, 0.012, 0.0215], 0.001, BLACK);
+    shotgun: function (s, D, m) {
+      // a stock with a drop: the comb goes down to the heel, so that the eye comes to the bead
+      function drop(q) { var u = clamp(q[0] / 0.24), top = -0.042 + 0.042 * u, low = -0.145 + 0.092 * u, y = (q[1] + 0.145) / 0.145; return [q[0], low + (top - low) * y, q[2]]; }
+      box(s, [0.0, -0.145, -0.020], [0.24, 0, 0.020], 0.009, WOOD, drop); box(s, [-0.012, -0.149, -0.019], [0.006, 0.004, 0.019], 0.005, BLACK, drop); box(s, [0.235, -0.046, -0.020], [0.50, 0.022, 0.020], 0.007, STEEL); box(s, [0.36, -0.012, 0.0195], [0.44, 0.012, 0.0215], 0.001, BLACK);
       tube(s, [0.49, 0.003, 0], [0.95, 0.003, 0], 0.0125, STEEL, 14); tube(s, [0.49, -0.027, 0], [0.87, -0.027, 0], 0.0125, DARK, 14); box(s, [0.85, -0.034, -0.014], [0.866, 0.012, 0.014], 0.003, DARK); ball(s, [0.935, 0.019, 0], 0.004, BRASS); grip(s, [0.272, -0.038], [0.238, -0.13], 0.038, 0.029, WOOD); guard(s, 0.285, 0.35, -0.074, -0.044, DARK);
-      round(s, [0.515, -0.027, 0], [0.655, -0.027, 0], [[0, 0.020], [0.08, 0.025], [0.92, 0.025], [1, 0.020]], WOOD, 14); for (var k = 0; k < 7; k++) round(s, [0.535 + 0.015 * k, -0.027, 0], [0.541 + 0.015 * k, -0.027, 0], [[0, 0.0262], [1, 0.0262]], BLACK, 14);
+      round(m, [0.515, -0.027, 0], [0.655, -0.027, 0], [[0, 0.020], [0.08, 0.025], [0.92, 0.025], [1, 0.020]], WOOD, 14); for (var k = 0; k < 7; k++) round(m, [0.535 + 0.015 * k, -0.027, 0], [0.541 + 0.015 * k, -0.027, 0], [[0, 0.0262], [1, 0.0262]], BLACK, 14);
     },
     launcher: function (s) {
       round(s, [0, 0, 0], [0.95, 0, 0], [[0, 0.076], [0.03, 0.076], [0.11, 0.054], [0.88, 0.054], [0.9, 0.060], [1, 0.060]], OLIVE, 22); tube(s, [-0.002, 0, 0], [0.004, 0, 0], 0.062, BLACK, 20); tube(s, [0.947, 0, 0], [0.953, 0, 0], 0.049, BLACK, 20); [0.24, 0.62, 0.80].forEach(function (x) { round(s, [x, 0, 0], [x + 0.03, 0, 0], [[0, 0.0575], [1, 0.0575]], DARK, 22); }); box(s, [0.14, -0.082, -0.030], [0.32, -0.046, 0.030], 0.010, BLACK);
@@ -126,14 +128,15 @@
     var made = {};
     function done(s) { return { p: new Float32Array(s.p), n: new Float32Array(s.n), c: new Float32Array(s.c), i: new Uint16Array(s.i), faces: s.i.length / 3 }; }
     function mesh(kind) {
-      if (made[kind]) return made[kind]; var D = M.PROPS[kind], s = shape(), g = null; if (!D || !MAKE[kind]) return null; MAKE[kind](s, D); if (UP[kind]) for (var k = 1; k < s.p.length; k += 3) s.p[k] += UP[kind];
-      if (MAG[kind]) { g = shape(); MAG[kind](g, Math.sqrt(Math.pow(D.magB[0] - D.magA[0], 2) + Math.pow(D.magB[1] - D.magA[1], 2))); } return made[kind] = { main: done(s), mag: g && done(g) };
+      if (made[kind]) return made[kind]; var D = M.PROPS[kind], s = shape(), g = null, mv = shape(); if (!D || !MAKE[kind]) return null; MAKE[kind](s, D, mv); if (UP[kind]) for (var k = 1; k < s.p.length; k += 3) s.p[k] += UP[kind];
+      if (MAG[kind]) { g = shape(); MAG[kind](g, Math.sqrt(Math.pow(D.magB[0] - D.magA[0], 2) + Math.pow(D.magB[1] - D.magA[1], 2))); } return made[kind] = { main: done(s), mag: g && done(g), fore: mv.i.length ? done(mv) : null };
     }
     function at(o, x, y) { var l = Math.sqrt(x[0] * x[0] + x[1] * x[1] + x[2] * x[2]) || 1, z; x = [x[0] / l, x[1] / l, x[2] / l]; l = x[0] * y[0] + x[1] * y[1] + x[2] * y[2]; y = [y[0] - x[0] * l, y[1] - x[1] * l, y[2] - x[2] * l]; l = Math.sqrt(y[0] * y[0] + y[1] * y[1] + y[2] * y[2]) || 1; y = [y[0] / l, y[1] / l, y[2] / l]; z = [x[1] * y[2] - x[2] * y[1], x[2] * y[0] - x[0] * y[2], x[0] * y[1] - x[1] * y[0]]; return [x[0], x[1], x[2], 0, y[0], y[1], y[2], 0, z[0], z[1], z[2], 0, o[0], o[1], o[2], 1]; }
     function places(props) {
       var out = []; (props || []).forEach(function (w) {
         var q = mesh(w.kind); if (!q) return; out.push({ kind: w.kind, part: 'main', m: at(w.o, w.dir, w.up) });
-        if (q.mag && w.magA && w.magB) { var d = [0, 1, 2].map(function (k) { return w.magB[k] - w.magA[k]; }); if (d[0] * d[0] + d[1] * d[1] + d[2] * d[2] > 1e-6 && (w.kind !== 'shotgun' || w.flash > 0.02)) out.push({ kind: w.kind, part: 'mag', m: at(w.magA, d, Math.abs(d[0] * w.dir[0] + d[1] * w.dir[1] + d[2] * w.dir[2]) > 0.9 * Math.sqrt(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]) ? w.up : w.dir) }); }
+        if (q.fore) out.push({ kind: w.kind, part: 'fore', m: at([0, 1, 2].map(function (k) { return w.o[k] - w.dir[k] * (w.work || 0); }), w.dir, w.up) });
+        if (q.mag && w.magA && w.magB) { var d = [0, 1, 2].map(function (k) { return w.magB[k] - w.magA[k]; }); if (d[0] * d[0] + d[1] * d[1] + d[2] * d[2] > 1e-6 && (w.kind !== 'shotgun' || w.load > 0)) out.push({ kind: w.kind, part: 'mag', m: at(w.magA, d, Math.abs(d[0] * w.dir[0] + d[1] * w.dir[1] + d[2] * w.dir[2]) > 0.9 * Math.sqrt(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]) ? w.up : w.dir) }); }
       }); return out;
     }
     function scene(kind) { if (made['.' + kind]) return made['.' + kind]; var s = shape(); SCENE[kind](s); return made['.' + kind] = done(s); }

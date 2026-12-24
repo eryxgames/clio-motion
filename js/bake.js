@@ -118,7 +118,8 @@
         // with empty magazines, so every weapon of the kit is reloaded in turn
         if (!S.ammo || (S.kit && M.KITS[S.kit].melee)) return null;
         inp.aim = [1e4, 0]; run(2); inp.aim = [1e4, S.y + 0.3 * ch.L]; run(1);                 // weapons up and level, as when firing
-        S.ammo = S.ammo.map(function () { return 0; }); inp.reload = true; step(DT); inp.reload = false;
+        S.ammo = S.ammo.map(function (a, i) { var D = M.thing(ch, M.KITS[S.kit].props[i]); return D.each ? D.rounds - 2 : 0; }); inp.reload = true;      // (a gun loaded round by round: two of them)
+        step(DT); inp.reload = false;
         var fpsR = o.fps || 12, perR = Math.round(1 / fpsR / DT), endR = 0, jr; frames = [];
         while (frames.length < 60 && endR < 2) { frames.push(grab()); for (jr = 0; jr < perR; jr++) step(DT); if (!S.act) endR++; }
         dur = frames.length / fpsR; loop = false;
@@ -715,7 +716,7 @@
         format: 'clio-motion-rig', version: 1, id: ch.id, name: kit ? ch.id + '_' + kit : ch.id, kit: kit || (ch.mount.type === 'held' ? ch.mount.kit : null), kind: ch.kind,
         units: 'metres', axes: { up: '+Y', forward: '+Z', right: '-X' }, height: Math.round(top * 1e4) / 1e4, leg: ch.L, pose: 'template',
         // carried: a joint for something the body carries (a weapon, its magazine, a pack, a load), not part of the body
-        joints: prims.joints.map(function (j) { var o2 = { name: j.name, parent: j.parent, head: r6(conv(j.o)), tail: r6(tailOf(j)) }; if (ch.kind === 'biped' && /^(Weapon|Magazine|Shield|Case|Grenade|Carry|Pack)/.test(j.name)) o2.carried = true; return o2; }),
+        joints: prims.joints.map(function (j) { var o2 = { name: j.name, parent: j.parent, head: r6(conv(j.o)), tail: r6(tailOf(j)) }; if (ch.kind === 'biped' && /^(Weapon|Magazine|ForeEnd|Shield|Case|Grenade|Carry|Pack)/.test(j.name)) o2.carried = true; return o2; }),
         parts: prims.map(function (q) { return { joint: q.j, group: q.g, slot: q.part || q.of || null, a: r6(conv(q.a)), b: q.b ? r6(conv(q.b)) : null, r: q.r, color: q.col }; }),
         slots: slotsOf(ch, prims).map(function (sl) { return { id: sl[0], label: sl[1], axis: sl[2] }; }),
         clips: clipNames(ch)
@@ -995,7 +996,7 @@
       var node = J.map(function (j) { return byName[j.name] === undefined ? -1 : byName[j.name]; }), missing = J.filter(function (j, k) { return node[k] < 0; }).map(function (j) { return j.name; });
       if (missing.length) {
         rep.errors.push('Missing joint' + (missing.length > 1 ? 's' : '') + ': ' + missing.join(', ') + '. Bone names must be exactly those of the template'
-          + (missing.length === J.length ? ' (none was found: is this the right character?)' : missing.length > J.length / 2 ? ' (most are missing: is this a model of the ' + (ch.label || ch.id).toLowerCase() + '?)' : ch.mount.type === 'held' && missing.every(function (m) { return /^(Weapon|Magazine|Shield)/.test(m); }) ? ' (the model looks built for another kit: name it with --kit, or choose it in the bench)' : '') + '.');
+          + (missing.length === J.length ? ' (none was found: is this the right character?)' : missing.length > J.length / 2 ? ' (most are missing: is this a model of the ' + (ch.label || ch.id).toLowerCase() + '?)' : ch.mount.type === 'held' && missing.every(function (m) { return /^(Weapon|Magazine|ForeEnd|Shield)/.test(m); }) ? ' (the model looks built for another kit: name it with --kit, or choose it in the bench)' : '') + '.');
         return rep;
       }
       var gw = glbWorlds(doc), jointOf = {}, L = ch.L;

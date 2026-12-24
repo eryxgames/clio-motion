@@ -415,10 +415,10 @@
           cap(w.grip, w.gripLow, 0.025, C.dark, { of: 'weapon' });
         } else if (w.kind === 'shotgun') {
           // a shotgun: the body and the butt, the barrel with the tube under it, the fore-end the hand works
-          cap(w.o, w.body, 0.036, C.metal, { part: 'weapon', end: w.muzzle });
+          cap(add(w.o, mul(w.up, -0.080)), add(w.o, add(mul(w.dir, 0.24), mul(w.up, -0.020))), 0.034, C.metal, { of: 'weapon' });
+          cap(add(w.o, mul(w.dir, 0.24)), w.body, 0.034, C.metal, { part: 'weapon', end: w.muzzle });
           cap(w.body, w.muzzle, 0.020, C.metal, { of: 'weapon' });
           cap(add(w.body, mul(w.up, -0.036)), add(add(w.muzzle, mul(w.dir, -0.10)), mul(w.up, -0.036)), 0.016, C.dark, { of: 'weapon' });
-          cap(add(w.body, add(mul(w.dir, 0.02), mul(w.up, -0.040))), add(w.body, add(mul(w.dir, 0.15), mul(w.up, -0.040))), 0.027, C.dark, { of: 'weapon' });
           cap(w.grip, w.gripLow, 0.024, C.dark, { of: 'weapon' });
         } else if (w.kind === 'launcher') {
           // a launcher: the tube, flared behind, a sight on top, two grips under it
@@ -450,6 +450,9 @@
         else if (w.kind === 'flamer') cap(w.magA, w.magB, 0.046, C.armor, { of: 'weapon' });        // the canister
         else if (w.kind === 'shotgun') cap(w.magA, w.magB, 0.012, C.glow, { of: 'weapon' });        // a shell at the port
         else cap(w.magA, w.magB, pistol ? 0.017 : 0.026, C.dark, { of: 'weapon' });
+        if (w.kind === 'shotgun') {      // the fore-end goes back and forward by itself
+          var fe = add(w.body, add(mul(w.dir, 0.02 - (w.work || 0)), mul(w.up, -0.040))), fd = add(fe, mul(w.dir, 0.13)); J('ForeEnd', nm, fe, fd, sv); cap(fe, fd, 0.027, C.dark, { of: 'weapon' });
+        }
         if (!stowed && w.kind === 'flamer') { flash({ tip: w.muzzle, dir: w.dir, flash: w.flash }, 0.15); flash({ tip: add(w.muzzle, mul(w.dir, 0.30)), dir: w.dir, flash: w.flash }, 0.26); flash({ tip: add(w.muzzle, mul(w.dir, 0.70)), dir: w.dir, flash: w.flash }, 0.34); }
         else if (!stowed && w.kind === 'launcher') { flash({ tip: w.muzzle, dir: w.dir, flash: w.flash }, 0.16); flash({ tip: w.o, dir: mul(w.dir, -1), flash: w.flash }, 0.24); }      // and the blast behind
         else if (!stowed) flash({ tip: w.muzzle, dir: w.dir, flash: w.flash }, chain || w.kind === 'shotgun' ? 0.13 : pistol ? 0.06 : 0.09);

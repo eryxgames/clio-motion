@@ -9,6 +9,7 @@ function model(kind, way, big, at, fine) {
   const q = Props.mesh(kind), D = M.PROPS[kind], pos = [], idx = [], X = way[0], Y = way[1], Z = cross(X, Y);
   const put = (P, I, f) => { const at0 = pos.length / 3; for (let i = 0; i < P.length; i += 3) { const p = f(P[i], P[i + 1], P[i + 2]); for (let k = 0; k < 3; k++) pos.push(big * (p[0] * X[k] + p[1] * Y[k] + p[2] * Z[k]) + at[k]); } I.forEach((v) => idx.push(at0 + v)); };
   put(q.main.p, q.main.i, (x, y, z) => [x, y, z]);
+  if (q.fore) put(q.fore.p, q.fore.i, (x, y, z) => [x, y, z]);
   if (q.mag) { const d = [D.magB[0] - D.magA[0], D.magB[1] - D.magA[1]], l = Math.hypot(...d), c = d[0] / l, s = d[1] / l; put(q.mag.p, q.mag.i, (x, y, z) => [D.magA[0] + c * x - s * y, D.magA[1] + s * x + c * y, z]); }
   return { pos, idx };
 }

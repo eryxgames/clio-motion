@@ -44,7 +44,7 @@
    is given, weight, ease, the manner ("manner": 1 a man, 2 a woman, 3 a trained man, 4 a trained woman) and how much of it ("much").
    "load": { "mass": 80, "back": 20, "body": 10 } (what he weighs, a pack, armour) gives an o line with the three. "things": { "rifle": { ... } }
    gives an h line for each: which (0 rifle, 1 pistol, 2 sword, ...), then len body, grip, gripLow, 1 and fore (or 0 0 0), magA, magB, kick rise
-   rounds reload seat, mass feed com, back pump wheel rate - 26 numbers.
+   rounds reload seat, mass feed com, back pump wheel rate, butt eye near each - 30 numbers.
 
    A run with a rider has "mount": the character ridden, and "mountScript": its own script.  The replay then has
    an m line (the mount's character), j lines (the mount's inputs, like i lines) and d lines (calls on the mount,
@@ -100,7 +100,7 @@ function inputLine(inp) {
    then look, x y z (a point to look at without aiming at it), low (how far the muzzle points down with nothing to aim at) and what the crate
    that is picked up weighs (0: as a parcel does) */
 const KITN = { rifle: 1, pistols: 2, sword: 3, hands: 4, 'case': 5, trolley: 6, chaingun: 7, chainguns: 8, shotgun: 9, rpg: 10, flamer: 11, pistol: 12 }, PUNCHN = { jab: 1, cross: 2, hook: 3 }, SWINGN = { slash: 1, chop: 2, thrust: 3 };
-const TALLY = ['fire', 'reload', 'loaded', 'throw', 'grab', 'putdown', 'punch', 'strike', 'land', 'jump', 'hit', 'drop', 'bite', 'pounce', 'pinch', 'sting', 'ink', 'grip', 'top', 'die', 'mount', 'dismount', 'take', 'place', 'fall', 'bump', 'impact', 'splash', 'dart'];
+const TALLY = ['fire', 'reload', 'loaded', 'throw', 'grab', 'putdown', 'punch', 'strike', 'land', 'jump', 'hit', 'drop', 'bite', 'pounce', 'pinch', 'sting', 'ink', 'grip', 'top', 'die', 'mount', 'dismount', 'take', 'place', 'fall', 'bump', 'impact', 'splash', 'dart', 'pump'];
 const ITEMN = { mushroom: 1, teacup: 2, book: 3, apple: 4 };
 const MODES = ['ground', 'ladder', 'ragdoll', 'swim', 'fly', 'ledge', 'ride'], CALLS = ['', 'enterSwim', 'leaveSwim', 'enterFly', 'leaveFly', 'enterLadder', 'leaveLadder', 'grabLedge', 'place', 'stand', 'mountUp', 'dismount'];
 // a ladder as data: rung k is at y0 + k * spacing + amp * sin(freq * k + phase), so the rungs can be uneven
@@ -176,7 +176,7 @@ function play(sc) {
   if (B3 && cmt) B3.push('m ' + sc.mount);
   if (B3 && (sc.style || sc.seed || sc.manner)) B3.push('s ' + [STYLE.bounce, STYLE.stride, STYLE.arm, STYLE.lean, STYLE.step, STYLE.snap, STYLE.still, STYLE.life, sc.seed || 0].concat(STYLE.weight || STYLE.ease || sc.manner ? [STYLE.weight, STYLE.ease, MANNERN[sc.manner] || 0, sc.much == null ? 1 : sc.much] : []).map(fmt17).join(' '));
   if (B3 && sc.load) B3.push('o ' + [ch.mass, ch.burden.back, ch.burden.body].map(fmt17).join(' '));
-  if (B3) PROPN.forEach(function (k, i) { if (sc.things && sc.things[k]) { const D = M.thing(ch, k); B3.push('h ' + [i, D.len, D.body].concat(D.grip, D.gripLow, D.fore ? [1].concat(D.fore) : [0, 0, 0], D.magA, D.magB, [D.kick, D.rise, D.rounds, D.reload, D.seat, D.mass, D.feed || 0], D.com, [D.back || 0, D.pump || 0, D.wheel || 0, D.rate || 0]).map(fmt17).join(' ')); } });
+  if (B3) PROPN.forEach(function (k, i) { if (sc.things && sc.things[k]) { const D = M.thing(ch, k); B3.push('h ' + [i, D.len, D.body].concat(D.grip, D.gripLow, D.fore ? [1].concat(D.fore) : [0, 0, 0], D.magA, D.magB, [D.kick, D.rise, D.rounds, D.reload, D.seat, D.mass, D.feed || 0], D.com, [D.back || 0, D.pump || 0, D.wheel || 0, D.rate || 0, D.butt || 0, D.eye || 0, D.near || 0, D.each || 0]).map(fmt17).join(' ')); } });
   const tally = TALLY.map(function () { return 0; });
   let lastIn3 = null, evsum = 0;
   play.body = B3;

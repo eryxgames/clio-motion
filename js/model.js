@@ -278,11 +278,12 @@
       var ch = {}, key; for (key in base) ch[key] = base[key];
       ch.id = base.id; ch.label = 'Model'; ch.legs = [0, 1].map(function (k) { var l = {}, q; for (q in base.legs[k]) l[q] = base.legs[k][q]; l.upper = fit.legUpper; l.lower = fit.legLower; l.attach = [0, 0, (k ? -1 : 1) * fit.hipW]; l.rest = [bl.rest[0], (k ? -1 : 1) * Math.max(fit.hipW, 0.075)]; l.foot = fit.foot; return l; });
       ch.torso = { len: fit.torso, neck: fit.neck, headR: base.torso.headR, shoulderW: fit.shoulderW };
+      ch.nape = fit.nape; if (fit.face) ch.face = fit.face;
       ch.arms = { upper: fit.armUpper, lower: fit.armLower + 0.9 * fit.palm };      // the core's hand is where things are held: in the palm, past the wrist
       ch.L = base.L + fit.foot.ah - bl.foot.ah; ch.rootHeight = base.rootHeight + fit.foot.ah - bl.foot.ah; ch.thick = fit.thick; if (fit.hull) ch.hull = fit.hull;
       if (fit.deep) {      // how thick the chest and how broad the hips are, for what is held in front of them and beside them
         var band = function (a, lo, hi) { var m = 0; a.forEach(function (x, i) { var y = fit.wideFrom + (i + 0.5) / a.length * (fit.wideTo - fit.wideFrom); if (y > lo && y < hi) m = Math.max(m, x); }); return m; };
-        M.bulk(ch, ch.broad = { front: band(fit.deep.front, fit.torso - 0.32, fit.torso), wide: band(fit.wide, fit.torso - 0.32, fit.torso - 0.04), hip: band(fit.wide, -0.30, 0.10), arm: fit.armR, top: fit.shoulderTop });
+        M.bulk(ch, ch.broad = { front: band(fit.deep.front, fit.torso - 0.32, fit.torso), wide: band(fit.wide, fit.torso - 0.32, fit.torso - 0.04), hip: band(fit.wide, -0.30, 0.10), arm: fit.armR, top: fit.shoulderTop, pocket: fit.pocket });
       }
 
       var model = {
@@ -348,6 +349,8 @@
       var out = { hipY: hipY, hipW: hipW, legUpper: two(function (k) { return d(b.leg[k].lower, b.leg[k].upper); }), legLower: two(function (k) { return d(b.leg[k].foot, b.leg[k].lower); }), foot: foot,
         torso: torso, neck: clamp(headY - hipY - torso - 0.7 * B.headR, 0.03, 0.3), shoulderW: hasArms ? clamp(two(function (k) { return Math.abs(p0[b.arm[k].upper][2]); }), 0.08, 0.4) : B.shoulderW,
         armUpper: hasArms ? two(function (k) { return d(b.arm[k].lower, b.arm[k].upper); }) : base0.upper, armLower: hasArms ? two(function (k) { return d(b.arm[k].hand, b.arm[k].lower); }) : base0.lower };
+      // where the neck begins, from the point between the shoulders, and how long it is up to the head
+      var n0 = b.neck.length ? p0[b.neck[0]] : null; out.nape = n0 && b.head != null && d(b.head, b.neck[0]) > 0.03 ? { x: n0[0], y: n0[1] - hipY - torso, r: d(b.head, b.neck[0]) } : { x: 0, y: 0, r: out.neck + 0.7 * B.headR - 0.08 };
       /* how far out the body reaches at each height (sixteen steps from the knees to the shoulders), and how thick the
          legs and the arms are: so that the arms hang outside the hips and the legs do not go through each other */
       var N = 16, y0 = 0.5 * hipY, y1 = shY, wide = [], fat = { fore: [], shank: [] };
@@ -367,7 +370,9 @@
     /* The surface itself, for what it has to keep out of: a body that lies on the ground lies on its armour and its pack, and
        hands that hold something stay in front of the chest. .hull: points of the surface, furthest out in every direction, each
        with the part it goes with (js/fall.js, PARTS) and where it is from there. .deep: how far the body reaches to the front
-       and to the back of the line from the hips to the shoulders, in the same sixteen steps as .wide. */
+       and to the back of the line from the hips to the shoulders, in the same sixteen steps as .wide. .pocket: how far in front the
+       hollow of the shoulder is, where the butt of a gun goes. .face: where a line of sight passes the head, from the joint it turns
+       on: before the right eye; beside a helmet that is too wide for a stock to be under the eye. */
     function surfaceOf(out, V, b, p0) {
       function mid(f) { return mul(add(p0[f(0)], p0[f(1)]), 0.5); }
       var hip = mid(function (k) { return b.leg[k].upper; }), sho = mid(function (k) { return b.arm[k].upper; }), head = add(p0[b.head], [0, 0.08, 0]), split = lerp(hip[1], sho[1], 0.45), sets = [], hull = [], N = out.wide.length, front = [], back = [], i, k, top = [];
@@ -393,6 +398,12 @@
         var got = {}, x, y, z; for (x = -1; x <= 1; x++) for (y = -1; y <= 1; y++) for (z = -1; z <= 1; z++) { if (!x && !y && !z) continue; var best = -1, bd = -1e9; for (i = 0; i < S.length; i++) { var d = x * S[i][0] + y * S[i][1] + z * S[i][2]; if (d > bd) { bd = d; best = i; } } if (!got[best]) { got[best] = 1; hull.push([part, S[best][0], S[best][1], S[best][2], 0]); } }
       });
       out.hull = hull; out.deep = { front: front.map(function (a) { return most(a, 0.97); }), back: back.map(function (a) { return most(a, 0.98); }) }; out.shoulderTop = most(top, 0.97);
+      var zp = 0.76 * out.shoulderW - 0.035, hollow = [], hw = [], hf = [], wd; V.forEach(function (v) {
+        if ((v.g === 'body' || /^arm/.test(v.g)) && Math.abs(Math.abs(v.p[2]) - zp) < 0.035 && Math.abs(v.p[1] - sho[1] - 0.04) < 0.05) hollow.push(v.p[0] - hip[0]);
+        if (v.g === 'head') { var y = v.p[1] - p0[b.head][1]; if (y > 0 && y < 0.12) { hw.push(Math.abs(v.p[2] - p0[b.head][2])); hf.push(v.p[0] - p0[b.head][0]); } }
+      });
+      if (hollow.length > 5) out.pocket = clamp(most(hollow, 0.95), 0, 0.30);
+      if (hw.length > 20) { wd = most(hw, 0.97); out.face = [clamp(most(hf, 0.97) - 0.025, 0.06, 0.26), lerp(0.092, 0.080, smooth(0.09, 0.115, wd)), lerp(0.032, wd - 0.015, smooth(0.09, 0.115, wd))]; }
       function most(a, f) { if (!a.length) return 0; a = a.slice().sort(function (x, y) { return x - y; }); return a[Math.min(a.length - 1, Math.floor(f * a.length))]; }
     }
 
@@ -474,11 +485,18 @@
           } else set[l.foot] = set[l.lower];
         }
         // what is not set follows what it hangs from; places are worked out from the hips down
+        var ck = pose.cheek > 0 && pose.hside && b.head != null && calm === 1 ? pose.cheek : 0, seat = ck ? sub(pose.head, mul(cross(pose.hside, pose.gaze), 0.08)) : null;
         function run1(i) {
           var par = nodes[i].parent;
+          // behind the sights of a gun: the neck takes the head to where the pose has it, all of it from its root
+          if (ck && i === b.neck[0]) {
+            var n0 = par >= 0 && t[par] ? add(t[par], turn(q[par], sub(p0[i], p0[par]))) : p0[i], hn = n0, e; for (e = 0; e < nn; e++) hn = add(hn, turn(set[b.neck[e]], sub(p0[e + 1 < nn ? b.neck[e + 1] : b.head], p0[b.neck[e]])));
+            var qn = slerp([0, 0, 0, 1], between(unit(sub(hn, n0)), unit(sub(seat, n0))), ck); for (e = 0; e < nn; e++) set[b.neck[e]] = qmul(qn, set[b.neck[e]]);
+          }
           q[i] = set[i] || (par >= 0 && q[par] ? q[par] : [0, 0, 0, 1]);
           t[i] = place[i] || (par >= 0 && t[par] ? add(t[par], turn(q[par], sub(p0[i], p0[par]))) : p0[i]);
           if (slide && b.spine.indexOf(i) >= 0) t[i] = add(t[i], slide);
+          if (ck && i === b.head) { var hd3 = sub(seat, t[i]), h3 = len(hd3); t[i] = add(t[i], mul(hd3, ck * Math.min(1, 0.03 / Math.max(h3, 1e-6)))); }
           if (i === b.head && calm < 1 && pose.head) { var hd2 = sub(sub(pose.head, turn(qd, [0, 0.08, 0])), t[i]), hl = len(hd2); t[i] = add(t[i], mul(hd2, (1 - calm) * Math.min(1, 0.12 / Math.max(hl, 1e-6)))); }      // (lying down, the head is where it lies)
         }
         // nodes above the hips (an armature, a root) stay where the hips would have them
@@ -494,11 +512,14 @@
         });
         function arm(k, first) {
           var a = b.arm[k], ap = pose.arms && pose.arms[k]; if (!ap) return;
+          // how far the shoulder is from its place: up and round the butt of a gun, or driven back by it
+          var give = calm === 1 && grounded && pose.side ? sub(ap.shoulder, add(add(pose.chest, mul(u, -0.04)), mul(pose.side, (k ? -1 : 1) * model.character.torso.shoulderW))) : null; if (give && len(give) > 0.12) give = null;
           var sg = k ? -1 : 1, par = nodes[first].parent, sh0, du = unit(sub(ap.elbow, ap.shoulder), [0, -1, 0]), df = unit(sub(ap.hand, ap.elbow), du), ql;
           if (a.collar != null) {
             // the collar bone: up with a raised arm, forward with one that reaches, a little with each breath
             var rise = 0.33 * smooth(0, 1.2, Math.acos(clamp(dot(du, mul(ct, -1)), -1, 1)) - 0.5) * 0.9 * lerp(0.4, 1, calm) + 1.2 * Math.max(breath, 0), reach = 0.16 * clamp(dot(du, cf), -1, 1);
             ql = qmul(about(ct, sg * reach), about(cf, -sg * rise)); set[a.collar] = qmul(ql, top);
+            if (give) { var c0 = turn(set[a.collar], sub(p0[a.upper], p0[a.collar])); set[a.collar] = qmul(between(unit(c0), unit(add(c0, give))), set[a.collar]); }
             var qp = q[par] || top, cp = add(t[par], turn(qp, sub(p0[a.collar], p0[par])));
             sh0 = add(cp, turn(set[a.collar], sub(p0[a.upper], p0[a.collar])));
           } else sh0 = add(t[par], turn(q[par] || top, sub(p0[a.upper], p0[par])));

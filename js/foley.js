@@ -280,9 +280,11 @@
           if (bw && m.type !== 'up' && swing) { var ru = event(m, swing[0] + '/0.56', swing[1] + 11, 'body', g * bw); ru.t += 0.04; ru.x *= 0.7; out.push(ru); }
           if (b9 && man && (m.type === 'rise' || m.type === 'up' || me.sets === 3)) { var ef = event(m, 'breath/' + (m.type === 'rise' ? '1.1' : '0.8'), m.type === 'up' ? -24 : -26, 'breath', g * b9); ef.t += m.type === 'rise' ? 0.10 : 0.02; ef.x *= 0.5; out.push(ef); }
         } else if (m.type === 'fire') {
-          var b1 = lead > 0.5 ? want(w.body) : 0, gn = SHOTS[w.kit]; if (gn) { out.push(event(m, 'shot/' + gn[0], gn[1], 'deeds', g)); if (w.kit === 'shotgun') [0.24, 0.42].forEach(function (t, e) { var q = event(m, 'clank', e ? -9 : -12, 'body', g * b1); q.t += t * (w.slow ? 4 : 1); out.push(q); }); }
+          var b1 = lead > 0.5 ? want(w.body) : 0, gn = SHOTS[w.kit]; if (gn) { out.push(event(m, 'shot/' + gn[0], gn[1], 'deeds', g)); }
+        } else if (m.type === 'pump') {      // the fore-end against its stop behind, and home again
+          var b2 = lead > 0.5 ? want(w.body) : 0; out.push(event(m, 'clank', m.way ? -9 : -11, 'body', g * b2));
         } else if (m.type === 'reload' || m.type === 'loaded') {
-          out.push(event(m, m.type === 'reload' ? 'sling' : 'clank', m.type === 'reload' ? -9 : -8, 'deeds', g));
+          out.push(event(m, m.type === 'reload' ? 'sling' : 'clank', m.type === 'reload' ? -9 : w.kit === 'shotgun' ? -14 : -8, 'deeds', g));
         } else if (DEEDS[m.type]) { var d = DEEDS[m.type], key2 = d[0] === 'swing' ? swing ? swing[0] + '/0.4' : 'whoosh' : d[0]; if (key2 === 'splash') key2 = 'splash/water'; out.push(event(m, key2, d[1], 'deeds', g)); }
         return out;
       };
