@@ -3920,9 +3920,10 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
     if (p.kind === 'biped') {
       var D = wear;                                // null: a soldier, in armour
       var H = HEAVY[c.id] || null;                 // a gunner: a soldier heavily built
+      var legLeft = p.hu ? mul(unit(sub(p.legs[0].hip, p.legs[1].hip)), -1) : null, armLeft = p.hu ? mul(p.side, -1) : null;      // (a body that lies or flies: its left is not the ground's)
       for (i = 0; i < p.legs.length; i++) {
         l = p.legs[i]; if (i === 0) G('leg0', 2, 3); else G('leg1', -2, 1);
-        J(sideName('UpperLeg', i), 'Hips', l.hip, l.knee);
+        J(sideName('UpperLeg', i), 'Hips', l.hip, l.knee, legLeft);
         if (!D) cap(l.hip, l.knee, 0.078, C.suit, { part: 'thigh' });
         else {
           if (W('legs', 'long')) cap(l.hip, l.knee, 0.078, P('suit'), { part: 'thigh' });
@@ -3934,7 +3935,7 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
           if (W('skirt', 'long')) cap(l.hip, l.knee, 0.098, P('skirt'), { of: 'thigh' });
           W();
         }
-        J(sideName('LowerLeg', i), sideName('UpperLeg', i), l.knee, l.ankle);
+        J(sideName('LowerLeg', i), sideName('UpperLeg', i), l.knee, l.ankle, legLeft);
         if (!D) { cap(l.knee, l.ankle, 0.058, C.suit, { part: 'shin' }); cap(mix(l.knee, l.ankle, 0.5), l.ankle, 0.066, C.armor, { of: 'shin' }); ball(l.knee, 0.066, C.armor, { of: 'shin' }); }
         else {
           if (W('legs', 'long')) cap(l.knee, l.ankle, 0.058, P('suit'), { part: 'shin' });
@@ -3945,15 +3946,16 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
           W();
         }
         var fd = unit(sub(l.ball, l.heel)), fn = perp(fd), td = unit(sub(l.toe, l.ball)), tn = perp(td);
-        J(sideName('Foot', i), sideName('LowerLeg', i), l.ankle, add(l.ankle, fd));
+        J(sideName('Foot', i), sideName('LowerLeg', i), l.ankle, add(l.ankle, fd), legLeft && l.across ? mul(l.across, -1) : legLeft);
         cap(add(l.heel, mul(fn, 0.04)), add(l.ball, mul(fn, 0.04)), 0.046, D ? P('shoe') : C.armor, { part: 'foot', end: add(l.toe, mul(tn, 0.04)) });
-        J(sideName('Toe', i), sideName('Foot', i), l.ball, add(l.ball, td));
+        J(sideName('Toe', i), sideName('Foot', i), l.ball, add(l.ball, td), legLeft && l.across ? mul(l.across, -1) : legLeft);
         cap(add(l.ball, mul(tn, 0.035)), add(l.toe, mul(tn, 0.035)), 0.04, D ? P('shoe') : C.armor, { of: 'foot' });
       }
-      var mid = mix(p.root, p.chest, 0.5), u = p.u, f = p.f;
+      // lying down and in the air the hips and the chest each have a turn of their own (pose.hu, pose.cu), and the body bends between them
+      var u = p.u, f = p.f, mid = p.hu ? add(p.root, mul(p.hu, 0.5 * Math.sqrt(Math.pow(p.chest[0] - p.root[0], 2) + Math.pow(p.chest[1] - p.root[1], 2) + Math.pow(p.chest[2] - p.root[2], 2)))) : mix(p.root, p.chest, 0.5);
       G('torso', 0, 2);
       var pkA = upY(add(p.chest, add(mul(f, -0.21), mul(u, -0.04))), p.pack), pkB = upY(add(mid, mul(f, -0.20)), p.pack);
-      J('Hips', null, p.root, p.chest, unit(sub(p.legs[0].hip, p.legs[1].hip))); J('Pack', 'Hips', pkA, pkB);
+      J('Hips', null, p.root, p.hu ? add(p.root, p.hu) : p.chest, unit(sub(p.legs[0].hip, p.legs[1].hip))); J('Pack', 'Hips', pkA, pkB, armLeft);
       var tanks = !D && (p.props || []).some(function (w) { return w.kind === 'flamer'; });      // a flamethrower's two tanks are on the back in place of the pack
       if (tanks) { cap(aside(pkA, 0.075), aside(pkB, 0.075), 0.068, C.metal, { part: 'pack' }); cap(aside(pkA, -0.075), aside(pkB, -0.075), 0.068, C.metal, { of: 'pack' }); }
       else if (!D) cap(pkA, pkB, H ? H.pack : 0.10, C.pack, { part: 'pack' });
@@ -3977,7 +3979,7 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
       function asideH(pt, dist) { return add(pt, mul(hs, dist)); }
       if (!D) {
         cap(add(p.root, mul(u, 0.05)), mid, 0.122, C.suit, { part: 'torso', end: p.chest });
-        J('Spine', 'Hips', mid, p.chest, rtU);
+        J('Spine', 'Hips', mid, p.cu ? add(mid, p.cu) : p.chest, rtU);
         cap(mid, add(p.chest, mul(u, -0.07)), 0.148, C.armor, { of: 'torso' });
         cap(p.arms[0].shoulder, p.arms[1].shoulder, 0.074, C.armor, { of: 'torso' });
         if (H && H.pads) { ball(add(p.arms[0].shoulder, mul(u, 0.02)), 0.082, C.armor, { of: 'torso' }); ball(add(p.arms[1].shoulder, mul(u, 0.02)), 0.082, C.armor, { of: 'torso' }); }
@@ -4007,7 +4009,7 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
         if (W('shape', 'm')) cap(add(p.root, mul(u, 0.05)), mid, 0.120, P('top'), { part: 'torso', end: p.chest });
         if (W('shape', 'f')) cap(add(p.root, mul(u, 0.05)), mid, 0.102, P('top'), { part: 'torso', end: p.chest });
         W();
-        J('Spine', 'Hips', mid, p.chest, rtU);
+        J('Spine', 'Hips', mid, p.cu ? add(mid, p.cu) : p.chest, rtU);
         if (W('shape', 'm')) cap(mid, add(p.chest, mul(u, -0.07)), 0.134, P('top'), { of: 'torso' });
         if (W('shape', 'f')) cap(add(mid, mul(u, 0.03)), add(p.chest, mul(u, -0.07)), 0.120, P('top'), { of: 'torso' });
         if (W('band', 'on')) cap(add(mid, mul(u, 0.03)), add(mid, mul(u, 0.07)), 0.139, P('band'), { of: 'torso' });
@@ -4153,23 +4155,23 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
       // a grenade on the belt, or in the throwing hand; and the place where a carried load sits
       var gr = p.grenade || { p: aside(add(p.root, add(mul(u, 0.09), mul(f, 0.07))), 0.185), held: false };
       G('grenade', gr.held ? 3.05 : 2.2, 3);
-      J('Grenade', 'Hips', gr.p, add(gr.p, u));
+      J('Grenade', 'Hips', gr.p, add(gr.p, u), armLeft);
       if (!D) ball(gr.p, 0.036, '#566238', { part: 'grenade' });
       var cr = p.carry || { c: add(p.root, add(mul(f, 0.34), mul(u, 0.22))), f: f, u: u, side: rtU };
       J('Carry', 'Hips', cr.c, add(cr.c, cr.u), cr.side);
       if (p.carry && !(opt && opt.model)) cratePrims(out, p.carry, { j: 'Carry' });
       for (i = 0; i < 2; i++) {
         s = p.arms[i]; if (i === 0) G('arm0', 3, 3); else G('arm1', -3, 1);
-        J(sideName('UpperArm', i), 'Spine', s.shoulder, s.elbow);
+        J(sideName('UpperArm', i), 'Spine', s.shoulder, s.elbow, armLeft);
         cap(s.shoulder, s.elbow, D ? 0.048 : 0.052, D ? P('top') : H && H.bare ? C.skin : C.suit, { part: 'upperArm' });
-        J(sideName('LowerArm', i), sideName('UpperArm', i), s.elbow, s.hand);
+        J(sideName('LowerArm', i), sideName('UpperArm', i), s.elbow, s.hand, armLeft);
         if (!D) cap(s.elbow, s.hand, 0.048, H && H.bare ? C.skin : C.armor, { part: 'forearm' });
         else {
           if (W('sleeves', 'long')) cap(s.elbow, s.hand, 0.043, P('top'), { part: 'forearm' });
           if (W('sleeves', 'short')) cap(s.elbow, s.hand, 0.040, P('skin'), { part: 'forearm' });
           W();
         }
-        J(sideName('Hand', i), sideName('LowerArm', i), s.hand, add(s.hand, sub(s.hand, s.elbow)));
+        J(sideName('Hand', i), sideName('LowerArm', i), s.hand, add(s.hand, sub(s.hand, s.elbow)), armLeft);
         ball(s.hand, D ? 0.042 : 0.046, D ? P('glove') : C.dark, { of: 'forearm' });
       }
     } else if (p.kind === 'mech') {
@@ -5380,6 +5382,7 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
       return kit === ch.mount.kit ? null : kit;
     }
     var rigs = {};
+    var hulls = {};
     function rigData(ch, o) {
       o = o || {};
       var kit = ch.mount.type === 'held' && o.kit && o.kit !== ch.mount.kit ? o.kit : null, key = ch.id + (kit ? '_' + kit : '');
@@ -5399,6 +5402,23 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
       data.tpl = data.joints.map(function (j) { return { o: conv(j.o), B: [conv(j.x), conv(j.y), conv(j.z)] }; });
       rigs[key] = data;
       return data;
+    }
+    /* The surface of the library's own bodies for js/fall.js (ch.hull): the balls at the ends of their parts, from the rig. What is
+       in the hands is left out, the pack on the back is not. Each: [part, x, y, z, r]; see PARTS in js/fall.js. */
+    function hull(ch) {
+      if (hulls[ch.id]) return hulls[ch.id]; var d = rigData(ch, {}), J = {}, out = []; d.joints.forEach(function (j) { J[j.name] = j; });
+      function v(a, b) { return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; } function un(a) { var l = Math.sqrt(dot3(a, a)) || 1; return [a[0] / l, a[1] / l, a[2] / l]; } function mid(a, b) { return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2]; }
+      var hip = mid(J.UpperLeg_R.o, J.UpperLeg_L.o), sho = mid(J.UpperArm_R.o, J.UpperArm_L.o), LIMB = { UpperArm: ['LowerArm', 3], LowerArm: ['Hand', 5], UpperLeg: ['LowerLeg', 9], LowerLeg: ['Foot', 11] };
+      d.parts.forEach(function (q) {
+        var j = d.joints[q.joint], nm = j.name, sd = /_L$/.test(nm) ? 1 : 0, base = nm.replace(/_[RL]$/, ''), li = LIMB[base];
+        [q.a, q.b].forEach(function (l) {
+          if (!l) return; var p = [0, 1, 2].map(function (k) { return j.o[k] + j.x[k] * l[0] + j.y[k] * l[1] + j.z[k] * l[2]; }), w;
+          if (nm === 'Hips') w = [0].concat(v(p, hip)); else if (nm === 'Spine' || nm === 'Pack') w = [1].concat(v(p, sho)); else if (nm === 'Head') w = [2].concat(v(p, j.o)); else if (base === 'Hand') w = [7 + sd, 0, 0, 0]; else if (base === 'Foot' || base === 'Toe') w = [13 + sd].concat(v(p, J[sd ? 'Foot_L' : 'Foot_R'].o));
+          else if (li) { var ax = un(v(J[li[0] + (sd ? '_L' : '_R')].o, j.o)), e = v(p, j.o), t = dot3(e, ax); if (li[1] < 9) w = [li[1] + sd, t, 0, 0]; else { var fr = un([1 - ax[0] * ax[0], -ax[0] * ax[1], -ax[0] * ax[2]]), s = [fr[1] * -ax[2] + fr[2] * ax[1], fr[2] * -ax[0] + fr[0] * ax[2], fr[0] * -ax[1] + fr[1] * ax[0]]; w = [li[1] + sd, t, dot3(e, fr), dot3(e, s)]; } }
+          if (w) out.push(r6(w.concat(q.r)));
+        });
+      });
+      out.sort(function (a, b) { return a[0] - b[0]; }); return hulls[ch.id] = out;
     }
     // The wardrobe of a person who is not a soldier, for other languages: every part of every option (R.OPTIONS), placed as rigData
     // places a rig's parts, each with the option it belongs to ('tag': "hair=long", or null for what is always worn) and the name of
@@ -5811,7 +5831,7 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
       all.forEach(function (p) { out.set(p, at); at += p.length; }); return out;
     }
 
-    return { record: record, recordAll: recordAll, clipNames: clipNames, walkSpeed: walkSpeed, runSpeed: runSpeed, newPalette: newPalette, rasterize: rasterize,
+    return { hull: hull, record: record, recordAll: recordAll, clipNames: clipNames, walkSpeed: walkSpeed, runSpeed: runSpeed, newPalette: newPalette, rasterize: rasterize,
       framePrims: framePrims, spriteView: spriteView, sheet: sheet, clio: clio, glb: glb, glbSkinned: glbSkinned,
       templatePose: templatePose, rig: rig, glbTemplate: glbTemplate, svgTemplate: svgTemplate, cutout: cutout,
       rigData: rigData, kitsKept: kitsKept, wardrobe: wardrobe, dressedParts: dressedParts, liveSkeleton: liveSkeleton, liveParts: liveParts, jointMove: jointMove, glbCheck: glbCheck, glbFit: glbFit, glbFollows: glbFollows, parseGlb: parseGlb, pngScanlines: pngScanlines, zlibStored: zlibStored, png: png, zip: zip, crc32: crc32 };
@@ -6110,9 +6130,13 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
       if (w.up > 0.50 * k && S.mode === 'ground') enter(S, ch, env); return o;
     }
     function enter(S, ch, env) {
-      var w = S.wear, two = self(S), was = S.asked || {}; w.up = null; w.ready = false; w.want = null; S.soar = { t: 0, from: { S: two, inp: was.inp || {}, st: was.st }, body: 1.2, vb: 0, leg: [[0, 0], [0, 0]], arm: [0, 0], down: false, spine: [0, 0] };
+      var w = S.wear, two = self(S), was = S.asked || {}; w.up = null; w.ready = false; w.want = null; S.soar = { t: 0, worn: wornBy(S.pose), from: { S: two, inp: was.inp || {}, st: was.st }, body: 1.2, vb: 0, leg: [[0, 0], [0, 0]], arm: [0, 0], down: false, spine: [0, 0] };
       S.air = null; S.mode = 'soar'; S.act = null; S.carry = null; S.jump = null; S.events.push({ type: 'jump' }); S.soar.v0 = S.v;
     }
+    // what is slung or holstered goes with the chest
+    function chestOf(p) { var cu = unit(p.cu || p.u), cs = unit(off(p.side, cu)); return [cross(cu, cs), cu, cs]; }
+    function wornBy(p) { var c = chestOf(p); return (p.props || []).map(function (w) { var o = {}, k; for (k in w) o[k] = Array.isArray(w[k]) ? c.map(function (x) { return dot(k === 'dir' || k === 'up' ? w[k] : sub(w[k], p.chest), x); }) : w[k]; return o; }); }
+    function wornOn(worn, p) { var c = chestOf(p); return worn.map(function (w) { var o = {}, k; for (k in w) if (!Array.isArray(w[k])) o[k] = w[k]; else { var v = add(add(mul(c[0], w[k][0]), mul(c[1], w[k][1])), mul(c[2], w[k][2])); o[k] = k === 'dir' || k === 'up' ? v : add(p.chest, v); } return o; }); }
     // the measures that the flight (js/wings.js) wants: those of his wings, as if he were a little larger than he is
     function flier(ch, w) { return w.flier || (w.flier = { L: ch.L, wing: { span: w.span, area: 0.33 * w.span * w.span * 0.52, big: w.big, r: 1.02 * ch.L, vmax: 1.7 * w.span } }); }
     function step(S, ch, inp, st, env, dt) {
@@ -6140,7 +6164,7 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
       }
       // out of the crouch into the air, by way of both
       if (Q.from) { var t = smooth(0, 0.42, Q.t); if (t >= 1) Q.from = null; else { M.step(Q.from.S, ch, { speed: 0, kit: S.kit, jump: false }, st, env, dt); Q.from.S.events.length = 0; var c = ways(Q.from.S.pose), dy = S.y - y0 + (Q.dy || 0); Q.dy = dy; p = Object.assign(between(c, p, t, ch), { down: true, rising: lerp(1, 0.35, t), soaring: true }); p.legs.forEach(function (l, i) { l.across = sd; }); } }
-      S.pose = S.local = p; S.stats.gait = A.glide > 0.6 ? 'Gliding' : Q.down ? 'Coming down' : S.v < 0.1 * cruise ? 'Hanging in the air' : 'Flying';
+      p.props = wornOn(Q.worn, p); S.pose = S.local = p; S.stats.gait = A.glide > 0.6 ? 'Gliding' : Q.down ? 'Coming down' : S.v < 0.1 * cruise ? 'Hanging in the air' : 'Flying';
       // his feet are on the ground
       if (Q.down) { var low = 9; p.legs.forEach(function (l) { low = Math.min(low, l.ankle[1] - env.terrain(l.ankle[0], l.ankle[2]) - 0.08 * g); }); if (low < 0.02 * g) alight(S, ch, env, inp); }
     }

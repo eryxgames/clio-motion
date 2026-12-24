@@ -3667,9 +3667,10 @@ a { color: inherit; text-decoration-color: var(--accent); }
     if (p.kind === 'biped') {
       var D = wear;                                // null: a soldier, in armour
       var H = HEAVY[c.id] || null;                 // a gunner: a soldier heavily built
+      var legLeft = p.hu ? mul(unit(sub(p.legs[0].hip, p.legs[1].hip)), -1) : null, armLeft = p.hu ? mul(p.side, -1) : null;      // (a body that lies or flies: its left is not the ground's)
       for (i = 0; i < p.legs.length; i++) {
         l = p.legs[i]; if (i === 0) G('leg0', 2, 3); else G('leg1', -2, 1);
-        J(sideName('UpperLeg', i), 'Hips', l.hip, l.knee);
+        J(sideName('UpperLeg', i), 'Hips', l.hip, l.knee, legLeft);
         if (!D) cap(l.hip, l.knee, 0.078, C.suit, { part: 'thigh' });
         else {
           if (W('legs', 'long')) cap(l.hip, l.knee, 0.078, P('suit'), { part: 'thigh' });
@@ -3681,7 +3682,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
           if (W('skirt', 'long')) cap(l.hip, l.knee, 0.098, P('skirt'), { of: 'thigh' });
           W();
         }
-        J(sideName('LowerLeg', i), sideName('UpperLeg', i), l.knee, l.ankle);
+        J(sideName('LowerLeg', i), sideName('UpperLeg', i), l.knee, l.ankle, legLeft);
         if (!D) { cap(l.knee, l.ankle, 0.058, C.suit, { part: 'shin' }); cap(mix(l.knee, l.ankle, 0.5), l.ankle, 0.066, C.armor, { of: 'shin' }); ball(l.knee, 0.066, C.armor, { of: 'shin' }); }
         else {
           if (W('legs', 'long')) cap(l.knee, l.ankle, 0.058, P('suit'), { part: 'shin' });
@@ -3692,15 +3693,16 @@ a { color: inherit; text-decoration-color: var(--accent); }
           W();
         }
         var fd = unit(sub(l.ball, l.heel)), fn = perp(fd), td = unit(sub(l.toe, l.ball)), tn = perp(td);
-        J(sideName('Foot', i), sideName('LowerLeg', i), l.ankle, add(l.ankle, fd));
+        J(sideName('Foot', i), sideName('LowerLeg', i), l.ankle, add(l.ankle, fd), legLeft && l.across ? mul(l.across, -1) : legLeft);
         cap(add(l.heel, mul(fn, 0.04)), add(l.ball, mul(fn, 0.04)), 0.046, D ? P('shoe') : C.armor, { part: 'foot', end: add(l.toe, mul(tn, 0.04)) });
-        J(sideName('Toe', i), sideName('Foot', i), l.ball, add(l.ball, td));
+        J(sideName('Toe', i), sideName('Foot', i), l.ball, add(l.ball, td), legLeft && l.across ? mul(l.across, -1) : legLeft);
         cap(add(l.ball, mul(tn, 0.035)), add(l.toe, mul(tn, 0.035)), 0.04, D ? P('shoe') : C.armor, { of: 'foot' });
       }
-      var mid = mix(p.root, p.chest, 0.5), u = p.u, f = p.f;
+      // lying down and in the air the hips and the chest each have a turn of their own (pose.hu, pose.cu), and the body bends between them
+      var u = p.u, f = p.f, mid = p.hu ? add(p.root, mul(p.hu, 0.5 * Math.sqrt(Math.pow(p.chest[0] - p.root[0], 2) + Math.pow(p.chest[1] - p.root[1], 2) + Math.pow(p.chest[2] - p.root[2], 2)))) : mix(p.root, p.chest, 0.5);
       G('torso', 0, 2);
       var pkA = upY(add(p.chest, add(mul(f, -0.21), mul(u, -0.04))), p.pack), pkB = upY(add(mid, mul(f, -0.20)), p.pack);
-      J('Hips', null, p.root, p.chest, unit(sub(p.legs[0].hip, p.legs[1].hip))); J('Pack', 'Hips', pkA, pkB);
+      J('Hips', null, p.root, p.hu ? add(p.root, p.hu) : p.chest, unit(sub(p.legs[0].hip, p.legs[1].hip))); J('Pack', 'Hips', pkA, pkB, armLeft);
       var tanks = !D && (p.props || []).some(function (w) { return w.kind === 'flamer'; });      // a flamethrower's two tanks are on the back in place of the pack
       if (tanks) { cap(aside(pkA, 0.075), aside(pkB, 0.075), 0.068, C.metal, { part: 'pack' }); cap(aside(pkA, -0.075), aside(pkB, -0.075), 0.068, C.metal, { of: 'pack' }); }
       else if (!D) cap(pkA, pkB, H ? H.pack : 0.10, C.pack, { part: 'pack' });
@@ -3724,7 +3726,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
       function asideH(pt, dist) { return add(pt, mul(hs, dist)); }
       if (!D) {
         cap(add(p.root, mul(u, 0.05)), mid, 0.122, C.suit, { part: 'torso', end: p.chest });
-        J('Spine', 'Hips', mid, p.chest, rtU);
+        J('Spine', 'Hips', mid, p.cu ? add(mid, p.cu) : p.chest, rtU);
         cap(mid, add(p.chest, mul(u, -0.07)), 0.148, C.armor, { of: 'torso' });
         cap(p.arms[0].shoulder, p.arms[1].shoulder, 0.074, C.armor, { of: 'torso' });
         if (H && H.pads) { ball(add(p.arms[0].shoulder, mul(u, 0.02)), 0.082, C.armor, { of: 'torso' }); ball(add(p.arms[1].shoulder, mul(u, 0.02)), 0.082, C.armor, { of: 'torso' }); }
@@ -3754,7 +3756,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
         if (W('shape', 'm')) cap(add(p.root, mul(u, 0.05)), mid, 0.120, P('top'), { part: 'torso', end: p.chest });
         if (W('shape', 'f')) cap(add(p.root, mul(u, 0.05)), mid, 0.102, P('top'), { part: 'torso', end: p.chest });
         W();
-        J('Spine', 'Hips', mid, p.chest, rtU);
+        J('Spine', 'Hips', mid, p.cu ? add(mid, p.cu) : p.chest, rtU);
         if (W('shape', 'm')) cap(mid, add(p.chest, mul(u, -0.07)), 0.134, P('top'), { of: 'torso' });
         if (W('shape', 'f')) cap(add(mid, mul(u, 0.03)), add(p.chest, mul(u, -0.07)), 0.120, P('top'), { of: 'torso' });
         if (W('band', 'on')) cap(add(mid, mul(u, 0.03)), add(mid, mul(u, 0.07)), 0.139, P('band'), { of: 'torso' });
@@ -3900,23 +3902,23 @@ a { color: inherit; text-decoration-color: var(--accent); }
       // a grenade on the belt, or in the throwing hand; and the place where a carried load sits
       var gr = p.grenade || { p: aside(add(p.root, add(mul(u, 0.09), mul(f, 0.07))), 0.185), held: false };
       G('grenade', gr.held ? 3.05 : 2.2, 3);
-      J('Grenade', 'Hips', gr.p, add(gr.p, u));
+      J('Grenade', 'Hips', gr.p, add(gr.p, u), armLeft);
       if (!D) ball(gr.p, 0.036, '#566238', { part: 'grenade' });
       var cr = p.carry || { c: add(p.root, add(mul(f, 0.34), mul(u, 0.22))), f: f, u: u, side: rtU };
       J('Carry', 'Hips', cr.c, add(cr.c, cr.u), cr.side);
       if (p.carry && !(opt && opt.model)) cratePrims(out, p.carry, { j: 'Carry' });
       for (i = 0; i < 2; i++) {
         s = p.arms[i]; if (i === 0) G('arm0', 3, 3); else G('arm1', -3, 1);
-        J(sideName('UpperArm', i), 'Spine', s.shoulder, s.elbow);
+        J(sideName('UpperArm', i), 'Spine', s.shoulder, s.elbow, armLeft);
         cap(s.shoulder, s.elbow, D ? 0.048 : 0.052, D ? P('top') : H && H.bare ? C.skin : C.suit, { part: 'upperArm' });
-        J(sideName('LowerArm', i), sideName('UpperArm', i), s.elbow, s.hand);
+        J(sideName('LowerArm', i), sideName('UpperArm', i), s.elbow, s.hand, armLeft);
         if (!D) cap(s.elbow, s.hand, 0.048, H && H.bare ? C.skin : C.armor, { part: 'forearm' });
         else {
           if (W('sleeves', 'long')) cap(s.elbow, s.hand, 0.043, P('top'), { part: 'forearm' });
           if (W('sleeves', 'short')) cap(s.elbow, s.hand, 0.040, P('skin'), { part: 'forearm' });
           W();
         }
-        J(sideName('Hand', i), sideName('LowerArm', i), s.hand, add(s.hand, sub(s.hand, s.elbow)));
+        J(sideName('Hand', i), sideName('LowerArm', i), s.hand, add(s.hand, sub(s.hand, s.elbow)), armLeft);
         ball(s.hand, D ? 0.042 : 0.046, D ? P('glove') : C.dark, { of: 'forearm' });
       }
     } else if (p.kind === 'mech') {
@@ -5127,6 +5129,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
       return kit === ch.mount.kit ? null : kit;
     }
     var rigs = {};
+    var hulls = {};
     function rigData(ch, o) {
       o = o || {};
       var kit = ch.mount.type === 'held' && o.kit && o.kit !== ch.mount.kit ? o.kit : null, key = ch.id + (kit ? '_' + kit : '');
@@ -5146,6 +5149,23 @@ a { color: inherit; text-decoration-color: var(--accent); }
       data.tpl = data.joints.map(function (j) { return { o: conv(j.o), B: [conv(j.x), conv(j.y), conv(j.z)] }; });
       rigs[key] = data;
       return data;
+    }
+    /* The surface of the library's own bodies for js/fall.js (ch.hull): the balls at the ends of their parts, from the rig. What is
+       in the hands is left out, the pack on the back is not. Each: [part, x, y, z, r]; see PARTS in js/fall.js. */
+    function hull(ch) {
+      if (hulls[ch.id]) return hulls[ch.id]; var d = rigData(ch, {}), J = {}, out = []; d.joints.forEach(function (j) { J[j.name] = j; });
+      function v(a, b) { return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; } function un(a) { var l = Math.sqrt(dot3(a, a)) || 1; return [a[0] / l, a[1] / l, a[2] / l]; } function mid(a, b) { return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2]; }
+      var hip = mid(J.UpperLeg_R.o, J.UpperLeg_L.o), sho = mid(J.UpperArm_R.o, J.UpperArm_L.o), LIMB = { UpperArm: ['LowerArm', 3], LowerArm: ['Hand', 5], UpperLeg: ['LowerLeg', 9], LowerLeg: ['Foot', 11] };
+      d.parts.forEach(function (q) {
+        var j = d.joints[q.joint], nm = j.name, sd = /_L$/.test(nm) ? 1 : 0, base = nm.replace(/_[RL]$/, ''), li = LIMB[base];
+        [q.a, q.b].forEach(function (l) {
+          if (!l) return; var p = [0, 1, 2].map(function (k) { return j.o[k] + j.x[k] * l[0] + j.y[k] * l[1] + j.z[k] * l[2]; }), w;
+          if (nm === 'Hips') w = [0].concat(v(p, hip)); else if (nm === 'Spine' || nm === 'Pack') w = [1].concat(v(p, sho)); else if (nm === 'Head') w = [2].concat(v(p, j.o)); else if (base === 'Hand') w = [7 + sd, 0, 0, 0]; else if (base === 'Foot' || base === 'Toe') w = [13 + sd].concat(v(p, J[sd ? 'Foot_L' : 'Foot_R'].o));
+          else if (li) { var ax = un(v(J[li[0] + (sd ? '_L' : '_R')].o, j.o)), e = v(p, j.o), t = dot3(e, ax); if (li[1] < 9) w = [li[1] + sd, t, 0, 0]; else { var fr = un([1 - ax[0] * ax[0], -ax[0] * ax[1], -ax[0] * ax[2]]), s = [fr[1] * -ax[2] + fr[2] * ax[1], fr[2] * -ax[0] + fr[0] * ax[2], fr[0] * -ax[1] + fr[1] * ax[0]]; w = [li[1] + sd, t, dot3(e, fr), dot3(e, s)]; } }
+          if (w) out.push(r6(w.concat(q.r)));
+        });
+      });
+      out.sort(function (a, b) { return a[0] - b[0]; }); return hulls[ch.id] = out;
     }
     // The wardrobe of a person who is not a soldier, for other languages: every part of every option (R.OPTIONS), placed as rigData
     // places a rig's parts, each with the option it belongs to ('tag': "hair=long", or null for what is always worn) and the name of
@@ -5558,7 +5578,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
       all.forEach(function (p) { out.set(p, at); at += p.length; }); return out;
     }
 
-    return { record: record, recordAll: recordAll, clipNames: clipNames, walkSpeed: walkSpeed, runSpeed: runSpeed, newPalette: newPalette, rasterize: rasterize,
+    return { hull: hull, record: record, recordAll: recordAll, clipNames: clipNames, walkSpeed: walkSpeed, runSpeed: runSpeed, newPalette: newPalette, rasterize: rasterize,
       framePrims: framePrims, spriteView: spriteView, sheet: sheet, clio: clio, glb: glb, glbSkinned: glbSkinned,
       templatePose: templatePose, rig: rig, glbTemplate: glbTemplate, svgTemplate: svgTemplate, cutout: cutout,
       rigData: rigData, kitsKept: kitsKept, wardrobe: wardrobe, dressedParts: dressedParts, liveSkeleton: liveSkeleton, liveParts: liveParts, jointMove: jointMove, glbCheck: glbCheck, glbFit: glbFit, glbFollows: glbFollows, parseGlb: parseGlb, pngScanlines: pngScanlines, zlibStored: zlibStored, png: png, zip: zip, crc32: crc32 };
@@ -5604,6 +5624,11 @@ a { color: inherit; text-decoration-color: var(--accent); }
   function lerp(a, b, t) { return a + (b - a) * t; }
   function mix(a, b, t) { return [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)]; }
   function smooth(a, b, x) { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }
+  /* Places and speeds are kept to a fifth of a thousandth of a millimetre. Bodies that knock against the ground make much of
+     little: two machines that differ in the last digit would soon see two falls. This way they see the same one. */
+  var LEAST = 1e-6;      // (what only just touches does not touch)
+  function grain(x) { return Math.floor(x * 8388608 + 0.5) / 8388608; }
+  function grain3(v) { return [grain(v[0]), grain(v[1]), grain(v[2])]; }
   function turned(v, k, a) { var c = Math.cos(a), s = Math.sin(a), d = dot(k, v) * (1 - c), w = cross(k, v); return [v[0] * c + w[0] * s + k[0] * d, v[1] * c + w[1] * s + k[1] * d, v[2] * c + w[2] * s + k[2] * d]; }
 
   // the masses: right before left, as a pose has its limbs
@@ -5654,7 +5679,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
       var a = points(p0), props = (p0.props || []).map(function (w) { return { o: w.o.slice(), m: w.muzzle.slice() }; }), ev = S.events.length, was = S.asked || {}, one = { speed: S.v, kit: S.kit, armed: ch.id === 'soldier' }; ['steer', 'heading', 'dir', 'crouch', 'aim', 'look', 'guard', 'armed', 'kit'].forEach(function (k) { if (was.inp && was.inp[k] != null) one[k] = was.inp[k]; }); S.shove = null;
       M.step(S, ch, one, was.st || { bounce: 1, stride: 1, arm: 1, lean: 1, step: 1, snap: 0.3 }, env, dt); S.events.length = ev;
       var p = S.pose, c = points(p), F = { P: [], B: [], t: 0, still: 0, asleep: false, m: m, g: g, out: !!b.out, frame: { ox: 0, px: 0, pz: 0, c: 1, s: 0, h: 0 }, tone: 1, met: 0, h0: S.h, rods: [], worn: [], rest: {}, hurt: b.at || 'chest', seed: 0, slick: 1, then: b.up != null && b.up !== false ? Object.assign({ after: b.up === true ? 0.6 : +b.up }, b.rise || {}) : null };
-      for (i = 0; i < N0; i++) { var v = mul(sub(c[i], a[i]), 1 / dt), l = len(v); if (l > 9) v = mul(v, 9 / l); F.P.push({ p: c[i], q: c[i].slice(), v: v, m: SHARE[i] * m, w: 1 / (SHARE[i] * m), r: ROUND[i] * g, mu: GRIP[i], part: PART[i], on: 0, off: 9, hard: 0 }); }
+      for (i = 0; i < N0; i++) { var v = mul(sub(c[i], a[i]), 1 / dt), l = len(v); if (l > 9) v = mul(v, 9 / l); F.P.push({ p: grain3(c[i]), q: c[i].slice(), v: grain3(v), m: SHARE[i] * m, w: 1 / (SHARE[i] * m), r: ROUND[i] * g, mu: GRIP[i], part: PART[i], on: 0, off: 9, hard: 0 }); }
       function bone(x, y) { F.B.push([x, y, len(sub(c[x], c[y]))]); }
       bone(0, 1); bone(0, 2); bone(1, 2); bone(3, 4); bone(2, 3); bone(2, 4); bone(3, 5); bone(4, 5);
       for (k = 0; k < 2; k++) { F.B.push([HIP + k, KNEE + k, ch.legs[k].upper]); F.B.push([KNEE + k, ANK + k, ch.legs[k].lower]); bone(ANK + k, TOE + k); bone(SHO + k, ELB + k); bone(ELB + k, HAND + k); }
@@ -5670,7 +5695,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
       (p.props || []).forEach(function (w, k) {
         if (w.stow > 0.5) { F.worn.push({ w: w, l: inside(fr, w, p.chest) }); return; }
         var was = props[k] || { o: w.o, m: w.muzzle }, vo = mul(sub(w.o, was.o), 1 / dt), vm = mul(sub(w.muzzle, was.m), 1 / dt), lim = function (v) { var l = len(v); return l > 3 ? mul(v, 3 / l) : v; };
-        F.rods.push({ kind: w.kind, L: len(sub(w.muzzle, w.o)) || 0.3, up: w.up ? w.up.slice() : Y, a: { p: w.o.slice(), q: w.o.slice(), v: lim(vo), r: 0.035 * g, m: 1.6, w: 1 / 1.6, mu: 0.4, part: 'gun', on: 0, off: 9 }, b: { p: w.muzzle.slice(), q: w.muzzle.slice(), v: lim(vm), r: 0.03 * g, m: 1.4, w: 1 / 1.4, mu: 0.4, part: 'gun', on: 0, off: 9 }, tw: k });
+        F.rods.push({ kind: w.kind, L: len(sub(w.muzzle, w.o)) || 0.3, up: w.up ? w.up.slice() : Y, a: { p: grain3(w.o), q: w.o.slice(), v: grain3(lim(vo)), r: 0.035 * g, m: 1.6, w: 1 / 1.6, mu: 0.4, part: 'gun', on: 0, off: 9 }, b: { p: grain3(w.muzzle), q: w.muzzle.slice(), v: grain3(lim(vm)), r: 0.03 * g, m: 1.4, w: 1 / 1.4, mu: 0.4, part: 'gun', on: 0, off: 9 }, tw: k });
       });
       S.mode = 'fall'; S.fall = F; S.jump = null; S.lad = null; S.v = 0; S.om = 0; S.kv = [0, 0]; S.act = null; S.carry = null; S.item = null; S.shove = null;
       S.events.push({ type: 'die' });
@@ -5787,7 +5812,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
       return ch.hull.map(function (h) {
         var part = h[0], w; if (part < 2) { var up = clamp((part ? -h[2] / lc : h[2] / lb), 0, 1), rt = clamp(0.5 + h[3] / (2 * (part ? sw : hw)), 0, 1); w = [(1 - up) * rt, (1 - up) * (1 - rt), up]; }
         else if (PARTS[part].length < 2) w = [1]; else { var k = part & 1 ? 0 : 1, o = 8 + 5 * k, L = part < 5 ? B[o + 3][2] : part < 7 ? B[o + 4][2] : part < 11 ? B[o][2] : part < 13 ? B[o + 1][2] : B[o + 2][2], t = clamp(h[1] / L, 0, 1); w = [1 - t, t]; }
-        return { part: part, x: h[1], y: h[2], z: h[3], r: h[4], m: PARTS[part], w: w, s: w.reduce(function (a, b) { return a + b * b; }, 0) };
+        w = w.map(function (x) { return x < LEAST ? 0 : x; }); return { part: part, x: h[1], y: h[2], z: h[3], r: h[4], m: PARTS[part], w: w, s: w.reduce(function (a, b) { return a + b * b; }, 0) };
       });
     }
     // where a part is and how it is turned: from the places X of the masses
@@ -5808,7 +5833,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
       var H = F.hull, T = partFrames(X, fr, F.foot), i, j, k, last = -1, A; for (i = 0; i < H.length; i++) {
         var h = H[i]; if (h.part > most || h.part > 6 && h.part < 9 && most < 14) continue; if (h.part !== last) { last = h.part; A = T[last]; }
         var o = A[0], p = [o[0] + A[1][0] * h.x + A[2][0] * h.y + A[3][0] * h.z, o[1] + A[1][1] * h.x + A[2][1] * h.y + A[3][1] * h.z, o[2] + A[1][2] * h.x + A[2][2] * h.y + A[3][2] * h.z], y = env.terrain(p[0], p[2]), d = (y + h.r - p[1]) * keep;
-        if (d > 0) { var n = slope(env, p); move(h, n, d * n[1]); }
+        if (d > LEAST) { var n = slope(env, p); move(h, n, d * n[1]); }
         if (boxes) for (j = 0; j < boxes.length; j++) { var b = inBox(p, h.r + 0.004, boxes[j]); if (b) move(h, [b[0], b[1], b[2]], b[3]); }
       }
       function move(h, n, d) {
@@ -5827,7 +5852,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
       var dx = p[0] - w.x, dz = p[2] - w.z, x = dx * w.c + dz * w.s, z = -dx * w.s + dz * w.c, y = p[1], ax = Math.abs(x) - w.hx, az = Math.abs(z) - w.hz, ay = y - w.top; if (ax >= r || az >= r || ay >= r || y < w.low) return null; var n, k;
       if (ax <= 0 && az <= 0 && ay <= 0) { if (ay >= ax && ay >= az) { n = [0, 1, 0]; k = r - ay; } else if (ax >= az) { n = [x < 0 ? -1 : 1, 0, 0]; k = r - ax; } else { n = [0, 0, z < 0 ? -1 : 1]; k = r - az; } }
       else { var ex = Math.max(ax, 0), ez = Math.max(az, 0), ey = Math.max(ay, 0), l = Math.sqrt(ex * ex + ey * ey + ez * ez); if (l >= r) return null; n = [ex / l * (x < 0 ? -1 : 1), ey / l, ez / l * (z < 0 ? -1 : 1)]; k = r - l; }
-      return [n[0] * w.c - n[2] * w.s, n[1], n[0] * w.s + n[2] * w.c, k];
+      return k > LEAST ? [n[0] * w.c - n[2] * w.s, n[1], n[0] * w.s + n[2] * w.c, k] : null;
     }
     function rub(q, n, k, mu) { var s = off(sub(q.p, q.q), n), l = len(s); if (l > 1e-9) q.p = mad(q.p, s, -Math.min(1, mu * k / l)); }      // friction: no more than its share of what bears it
     function things(P, all, T) {
@@ -5851,14 +5876,15 @@ a { color: inherit; text-decoration-color: var(--accent); }
         }
       }
       for (i = 0; i < all.length; i++) {
-        q = all[i]; var vy = q.v[1], v = mul(sub(q.p, q.q), 1 / h); if (q.n > 0) { if (v[1] > 0) v[1] = Math.min(v[1], 0.05); if (q.off > 0.10 && -vy > 0.35) T.ev.push({ type: 'thud', part: q.part, hard: -vy, share: q.m / F.m, pos: q.p.slice() }); q.off = 0; q.on += h; } else { q.off += h; q.on = 0; } q.v = v;
+        q = all[i]; var vy = q.v[1], v = mul(sub(q.p, q.q), 1 / h); if (q.n > 0) { if (v[1] > 0) v[1] = Math.min(v[1], 0.05); if (q.off > 0.10 && -vy > 0.35) T.ev.push({ type: 'thud', part: q.part, hard: -vy, share: q.m / F.m, pos: q.p.slice() }); q.off = 0; q.on += h; } else { q.off += h; q.on = 0; } q.v = grain3(v); q.p = grain3(q.p);
       }
+      F.way = grain3(F.way);
       // down for good once the hips, the back or a shoulder lies on the ground
       if (!F.met) for (i = 0; i < 5; i++) if (P[i].n > 0) F.met = F.t; F.t += h;
     }
     function apart(a, b, L) { var x = b.p[0] - a.p[0], y = b.p[1] - a.p[1], z = b.p[2] - a.p[2], l = Math.sqrt(x * x + y * y + z * z); if (l < 1e-9) return; var k = (l - L) / (l * (a.w + b.w)); a.p = [a.p[0] + x * k * a.w, a.p[1] + y * k * a.w, a.p[2] + z * k * a.w]; b.p = [b.p[0] - x * k * b.w, b.p[1] - y * k * b.w, b.p[2] - z * k * b.w]; }
     function ground(q, env, T) {
-      var y = env.terrain(q.p[0], q.p[2]), d = y + q.r - q.p[1]; if (d <= 0) return; var n = slope(env, q.p), k = d * n[1]; q.p = mad(q.p, n, k); q.n += k;
+      var y = env.terrain(q.p[0], q.p[2]), d = y + q.r - q.p[1]; if (d <= LEAST) return; var n = slope(env, q.p), k = d * n[1]; q.p = mad(q.p, n, k); q.n += k;
       rub(q, n, k, env.friction ? q.mu * Math.min(env.friction(q.p[0], q.p[2]) / 0.7, 1.5) : q.mu);
     }
 
@@ -5873,7 +5899,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
         F.tone = F.met ? Math.max(0.10, F.tone * Math.exp(-dt / 0.22)) : 1;
         var fast = 0; P.forEach(function (q) { fast = Math.max(fast, len(q.v)); }); F.prop = !F.met && F.t > 0.8 && fast < 0.5 ? (F.prop || 0) + dt : 0; if (F.prop > 0.25) F.met = F.t;      // (on hands and knees he does not stay: he sinks down)
         F.still = F.met && fast < 0.10 ? F.still + dt : 0; if (F.still > 0.7 || F.t > 9) F.asleep = true;
-        F.rods.forEach(function (r) { var d = unit(sub(r.b.p, r.a.p)), f = off(Y, d), l = len(f); if (r.a.n + r.b.n > 0 && l > 0.05) { f = mul(f, 1 / l); var s = r.kind === 'shield' ? f : cross(d, f), want = dot(r.up, s) < 0 ? mul(s, -1) : s; r.up = unit(mix(r.up, want, 1 - Math.exp(-dt / 0.09))); } r.up = unit(off(r.up, d), Y); });
+        F.rods.forEach(function (r) { var d = unit(sub(r.b.p, r.a.p)), f = off(Y, d), l = len(f); if (r.a.n + r.b.n > 0 && l > 0.05) { f = mul(f, 1 / l); var s = r.kind === 'shield' ? f : cross(d, f), want = dot(r.up, s) < 0 ? mul(s, -1) : s; r.up = unit(mix(r.up, want, 1 - Math.exp(-dt / 0.09))); } r.up = grain3(unit(off(r.up, d), Y)); });
       }
       F.lying = F.asleep || F.met && F.t - F.met > 0.8 && F.still > 0 ? (F.lying || 0) + dt : 0;
       S.pose = S.local = pose(S, ch, F); var r = S.pose.root; S.px = r[0]; S.pz = r[2]; S.x += 0; S.y = S.lastY = r[1];
@@ -5917,7 +5943,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
       },
       step: step,
       // for js/rise.js, which gets him up again
-      inner: { frames: frames, points: points, pose: pose, propNow: propNow, over: over, outOf: outOf, partFrames: partFrames }
+      inner: { frames: frames, points: points, pose: pose, propNow: propNow, over: over, grain3: grain3, outOf: outOf, partFrames: partFrames }
     };
     return { knock: knock, SHARE: SHARE, PART: PART };
   };
@@ -6176,7 +6202,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
         var floor = env.terrain(X[m[1] + k][0], X[m[1] + k][2]) + (P[m[1] + k].r0 || P[m[1] + k].r) - 0.015 * F.g, low = cen - rad * le < floor, most = low ? Math.max(1.3, Math.acos(clamp((floor - cen) / (rad * le + 1e-9), -1, 1))) : 9; if (low && Math.abs(fn - fo) > Math.PI) by = fn - fo;      // (not round by way of the ground)
         if (Math.abs(by) <= may) return; fo += by > 0 ? may : -may; if (low) fo = clamp(fo, -most, most); X[m[1] + k] = M.ik2(a, c, m[3], m[4], add(mul(e1, Math.cos(fo)), mul(e2, Math.sin(fo)))).mid;
       });
-      for (i = 0; i < N0; i++) { P[i].v = mul(sub(X[i], P[i].p), 1 / dt); P[i].p = X[i]; P[i].n = 0; }
+      for (i = 0; i < N0; i++) { P[i].v = mul(sub(X[i], P[i].p), 1 / dt); P[i].p = I.grain3(X[i]); P[i].n = 0; }
       R.pins.forEach(function (p) { if (t >= p[1] && t <= p[2]) P[p[0]].n = 1; });
       while (R.seen < R.ev.length) { var next = null; R.ev.forEach(function (v) { if (!v.done && v.t <= t) next = v; }); if (!next) break; next.done = true; R.seen++; S.events.push({ type: 'set', part: next.part, hard: next.hard / Math.sqrt(R.pace), share: next.share, pos: P[next.i].p.slice() }); }
       var p = I.pose(S, ch, F); p.rising = full; p.feet = null; press(p, R, env, t); if (full > 0) p = over(p, q, full, L);
@@ -6292,7 +6318,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
         var mu = Math.min(env.friction(S.px + 0.45 * g * hc, S.pz + 0.45 * g * hs), env.friction(S.px + (0.9 * g + 0.4 * S.v) * hc, S.pz + (0.9 * g + 0.4 * S.v) * hs), env.friction(S.px, S.pz)), want = clamp((0.34 - mu) / 0.20, 0, 1) * Math.max(Q.heed, P.wary);
         P.care += (want - P.care) * (1 - Math.exp(-(want > P.care ? 5 : 2) * dt));
       }
-      P.wary *= Math.exp(-dt / 6);
+      P.wary *= Math.exp(-dt / 6); for (i = 0; i < 2; i++) if (!S.legs[i].swing) { P.lift[i] = 0; P.side[i] = 0; P.toe[i] = null; }
       if (P.care > 0.01) { o = Object.assign({}, o); o.speed = Math.min(o.speed || 0, lerp(9, 0.95, Math.sqrt(P.care)) * kt); }
       if (T && !T.fall) {
         T.t += dt; var lg = S.legs[T.leg], period = S.stats && S.stats.period || 1; if (!lg.swing) T.down = true;
@@ -6359,27 +6385,28 @@ a { color: inherit; text-decoration-color: var(--accent); }
       if (T && !T.down && T.leg === i) {
         if (T.fall) return T.at.slice();
         if (T.late) { var d = smooth(0, 0.11 * kt, T.t), low = env.terrain(T.at[0], T.at[2]); return [lerp(T.at[0], q[0], d), Math.max(lerp(T.at[1], low, d), low), lerp(T.at[2], q[2], d)]; }
-        var t0 = 0.08 * kt, rise = smooth(t0, t0 + 0.12 * kt, T.t), go = smooth(t0 + 0.05 * kt, t0 + 0.26 * kt, T.t), over = Math.max(q[1], T.top + clearOf(env.things[T.thing], g)); if (T.passed) over = q[1];
+        var t0 = 0.08 * kt, rise = smooth(t0, t0 + 0.12 * kt, T.t), go = smooth(t0 + 0.05 * kt, t0 + 0.26 * kt, T.t), over = Math.max(q[1], T.top + clearOf(env.things[T.thing], g));
         var e0 = seen(env.things[T.thing], S.h), at = [lerp(T.at[0], q[0], go), 0, lerp(T.at[2], q[2], go)], r0 = from(env.things[T.thing], S.h, at[0], at[2]), gone = smooth(e0[0] + F.fb + F.hb - 0.02, e0[0] + F.fb + F.hb + 0.20 * g, r0[0]);
-        at[1] = lerp(T.at[1], lerp(over, q[1], gone), rise); P.toe[i] = null; return at;
+        at[1] = lerp(T.at[1], lerp(over, q[1], gone), rise); if (T.y != null) at[1] = Math.max(at[1], T.y - 3.4 * kt * dt); T.y = at[1]; P.toe[i] = null; return at;
       }
       var tips = [[q[0] + F.toe * hc, q[1], q[2] + F.toe * hs], [q[0] - (F.fb + F.hb) * hc, q[1], q[2] - (F.fb + F.hb) * hs]], was = P.toe[i], want = 0; P.toe[i] = tips;
       for (j = 0; env.things && j < env.things.length; j++) {
         var w = env.things[j]; if (!P.saw[j]) continue; var e = seen(w, S.h), r = from(w, S.h, q[0], q[2]), top = baseOf(env, w) + w.size[1]; if (Math.abs(r[1]) > e[1] + 0.06 * g) continue;
-        if (P.saw[j] === 1) {      // carried over it
+        if (P.saw[j] === 1) {      // carried over it, unless he puts it down this side of it
+          if (P.side[i] < 0 && P.which[i] === j) continue;
           var front = r[0] + F.toe + e[0], rear = r[0] - F.fb - F.hb - e[0], up = smooth(-0.42 * g, -0.05 * g, front) * (1 - smooth(0.0, 0.20 * g, rear)); if (up > 0) want = Math.max(want, (top + clearOf(w, g) - q[1]) * up); continue;
         }
         if (!was || T || S.jump) continue;
         for (k = 0; k < 2; k++) {      // does the tip of the foot, or its heel, run into a side of it?
           var h = enters(w, was[k], tips[k]); if (h < 0 || was[k][1] + (tips[k][1] - was[k][1]) * h > top - 0.004) continue;
           var hit = mix(was[k], tips[k], h), at0 = k ? [hit[0] + (F.fb + F.hb) * hc, hit[1], hit[2] + (F.fb + F.hb) * hs] : [hit[0] - F.toe * hc, hit[1], hit[2] - F.toe * hs], fast = len(sub(tips[k], was[k])) / dt, high = Math.min(w.size[1] / ch.L, 0.35), Q = mindOf(S);
-          T = P.trip = { leg: i, t: 0, thing: j, at: at0, top: top, back: k === 1, late: s > 0.55, over: S.v / (2.05 * kt) * (0.62 + 1.9 * high) * (s > 0.55 ? 1.12 : 1) * (k ? 1.6 : 1) * lerp(0.86, 1.14, rnd(P)) / Math.max(Q.steady, 1e-3), fall: false, down: false };
+          T = P.trip = { leg: i, t: 0, thing: j, at: at0, top: top, back: k === 1, late: s > 0.55, over: S.v / (2.05 * kt) * (0.62 + 1.9 * high) * (s > 0.55 ? 1.12 : 1) * (k ? 2.3 : 1) * lerp(0.86, 1.14, rnd(P)) / Math.max(Q.steady, 1e-3), fall: false, down: false, y: null };
           T.fall = T.over >= 1; P.saw[j] = 1; P.back = k; P.arms = Math.max(P.arms, 0.3 + 0.7 * Math.min(T.over, 1)); S.events.push({ type: 'trip', leg: i, hard: fast, over: T.over, pos: hit });
           var o = Math.min(T.over, 1) * (k ? -1 : 1); S.lean.v += 5.5 * o; S.hop.v -= 0.5 * Math.abs(o) * g; S.v *= 1 - 0.22 * Math.abs(o); S.kv[0] += 0.30 * o * kt * hc; S.kv[1] += 0.30 * o * kt * hs; return at0;
         }
       }
       // no faster up or down than a leg can fold
-      if (s < 0.04) P.lift[i] = 0; if (s > 0.97) P.side[i] = 0; P.lift[i] += clamp(want - P.lift[i], -3.0 * kt * dt, 3.4 * kt * dt); q[1] += P.lift[i]; return q;
+      P.lift[i] += clamp(want - P.lift[i], -3.0 * kt * dt, 3.4 * kt * dt); q[1] += P.lift[i]; return q;
     }
     // where on its way from a to b a point goes into the thing, seen from above: 0 to 1, or -1
     function enters(w, a, b) {
@@ -6518,7 +6545,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
   function clamp(x) { return x < 0 ? 0 : x > 1 ? 1 : x; }
   // what lies about, to be fallen over: x along the way, y up, z across, on the ground at the middle; size: [deep, high, wide]
   var LIES = { log: { size: [0.20, 0.20, 1.7] }, kerb: { size: [0.16, 0.11, 1.8] }, crate: { size: [0.44, 0.30, 0.66] }, stone: { size: [0.24, 0.13, 0.34] } }, WET = { ice: { r: 1.0, friction: 0.05 }, puddle: { r: 0.9, friction: 0.12 } };
-  var BARK = lin(0x5a4636), RING = lin(0xb08d62), PLANK = lin(0x9a7648), PLANK2 = lin(0x86653c), ROCK = lin(0x7d7f7a), CONC = lin(0x9b9d98), ICE = lin(0xc9e2ea), WATER = lin(0x4f6a72);
+  var BARK = lin(0x5a4636), RING = lin(0xb08d62), PLANK = lin(0x9a7648), PLANK2 = lin(0x86653c), ROCK = lin(0x7d7f7a), CONC = lin(0x9b9d98), ICE = lin(0x9fbcc8), WATER = lin(0x4f6a72);
   function blot(s, r, y, col, wave) { var n = 40, k, at = s.p.length / 3; s.p.push(0, y, 0); s.n.push(0, 1, 0); s.c.push(col[0], col[1], col[2]); for (k = 0; k <= n; k++) { var a = 2 * Math.PI * k / n, q = r * (1 + wave * (0.5 * Math.sin(3 * a + 0.6) + 0.3 * Math.sin(5 * a + 2) + 0.2 * Math.sin(8 * a))); s.p.push(q * Math.cos(a), y, q * Math.sin(a)); s.n.push(0, 1, 0); s.c.push(col[0], col[1], col[2]); } for (k = 0; k < n; k++) s.i.push(at, at + 2 + k, at + 1 + k); }
   var SCENE = {
     log: function (s) { round(s, [0, 0.10, -0.85], [0, 0.10, 0.85], [[0, 0.094], [0.01, 0.102], [0.3, 0.098], [0.55, 0.104], [0.8, 0.097], [0.99, 0.102], [1, 0.094]], BARK, 18); [-1, 1].forEach(function (g) { round(s, [0, 0.10, g * 0.845], [0, 0.10, g * 0.853], [[0, 0.088], [1, 0.088]], RING, 18); round(s, [0, 0.10, g * 0.85], [0, 0.10, g * 0.856], [[0, 0.050], [1, 0.050]], BARK, 14); }); round(s, [0.03, 0.15, 0.30], [0.10, 0.25, 0.34], [[0, 0.026], [1, 0.017]], BARK, 9); },
@@ -7346,9 +7373,13 @@ a { color: inherit; text-decoration-color: var(--accent); }
       if (w.up > 0.50 * k && S.mode === 'ground') enter(S, ch, env); return o;
     }
     function enter(S, ch, env) {
-      var w = S.wear, two = self(S), was = S.asked || {}; w.up = null; w.ready = false; w.want = null; S.soar = { t: 0, from: { S: two, inp: was.inp || {}, st: was.st }, body: 1.2, vb: 0, leg: [[0, 0], [0, 0]], arm: [0, 0], down: false, spine: [0, 0] };
+      var w = S.wear, two = self(S), was = S.asked || {}; w.up = null; w.ready = false; w.want = null; S.soar = { t: 0, worn: wornBy(S.pose), from: { S: two, inp: was.inp || {}, st: was.st }, body: 1.2, vb: 0, leg: [[0, 0], [0, 0]], arm: [0, 0], down: false, spine: [0, 0] };
       S.air = null; S.mode = 'soar'; S.act = null; S.carry = null; S.jump = null; S.events.push({ type: 'jump' }); S.soar.v0 = S.v;
     }
+    // what is slung or holstered goes with the chest
+    function chestOf(p) { var cu = unit(p.cu || p.u), cs = unit(off(p.side, cu)); return [cross(cu, cs), cu, cs]; }
+    function wornBy(p) { var c = chestOf(p); return (p.props || []).map(function (w) { var o = {}, k; for (k in w) o[k] = Array.isArray(w[k]) ? c.map(function (x) { return dot(k === 'dir' || k === 'up' ? w[k] : sub(w[k], p.chest), x); }) : w[k]; return o; }); }
+    function wornOn(worn, p) { var c = chestOf(p); return worn.map(function (w) { var o = {}, k; for (k in w) if (!Array.isArray(w[k])) o[k] = w[k]; else { var v = add(add(mul(c[0], w[k][0]), mul(c[1], w[k][1])), mul(c[2], w[k][2])); o[k] = k === 'dir' || k === 'up' ? v : add(p.chest, v); } return o; }); }
     // the measures that the flight (js/wings.js) wants: those of his wings, as if he were a little larger than he is
     function flier(ch, w) { return w.flier || (w.flier = { L: ch.L, wing: { span: w.span, area: 0.33 * w.span * w.span * 0.52, big: w.big, r: 1.02 * ch.L, vmax: 1.7 * w.span } }); }
     function step(S, ch, inp, st, env, dt) {
@@ -7376,7 +7407,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
       }
       // out of the crouch into the air, by way of both
       if (Q.from) { var t = smooth(0, 0.42, Q.t); if (t >= 1) Q.from = null; else { M.step(Q.from.S, ch, { speed: 0, kit: S.kit, jump: false }, st, env, dt); Q.from.S.events.length = 0; var c = ways(Q.from.S.pose), dy = S.y - y0 + (Q.dy || 0); Q.dy = dy; p = Object.assign(between(c, p, t, ch), { down: true, rising: lerp(1, 0.35, t), soaring: true }); p.legs.forEach(function (l, i) { l.across = sd; }); } }
-      S.pose = S.local = p; S.stats.gait = A.glide > 0.6 ? 'Gliding' : Q.down ? 'Coming down' : S.v < 0.1 * cruise ? 'Hanging in the air' : 'Flying';
+      p.props = wornOn(Q.worn, p); S.pose = S.local = p; S.stats.gait = A.glide > 0.6 ? 'Gliding' : Q.down ? 'Coming down' : S.v < 0.1 * cruise ? 'Hanging in the air' : 'Flying';
       // his feet are on the ground
       if (Q.down) { var low = 9; p.legs.forEach(function (l) { low = Math.min(low, l.ankle[1] - env.terrain(l.ankle[0], l.ankle[2]) - 0.08 * g); }); if (low < 0.02 * g) alight(S, ch, env, inp); }
     }
