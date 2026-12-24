@@ -58,6 +58,21 @@ void cm_kit_fill(cm_state *s);                 /* full magazines for the kit in 
 double cm_water_at(const cm_state *S, double x, double z);       /* the water's surface there, or CM_NO_WATER */
 double cm_float_depth(const cm_character *ch);                    /* how deep the water has to be for a swimmer to come off its feet */
 void cm_to_swim(cm_state *S, const cm_character *ch, cm_terrain_fn terrain, void *user, double vy, double y);
+void cm_prop_along(int kind, const double o[3], const double d[3], const double n[3], cm_prop_pose *w);
+int cm_kit_civil(int kit);                     /* a kit for people who are not soldiers */
+int cm_step_core(cm_state *S, const cm_character *ch, const cm_input *inp, const cm_style *st, cm_terrain_fn terrain, void *user, double dt, cm_pose *pose);
+/* clio_motion_falls.c, for the ground step: where a foot comes down among things that lie about, and what it meets on its way */
+void cm_stumble_aim(cm_state *S, const cm_character *ch, cm_terrain_fn terrain, void *user, int i, double T[3]);
+void cm_stumble_foot(cm_state *S, const cm_character *ch, cm_terrain_fn terrain, void *user, int i, double q[3], double s, double dt);
+void cm_falls_forget(cm_state *S);             /* the fall, the push on its way and what was dropped are gone */
+/* clio_motion_wings.c, for cm_step: before a step on the ground (1: he has left it), a step in the air, and after one on the ground */
+int cm_wings_worn(const cm_state *S);
+int cm_soar_before(cm_state *S, const cm_character *ch, const cm_input *inp, const cm_style *st, double dt, cm_input *out);
+void cm_soar_step(cm_state *S, const cm_character *ch, const cm_input *inp, const cm_style *st, cm_terrain_fn terrain, void *user, double dt);
+void cm_soar_after(cm_state *S, const cm_character *ch, double dt);
+/* between two poses of the same body, and of a thing in its hands: numbers and places in between, all else as in b */
+void cm_blend_pose(const cm_pose *a, const cm_pose *b, double t, cm_pose *o);
+void cm_blend_prop(const cm_prop_pose *a, const cm_prop_pose *b, double t, cm_prop_pose *o);
 double cm_kit_pace(const cm_state *s, const cm_character *ch);       /* how fast what is in the hand lets the body go: 0 for as fast as it likes */
 
 #endif

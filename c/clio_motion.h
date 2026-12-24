@@ -66,8 +66,12 @@ enum { CM_BIPED, CM_MECH, CM_QUAD, CM_HEX, CM_FISH, CM_WORM, CM_BLOB };
 #define CM_MAX_TRAIL 96                        /* points kept of a snake's or worm's path */
 enum { CM_EV_HIT = 1, CM_EV_JUMP, CM_EV_LAND, CM_EV_FIRE, CM_EV_RELOAD, CM_EV_LOADED, CM_EV_THROW, CM_EV_GRAB, CM_EV_PUTDOWN, CM_EV_PUNCH, CM_EV_STRIKE, CM_EV_DROP,
        CM_EV_BITE, CM_EV_POUNCE, CM_EV_PINCH, CM_EV_STING, CM_EV_INK, CM_EV_GRIP, CM_EV_TOP, CM_EV_DIE, CM_EV_MOUNT, CM_EV_DISMOUNT,
-       CM_EV_TAKE, CM_EV_PLACE, CM_EV_FALL, CM_EV_BUMP, CM_EV_IMPACT, CM_EV_SPLASH, CM_EV_DART };
-enum { CM_MODE_GROUND, CM_MODE_LADDER, CM_MODE_RAGDOLL, CM_MODE_SWIM, CM_MODE_FLY, CM_MODE_LEDGE, CM_MODE_RIDE };
+       CM_EV_TAKE, CM_EV_PLACE, CM_EV_FALL, CM_EV_BUMP, CM_EV_IMPACT, CM_EV_SPLASH, CM_EV_DART,
+       /* knocked down, up again, tripping and slipping, wings (clio_motion_falls.c, clio_motion_wings.c) */
+       CM_EV_KNOCK, CM_EV_THUD, CM_EV_RISE, CM_EV_SET, CM_EV_UP, CM_EV_FETCHED, CM_EV_TRIP, CM_EV_SLIP, CM_EV_BEAT, CM_EV_ALIGHT, CM_EV_FOLD, CM_EV_UNFOLD };
+enum { CM_MODE_GROUND, CM_MODE_LADDER, CM_MODE_RAGDOLL, CM_MODE_SWIM, CM_MODE_FLY, CM_MODE_LEDGE, CM_MODE_RIDE, CM_MODE_FALL, CM_MODE_RISE, CM_MODE_SOAR };
+enum { CM_PART_HIP, CM_PART_BACK, CM_PART_SHOULDER, CM_PART_HEAD, CM_PART_ELBOW, CM_PART_HAND, CM_PART_KNEE, CM_PART_FOOT, CM_PART_GUN };      /* what meets the ground */
+#define CM_MAX_THINGS 64                       /* things that lie about, as far as one body looks out for them */
 enum { CM_MOUNT_HELD, CM_MOUNT_FIXED, CM_MOUNT_TURRET, CM_MOUNT_JAW };
 /* the last three kits are for people who are not soldiers (and only for them): nothing in the hands, a case, a case on wheels */
 enum { CM_KIT_NONE, CM_KIT_RIFLE, CM_KIT_PISTOLS, CM_KIT_SWORD, CM_KIT_HANDS, CM_KIT_CASE, CM_KIT_TROLLEY, CM_KIT_CHAINGUN, CM_KIT_CHAINGUNS, CM_KIT_SHOTGUN, CM_KIT_RPG, CM_KIT_FLAMER };      /* any body that bears arms carries any weapon */
@@ -77,9 +81,19 @@ enum { CM_ITEM_NONE, CM_ITEM_MUSHROOM, CM_ITEM_TEACUP, CM_ITEM_BOOK, CM_ITEM_APP
 enum { CM_BODY_BIPED, CM_BODY_MECH, CM_BODY_BEAST, CM_BODY_QUAD, CM_BODY_OCTO, CM_BODY_ARTHRO, CM_BODY_SPIDER, CM_BODY_FISH, CM_BODY_WORM, CM_BODY_BLOB };
 enum { CM_PUNCH_JAB = 1, CM_PUNCH_CROSS, CM_PUNCH_HOOK };
 enum { CM_SWING_SLASH = 1, CM_SWING_CHOP, CM_SWING_THRUST };
-enum { CM_GAIT_STANDING, CM_GAIT_WALK, CM_GAIT_RUN, CM_GAIT_TROT, CM_GAIT_GALLOP, CM_GAIT_JUMP };
+enum { CM_GAIT_STANDING, CM_GAIT_WALK, CM_GAIT_RUN, CM_GAIT_TROT, CM_GAIT_GALLOP, CM_GAIT_JUMP, CM_GAIT_DOWN, CM_GAIT_RISING, CM_GAIT_FLYING, CM_GAIT_GLIDING, CM_GAIT_HANGING, CM_GAIT_COMING_DOWN };
 
 typedef struct { double fb, hb, toe, ah, heel_lift, strike; } cm_foot;
+/* How a body whose chest is thick holds what it holds (cm_bulk_fit): for each CM_PROP_... where it is from the chest, how
+   far it is turned to the left and where along it the other hand is; how far the chest reaches to the front, and the hips and
+   an arm to the side. */
+typedef struct { double front, side; struct { int on; double x, y, z, yaw, fore; } at[11]; } cm_bulk;
+/* A point of a body's surface that stands out: what it lies on when it lies, and what is kept out of the ground. part: 0 hips,
+   1 chest, 2 head (x forward, y up, z right, from the middle of the hips, of the shoulders, of the head); 3 4 upper arms, 5 6
+   forearms, 7 8 hands (x along, from the shoulder, the elbow, the wrist; right before left); 9 10 thighs, 11 12 shins (x along, y
+   to the front, z to the right); 13 14 feet (from the ankle: x to the toes, y up, z right). r: a ball there. Part after part. */
+#define CM_MAX_HULL 512
+typedef struct { int part; double x, y, z, r; } cm_hull_point;
 /* a chain of links (a tail, an arm in the water): how many, how long, how it hangs and how stiff it is */
 typedef struct { int n; double seg, rest, curl, omega, zeta, soft, sag, bend, inert; } cm_chain_def;
 typedef struct { double attach[3], rest[2], upper, lower, pole[3]; int side, has_foot; cm_foot foot; } cm_leg_def;
@@ -132,6 +146,8 @@ typedef struct {
   /* a person: walks and runs as people do; how much higher than root_height the hips are held when nothing else is asked of them */
   int human; double tall;
   double loose;                                /* how loosely the body keeps time when it lives (cm_style.life); 0: by its legs */
+  /* what a model that wears armour adds, in a copy of the character (0: as it is): how it holds things, and its surface */
+  const cm_bulk *bulk; const cm_hull_point *hull; int n_hull;
 } cm_character;
 
 /* The built-in characters (clio_motion_characters.c, written by tools/spec.js from the reference). */
@@ -150,8 +166,13 @@ typedef struct { int stage, landed, pounce, struck, bumped, fell; double t, vy, 
    take, place: pos (where the thing was, or is put), hand, kind (CM_ITEM_...).  drop of a small thing: pos, hd.
    fall: nothing.  bump: x y z (the top edge of the face), over (how far above the feet), speed.
    impact: speed (downwards), drop (the height fallen), hard (0: nothing; 1: from three body lengths).
-   splash: pos (on the surface), speed (downwards), drop (how deep the water is there).  dart: nothing. */
-typedef struct { int type, leg, side, gun, kind, hand; double x, y, z, hd, pos[3], vel[3], point[3], miss, speed, drop, hard, over; } cm_event;
+   splash: pos (on the surface), speed (downwards), drop (how deep the water is there).  dart: nothing.
+   knock: pos, hard (m/s given to the body).  thud: part (CM_PART_...), pos, hard (m/s), share (of the weight).  rise: way
+   (CM_WAY_...), pos.  set (a hand, knee or foot put down on the way up): part, pos, hard, share.  up: nothing.  fetched (what was
+   dropped is in the hand again): kind (CM_PROP_...), pos.  trip: leg, pos, hard (m/s of the foot), over (1: more than can be
+   caught).  slip: leg, pos, over.  beat (of wings, with the next one's way down): pos, hard, last (s).  alight: pos, hard.
+   fold, unfold: pos. */
+typedef struct { int type, leg, side, gun, kind, hand; double x, y, z, hd, pos[3], vel[3], point[3], miss, speed, drop, hard, over; int part, way; double share, last; } cm_event;
 /* A timed action that takes over part of the upper body while the legs carry on. */
 typedef struct {
   int kind, hand, done, live, gun, n_queue, queue[2], has_target, has_prev, has_rel0[2], has_prev_tip, side, arm;
@@ -217,6 +238,7 @@ typedef struct {
 typedef struct { double shoulder[3], elbow[3], hand[3]; int side; } cm_arm_pose;
 /* A thing held in the hands. For a sword 'muzzle' is its point and 'body' where the blade starts. */
 typedef struct { int kind, has_fore; double o[3], muzzle[3], body[3], grip[3], grip_low[3], fore[3], mag_a[3], mag_b[3], dir[3], up[3], flash, stow; } cm_prop_pose;
+#define CM_MAX_PROPS 4
 typedef struct { double c[3], f[3], u[3], side[3], size[3]; int held; } cm_carry_pose;
 typedef struct { double c[3]; int hand, kind; } cm_item_pose;
 typedef struct { double joint[3], base[3], tip[3], dir[3], flash; int side; } cm_mount_pose;
@@ -228,7 +250,7 @@ typedef struct {
   double lean, pack, chest[3], head[3], gaze[3], u[3], f[3], side[3];
   int has_look; double look[3], hside[3];      /* where the eyes look (gaze is the way the face points); the head's own right-hand side */
   cm_arm_pose arm[2];                          /* bipeds: right, left */
-  int n_props; cm_prop_pose prop[2];
+  int n_props; cm_prop_pose prop[CM_MAX_PROPS];      /* (more than two only while something lies on the ground that was dropped) */
   int has_carry; cm_carry_pose carry;
   int has_item; cm_item_pose item;             /* a small thing in one hand */
   double grenade[3]; int grenade_held;
@@ -251,7 +273,26 @@ typedef struct {
      of radius blob_r, its size (long, tall, wide) and two eyes. mouth: where the mouth is */
   int n_spine; double spine[CM_MAX_SPINE + 1][3], radii[CM_MAX_SPINE + 1], roll, tongue, fins[4][2][3], mouth[3];
   double blob_pts[CM_BLOB_N][3], blob_r, blob_size[3], eyes[2][3];
+  /* a person who lies, gets up or flies: the hips and the chest each have their own way up, and the body bends between them;
+     rising: how far he is his standing self again (0 to 1); the axis each foot turns about; a hand flat on the ground: how
+     much, and which way its fingers point; has_grenade: there is one although he is down */
+  int has_ways, soaring, has_grenade; double hu[3], cu[3], rising; int has_across; double across[2][3], press[2], press_way[2][3];
 } cm_pose;
+
+/* Things that lie about, and how somebody goes about them. A thing: where its middle is (x, z), how deep (along x when yaw is
+   0), high and wide it is. What a person sees he steps over or onto, what he does not see he trips over; where the floor gives
+   less hold than a step asks of it he slips. heed: how often he sees a thing, 0 to 1, and how careful he is where it is
+   slippery; steady: how well he catches himself, 1 as people do; up: he gets up again after so many seconds (below 0: he stays). */
+typedef struct { double at[2], size[3], yaw; } cm_thing;
+enum { CM_WAY_ANY, CM_WAY_SIT, CM_WAY_KNEES };
+typedef struct { int has_to; double to; int way; double pace; int leave; } cm_rise_wish;      /* to: the heading he ends with; pace: 1 as people do (0 is 1 too); leave: what he dropped stays where it is */
+typedef struct { double heed, steady, up; cm_rise_wish rise; } cm_minds;
+typedef struct {
+  int on, busy; unsigned rng; unsigned char saw[CM_MAX_THINGS];      /* 1 seen, 2 overlooked */
+  struct { int on, leg, thing, back, late, fall, down, has_y; double t, at[3], top, over, y; } trip;
+  struct { int on, said; double v[2], d[2], t, over; } slide[2];
+  int has_toe[2], side[2], which[2]; double toe[2][2][3], lift[2], care, wary, arms, now, back;
+} cm_path;
 
 /* The ragdoll: the joints as point masses in the body's forward-up plane (each keeps its sideways offset), held
    together by bone lengths, a few limits and the ground; tails and claws as limp chains. */
@@ -341,6 +382,10 @@ typedef struct cm_state {
   cm_leg_state leg[CM_MAX_LEGS];
   int n_events;                                /* read, then set to 0 */
   cm_event events[CM_MAX_EVENTS];
+  /* what lies about and what the floor holds (cm_set_things, cm_set_friction), and how he goes about it */
+  const cm_thing *things; int n_things; cm_terrain_fn friction; void *friction_user;
+  cm_minds minds; cm_path path;
+  struct cm_falls *falls; struct cm_wings *wings;      /* cm_give_falls, cm_give_wings */
 } cm_state;
 
 void cm_state_init(cm_state *s, const cm_character *ch, cm_terrain_fn terrain, void *user);
@@ -435,6 +480,60 @@ void cm_stand(cm_state *s, const cm_character *ch, cm_terrain_fn terrain, void *
 /* Stand a character somewhere in the world, facing a given way, feet on the ground there. */
 void cm_place(cm_state *s, const cm_character *ch, cm_terrain_fn terrain, void *user, double x, double z, double heading);
 
+/* ------------------------------------------------------------------------------------------ knocked down, up again, on wings
+   Ports of js/fall.js, rise.js, stumble.js, wings.js and winged.js, for upright bodies that walk as people do (ch->human).
+   They need room of their own beside the state, which stays where it is as long as the state is used: cm_falls_size() bytes
+   for falling and getting up, cm_wings_size() for wings.
+     cm_give_falls(&S, malloc(cm_falls_size()));
+     cm_knock k; cm_knock_init(&k); k.push[0] = 260; k.up = 0.6;      260 N s forwards; up again after 0.6 s
+     cm_knock_down(&S, ch, &k, terrain, user);                        and cm_step as ever; S.mode is CM_MODE_FALL, then CM_MODE_RISE */
+int cm_falls_size(void);
+void cm_give_falls(cm_state *s, void *room);
+enum { CM_KNOCK_NOT, CM_KNOCK_SWAYS, CM_KNOCK_STEPS, CM_KNOCK_STAGGERS, CM_KNOCK_FALLS };
+enum { CM_AT_CHEST, CM_AT_HEAD, CM_AT_HIPS, CM_AT_KNEES, CM_AT_POINT };
+/* push: newton-seconds in the world, for a person of 75 kg some 60 a shove in a crowd, 120 a real one, 250 a tackle, 500 a car;
+   where it lands (CM_AT_...; CM_AT_POINT: at); out: knocked out; mass in kg (0: 75); steady: how well he stands, 1 as people do;
+   up: he gets up again after lying still for so many seconds (below 0: he stays down). */
+typedef struct { double push[3]; int where; double at[3]; int out; double mass, steady, up; cm_rise_wish rise; } cm_knock;
+void cm_knock_init(cm_knock *k);
+int cm_knock_down(cm_state *s, const cm_character *ch, const cm_knock *k, cm_terrain_fn terrain, void *user);      /* CM_KNOCK_... */
+/* Up from the ground, when he lies there: the way he takes (CM_WAY_...), or 0 if he cannot. */
+int cm_get_up(cm_state *s, const cm_character *ch, const cm_rise_wish *wish, cm_terrain_fn terrain, void *user);
+/* What was dropped in a fall and still lies there, or is being fetched: how many things. They are in the pose's props. */
+int cm_lost(const cm_state *s);
+/* Things that lie about (not copied: they stay where they are; at most CM_MAX_THINGS), what the floor holds at a place (0.7
+   dry, 0.25 wet tiles, 0.12 oil, 0.05 ice; 0: dry everywhere), and how he goes about it (0: he sees nothing, stands as people
+   do and stays down). Without cm_give_falls he always catches himself. */
+void cm_set_things(cm_state *s, const cm_thing *things, int n);
+void cm_set_friction(cm_state *s, cm_terrain_fn friction, void *user);
+void cm_set_minds(cm_state *s, const cm_minds *minds);
+/* How a thick body holds things: how far its chest reaches to the front and to the sides, its hips to the side (0: as the
+   chest), how thick a forearm is (0: 5 cm), how high the shoulders stand over the chest's middle (m). Set ch->bulk to out. */
+void cm_bulk_fit(const cm_character *ch, double front, double wide, double hip, double arm, double top, cm_bulk *out);
+/* The surface of a built-in person, from the stand-in model: writes at most CM_MAX_HULL points, returns how many. */
+int cm_hull_of(const cm_character *ch, cm_hull_point *out);
+
+int cm_wings_size(void);
+void cm_give_wings(cm_state *s, void *room);
+enum { CM_WINGS_NONE, CM_WINGS_BAT, CM_WINGS_DRAGON, CM_WINGS_FEATHERS };
+#define CM_WING_FINGERS 4
+#define CM_WING_CORNERS 2200
+#define CM_WING_INDEX 11000
+/* Puts a pair of wings on a body (span in metres, tip to tip; 0: as fits it), or takes them off. For a body with wings of its
+   own (ch->has_fly) they take the place of those: draw the one or the other. */
+int cm_wear_wings(cm_state *s, const cm_character *ch, int kind, double span);
+int cm_take_off(cm_state *s, const cm_character *ch);      /* people only; then cm_step as ever: speed, steer, height */
+int cm_land(cm_state *s);
+/* The wings as they are now: call cm_dress once after each step. wing[0] is the right one. Corners and normals are in the
+   world; index and color (r, g, b of each corner, 0 to 1, linear) stay the same as long as the kind does. */
+typedef struct { double arm[3][3], finger[CM_WING_FINGERS][3][3], up_arm[3], up_fore[3], up_hand[3]; } cm_wing_joints;
+typedef struct {
+  int kind, fingers, corners, indices; double open;      /* open: 0 folded, 1 spread */
+  const unsigned short *index; const float *color;
+  cm_wing_joints joints[2]; const float *p[2], *n[2];
+} cm_wings_now;
+int cm_dress(cm_state *s, const cm_character *ch, const cm_style *st, double dt, cm_wings_now *out);      /* 0: it wears none */
+
 /* Start a reload by hand (asked: reload full weapons too). Returns 1 if it started. */
 int cm_start_reload(cm_state *s, const cm_character *ch, int asked);
 
@@ -481,7 +580,7 @@ __asm__(".symver log,log@GLIBC_2.17");
 #define CM_NIN2 92                                 /* with the ones that came after 0.29 (cm_input_from_numbers_n) */
 #define CM_NIN3 94                                 /* and with the ones that came with 0.31: 92 dive (metres under the surface)  93 dart */
 #define CM_NIN4 98                                 /* and with 0.33: 94 look  95-97 at what point */
-#define CM_NEV 29                                  /* how many kinds of event there are (CM_EV_... run from 1) */
+#define CM_NEV 41                                  /* how many kinds of event there are (CM_EV_... run from 1) */
 
 /* The inputs from CM_NIN numbers, in the order the recorded runs keep them (tools/golden.js: inputLine, inputLine3):
    0 speed  1 crouch  2 steer  3 a heading is given  4 heading  5 dir  6 jump (1 a full one, 0.3 to 1 that part of one)  7 a blow  8-10 its push  11 a drift

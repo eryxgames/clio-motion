@@ -43,6 +43,7 @@ static void add_wings(decl *D, const cm_pose *p) {
   int k;
   for (k = 0; k < p->n_wings; k++) { add(D, p->wing[k].root, p->wing[k].mid, p->wing[k].t1); add(D, p->wing[k].mid, p->wing[k].tip, p->wing[k].t2); }
 }
+static double dist3(const double a[3], const double b[3]) { return sqrt(pow(a[0] - b[0], 2) + pow(a[1] - b[1], 2) + pow(a[2] - b[2], 2)); }
 static void declare(const cm_character *c, const cm_pose *p, const cm_rig *rig, decl *D) {
   double hd = p->base.heading, rt[3], u3[3], t[3], a[3];
   const double *rtu;
@@ -52,10 +53,18 @@ static void declare(const cm_character *c, const cm_pose *p, const cm_rig *rig, 
   rtu = sided ? p->side : rt;
   D->n = 0;
   if (p->body == CM_BODY_BIPED || p->body == CM_BODY_MECH) {
+    /* a body that lies or flies: its left is not the ground's; its hips and its chest each have a turn of their own, and it bends between them */
+    double ll[3], al[3], fl[2][3];
+    const double *leg_left = 0, *arm_left = 0;
+    if (p->has_ways) {
+      unit_of(L[0].hip, L[1].hip, ll); set3(ll, -ll[0], -ll[1], -ll[2]); set3(al, -p->side[0], -p->side[1], -p->side[2]); leg_left = ll; arm_left = al;
+      for (i = 0; i < 2; i++) if (p->has_across) set3(fl[i], -p->across[i][0], -p->across[i][1], -p->across[i][2]); else copy3(fl[i], ll);
+    }
     for (i = 0; i < n; i++) {
-      add(D, L[i].hip, L[i].knee, 0); add(D, L[i].knee, L[i].ankle, 0);
-      unit_of(L[i].ball, L[i].heel, u3); add_dir(D, L[i].ankle, u3, 0);
-      unit_of(L[i].toe, L[i].ball, u3); add_dir(D, L[i].ball, u3, 0);
+      const double *foot_left = p->has_ways ? fl[i & 1] : 0;
+      add(D, L[i].hip, L[i].knee, leg_left); add(D, L[i].knee, L[i].ankle, leg_left);
+      unit_of(L[i].ball, L[i].heel, u3); add_dir(D, L[i].ankle, u3, foot_left);
+      unit_of(L[i].toe, L[i].ball, u3); add_dir(D, L[i].ball, u3, foot_left);
     }
     if (p->body == CM_BODY_MECH) {
       add(D, p->base.root, p->chest, 0); add_dir(D, p->chest, p->u, rtu);
@@ -65,11 +74,13 @@ static void declare(const cm_character *c, const cm_pose *p, const cm_rig *rig, 
     {
       const double *root = p->base.root, *u = p->u, *f = p->f;
       double mid[3], pa[3], pb[3], gp[3], cc[3];
-      set3(mid, (root[0] + p->chest[0]) / 2, (root[1] + p->chest[1]) / 2, (root[2] + p->chest[2]) / 2);
+      if (p->has_ways) { double hl = 0.5 * dist3(p->chest, root); set3(mid, root[0] + p->hu[0] * hl, root[1] + p->hu[1] * hl, root[2] + p->hu[2] * hl); }
+      else set3(mid, (root[0] + p->chest[0]) / 2, (root[1] + p->chest[1]) / 2, (root[2] + p->chest[2]) / 2);
       set3(pa, p->chest[0] + (f[0] * -0.21 + u[0] * -0.04), p->chest[1] + (f[1] * -0.21 + u[1] * -0.04) + p->pack, p->chest[2] + (f[2] * -0.21 + u[2] * -0.04));
       set3(pb, mid[0] + f[0] * -0.20, mid[1] + f[1] * -0.20 + p->pack, mid[2] + f[2] * -0.20);
       unit_of(L[0].hip, L[1].hip, u3);           /* the hips turn and tip with the legs */
-      add(D, root, p->chest, u3); add(D, pa, pb, 0); add(D, mid, p->chest, rtu);
+      if (p->has_ways) { add_dir(D, root, p->hu, u3); add(D, pa, pb, arm_left); add_dir(D, mid, p->cu, rtu); }
+      else { add(D, root, p->chest, u3); add(D, pa, pb, 0); add(D, mid, p->chest, rtu); }
       { const double *hs = p->has_look ? p->hside : rtu; cross3(hs, p->gaze, t); add_dir(D, p->head, t, hs); }      /* the head has its own right-hand side: it does not go round with the shoulders */
       for (k = 0; k < p->n_props; k++) {
         const cm_prop_pose *w = &p->prop[k];
@@ -78,15 +89,15 @@ static void declare(const cm_character *c, const cm_pose *p, const cm_rig *rig, 
         add(D, w->o, w->muzzle, sv);
         if (w->kind != CM_PROP_SWORD && w->kind != CM_PROP_SHIELD && w->kind != CM_PROP_CASE && w->kind != CM_PROP_TROLLEY) add(D, w->mag_a, w->mag_b, sv);      /* a firearm's magazine */
       }
-      if (!p->climbing && !p->down && !p->swimming) copy3(gp, p->grenade);
+      if ((!p->climbing && !p->down && !p->swimming) || p->has_grenade) copy3(gp, p->grenade);
       else set3(gp, root[0] + (u[0] * 0.09 + f[0] * 0.07) + rt[0] * 0.185, root[1] + (u[1] * 0.09 + f[1] * 0.07) + rt[1] * 0.185, root[2] + (u[2] * 0.09 + f[2] * 0.07) + rt[2] * 0.185);
-      add_dir(D, gp, u, 0);
+      add_dir(D, gp, u, arm_left);
       if (p->has_carry && !p->climbing) add_dir(D, p->carry.c, p->carry.u, p->carry.side);
       else { set3(cc, root[0] + (f[0] * 0.34 + u[0] * 0.22), root[1] + (f[1] * 0.34 + u[1] * 0.22), root[2] + (f[2] * 0.34 + u[2] * 0.22)); add_dir(D, cc, u, rtu); }
       for (i = 0; i < 2; i++) {
         const cm_arm_pose *s = &p->arm[i];
-        add(D, s->shoulder, s->elbow, 0); add(D, s->elbow, s->hand, 0);
-        set3(a, 2 * s->hand[0] - s->elbow[0], 2 * s->hand[1] - s->elbow[1], 2 * s->hand[2] - s->elbow[2]); add(D, s->hand, a, 0);
+        add(D, s->shoulder, s->elbow, arm_left); add(D, s->elbow, s->hand, arm_left);
+        set3(a, 2 * s->hand[0] - s->elbow[0], 2 * s->hand[1] - s->elbow[1], 2 * s->hand[2] - s->elbow[2]); add(D, s->hand, a, arm_left);
       }
     }
   } else if (p->body == CM_BODY_BEAST) {
@@ -201,7 +212,7 @@ int cm_skeleton_step(const cm_character *ch, const cm_pose *pose, cm_skeleton *s
     else if (w->kind == CM_PROP_TROLLEY) { sk->held[k].layer = -2.4; sk->held[k].shade = 1; }
     else { sk->held[k].layer = st ? -0.5 : 0.5; sk->held[k].shade = 2; }
   }
-  if (pose->body == CM_BODY_BIPED) { sk->held[2].on = 1; sk->held[2].layer = !pose->climbing && !pose->down && !pose->swimming && pose->grenade_held ? 3.05 : 2.2; sk->held[2].shade = 3; }
+  if (pose->body == CM_BODY_BIPED) { sk->held[2].on = 1; sk->held[2].layer = ((!pose->climbing && !pose->down && !pose->swimming) || pose->has_grenade) && pose->grenade_held ? 3.05 : 2.2; sk->held[2].shade = 3; }
   return D.n;
 }
 

@@ -74,7 +74,7 @@ static const struct { int hand; double dur, hit; } PUNCH[4] = { { 0, 0, 0 }, { 1
 static const double CRATE[3] = { 0.44, 0.36, 0.50 };          /* depth, height, width */
 
 typedef struct { double lean, tw, ext, load, wind, hit, jaw, alert, sting, rear, shut; int ink; } act_out;
-typedef struct { double o[2], th, z; } place_t;
+typedef struct { double o[2], th, z, yaw; } place_t;      /* yaw: turned about its rear end to the left, for a body too thick to hold it straight ahead */
 
 static void add3(const double a[3], const double b[3], double o[3]) { o[0] = a[0] + b[0]; o[1] = a[1] + b[1]; o[2] = a[2] + b[2]; }
 static void sub3(const double a[3], const double b[3], double o[3]) { o[0] = a[0] - b[0]; o[1] = a[1] - b[1]; o[2] = a[2] - b[2]; }
@@ -99,23 +99,76 @@ static void full_ammo(cm_state *S) {
 void cm_kit_fill(cm_state *S) { full_ammo(S); }
 
 /* A prop at a place: o is its rear end, th its angle in the body's forward-up plane, z how far to the side. */
-static void prop_at(int kind, const double o[2], double th, double z, cm_prop_pose *w) {
+static void prop_turned(int kind, const double o[2], double th, double z, double yaw, double fore, cm_prop_pose *w) {      /* fore: where along it the other hand is, or 0 */
   const prop_def *D = &PROPS[kind];
-  double d[2], n[2];
-  d[0] = cos(th); d[1] = sin(th); n[0] = -sin(th); n[1] = cos(th);
+  double d[3], n[3];
+  d[0] = cos(th); d[1] = sin(th); n[0] = -sin(th); n[1] = cos(th); d[2] = n[2] = 0;
+  if (yaw != 0) { double cy = cos(yaw), sy = sin(yaw); d[2] = -d[0] * sy; d[0] = d[0] * cy; n[2] = -n[0] * sy; n[0] = n[0] * cy; }
   memset(w, 0, sizeof *w);
   w->kind = kind; w->has_fore = D->has_fore;
   set3(w->o, o[0], o[1], z);
-#define PT(dst, ax, ay) set3(dst, o[0] + d[0] * (ax) + n[0] * (ay), o[1] + d[1] * (ax) + n[1] * (ay), z)
+#define PT(dst, ax, ay) set3(dst, o[0] + d[0] * (ax) + n[0] * (ay), o[1] + d[1] * (ax) + n[1] * (ay), yaw != 0 ? z + d[2] * (ax) + n[2] * (ay) : z)
+  PT(w->muzzle, D->len, 0); PT(w->body, D->body, 0); PT(w->grip, D->grip[0], D->grip[1]); PT(w->grip_low, D->grip_low[0], D->grip_low[1]);
+  if (D->has_fore) PT(w->fore, fore != 0 ? fore : D->fore[0], D->fore[1]);
+  PT(w->mag_a, D->mag_a[0], D->mag_a[1]); PT(w->mag_b, D->mag_b[0], D->mag_b[1]);
+#undef PT
+  set3(w->dir, d[0], d[1], d[2]); set3(w->up, n[0], n[1], n[2]);
+}
+static void prop_at(int kind, const double o[2], double th, double z, cm_prop_pose *w) { prop_turned(kind, o, th, z, 0, 0, w); }
+/* the same from where it is in the world, the way it points and its up: for things that lie about (clio_motion_falls.c) */
+void cm_prop_along(int kind, const double o[3], const double d[3], const double n[3], cm_prop_pose *w) {
+  const prop_def *D = &PROPS[kind];
+  memset(w, 0, sizeof *w);
+  w->kind = kind; w->has_fore = D->has_fore; copy3(w->o, o);
+#define PT(dst, ax, ay) set3(dst, o[0] + d[0] * (ax) + n[0] * (ay), o[1] + d[1] * (ax) + n[1] * (ay), o[2] + d[2] * (ax) + n[2] * (ay))
   PT(w->muzzle, D->len, 0); PT(w->body, D->body, 0); PT(w->grip, D->grip[0], D->grip[1]); PT(w->grip_low, D->grip_low[0], D->grip_low[1]);
   if (D->has_fore) PT(w->fore, D->fore[0], D->fore[1]);
   PT(w->mag_a, D->mag_a[0], D->mag_a[1]); PT(w->mag_b, D->mag_b[0], D->mag_b[1]);
 #undef PT
-  set3(w->dir, d[0], d[1], 0); set3(w->up, n[0], n[1], 0);
+  copy3(w->dir, d); copy3(w->up, n);
+}
+int cm_kit_civil(int kit) { return kit > 0 && kit <= CM_KIT_FLAMER && KITS[kit].civil; }
+
+/* How a body holds what it holds when its chest is thick: armour, or a broad build. A gun for two hands has its butt against
+   the chest at the right shoulder; it points as far to the left as it takes for the left hand to reach it, and when it is
+   aimed the body turns by as much to the right, as a shooter does. */
+typedef struct { double F, w, room, reach, sw; cm_bulk *H; } thick_t;
+static double chest_face(const thick_t *T, double z) { return fabs(z) >= T->w ? 0 : T->F * sqrt(1 - z * z / (T->w * T->w)); }
+static void two_hands(const thick_t *T, int kind, double z, double y, double x, double least, double most) {
+  const prop_def *D = &PROPS[kind];
+  double yaw, s, best = 0, b_yaw = 0, b_s = 0, sw = T->sw;
+  int i, any = 0;
+  for (yaw = 0; yaw <= most + 1e-9; yaw += 0.05) for (s = D->fore[0]; s >= least - 1e-9; s -= 0.02) {
+    double c = cos(yaw), n = sin(yaw), l[3], g[3], dl, dg, cost;
+    set3(l, x + s * c, y + D->fore[1], z - s * n); set3(g, x + D->grip[0] * c, y + D->grip[1], z - D->grip[0] * n);
+    dl = sqrt(l[0] * l[0] + (l[1] + 0.04) * (l[1] + 0.04) + (l[2] + sw) * (l[2] + sw)); dg = sqrt(g[0] * g[0] + (g[1] + 0.04) * (g[1] + 0.04) + (g[2] - sw) * (g[2] - sw));
+    cost = yaw + 1.6 * (D->fore[0] - s) + 12 * fmax(0, dl - T->reach) + 12 * fmax(0, dg - T->reach) + 12 * fmax(0, chest_face(T, l[2]) + T->room - l[0]) + 12 * fmax(0, chest_face(T, g[2]) + T->room - g[0]);
+    for (i = 1; i < 4; i++) cost += 4 * fmax(0, chest_face(T, cm_lerp(-sw, l[2], 0.25 * i)) + 0.5 * T->room - 0.25 * i * l[0]);      /* (and the arm has to come round the chest to it) */
+    if (!any || cost < best) { any = 1; best = cost; b_yaw = yaw; b_s = s; }
+  }
+  T->H->at[kind].on = 1; T->H->at[kind].x = x; T->H->at[kind].y = y; T->H->at[kind].z = z; T->H->at[kind].yaw = b_yaw; T->H->at[kind].fore = b_s;
+}
+void cm_bulk_fit(const cm_character *ch, double front, double wide, double hip, double arm, double top, cm_bulk *H) {
+  thick_t T;
+  double sw = ch->torso_shoulder_w, zb, w = fmax(wide, 0.12);
+  if (arm == 0) arm = 0.05;
+  if (hip == 0) hip = w;
+  memset(H, 0, sizeof *H);
+  T.F = front; T.w = w; T.room = 0.02 + arm; T.reach = 0.94 * (ch->arm_upper + ch->arm_lower); T.sw = sw; T.H = H;
+  zb = cm_clamp(0.55 * sw, 0.09, 0.17);
+  two_hands(&T, CM_PROP_RIFLE, zb, -0.11, chest_face(&T, zb) + 0.02, 0.37, 1.0); two_hands(&T, CM_PROP_SHOTGUN, zb, -0.11, chest_face(&T, zb) + 0.02, 0.44, 1.0);
+  /* fired from the hip: beside the body, where it is not too broad for the left hand to come round */
+  two_hands(&T, CM_PROP_CHAINGUN, 0.6 * sw, -0.30, chest_face(&T, 0.6 * sw) + 0.03, 0.30, 1.1); two_hands(&T, CM_PROP_FLAMER, 0.6 * sw, -0.30, chest_face(&T, 0.6 * sw) + 0.03, 0.30, 1.1);
+  two_hands(&T, CM_PROP_LAUNCHER, 0.85 * sw, fmax(0.06, top + 0.03), front + 0.04 - 0.50, 0.55, 0.9);
+#define AT(k, X, Y, Z) H->at[k].on = 1; H->at[k].x = X; H->at[k].y = Y; H->at[k].z = Z
+  AT(CM_PROP_SIDEGUN, 0.06, -0.34, fmax(0.25, hip + 0.08)); AT(CM_PROP_SWORD, fmax(0.20, front + 0.05), -0.24, fmax(0.21, 0.8 * sw)); AT(CM_PROP_SHIELD, fmax(0.30, front + 2 * arm + 0.03), -0.36, -0.20);
+#undef AT
+  H->front = front; H->side = hip + arm + 0.02;
 }
 static place_t stow_place(int kind, int k, const double root[3], const double u[3], const double f[3], double zc) {
   double down = atan2(-u[1], -u[0]);
   place_t p;
+  p.yaw = 0;
   if (kind == CM_PROP_CHAINGUN) { p.o[0] = root[0] + 0.72 * u[0] - 0.25 * f[0]; p.o[1] = root[1] + 0.72 * u[1] - 0.25 * f[1]; p.th = down; p.z = zc - 0.02; }           /* across the back, and more of it */
   else if (kind == CM_PROP_SIDEGUN) { p.o[0] = root[0] + 0.72 * u[0] - 0.25 * f[0]; p.o[1] = root[1] + 0.72 * u[1] - 0.25 * f[1]; p.th = down; p.z = zc + (k == 0 ? 0.11 : -0.11); }
   else if (kind == CM_PROP_RIFLE || kind == CM_PROP_SHOTGUN || kind == CM_PROP_LAUNCHER || kind == CM_PROP_FLAMER) { p.o[0] = root[0] + 0.65 * u[0] - 0.22 * f[0]; p.o[1] = root[1] + 0.65 * u[1] - 0.22 * f[1]; p.th = down; p.z = zc - 0.02; }                  /* muzzle down across the back */
@@ -128,6 +181,13 @@ static place_t stow_place(int kind, int k, const double root[3], const double u[
 }
 static place_t ready_place(int kind, int k, const double chest[3], const double u[3], const double f[3], double W, double kick, const cm_character *ch) {
   place_t p;
+  p.yaw = 0;
+  if (ch->bulk && ch->bulk->at[kind].on) {
+    double hx = ch->bulk->at[kind].x, hy = ch->bulk->at[kind].y, hz = ch->bulk->at[kind].z;
+    p.o[0] = chest[0] + hy * u[0] + hx * f[0] + cos(W) * kick; p.o[1] = chest[1] + hy * u[1] + hx * f[1] + sin(W) * kick;
+    p.th = kind == CM_PROP_SWORD ? 0.95 + 0.3 * W : kind == CM_PROP_SHIELD ? atan2(u[1], u[0]) - 0.12 : W; p.z = chest[2] + (k ? -hz : hz) * (kind == CM_PROP_SHIELD ? -1 : 1); p.yaw = ch->bulk->at[kind].yaw;
+    return p;
+  }
   /* a chaingun is fired from the hip: it turns about a point in front of the right hip, and recoil drives it straight back.
      One of a pair is out at its own side */
   if (kind == CM_PROP_LAUNCHER) {      /* a launcher lies on the right shoulder, two fifths of it behind */
@@ -152,12 +212,13 @@ static place_t ready_place(int kind, int k, const double chest[3], const double 
 }
 static place_t belt_place(int k, const double root[3], const double u[3], const double f[3]) {      /* a pistol brought down to the magazine holder on the belt */
   place_t p;
-  p.o[0] = root[0] + 0.20 * u[0] + 0.16 * f[0]; p.o[1] = root[1] + 0.20 * u[1] + 0.16 * f[1]; p.th = 0.1; p.z = root[2] + (k == 0 ? 0.12 : -0.12);
+  p.o[0] = root[0] + 0.20 * u[0] + 0.16 * f[0]; p.o[1] = root[1] + 0.20 * u[1] + 0.16 * f[1]; p.th = 0.1; p.z = root[2] + (k == 0 ? 0.12 : -0.12); p.yaw = 0;
   return p;
 }
 static place_t mix_place(place_t a, place_t b, double t) {
   place_t p;
   p.o[0] = cm_lerp(a.o[0], b.o[0], t); p.o[1] = cm_lerp(a.o[1], b.o[1], t); p.th = a.th + cm_wrap_pi(b.th - a.th) * t; p.z = cm_lerp(a.z, b.z, t);
+  p.yaw = a.yaw != 0 || b.yaw != 0 ? cm_lerp(a.yaw, b.yaw, t) : 0;
   return p;
 }
 static void simple_event(cm_state *S, int type, int gun) {
@@ -979,7 +1040,7 @@ static int body_step(cm_state *S, const cm_character *ch, const cm_input *inp, c
     const cm_gait_params *gp = &B.gp;
     const kit_def *kit = held_kit(S, ch);
     cm_action *act = &S->action;
-    double e = S->armed.x, breath, chest[3], hl, hr_, head[3], piv[3], W, tws, tg = 0, cr = 0, eh, hyw, hpt, eyw, ept, *hb = S->habit, *vn = S->vary_now, rs = -1, q = 0, eP[2], eH[2], tk = 0, gA, swing, gz, fa[3], fal, g0[3];
+    double e = S->armed.x, breath, chest[3], hl, hr_, head[3], piv[3], W, tws, bt = 0, tg = 0, cr = 0, eh, hyw, hpt, eyw, ept, *hb = S->habit, *vn = S->vary_now, rs = -1, q = 0, eP[2], eH[2], tk = 0, gA, swing, gz, fa[3], fal, g0[3];
     double *hold[2] = { 0, 0 }, hp[3], pumped[3], rk_l[3] = { 0, 0, 0 };
     cm_action *rk;
     int an, np = 0, in_hand, s, ih;
@@ -1005,6 +1066,12 @@ static int body_step(cm_state *S, const cm_character *ch, const cm_input *inp, c
       tg = -cm_lerp(0.085, 0.26, gp->run) * gp->moving * (1 + 0.2 * hb[CM_HABIT_TURN] + 0.2 * vn[5]) * (1 - eh * cm_lerp(0.7, 1, S->aim_k)) * (1 - 0.8 * (S->carry ? 1 : 0)) * (1 - S->guard.x) * cr;
       if (kit && kit->n > 0 && kit->props[0] == CM_PROP_TROLLEY) tg = 0;      /* its wheels are on the ground */
       tws += tg;
+    }
+    /* a gun held across a thick chest points ahead when the body is turned the other way (cm_bulk_fit); and as it is held to the right, a little less than that */
+    if (ch->bulk && kit && kit->n > 0 && ch->bulk->at[kit->props[0]].on && S->aim_k > 0.001) {
+      double bx = ch->bulk->at[kit->props[0]].x, bz = ch->bulk->at[kit->props[0]].z, by = ch->bulk->at[kit->props[0]].yaw, sideways = bx * sin(by) + bz * cos(by);
+      double far = B.has_aim ? sqrt(pow(B.aim[0] - chest[0], 2) + pow(B.aim[2] - chest[2], 2)) : 20;
+      bt = (by - atan2(sideways, fmax(far, 0.6))) * S->aim_k * e; tws += bt;
     }
 
     /* the action in progress: rs is how far through the reload of gun act->gun we are, q how far through any other */
@@ -1035,7 +1102,7 @@ static int body_step(cm_state *S, const cm_character *ch, const cm_input *inp, c
       if (kind == CM_PROP_RIFLE || kind == CM_PROP_SHOTGUN || kind == CM_PROP_LAUNCHER) Wi -= 0.45 * tk;
       if ((kind == CM_PROP_CHAINGUN || kind == CM_PROP_SIDEGUN || kind == CM_PROP_FLAMER) && rel >= 0) Wi -= 0.5 * cm_smooth(0, 0.15, rel) * (1 - cm_smooth(0.8, 1, rel));      /* a new belt: the muzzle goes down while it is fed in */
       place = ready_place(kind, i, chest, u, f, Wi, S->kick[i].x, ch);
-      if (kind == CM_PROP_CASE || kind == CM_PROP_TROLLEY) place.z = fmax(place.z, B.hip[0][2] + 2 * ch->thick + 0.05);      /* what hangs from the hand hangs outside the hip, however the body leans */
+      if (kind == CM_PROP_CASE || kind == CM_PROP_TROLLEY) place.z = fmax(fmax(place.z, B.hip[0][2] + 2 * ch->thick + 0.05), ch->bulk ? chest[2] + ch->bulk->side : -1);      /* what hangs from the hand hangs outside the hip, however the body leans */
       if (kind == CM_PROP_PISTOL && rel >= 0) {
         /* one-handed: the pistol comes down to the belt, the magazine drops into the holder and a fresh one is pushed home */
         place = mix_place(place, belt_place(i, root, u, f), cm_smooth(0, 0.3, rel) * (1 - cm_smooth(0.66, 1, rel)));
@@ -1073,7 +1140,7 @@ static int body_step(cm_state *S, const cm_character *ch, const cm_input *inp, c
         place.z = cm_lerp(place.z, chest[2] - 0.04, bk2) - 0.08 * opn;
       }
       place = mix_place(stow_place(kind, i, root, u, f, chest[2]), place, eP[i]);
-      prop_at(kind, place.o, place.th, place.z, w);
+      prop_turned(kind, place.o, place.th, place.z, place.yaw, ch->bulk && ch->bulk->at[kind].on ? ch->bulk->at[kind].fore : 0, w);
       w->flash = S->flash[i]; w->stow = 1 - eP[i];
       if (slide != 0) {
         w->mag_a[0] = w->mag_a[0] - w->up[0] * slide; w->mag_a[1] = w->mag_a[1] - w->up[1] * slide;
@@ -1124,9 +1191,9 @@ static int body_step(cm_state *S, const cm_character *ch, const cm_input *inp, c
 #define FROM_CHEST(dst, fw, up2, right) set3(dst, chest[0] + f[0] * (fw) + u[0] * (up2), chest[1] + f[1] * (fw) + u[1] * (up2), chest[2] + (right))
     if (gA > 0.01) {
       /* on guard: lead (left) fist out in front of the chin, rear fist by the jaw; blocking pulls both in and up */
-      double bk = cm_clamp(S->block.x, 0, 1);
-      HO[0].on = 1; FROM_CHEST(HO[0].p, cm_lerp(0.17, 0.15, bk), cm_lerp(0.03, 0.12, bk), 0.08); HO[0].k = gA; set3(HO[0].pole, -0.2, -1, 0.5);
-      HO[1].on = 1; FROM_CHEST(HO[1].p, cm_lerp(0.27, 0.20, bk), cm_lerp(0.05, 0.13, bk), -0.09); HO[1].k = gA; set3(HO[1].pole, -0.2, -1, -0.5);
+      double bk = cm_clamp(S->block.x, 0, 1), th0 = ch->bulk ? fmax(0, ch->bulk->front - 0.10) : 0;
+      HO[0].on = 1; FROM_CHEST(HO[0].p, cm_lerp(0.17, 0.15, bk) + th0, cm_lerp(0.03, 0.12, bk), 0.08); HO[0].k = gA; set3(HO[0].pole, -0.2, -1, 0.5);
+      HO[1].on = 1; FROM_CHEST(HO[1].p, cm_lerp(0.27, 0.20, bk) + th0, cm_lerp(0.05, 0.13, bk), -0.09); HO[1].k = gA; set3(HO[1].pole, -0.2, -1, -0.5);
       if (an == CM_ACT_PUNCH) {
         int ph = act->hand, sd2 = ph == 0 ? 1 : -1;
         double PT[3], t[3];
@@ -1197,7 +1264,7 @@ static int body_step(cm_state *S, const cm_character *ch, const cm_input *inp, c
     if (ih >= 0) {
       int sd2 = ih == 0 ? 1 : -1;
       double keep[3], hp3[3], hk3 = 1, there[3];
-      FROM_CHEST(keep, 0.20, -0.33, sd2 * 0.15); copy3(hp3, keep);       /* where it is carried: in front of the hip */
+      FROM_CHEST(keep, ch->bulk ? fmax(0.20, ch->bulk->front + 0.07) : 0.20, -0.33, sd2 * 0.15); copy3(hp3, keep);       /* where it is carried: in front of the hip */
       if (rk) {
         double bk3 = !rk->has_got ? 0 : cm_smooth(0, rk->back, rk->t - rk->got);
         twp(u, rk_l, chest, -tws, there);
@@ -1296,12 +1363,12 @@ static int body_step(cm_state *S, const cm_character *ch, const cm_input *inp, c
     gz = W * 0.6 * (ch->human ? eh : e) * (1 - gA) + 0.3 * B.idle * cm_idle_noise(S->t, B.P, 5.0);
     copy3(pose->chest, chest); copy3(pose->head, head);
     /* the head: it goes round with the aim, not with the shoulders' swing (a sixth of that is left in it), and looks where the person looks */
-    hyw = tws; hpt = gz; eyw = tws; ept = gz;
+    hyw = tws - bt; hpt = gz; eyw = tws - bt; ept = gz;
     if (ch->human && B.on_ground) {
       double tgt[3];
       if (inp->has_look) cm_to_l(&B.fr, inp->look, tgt);
       look_tick(S, st, dt, gp, (1 - eh * S->aim_k) * (1 - gA) * (an ? 0.3 : 1), head, inp->has_look ? tgt : 0);
-      hyw = tws - 0.84 * tg + S->look.head[0].x; hpt = gz + S->look.head[1].x + 0.05 * hb[CM_HABIT_CHIN]; eyw = tws - tg + S->look.eye[0]; ept = gz + S->look.eye[1];
+      hyw = tws - bt - 0.84 * tg + S->look.head[0].x; hpt = gz + S->look.head[1].x + 0.05 * hb[CM_HABIT_CHIN]; eyw = tws - bt - tg + S->look.eye[0]; ept = gz + S->look.eye[1];
     }
     set3(g0, cos(hpt), sin(hpt), 0); twd(u, g0, hyw, pose->gaze); set3(g0, cos(ept), sin(ept), 0); twd(u, g0, eyw, pose->look); twd(u, zax, hyw, pose->hside); pose->has_look = 1;
     copy3(pose->u, u); twd(u, f, tws, pose->f); twd(u, zax, tws, pose->side);
@@ -1599,7 +1666,7 @@ static void stowed_props(cm_state *S, const cm_character *ch, const double root[
   if (kit) for (i = 0; i < kit->n; i++) {
     place_t pl = mix_place(stow_place(kit->props[i], i, root, u, f, zc), ready_place(kit->props[i], i, chest, u, f, 0, 0, ch), S->armed.x);
     cm_prop_pose *w = &pose->prop[pose->n_props++];
-    prop_at(kit->props[i], pl.o, pl.th, pl.z, w); w->stow = 1 - S->armed.x;
+    prop_turned(kit->props[i], pl.o, pl.th, pl.z, pl.yaw, ch->bulk && ch->bulk->at[kit->props[i]].on ? ch->bulk->at[kit->props[i]].fore : 0, w); w->stow = 1 - S->armed.x;
     if (!(S->ammo[i] > 0)) unload(w);
   }
 }
@@ -2615,7 +2682,7 @@ static void step_ragdoll(cm_state *S, const cm_character *ch, cm_terrain_fn terr
   S->x = cx / R->n_center; S->y = S->last_y = cy / R->n_center;
   S->px = R->frame[1] + (S->x - R->frame[0]) * R->frame[3]; S->pz = R->frame[2] + (S->x - R->frame[0]) * R->frame[4];
 }
-void cm_stand(cm_state *S, const cm_character *ch, cm_terrain_fn terrain, void *user) { cm_leave_ladder(S, ch, terrain, user); }
+void cm_stand(cm_state *S, const cm_character *ch, cm_terrain_fn terrain, void *user) { cm_falls_forget(S); cm_leave_ladder(S, ch, terrain, user); }
 
 /* ---------------------------------------------------------------------------------------------------- riding
    A port of mountUp, dismount and stepRide in js/core.js. The mount is stepped first; what the rider needs of it
@@ -2717,7 +2784,8 @@ static int step_ride(cm_state *S, const cm_character *ch, const cm_input *inp, c
   return r;
 }
 
-int cm_step(cm_state *S, const cm_character *ch, const cm_input *inp, const cm_style *st, cm_terrain_fn terrain, void *user, double dt, cm_pose *pose) {
+/* the core's own step, whatever mode the body is in; cm_step (clio_motion_falls.c) comes before and after it */
+int cm_step_core(cm_state *S, const cm_character *ch, const cm_input *inp, const cm_style *st, cm_terrain_fn terrain, void *user, double dt, cm_pose *pose) {
   int r;
   if (ch->has_fish || ch->has_worm || ch->has_blob) {
     memset(pose, 0, sizeof *pose); pose->kind = ch->kind;

@@ -117,6 +117,7 @@ void cm_state_init(cm_state *s, const cm_character *ch, cm_terrain_fn terrain, v
   s->legs = ch->legs;
   s->armed.x = 1;
   s->stride_k = 1; s->tread.many = 1;
+  cm_set_minds(s, 0);
   cm_set_seed(s, 0);
   s->kit = ch->mount_type == CM_MOUNT_HELD ? ch->mount_kit : CM_KIT_NONE;
   cm_kit_fill(s);
@@ -594,6 +595,10 @@ void cm_ground_core(cm_state *S, const cm_character *ch, const cm_input *inp, co
         tx = cm_lerp(ux, tx, lo); tz = cm_lerp(rr[1], tz, lo); ty = cm_ter(&fr, tx, tz);
       }
       if (over) ty = S->g_ref.x;                             /* nothing there to step on: the foot goes out over the drop */
+      if (S->path.on) {                                      /* what lies in the way (clio_motion_falls.c) */
+        double pt[3], pw[3];
+        pt[0] = tx; pt[1] = ty; pt[2] = tz; cm_to_w(&fr, pt, pw); cm_stumble_aim(S, ch, terrain, user, i, pw); cm_to_l(&fr, pw, pt); tx = pt[0]; ty = pt[1]; tz = pt[2];
+      }
       sw->tx = tx; sw->ty = ty; sw->tz = tz; sw->has_tz = 1;
       on0 = sw->roll0 != 0 ? (ld->foot.toe - sqrt(ld->foot.toe * ld->foot.toe - sw->roll0 * sw->roll0)) * dx : 0;
       e = ch->human && !sw->manual ? swing_on(sw->s, gp.run) : cm_ease(sw->s, st->snap);
@@ -625,6 +630,10 @@ void cm_ground_core(cm_state *S, const cm_character *ch, const cm_input *inp, co
       by = cm_lerp(sw->start[1], ty, eY) + (own != 0 ? own * L * swing_up(sw->s, S->gait.run, gp.Fr) + sw->roll0 * (1 - cm_smooth(0, 0.45, sw->s)) : lift * sin(PI * sw->s));
       if (stairs > 0 && S->tread.n && ld->has_foot && fabs(S->om) < 0.6) { double cl = over_edges(S, bx, &ld->foot, L); if (cl > by) by = cm_lerp(by, cl, stairs * cm_smooth(0, 0.12, sw->s) * (1 - cm_smooth(0.92, 1, sw->s))); }
       by = fmax(by, cm_ter(&fr, bx, bz) + 0.004 * L);
+      if (S->path.on) {
+        double pt[3], pw[3];
+        pt[0] = bx; pt[1] = by; pt[2] = bz; cm_to_w(&fr, pt, pw); cm_stumble_foot(S, ch, terrain, user, i, pw, sw->s, dt); cm_to_l(&fr, pw, pt); bx = pt[0]; by = pt[1]; bz = pt[2];
+      }
       if (ld->has_foot) {
         double land_a = -ld->foot.strike * (1 - 0.8 * S->gait.run) * cm_clamp(dist / (0.3 * L), 0, 1) * (sw->manual ? 0.3 : 1);
         if (stairs > 0 && !over) land_a = cm_lerp(land_a, 0.38, cm_clamp((sw->start[1] - ty) / (0.13 * L), 0, 1) * stairs * (sw->manual ? 0.5 : 1));      /* down a step the front of the foot lands first */
@@ -635,6 +644,7 @@ void cm_ground_core(cm_state *S, const cm_character *ch, const cm_input *inp, co
       if (done && over) { done = 0; sw->s = 1; }
       if (done) {
         double gy = cm_ter(&fr, bx, bz), wl[3];
+        if (S->path.on) gy = fmax(gy, ty);
         lg->drop = by - gy; lg->ball[0] = bx; lg->ball[1] = gy; lg->ball[2] = bz; sw->active = 0; lg->has_w = 0; lg->hd = S->h;
         lg->strike = lg->alpha; lg->slope = ld->has_foot ? slope_at(&fr, bx, 0.5 * ld->foot.fb) : 0;
         lg->ref_y = gy;
