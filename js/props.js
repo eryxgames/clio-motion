@@ -6,6 +6,8 @@
 
      var Props = ClioProps(ClioMotion)
      Props.mesh(kind)        -> { main: mesh, mag: mesh or null }     mesh: { p, n, c (xyz, normals, rgb 0..1 linear), i, faces }
+     Props.scene(kind)       -> mesh of a thing that lies about (Props.LIES: log, kerb, crate, stone; with its size as env.things wants it)
+                                or of a slippery place (Props.WET: ice, puddle; with its radius and its friction)
      Props.places(pose.props) -> [{ kind, part: 'main' or 'mag', m: 4 x 4, column by column }]        where each stands now
    In a prop's own space x runs along it, y up from it, z to its right; metres. */
 (function (root, make) { if (typeof module === 'object' && module.exports) module.exports = make(); else root.ClioProps = make(); })(typeof self !== 'undefined' ? self : this, function () {
@@ -108,6 +110,17 @@
   }; MAG.sidegun = MAG.chaingun;
   var UP = { rifle: 0.012, pistol: 0.020 };      // so that the grip, and not what is above it, fills the hand
   function clamp(x) { return x < 0 ? 0 : x > 1 ? 1 : x; }
+  // what lies about, to be fallen over: x along the way, y up, z across, on the ground at the middle; size: [deep, high, wide]
+  var LIES = { log: { size: [0.20, 0.20, 1.7] }, kerb: { size: [0.16, 0.11, 1.8] }, crate: { size: [0.44, 0.30, 0.66] }, stone: { size: [0.24, 0.13, 0.34] } }, WET = { ice: { r: 1.0, friction: 0.05 }, puddle: { r: 0.9, friction: 0.12 } };
+  var BARK = lin(0x5a4636), RING = lin(0xb08d62), PLANK = lin(0x9a7648), PLANK2 = lin(0x86653c), ROCK = lin(0x7d7f7a), CONC = lin(0x9b9d98), ICE = lin(0xc9e2ea), WATER = lin(0x4f6a72);
+  function blot(s, r, y, col, wave) { var n = 40, k, at = s.p.length / 3; s.p.push(0, y, 0); s.n.push(0, 1, 0); s.c.push(col[0], col[1], col[2]); for (k = 0; k <= n; k++) { var a = 2 * Math.PI * k / n, q = r * (1 + wave * (0.5 * Math.sin(3 * a + 0.6) + 0.3 * Math.sin(5 * a + 2) + 0.2 * Math.sin(8 * a))); s.p.push(q * Math.cos(a), y, q * Math.sin(a)); s.n.push(0, 1, 0); s.c.push(col[0], col[1], col[2]); } for (k = 0; k < n; k++) s.i.push(at, at + 2 + k, at + 1 + k); }
+  var SCENE = {
+    log: function (s) { round(s, [0, 0.10, -0.85], [0, 0.10, 0.85], [[0, 0.094], [0.01, 0.102], [0.3, 0.098], [0.55, 0.104], [0.8, 0.097], [0.99, 0.102], [1, 0.094]], BARK, 18); [-1, 1].forEach(function (g) { round(s, [0, 0.10, g * 0.845], [0, 0.10, g * 0.853], [[0, 0.088], [1, 0.088]], RING, 18); round(s, [0, 0.10, g * 0.85], [0, 0.10, g * 0.856], [[0, 0.050], [1, 0.050]], BARK, 14); }); round(s, [0.03, 0.15, 0.30], [0.10, 0.25, 0.34], [[0, 0.026], [1, 0.017]], BARK, 9); },
+    kerb: function (s) { box(s, [-0.08, 0, -0.90], [0.08, 0.11, -0.302], 0.012, CONC); box(s, [-0.08, 0, -0.298], [0.08, 0.11, 0.298], 0.012, CONC); box(s, [-0.08, 0, 0.302], [0.08, 0.11, 0.90], 0.012, CONC); },
+    crate: function (s) { var x = 0.22, z = 0.33, k; for (k = 0; k < 3; k++) { [-1, 1].forEach(function (g) { box(s, [g * x - 0.010, 0.012 + 0.096 * k, -z], [g * x + 0.010, 0.100 + 0.096 * k, z], 0.003, k % 2 ? PLANK : PLANK2); box(s, [-x, 0.012 + 0.096 * k, g * z - 0.010], [x, 0.100 + 0.096 * k, g * z + 0.010], 0.003, k % 2 ? PLANK2 : PLANK); }); } for (k = 0; k < 4; k++) box(s, [-x + 0.112 * k, 0.284, -z], [-x + 0.104 + 0.112 * k, 0.300, z], 0.003, k % 2 ? PLANK : PLANK2); [[-1, -1], [-1, 1], [1, -1], [1, 1]].forEach(function (g) { box(s, [g[0] * (x - 0.02) - 0.02, 0, g[1] * (z - 0.02) - 0.02], [g[0] * (x - 0.02) + 0.02, 0.29, g[1] * (z - 0.02) + 0.02], 0.003, PLANK2); }); },
+    stone: function (s) { box(s, [-0.12, -0.02, -0.17], [0.12, 0.13, 0.17], 0.045, ROCK, function (q) { return [q[0] * (1 - 0.7 * q[1]) + 0.12 * q[2] * q[1], q[1] * (1 - 0.45 * q[2]), q[2] * (1 - 0.8 * q[1])]; }); },
+    ice: function (s) { blot(s, 1.0, 0.004, ICE, 0.10); }, puddle: function (s) { blot(s, 0.9, 0.004, WATER, 0.14); }
+  };
 
   return function (M) {
     var made = {};
@@ -123,6 +136,7 @@
         if (q.mag && w.magA && w.magB) { var d = [0, 1, 2].map(function (k) { return w.magB[k] - w.magA[k]; }); if (d[0] * d[0] + d[1] * d[1] + d[2] * d[2] > 1e-6 && (w.kind !== 'shotgun' || w.flash > 0.02)) out.push({ kind: w.kind, part: 'mag', m: at(w.magA, d, Math.abs(d[0] * w.dir[0] + d[1] * w.dir[1] + d[2] * w.dir[2]) > 0.9 * Math.sqrt(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]) ? w.up : w.dir) }); }
       }); return out;
     }
-    return { mesh: mesh, places: places, KINDS: Object.keys(MAKE) };
+    function scene(kind) { if (made['.' + kind]) return made['.' + kind]; var s = shape(); SCENE[kind](s); return made['.' + kind] = done(s); }
+    return { mesh: mesh, scene: scene, places: places, KINDS: Object.keys(MAKE), LIES: LIES, WET: WET };
   };
 });

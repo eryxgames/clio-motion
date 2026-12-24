@@ -107,7 +107,7 @@
       function move(parts, from, till, to, lift) { parts.split(' ').forEach(function (n) { R.tr[n].push([from, till, to, lift || 0]); }); }
       function pin(i, from, till) { R.pins.push([i, from, till]); }
       function set(t, part, i, hard, share) { R.ev.push({ t: t, part: part, i: i, hard: hard, share: share }); }
-      var arm = 0.5 * (L.leg[0].A + L.leg[0].B + L.leg[1].A + L.leg[1].B), kr = 0.058 * g, hr = 0.032 * g, ar = 0.08 * g, tr = 0.03 * g, U = L.leg[0].U, W = L.leg[0].W, fl = L.leg[0].foot, T = L.T;
+      var arm = 0.5 * (L.leg[0].A + L.leg[0].B + L.leg[1].A + L.leg[1].B), kr = 0.058 * g, hr = 0.032 * g, ar = Math.max(0.08 * g, ch.legs[0].foot.ah), ex = ar - 0.08 * g, tr = 0.03 * g, U = L.leg[0].U, W = L.leg[0].W, fl = L.leg[0].foot, T = L.T;
       function flat(fw) { return unit(add(mul(fw, Math.sqrt(1 - 0.0625)), mul(Y, -(ar - tr) / fl))); }
       // a foot with its toes on the ground and its ankle so high; back: the way the rest of it points
       function tip(h, back) { var y = clamp((h - tr) / fl, 0, 0.98); return add(mul(back, Math.sqrt(1 - y * y)), mul(Y, -y)); }
@@ -123,11 +123,11 @@
           // chest to the right (sd > 0): rt turned about the long axis so that the front looks that way
           var hsS = turned(rt, fw, -r1), csS = turned(rt, fw, -r1 * 0.8), smS = mad(ms, fw, T), handS = [], footS = [];
           handS[top] = { at: on(add(mad(smS, fw, 0.02 * g), mul(rt, sd * 0.36 * g)), hr), pole: add(Y, mul(fw, -0.4)) }; handS[bot] = { at: on(add(mad(smS, fw, 0.10 * g), mul(rt, sd * 0.30 * g)), hr), pole: add(mul(fw, 0.3), mul(Y, -0.2)) };
-          footS[top] = { at: on(add(mad(ms, fw, -0.40 * g), mul(rt, sd * 0.10 * g)), 0.09 * g), pole: add(mul(rt, sd), mul(fw, 0.8)), dir: unit(add(mul(fw, -0.6), mul(rt, sd * 0.7))) }; footS[bot] = { at: on(add(mad(ms, fw, -0.80 * g), mul(rt, -sd * 0.02 * g)), 0.07 * g), pole: mul(rt, sd), dir: unit(add(mul(fw, -0.6), mul(rt, sd * 0.7))) };
+          footS[top] = { at: on(add(mad(ms, fw, -0.40 * g), mul(rt, sd * 0.10 * g)), 0.09 * g + ex), pole: add(mul(rt, sd), mul(fw, 0.8)), dir: unit(add(mul(fw, -0.6), mul(rt, sd * 0.7))) }; footS[bot] = { at: on(add(mad(ms, fw, -0.80 * g), mul(rt, -sd * 0.02 * g)), 0.07 * g + ex), pole: mul(rt, sd), dir: unit(add(mul(fw, -0.6), mul(rt, sd * 0.7))) };
           K.side = key(L, { mid: ms, hu: fw, hs: hsS, cu: fw, cs: csS, hd: unit(add(fw, mul(Y, 0.18))), hand: handS, foot: footS });
           move('hd', 0, tA + 0.30, 'side'); move('ha' + top + ' el' + top, 0.02, 0.62, 'side', 0.10 * g); move('ha' + bot + ' el' + bot, 0.10, 0.70, 'side', 0.02); move('qc', 0.08, 0.80, 'side'); move('kn' + top + ' an' + top + ' to' + top, 0.06, 0.78, 'side', 0.06 * g); move('kn' + bot + ' an' + bot + ' to' + bot, 0.10, 0.85, 'side'); move('qh mid', 0.16, 0.86, 'side'); tB = 1.12; tA = 0.62; set(0.62, 'hand', HAND + top, 0.5, 0.05);
         } else { K.look = key(L, { mid: M0, hu: fr.hu, hs: fr.hs, cu: fr.cu, cs: fr.cs, hd: unit(add(add(mul(fr.cu, 0.8), mul(Y, 0.5)), mul(fr.cf, -0.1))), hand: [{ fix: K.now.ha[0], el: K.now.el[0] }, { fix: K.now.ha[1], el: K.now.el[1] }], foot: [{ knee: K.now.kn[0], at: K.now.an[0], dir: Y }, { knee: K.now.kn[1], at: K.now.an[1], dir: Y }] }); move('hd', 0, 0.34, 'look'); }
-        var legs = [0, 1].map(function (i) { var s = i ? -1 : 1; return { at: on(add(mad(M1, fw, -(U + W) * 0.96), mul(rt, s * 0.12 * g)), 0.09 * g), pole: add(mul(rt, s), mul(Y, -0.3)), dir: tip(0.09 * g, mul(fw, -1)) }; });
+        var legs = [0, 1].map(function (i) { var s = i ? -1 : 1; return { at: on(add(mad(M1, fw, -(U + W) * 0.96), mul(rt, s * 0.12 * g)), 0.09 * g + ex), pole: add(mul(rt, s), mul(Y, -0.3)), dir: tip(0.09 * g + ex, mul(fw, -1)) }; });
         K.flat = key(L, { mid: M1, hu: add(fw, mul(Y, 0.02)), hs: rt, cu: add(fw, mul(Y, 0.10)), cs: rt, hd: unit(add(fw, mul(Y, 0.55))), hand: hand.map(function (p, i) { return { at: p, pole: add(add(mul(Y, 0.8), mul(fw, -0.7)), mul(rt, (i ? -1 : 1) * 0.45)) }; }), foot: legs });
         // hands and knees
         var hm = mix(hand[0], hand[1], 0.5), sy = Math.sqrt(Math.pow(0.975 * arm, 2) - wide * wide) + hm[1], ky = gy(mad(hm, fw, -T)) + kr, hy = ky + 0.985 * U, up = clamp((sy - hy) / T, -0.35, 0.5), d4 = unit(add(mul(fw, Math.sqrt(1 - up * up)), mul(Y, up))), S2 = mad(hm, fw, -0.03 * g); S2[1] = sy; var M2 = mad(S2, d4, -T);
@@ -166,7 +166,7 @@
         s1.hand = hands(s1, 0.02 * g); s1.foot = feet; s1.hd = unit(add(add(unit(s1.cu), mul(fw, 0.55)), mul(Y, 0.35))); K.prop = key(L, s1);
         var s2 = sit(1.18, 0.30); s2.hand = hands(s2, -0.04 * g); s2.foot = feet; s2.hd = unit(add(add(unit(s2.cu), mul(fw, 0.35)), mul(Y, 0.3))); K.sat = key(L, s2);
         // off the ground and over the feet
-        var M6 = mad(mix(fa[0], fa[1], 0.5), fw, -0.19 * g); M6[1] = gy(M6) + 0.36 * g; var d7 = unit(add(mul(fw, 0.72), mul(Y, 0.70))), s3 = { mid: M6, hu: unit(add(mul(fw, 0.45), mul(Y, 0.9))), hs: turned(rt, Y, -sD * 0.05), cu: d7, cs: turned(rt, Y, -sD * 0.10), hd: unit(add(Y, mul(fw, 0.35))) }, sm3 = mad(mad(M6, s3.hu, L.b), d7, L.c), toeS = mad(fa[e], flat(fw), fl), dirS = unit(tip(0.13 * g, fw)), heel = mad(toeS, dirS, -fl);
+        var M6 = mad(mix(fa[0], fa[1], 0.5), fw, -0.19 * g); M6[1] = gy(M6) + 0.36 * g; var d7 = unit(add(mul(fw, 0.72), mul(Y, 0.70))), s3 = { mid: M6, hu: unit(add(mul(fw, 0.45), mul(Y, 0.9))), hs: turned(rt, Y, -sD * 0.05), cu: d7, cs: turned(rt, Y, -sD * 0.10), hd: unit(add(Y, mul(fw, 0.35))) }, sm3 = mad(mad(M6, s3.hu, L.b), d7, L.c), toeS = mad(fa[e], flat(fw), fl), dirS = unit(tip(0.13 * g + ex, fw)), heel = mad(toeS, dirS, -fl);
         s3.hand = []; s3.hand[f] = { at: add(add(sm3, mul(fw, 0.34 * g)), add(mul(Y, -0.26 * g), mul(rt, sf * 0.16 * g))), pole: add(mul(Y, -1), mul(rt, sf * 0.7)) }; s3.hand[dS] = { at: add(add(sm3, mul(fw, 0.02 * g)), add(mul(Y, -0.46 * g), mul(rt, sD * 0.30 * g))), pole: add(mul(fw, -1), mul(rt, sD * 0.5)) };
         s3.foot = []; s3.foot[f] = feet[f]; s3.foot[e] = { at: heel, pole: add(fw, mul(Y, 0.3)), dir: dirS }; K.squat = key(L, s3);
         var q0 = 0.14, u1 = 0.74 + late, u2 = u1 + 0.46, u3 = u2 + 0.50, u4 = u3 + 0.74;
@@ -194,6 +194,7 @@
 
     // ------------------------------------------------------------ begin
     function up(S, ch, env, o) {
+      env = I.over(env);
       var F = S.fall; o = o || {}; if (S.mode !== 'fall' || !F || !F.met && F.t < 1.2) return null; var was = S.asked || {};
       var R = F.up = plan(S, ch, env, F, o); R.bare = F.rods.length > 0; R.st = was.st || { bounce: 1, stride: 1, arm: 1, lean: 1, step: 1, snap: 0.3 }; R.two = double(S, ch, env, R, was.inp || {}, R.st); F.asleep = false; F.push = null;
       S.mode = 'rise'; S.events.push({ type: 'rise', way: R.way, pos: S.pose.root.slice() }); return R.way;
@@ -230,7 +231,7 @@
         var wb = 1 - soft(0.45, 0.85, Math.min(len(sub(b, a)) / m[5], len(sub(c, b)) / m[6])), l = unit(sub(c, a), mul(Y, -1)), o = off(sub(b, a), l), want = add(mul(o, (1 - wb) / 0.12), mul(off(round(m[4], k, m[7] + 1), l), wb)), id = m[4] + k, was = R.bend[id] || R.K.now.d[k][m[7] + 1], nw = clamp(len(want), 0, 1);
         was = unit(off(was, l), unit(want)); var old = was, by = nw * (1 - Math.exp(-dt / R.pace / 0.07)); want = unit(want, was); R.bend[id] = was = unit(mix(was, want, by), was);
         // near the ground it comes round over the top, not through the ground
-        var j0 = M.ik2(a, c, m[5], m[6], was).mid, floor = env.terrain(j0[0], j0[2]) + P[m[1] + k].r; if (j0[1] < floor) {
+        var j0 = M.ik2(a, c, m[5], m[6], was).mid, floor = env.terrain(j0[0], j0[2]) + (P[m[1] + k].r0 || P[m[1] + k].r); if (j0[1] < floor) {
           var cen = mad(a, l, dot(sub(j0, a), l)), rad = len(sub(j0, cen)), e1 = off(Y, l), le = len(e1); if (rad > 0.01 && le > 0.05) { e1 = mul(e1, 1 / le); var e2 = cross(l, e1), side = function (v) { return Math.atan2(dot(v, e2), dot(v, e1)); }, fi, most = Math.max(1.45, Math.acos(clamp((floor - cen[1]) / (rad * le), -1, 1))); fi = side(old); var go = side(want); if (Math.abs(go) > 2.0) go = Math.abs(go) * (fi < 0 ? -1 : 1); fi = lerp(clamp(fi, -most, most), clamp(go, -most, most), by); R.bend[id] = was = add(mul(e1, Math.cos(fi)), mul(e2, Math.sin(fi))); j0 = mad(cen, was, rad); } }
         X[m[1] + k] = held[m[1] + k] ? mix(j0, b, held[m[1] + k]) : j0;
       });
@@ -240,13 +241,14 @@
       var full = smooth(R.go - 0.05, R.end, t);
       for (j = 0; j < 10; j++) {
         for (i = 0; i < F.B.length; i++) apart(X, w, F.B[i][0], F.B[i][1], F.B[i][2], false); for (i = 0; i < F.far.length; i++) apart(X, w, F.far[i][0], F.far[i][1], F.far[i][2] * (1 - full), true);
-        for (i = 0; i < N0; i++) { var y = env.terrain(X[i][0], X[i][2]) + (i === TOE || i === TOE + 1 ? 0.6 : 1) * P[i].r * (1 - 0.4 * full); if (X[i][1] < y) X[i][1] = y; }
+        for (i = 0; i < N0; i++) { var y = env.terrain(X[i][0], X[i][2]) + (i === TOE || i === TOE + 1 ? 0.6 : 1) * (P[i].r0 || P[i].r) * (1 - 0.4 * full); if (X[i][1] < y) X[i][1] = y; }
+        if (F.hull && full < 1) I.outOf(F, X, I.frames({ P: X.map(function (p) { return { p: p }; }) }), env, null, 12, 0.6 * (1 - full), null);      // (what he wears stays out of the ground on the way up, too)
       }
       // no hand and no foot goes faster than people's do, and no knee and no elbow swings round faster than a limb can
       [HAND, HAND + 1, ANK, ANK + 1].forEach(function (i) { if (held[i] > 0.5) return; var d = sub(X[i], P[i].p), l = len(d), may = 7 * F.g * dt; if (l > may) { var c = mad(P[i].p, d, may / l); if (i >= ANK) X[i + 2] = add(X[i + 2], sub(c, X[i])); X[i] = c; } });
       for (k = 0; k < 2; k++) [[SHO, ELB, HAND, L.leg[k].A, L.leg[k].B], [HIP, KNEE, ANK, L.leg[k].U, L.leg[k].W]].forEach(function (m) {
         var a = X[m[0] + k], c = X[m[2] + k], l = unit(sub(c, a)), n = off(sub(X[m[1] + k], a), l), o = off(sub(P[m[1] + k].p, P[m[0] + k].p), l), rad = len(n), e1 = off(Y, l), le = len(e1); if (rad < 0.004 || len(o) < 0.004) return; e1 = unit(e1, [1, 0, 0]); var e2 = cross(l, e1), fn = Math.atan2(dot(n, e2), dot(n, e1)), fo = Math.atan2(dot(o, e2), dot(o, e1)), may = 4.0 * F.g * dt / rad, by = wrap(fn - fo), cen = X[m[1] + k][1] - n[1];
-        var floor = env.terrain(X[m[1] + k][0], X[m[1] + k][2]) + P[m[1] + k].r - 0.015 * F.g, low = cen - rad * le < floor, most = low ? Math.max(1.3, Math.acos(clamp((floor - cen) / (rad * le + 1e-9), -1, 1))) : 9; if (low && Math.abs(fn - fo) > Math.PI) by = fn - fo;      // (not round by way of the ground)
+        var floor = env.terrain(X[m[1] + k][0], X[m[1] + k][2]) + (P[m[1] + k].r0 || P[m[1] + k].r) - 0.015 * F.g, low = cen - rad * le < floor, most = low ? Math.max(1.3, Math.acos(clamp((floor - cen) / (rad * le + 1e-9), -1, 1))) : 9; if (low && Math.abs(fn - fo) > Math.PI) by = fn - fo;      // (not round by way of the ground)
         if (Math.abs(by) <= may) return; fo += by > 0 ? may : -may; if (low) fo = clamp(fo, -most, most); X[m[1] + k] = M.ik2(a, c, m[3], m[4], add(mul(e1, Math.cos(fo)), mul(e2, Math.sin(fo)))).mid;
       });
       for (i = 0; i < N0; i++) { P[i].v = mul(sub(X[i], P[i].p), 1 / dt); P[i].p = X[i]; P[i].n = 0; }

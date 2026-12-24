@@ -1200,6 +1200,7 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
           tx = lerp(ux, tx, lo); tz = lerp(rr[1], tz, lo); ty = terrain(tx, tz);
         }
         if (over) ty = S.gRef.x;                                   // nothing there to step on: the foot goes out over the drop, and the body follows it down
+        if (S.path) { var tw0 = api.stumble.aim(S, ch, env, i, toW([tx, ty, tz])), tl0 = toL(tw0); tx = tl0[0]; ty = tl0[1]; tz = tl0[2]; }      // (what lies in the way: js/stumble.js)
         sw.tx = tx; sw.ty = ty; sw.tz = tz;
         var on0 = sw.roll0 ? (ld.foot.toe - Math.sqrt(ld.foot.toe * ld.foot.toe - sw.roll0 * sw.roll0)) * dx : 0;
         var e = ch.human && !sw.manual ? swingOn(sw.s, gp.run) : ease(sw.s, st.snap);
@@ -1230,6 +1231,7 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
         var by = lerp(sw.start[1], ty, eY) + (own ? own * L * swingUp(sw.s, S.run, gp.Fr) + (sw.roll0 || 0) * (1 - smooth(0, 0.45, sw.s)) : lift * Math.sin(Math.PI * sw.s));
         if (stairs > 0 && Tr.edges.length && ld.foot && Math.abs(S.om) < 0.6) { var cl = overEdges(Tr, bx, ld.foot, L); if (cl > by) by = lerp(by, cl, stairs * smooth(0, 0.12, sw.s) * (1 - smooth(0.92, 1, sw.s))); }
         by = Math.max(by, terrain(bx, bz) + 0.004 * L);
+        if (S.path) { var qw0 = toL(api.stumble.foot(S, ch, env, i, toW([bx, by, bz]), sw.s, dt)); bx = qw0[0]; by = qw0[1]; bz = qw0[2]; }
         if (ld.foot) {
           var landA = -ld.foot.strike * (1 - 0.8 * S.run) * clamp(dist / (0.3 * L), 0, 1) * (sw.manual ? 0.3 : 1);
           if (stairs > 0 && !over) landA = lerp(landA, 0.38, clamp((sw.start[1] - ty) / (0.13 * L), 0, 1) * stairs * (sw.manual ? 0.5 : 1));      // down a step the front of the foot lands first
@@ -1239,7 +1241,7 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
         }
         if (done && over) { done = false; sw.s = 1; }
         if (done) {
-          var gy = terrain(bx, bz);
+          var gy = S.path ? Math.max(terrain(bx, bz), ty) : terrain(bx, bz);
           lg.drop = by - gy; lg.ball = [bx, gy, bz]; lg.swing = null; lg.w = null; lg.hd = S.h;
           lg.strike = lg.alpha; lg.slope = ld.foot ? slopeAt(terrain, bx, 0.5 * ld.foot.fb) : 0;
           lg.refY = gy;
@@ -1516,10 +1518,11 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
   function heldKit(S, ch) { return ch.mount.type === 'held' && S.kit ? KITS[S.kit] : null; }
 
   // A prop at a place: o is its rear end, th its angle in the body's forward-up plane, z how far to the side.
-  function propAt(kind, o, th, z) {
+  function propAt(kind, o, th, z, yaw, fore) {      // yaw: turned about its rear end to the left, for a body too thick to hold it straight ahead; fore: where along it the other hand is
     var D = PROPS[kind], d = [Math.cos(th), Math.sin(th), 0], n = [-Math.sin(th), Math.cos(th), 0];
-    function pt(a) { return [o[0] + d[0] * a[0] + n[0] * a[1], o[1] + d[1] * a[0] + n[1] * a[1], z]; }
-    return { kind: kind, o: [o[0], o[1], z], muzzle: pt([D.len, 0]), body: pt([D.body, 0]), grip: pt(D.grip), gripLow: pt(D.gripLow), fore: D.fore ? pt(D.fore) : null,
+    if (yaw) { var cy = Math.cos(yaw), sy = Math.sin(yaw); d = [d[0] * cy, d[1], -d[0] * sy]; n = [n[0] * cy, n[1], -n[0] * sy]; }
+    function pt(a) { return [o[0] + d[0] * a[0] + n[0] * a[1], o[1] + d[1] * a[0] + n[1] * a[1], yaw ? z + d[2] * a[0] + n[2] * a[1] : z]; }
+    return { kind: kind, o: [o[0], o[1], z], muzzle: pt([D.len, 0]), body: pt([D.body, 0]), grip: pt(D.grip), gripLow: pt(D.gripLow), fore: D.fore ? pt(fore ? [fore, D.fore[1]] : D.fore) : null,
       magA: pt(D.magA), magB: pt(D.magB), dir: d, up: n, flash: 0, stow: 0 };
   }
   function stowPlace(kind, k, root, u, f, zc) {
@@ -1533,7 +1536,29 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
     if (kind === 'trolley') return { o: [root[0] - 0.80 * u[0] - 0.34 * f[0], root[1] - 0.80 * u[1] - 0.34 * f[1]], th: down + Math.PI, z: zc + 0.22 };            // let go of: standing behind
     return { o: [root[0] + 0.05 * u[0] + 0.03 * f[0], root[1] + 0.05 * u[1] + 0.03 * f[1]], th: down + 0.2, z: root[2] + (k === 0 ? 0.15 : -0.15) };  // hip holsters
   }
+  /* How a body holds what it holds when its chest is thick: armour, or a broad build. o { front, wide: how far the chest reaches
+     to the front and to the sides (m), hip: how far the hips do, arm: how thick a forearm is, top: how high the shoulders stand }.
+     A gun for two hands has its butt against the chest at the right shoulder; it points as far to the left as it takes for the left hand to
+     reach it, and when it is aimed the body turns by as much to the right, as a shooter does. What it gives goes into ch.bulk. */
+  function bulk(ch, o) {
+    var H = {}, A = ch.arms, reach = 0.94 * (A.upper + A.lower), sw = ch.torso.shoulderW, F = o.front, w = Math.max(o.wide, 0.12), room = 0.02 + (o.arm || 0.05);
+    function face(z) { return Math.abs(z) >= w ? 0 : F * Math.sqrt(1 - z * z / (w * w)); }
+    function two(kind, z, y, x, least, most) {
+      var D = PROPS[kind], best = null, yaw, s, i; for (yaw = 0; yaw <= most + 1e-9; yaw += 0.05) for (s = D.fore[0]; s >= least - 1e-9; s -= 0.02) {
+        var c = Math.cos(yaw), n = Math.sin(yaw), l = [x + s * c, y + D.fore[1], z - s * n], g = [x + D.grip[0] * c, y + D.grip[1], z - D.grip[0] * n], dl = Math.sqrt(l[0] * l[0] + (l[1] + 0.04) * (l[1] + 0.04) + (l[2] + sw) * (l[2] + sw)), dg = Math.sqrt(g[0] * g[0] + (g[1] + 0.04) * (g[1] + 0.04) + (g[2] - sw) * (g[2] - sw)), cost = yaw + 1.6 * (D.fore[0] - s) + 12 * Math.max(0, dl - reach) + 12 * Math.max(0, dg - reach) + 12 * Math.max(0, face(l[2]) + room - l[0]) + 12 * Math.max(0, face(g[2]) + room - g[0]);
+        for (i = 1; i < 4; i++) cost += 4 * Math.max(0, face(lerp(-sw, l[2], 0.25 * i)) + 0.5 * room - 0.25 * i * l[0]);      // (and the arm has to come round the chest to it)
+        if (!best || cost < best.cost) best = { cost: cost, x: x, y: y, z: z, yaw: yaw, fore: s };
+      }
+      H[kind] = { x: best.x, y: best.y, z: best.z, yaw: best.yaw, fore: best.fore };
+    }
+    var zb = clamp(0.55 * sw, 0.09, 0.17); two('rifle', zb, -0.11, face(zb) + 0.02, 0.37, 1.0); two('shotgun', zb, -0.11, face(zb) + 0.02, 0.44, 1.0);
+    // fired from the hip: beside the body, where it is not too broad for the left hand to come round
+    two('chaingun', 0.6 * sw, -0.30, face(0.6 * sw) + 0.03, 0.30, 1.1); two('flamer', 0.6 * sw, -0.30, face(0.6 * sw) + 0.03, 0.30, 1.1); two('launcher', 0.85 * sw, Math.max(0.06, (o.top || 0) + 0.03), F + 0.04 - 0.50, 0.55, 0.9);
+    H.sidegun = { x: 0.06, y: -0.34, z: Math.max(0.25, (o.hip || w) + 0.08), yaw: 0, fore: 0 }; H.sword = { x: Math.max(0.20, F + 0.05), y: -0.24, z: Math.max(0.21, 0.8 * sw), yaw: 0, fore: 0 }; H.shield = { x: Math.max(0.30, F + 2 * (o.arm || 0.05) + 0.03), y: -0.36, z: -0.20, yaw: 0, fore: 0 };
+    H.front = F; H.side = (o.hip || w) + (o.arm || 0.05) + 0.02; return ch.bulk = H;
+  }
   function readyPlace(kind, k, chest, u, f, W, kick, ch) {            // kick: how far recoil has driven the prop back (negative)
+    var Hb = ch.bulk && ch.bulk[kind]; if (Hb) return { o: [chest[0] + Hb.y * u[0] + Hb.x * f[0] + Math.cos(W) * kick, chest[1] + Hb.y * u[1] + Hb.x * f[1] + Math.sin(W) * kick], th: kind === 'sword' ? 0.95 + 0.3 * W : kind === 'shield' ? Math.atan2(u[1], u[0]) - 0.12 : W, z: chest[2] + (k ? -Hb.z : Hb.z) * (kind === 'shield' ? -1 : 1), yaw: Hb.yaw };
     if (kind === 'rifle' || kind === 'shotgun') {
       var a = kick - 0.15;                                         // the butt sits in the shoulder pocket
       return { o: [chest[0] - 0.11 * u[0] + 0.10 * f[0] + Math.cos(W) * a, chest[1] - 0.11 * u[1] + 0.10 * f[1] + Math.sin(W) * a], th: W, z: chest[2] + 0.04 };
@@ -1562,7 +1587,7 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
   function beltPlace(k, root, u, f) {                               // a pistol brought down to the magazine holder on the belt
     return { o: [root[0] + 0.20 * u[0] + 0.16 * f[0], root[1] + 0.20 * u[1] + 0.16 * f[1]], th: 0.1, z: root[2] + (k === 0 ? 0.12 : -0.12) };
   }
-  function mixPlace(a, b, t) { return { o: [lerp(a.o[0], b.o[0], t), lerp(a.o[1], b.o[1], t)], th: a.th + wrapPi(b.th - a.th) * t, z: lerp(a.z, b.z, t) }; }
+  function mixPlace(a, b, t) { return { o: [lerp(a.o[0], b.o[0], t), lerp(a.o[1], b.o[1], t)], th: a.th + wrapPi(b.th - a.th) * t, z: lerp(a.z, b.z, t), yaw: a.yaw || b.yaw ? lerp(a.yaw || 0, b.yaw || 0, t) : 0 }; }
 
   // Actions are timed sequences that take over part of the upper body while the legs carry on. Reload is the first.
   // asked: the player asked for it, so full weapons are reloaded too; otherwise only those that are short
@@ -1966,6 +1991,10 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
         if (kit && kit.props[0] === 'trolley') tg = 0;      // its wheels are on the ground
         tws += tg;
       }
+      // a gun held across a thick chest points ahead when the body is turned the other way (bulk, above); and as it is held to the right, a little less than that
+      var bt = 0; if (ch.bulk && kit && kit.props.length && ch.bulk[kit.props[0]] && S.aimK > 0.001) {
+        var bh = ch.bulk[kit.props[0]], sideways = bh.x * Math.sin(bh.yaw) + bh.z * Math.cos(bh.yaw), far = B.aim ? Math.sqrt(Math.pow(B.aim[0] - chest[0], 2) + Math.pow((B.aim[2] || 0) - chest[2], 2)) : 20; bt = (bh.yaw - Math.atan2(sideways, Math.max(far, 0.6))) * S.aimK * e; tws += bt;
+      }
 
       // the action in progress: rs is how far through the reload of gun act.gun we are, q how far through any other
       var act = S.act, rs = -1;
@@ -1993,7 +2022,7 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
         if (kind === 'rifle' || kind === 'shotgun' || kind === 'launcher') Wi -= 0.45 * tk;
         if ((kind === 'chaingun' || kind === 'sidegun' || kind === 'flamer') && rel >= 0) Wi -= 0.5 * smooth(0, 0.15, rel) * (1 - smooth(0.8, 1, rel));          // a new belt: the muzzle goes down while it is fed in
         place = readyPlace(kind, i, chest, u, f, Wi, S.kick[i].x, ch);
-        if (kind === 'case' || kind === 'trolley') place.z = Math.max(place.z, legs[0].hip[2] + 2 * ch.thick + 0.05);      // what hangs from the hand hangs outside the hip, however the body leans
+        if (kind === 'case' || kind === 'trolley') place.z = Math.max(place.z, legs[0].hip[2] + 2 * ch.thick + 0.05, ch.bulk ? chest[2] + ch.bulk.side : -1);      // what hangs from the hand hangs outside the hip, however the body leans
         if (kind === 'pistol' && rel >= 0) {
           // one-handed: the pistol comes down to the belt, the magazine drops into the holder and a fresh one is pushed home
           place = mixPlace(place, beltPlace(i, root, u, f), smooth(0, 0.3, rel) * (1 - smooth(0.66, 1, rel)));
@@ -2029,7 +2058,7 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
           place.z = lerp(place.z, chest[2] - 0.04, bk2) - 0.08 * opn;
         }
         place = mixPlace(stowPlace(kind, i, root, u, f, chest[2]), place, eP[i]);
-        var w = propAt(kind, place.o, place.th, place.z);
+        var w = propAt(kind, place.o, place.th, place.z, place.yaw, ch.bulk && ch.bulk[kind] ? ch.bulk[kind].fore : 0);
         w.flash = S.flash[i]; w.stow = 1 - eP[i];
         if (slide) { w.magA = [w.magA[0] - w.up[0] * slide, w.magA[1] - w.up[1] * slide, w.magA[2]]; w.magB = [w.magB[0] - w.up[0] * slide, w.magB[1] - w.up[1] * slide, w.magB[2]]; }
         if (!(S.ammo[i] > 0)) unload(w);
@@ -2071,9 +2100,9 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
       var fromChest = function (fw, up2, right) { return [chest[0] + f[0] * fw + u[0] * up2, chest[1] + f[1] * fw + u[1] * up2, chest[2] + right]; };
       if (gA > 0.01) {
         // on guard: lead (left) fist out in front of the chin, rear fist by the jaw; blocking pulls both in and up
-        var bk = clamp(S.block.x, 0, 1);
-        HO[0] = { p: fromChest(lerp(0.17, 0.15, bk), lerp(0.03, 0.12, bk), 0.08), k: gA, pole: [-0.2, -1, 0.5] };
-        HO[1] = { p: fromChest(lerp(0.27, 0.20, bk), lerp(0.05, 0.13, bk), -0.09), k: gA, pole: [-0.2, -1, -0.5] };
+        var bk = clamp(S.block.x, 0, 1), th0 = ch.bulk ? Math.max(0, ch.bulk.front - 0.10) : 0;
+        HO[0] = { p: fromChest(lerp(0.17, 0.15, bk) + th0, lerp(0.03, 0.12, bk), 0.08), k: gA, pole: [-0.2, -1, 0.5] };
+        HO[1] = { p: fromChest(lerp(0.27, 0.20, bk) + th0, lerp(0.05, 0.13, bk), -0.09), k: gA, pole: [-0.2, -1, -0.5] };
         if (an === 'punch') {
           var ph = act.hand, PT = act.target ? unturn(B.toL(act.target)) : fromChest(0.62, 0.06, 0);
           sd2 = ph === 0 ? 1 : -1;
@@ -2126,7 +2155,7 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
       if (tk && ih < 0) ih = tk.hand = hold[0] ? 1 : hold[1] ? 0 : B.toL(tk.at)[2] >= 0 ? 0 : 1;      // the hand that is free (of two that are full, the one that only steadies); of two free ones the nearer
       if (ih >= 0) {
         sd2 = ih === 0 ? 1 : -1;
-        var keep = fromChest(0.20, -0.33, sd2 * 0.15), hp3 = keep, hk3 = 1;       // where it is carried: in front of the hip, level
+        var keep = fromChest(ch.bulk ? Math.max(0.20, ch.bulk.front + 0.07) : 0.20, -0.33, sd2 * 0.15), hp3 = keep, hk3 = 1;       // where it is carried: in front of the hip, level
         if (tk) {
           var there = unturn(B.toL(tk.at)), bk3 = tk.got == null ? 0 : smooth(0, tk.back, tk.t - tk.got);
           if (an === 'take') {
@@ -2200,10 +2229,10 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
       var gz = W * 0.6 * (ch.human ? eh : e) * (1 - gA) + 0.3 * B.idle * idleNoise(S.t, B.P, 5.0);
       /* The head: it goes round with the aim, not with the shoulders' swing (a sixth of that is left in it), and looks
          where the person looks. pose.gaze is the way the face points, pose.look where the eyes do. */
-      var LK = null, hyw = tws, hpt = gz, eyw = tws, ept = gz;
+      var LK = null, hyw = tws - bt, hpt = gz, eyw = tws - bt, ept = gz;
       if (ch.human && B.om != null) {
         LK = lookTick(S, ch, inp, st, dt, { run: gp.run, moving: gp.moving, om: S.om, free: (1 - eh * S.aimK) * (1 - gA) * (an ? 0.3 : 1), from: head, target: inp.look ? B.toL(inp.look) : null });
-        hyw = tws - 0.84 * tg + LK.head[0].x; hpt = gz + LK.head[1].x + 0.05 * hb.chin; eyw = tws - tg + LK.eye[0]; ept = gz + LK.eye[1];
+        hyw = tws - bt - 0.84 * tg + LK.head[0].x; hpt = gz + LK.head[1].x + 0.05 * hb.chin; eyw = tws - bt - tg + LK.eye[0]; ept = gz + LK.eye[1];
       }
       pose.chest = chest; pose.head = head; pose.gaze = twd([Math.cos(hpt), Math.sin(hpt), 0], hyw); pose.look = twd([Math.cos(ept), Math.sin(ept), 0], eyw); pose.hside = twd([0, 0, 1], hyw);
       pose.arms = arms; pose.props = props; pose.u = u; pose.f = twd(f, tws); pose.side = twd([0, 0, 1], tws);
@@ -2826,7 +2855,7 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
     var kit = heldKit(S, ch), props = [];
     if (kit) for (i = 0; i < kit.props.length; i++) {
       var pl = mixPlace(stowPlace(kit.props[i], i, root, u, f, chest[2]), readyPlace(kit.props[i], i, chest, u, f, 0, 0, ch), S.armed.x);
-      var w = propAt(kit.props[i], pl.o, pl.th, pl.z); w.stow = 1 - S.armed.x; if (!(S.ammo[i] > 0)) unload(w); props.push(w);
+      var w = propAt(kit.props[i], pl.o, pl.th, pl.z, pl.yaw, ch.bulk && ch.bulk[kit.props[i]] ? ch.bulk[kit.props[i]].fore : 0); w.stow = 1 - S.armed.x; if (!(S.ammo[i] > 0)) unload(w); props.push(w);
     }
     S.local = {
       kind: 'biped', heading: S.h, root: root, pitch: 0, lean: lean, legs: legs, crouch: 0, pack: 0, chest: chest, head: head,
@@ -2901,7 +2930,7 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
     var kit = heldKit(S, ch), props = [];
     if (kit) for (i = 0; i < kit.props.length; i++) {
       var pl = mixPlace(stowPlace(kit.props[i], i, root, u, f, 0), readyPlace(kit.props[i], i, chest, u, f, 0, 0, ch), S.armed.x);
-      var w = propAt(kit.props[i], pl.o, pl.th, pl.z); w.stow = 1 - S.armed.x; if (!(S.ammo[i] > 0)) unload(w); props.push(w);
+      var w = propAt(kit.props[i], pl.o, pl.th, pl.z, pl.yaw, ch.bulk && ch.bulk[kit.props[i]] ? ch.bulk[kit.props[i]].fore : 0); w.stow = 1 - S.armed.x; if (!(S.ammo[i] > 0)) unload(w); props.push(w);
     }
     S.x = root[0]; S.y = root[1]; S.lastY = S.y;
     var wr = l2w(S.ladFrame, [root[0], 0, 0]); S.px = wr[0]; S.pz = wr[2];
@@ -3003,7 +3032,7 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
     var kit = heldKit(S, ch), props = [];
     if (kit) for (i = 0; i < kit.props.length; i++) {
       var pl = mixPlace(stowPlace(kit.props[i], i, root, u, f, 0), readyPlace(kit.props[i], i, chest, u, f, 0, 0, ch), S.armed.x);
-      var w = propAt(kit.props[i], pl.o, pl.th, pl.z); w.stow = 1 - S.armed.x; if (!(S.ammo[i] > 0)) unload(w); props.push(w);
+      var w = propAt(kit.props[i], pl.o, pl.th, pl.z, pl.yaw, ch.bulk && ch.bulk[kit.props[i]] ? ch.bulk[kit.props[i]].fore : 0); w.stow = 1 - S.armed.x; if (!(S.ammo[i] > 0)) unload(w); props.push(w);
     }
     S.local = { kind: 'biped', heading: S.h, root: root, pitch: 0, lean: pit, legs: legs, crouch: 0, pack: 0, chest: chest, head: head,
       gaze: [Math.cos(0.25 * tread), Math.sin(0.25 * tread), 0], arms: arms, u: u, f: f, props: props, swim: true };
@@ -3624,6 +3653,7 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
     if (S.wear) { inp = api.soar.before(S, ch, inp, env, dt); if (S.mode === 'soar') { api.soar.step(S, ch, inp, st, env, dt); return S.pose; } }
     if (S.lost) inp = api.fall.rise.without(S, ch, inp, env, dt);      // (what he dropped still lies there)
     if (api.fall) S.asked = { inp: inp, st: st };      // (what a body was at when it was knocked down)
+    if ((env.things || env.friction) && ch.human && api.stumble && S.mode === 'ground') { inp = api.stumble.before(S, ch, inp, env, dt); st = api.stumble.style(S, st); if (S.mode === 'fall') { api.fall.step(S, ch, inp, st, env, dt); return S.pose; } } else if (S.path) S.path = null;
     if (S.shove) { inp = api.fall.before(S, ch, inp, env, dt); if (S.mode === 'fall') { api.fall.step(S, ch, inp, st, env, dt); return S.pose; } }
     if (ch.fish) { stepFish(S, ch, inp, st, env, dt); return S.pose; }
     if (ch.worm) { stepWorm(S, ch, inp, st, env, dt); return S.pose; }
@@ -3637,6 +3667,7 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
     else if (S.mode === 'ride') stepRide(S, ch, inp, st, env, dt);
     else if (S.mode === 'ladder') stepLadder(S, ch, inp, st, env, dt);
     else stepGround(S, ch, inp, st, env, dt);
+    if (S.path && S.mode === 'ground') api.stumble.after(S, ch, inp, env, dt);
     if (S.lost) api.fall.rise.after(S, ch, inp, env, dt);
     if (S.wear) api.soar.after(S, ch, inp, st, env, dt);
     return S.pose;
@@ -3658,7 +3689,7 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
     G: G, CHARACTERS: CHARACTERS, createState: createState, setSeed: setSeed, step: step, enterLadder: enterLadder, leaveLadder: leaveLadder, stand: stand, place: place, enterSwim: enterSwim, leaveSwim: leaveSwim, enterFly: enterFly, leaveFly: leaveFly, grabLedge: grabLedge, mountUp: mountUp, dismount: dismount,
     // the numeric kernel on its own, for the ports in other languages to be checked against
     kernel: { clamp: clamp, lerp: lerp, frac: frac, smooth: smooth, decay: decay, spring: spring, ease: ease, idleNoise: idleNoise, idlePeriod: idlePeriod, gaitParams: gaitParams, reachChain: reachChain }, frameOf: frameOf, l2w: l2w, w2l: w2l, wrapPi: wrapPi,
-    blendPose: blendPose, ik2: ik2, PROPS: PROPS, KITS: KITS, kitFits: kitFits, kitsOf: kitsOf, CRATE: CRATE, PUNCH: PUNCH, SWINGS: SWINGS, lob: lob, startReload: startReload, LAD_PH: LAD_PH, LAD_DUTY: LAD_DUTY, idlePeriod: idlePeriod
+    blendPose: blendPose, bulk: bulk, ik2: ik2, PROPS: PROPS, KITS: KITS, kitFits: kitFits, kitsOf: kitsOf, CRATE: CRATE, PUNCH: PUNCH, SWINGS: SWINGS, lob: lob, startReload: startReload, LAD_PH: LAD_PH, LAD_DUTY: LAD_DUTY, idlePeriod: idlePeriod
   };
   return api;
 });

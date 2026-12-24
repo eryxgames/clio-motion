@@ -2,7 +2,7 @@
 /* Model Stage: a model from elsewhere (.glb, with a skeleton) moved live by the motion core. */
 (function () {
   'use strict';
-  var M = MotionCore, R = GaitRig, G = ClioGlb, B = GaitBake(M, R), Models = ClioModel(M, G), Fall = ClioFall(M), Rise = ClioRise(M), Props = ClioProps(M), Wings = ClioWings(M), Winged = ClioWinged(M, Wings);
+  var M = MotionCore, R = GaitRig, G = ClioGlb, B = GaitBake(M, R), Models = ClioModel(M, G), Fall = ClioFall(M), Rise = ClioRise(M), Stumble = ClioStumble(M), Props = ClioProps(M), Wings = ClioWings(M), Winged = ClioWinged(M, Wings);
   function $(id) { return document.getElementById(id); }
   function clamp(x, a, b) { return x < a ? a : x > b ? b : x; }
   function note(t, bad) { $('note').textContent = t; $('note').classList.toggle('bad', !!bad); }
@@ -125,8 +125,24 @@
   }
 
   // ------------------------------------------------------------- who is on the stage
-  var set = { speed: 1.4, steer: 0, life: 1, crouch: 0, high: 0.6, wear: '', n: 1, show: 'model', kit: 'hands', seed: 7, watch: true, slow: false, paused: false, down: false, bones: false, blow: { push: 220, from: 'front', at: 'chest', out: false, up: true, way: '', pace: 1 } }, env = { terrain: height }, tr = null, tr2 = null, cast = [], STYLE = { bounce: 1, stride: 1, arm: 1, lean: 1, step: 1, snap: 0.3, life: 1 };
+  var set = { speed: 1.4, steer: 0, life: 1, crouch: 0, high: 0.6, wear: '', n: 1, show: 'model', kit: 'hands', seed: 7, watch: true, slow: false, paused: false, down: false, bones: false, blow: { push: 220, from: 'front', at: 'chest', out: false, up: true, way: '', pace: 1 }, way: '', heed: 0.3 }, env = { terrain: height }, tr = null, tr2 = null, cast = [], STYLE = { bounce: 1, stride: 1, arm: 1, lean: 1, step: 1, snap: 0.3, life: 1 };
   var cam = { yaw: 0.75, pit: 0.12, dist: 3.6, at: [0, 0.9, 0], dt: 0 };
+  /* What lies in his way: things to fall over and places to slip on, one after another, laid a few steps ahead of him as he
+     goes. Whether he sees them is his affair (heed). */
+  var field = { things: [], wet: [], seen: [], went: 0, next: 0, n: 0, last: null };
+  function clearField() { field = { things: [], wet: [], seen: [], went: 0, next: 1.2, n: 0, last: null }; }
+  function strew(S) {
+    if (!set.way || beast()) { env.things = env.friction = null; if (field.n) clearField(); return; } var i, at = [S.px, S.pz], g = 1;
+    if (!env.things || env.things !== field.things) { env.things = field.things; env.friction = function (x, z) { for (var i = 0; i < field.wet.length; i++) { var w = field.wet[i], a = x - w.x, b = z - w.z; if (a * a + b * b < w.r * w.r) return w.friction; } return 0.7; }; }
+    if (field.last) field.went += Math.hypot(at[0] - field.last[0], at[1] - field.last[1]); field.last = at; if (S.mode !== 'ground' || field.went < field.next) return;
+    var n = field.n++, r = Math.abs(Math.sin(12.9898 * (n + 1) + 78.233 * set.seed) * 43758.5453) % 1, r2 = Math.abs(Math.sin(39.346 * (n + 1) + 11.135 * set.seed) * 24634.6345) % 1, wet = set.way === 'wet' || set.way === 'both' && (n + set.seed) % 2 === 1, ahead = 3.0 + 0.55 * S.v, h = S.h, x = at[0], z = at[1], om = Math.abs(S.om) > 0.02 ? S.om : 0;
+    for (i = 0; i < 12; i++) { h += om * ahead / Math.max(S.v, 0.4) / 12; x += Math.cos(h) * ahead / 12; z += Math.sin(h) * ahead / 12; }
+    var kind = wet ? ['ice', 'puddle'][Math.floor(2 * r)] : ['log', 'crate', 'kerb', 'stone'][Math.floor(4 * r)], side = kind === 'stone' ? 0.10 : 0.25 * (r2 - 0.5), D = wet ? Props.WET[kind] : Props.LIES[kind]; x -= Math.sin(h) * side; z += Math.cos(h) * side; var yaw = h + 0.5 * (r2 - 0.5);
+    if (wet) { field.wet.push({ x: x, z: z, r: D.r, friction: D.friction }); if (field.wet.length > 4) field.wet.shift(); }
+    else { var slot = field.things.length < 6 ? field.things.length : field.turn = ((field.turn == null ? -1 : field.turn) + 1) % 6; field.things[slot] = { at: [x, z], size: D.size, yaw: yaw }; }
+    field.seen.push({ kind: kind, x: x, z: z, yaw: yaw }); if (field.seen.length > 9) field.seen.shift(); field.next = field.went + ahead + 2.2 + 2.0 * r2;
+  }
+  function scenery() { return field.seen.map(function (o) { var c = Math.cos(o.yaw), s = Math.sin(o.yaw); return { kind: o.kind, part: 'scene', m: [c, 0, s, 0, 0, 1, 0, 0, -s, 0, c, 0, o.x, height(o.x, o.z), o.z, 1] }; }); }
   function person(k) {
     var ch = model ? model.character : M.CHARACTERS[M.KITS[set.kit].civil || set.kit === 'hands' ? 'person' : 'soldier'], S = M.createState(ch, env); M.setSeed(S, set.seed + 31 * k);
     var side = k ? Math.ceil(k / 2) * (k % 2 ? 1 : -1) : 0, apart = beast() ? 1.1 * tallNow() * 1.3 : 1, at = set.n === 5 ? GROUP[k] : [k ? -0.35 * Math.abs(side) - 0.4 * (k % 3) : 0, side * 0.95]; at = [at[0] * apart, at[1] * apart]; M.place(S, ch, env, at[0], at[1], 0);
@@ -135,7 +151,7 @@
   }
   var GROUP = [[0, 0], [-0.45, 0.98], [-0.2, -0.95], [-1.55, 0.46], [-1.35, -0.52]];
   // a troupe: the people, what is asked of them next, and what lies ready to be taken. A film may need two of them
-  function troupe(life) { var t = { cast: [], once: {}, guardT: 0, punches: [], table: null, life: life, acc: 0 }, k; for (k = 0; k < set.n; k++) t.cast.push(person(k)); return t; }
+  function troupe(life) { clearField(); var t = { cast: [], once: {}, guardT: 0, punches: [], table: null, life: life, acc: 0 }, k; for (k = 0; k < set.n; k++) t.cast.push(person(k)); return t; }
   function recast() { tr = troupe(null); cast = tr.cast; tr2 = null; set.down = false; land.at = null; sync(); }
   // what a foley artist would mark: every foot as it lifts and lands, and whatever else the core reports, at the moment it happens
   function hear(t, k, S, dt) {
@@ -151,7 +167,7 @@
     });
   }
   function step(t, dt) {
-    var life = t.life == null ? set.life : t.life, once = t.once; STYLE.life = life;
+    var life = t.life == null ? set.life : t.life, once = t.once; STYLE.life = life; if (t === tr || !tr || filming) strew(t.cast[0].S); if (set.way) t.cast.forEach(function (c) { if (c.S.path || !c.S.minds) Stumble.mind(c.S, { heed: set.heed, up: set.blow.up ? 0.7 : false, rise: again() }); });
     t.cast.forEach(function (c, k) {
       var S = c.S, lead = t.cast[0].S, inp = { speed: set.speed * c.pace, steer: k ? 0 : set.steer, crouch: set.crouch, kit: M.kitFits(c.ch, set.kit) ? set.kit : 'hands', armed: c.ch.id === 'soldier' }, e;
       if (k) { var hc = Math.cos(lead.h), hs = Math.sin(lead.h), lat = -(S.px - lead.px) * hs + (S.pz - lead.pz) * hc, ahead = (S.px - lead.px) * hc + (S.pz - lead.pz) * hs; inp.heading = lead.h + clamp((c.home - lat) * 0.35, -0.5, 0.5); if (set.speed > 0.05) inp.speed *= clamp(1 - 0.12 * (ahead - c.back), 0.85, 1.15); }
@@ -182,7 +198,7 @@
   function capsule(d, q, s) { var b = q.b || q.a, n = parseInt(q.col.slice(1), 16); d.push(q.a[0] * s, q.a[1] * s, q.a[2] * s, q.r * s, b[0] * s, b[1] * s, b[2] * s, 0, Math.pow((n >> 16 & 255) / 255, 2.2), Math.pow((n >> 8 & 255) / 255, 2.2), Math.pow((n & 255) / 255, 2.2)); }
   // the things in the hands: each kind is sent to the card once
   var things3 = {}; function thing(kind, part) {
-    var k = kind + part; if (things3[k]) return things3[k]; var q = Props.mesh(kind)[part], vao = gl.createVertexArray(), D = new Float32Array(q.c.length / 3 * 4), i; for (i = 0; i < D.length / 4; i++) { D[4 * i] = q.c[3 * i]; D[4 * i + 1] = q.c[3 * i + 1]; D[4 * i + 2] = q.c[3 * i + 2]; D[4 * i + 3] = 1; }
+    var k = kind + part; if (things3[k]) return things3[k]; var q = part === 'scene' ? Props.scene(kind) : Props.mesh(kind)[part], vao = gl.createVertexArray(), D = new Float32Array(q.c.length / 3 * 4), i; for (i = 0; i < D.length / 4; i++) { D[4 * i] = q.c[3 * i]; D[4 * i + 1] = q.c[3 * i + 1]; D[4 * i + 2] = q.c[3 * i + 2]; D[4 * i + 3] = 1; }
     gl.bindVertexArray(vao); attr(0, q.p, 3, gl.FLOAT); attr(1, q.n, 3, gl.FLOAT); attr(3, D, 4, gl.FLOAT); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, q.i, gl.STATIC_DRAW); gl.bindVertexArray(null); return things3[k] = { vao: vao, n: q.i.length };
   }
   function drawThings(p, dep, who, show) {
@@ -210,7 +226,7 @@
       // a creature's plain body: a rod for each of its bones
       var mv = model ? model.pose(c.pose, S) : null; if (beast()) model.animated.forEach(function (i) { var ends = model.nodes[i].children, a = mv.t[i]; ends.forEach(function (e) { if (/^Model$/.test(model.nodes[e].name)) return; var leg = /^Leg/.test(model.nodes[i].name); capsule(bod, { a: a, b: mv.t[e], r: (leg ? 0.055 : /^(Hips|Spine|Chest|Body)/.test(model.nodes[i].name) && !/^Leg/.test(model.nodes[e].name) ? 0.13 : 0.045) * model.character.L, col: leg ? '#d8602a' : '#8d9a93' }, s); }); });
       else R.buildPrims(c.pose, c.ch, { flash: false }).forEach(function (q) { if (!q.fx && !(/^prop\d/.test(q.g) && c.pose.props)) capsule(/prop|gun|case|carry|item|kit|weapon|grenade/.test((q.part || '') + ' ' + (q.of || '') + ' ' + q.g) ? held : bod, q, s); });
-      return { scale: s, x: (S.px + ahead * Math.cos(S.h)) * s, y: (S.mode === 'wings' && S.air ? S.air.y - 0.86 * tallNow() : Math.max(height(S.px, S.pz), S.mode === 'soar' ? c.pose.root[1] - 1.02 * c.ch.L : -1e9) - (S.mode === 'fall' || S.mode === 'rise' ? 0.34 * clamp(1 - (c.pose.root[1] - height(S.px, S.pz)) / (0.95 * c.ch.L), 0, 1) : 0)) * s, z: (S.pz + ahead * Math.sin(S.h)) * s, body: new Float32Array(bod), held: new Float32Array(held), m: mv, things: Props.places(c.pose.props), wings: S.wear && c.wings ? c.wings.map(function (w) { return { kind: w.form.kind, p: w.p, n: w.n }; }) : null, hand: hq ? [hq[0] * s, hq[1] * s, hq[2] * s] : null };
+      return { scale: s, x: (S.px + ahead * Math.cos(S.h)) * s, y: (S.mode === 'wings' && S.air ? S.air.y - 0.86 * tallNow() : Math.max(height(S.px, S.pz), S.mode === 'soar' ? c.pose.root[1] - 1.02 * c.ch.L : -1e9) - (S.mode === 'fall' || S.mode === 'rise' ? 0.34 * clamp(1 - (c.pose.root[1] - height(S.px, S.pz)) / (0.95 * c.ch.L), 0, 1) : 0)) * s, z: (S.pz + ahead * Math.sin(S.h)) * s, body: new Float32Array(bod), held: new Float32Array(held), m: mv, things: Props.places(c.pose.props).concat(k ? [] : scenery()), wings: S.wear && c.wings ? c.wings.map(function (w) { return { kind: w.form.kind, p: w.p, n: w.n }; }) : null, hand: hq ? [hq[0] * s, hq[1] * s, hq[2] * s] : null };
     });
   }
   function capsuleData(who, show) {
@@ -318,6 +334,8 @@
   var segs = [];
   seg('pace', function () { return beast() ? { 0: 0, 0.35: 1.4, 0.65: 2.6, 1: 3.8 }[Math.round(100 * set.speed / model.character.vmax) / 100] : set.speed; }, function (v) { set.speed = beast() ? { 0: 0, 1.4: 0.35, 2.6: 0.65, 3.8: 1 }[+v] * model.character.vmax : +v; if (set.down) up(); });
   seg('ground', function () { return land.kind; }, function (v) { land.kind = v; recast(); });
+  seg('way', function () { return set.way; }, function (v) { set.way = v; clearField(); if (v && land.kind === 'stairs') { land.kind = 'flat'; recast(); } if (v && set.speed < 0.3) set.speed = 1.4; });
+  $('heed').addEventListener('input', function () { set.heed = +this.value; sync(); }); segs.push(function () { $('heed').value = set.heed; $('heedOut').textContent = set.heed < 0.05 ? 'never' : set.heed > 0.95 ? 'always' : Math.round(100 * set.heed) + '%'; $('heedRow').hidden = !set.way; });
   seg('many', function () { return set.n; }, function (v) { set.n = +v; cam.dist = set.n > 6 ? 9 : set.n > 1 ? 5.6 : 3.6; recast(); });
   seg('show', function () { return set.show; }, function (v) { set.show = v; });
   // a soldier's weapons need a soldier: the same model made into a character once more, from the other body

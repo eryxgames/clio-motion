@@ -182,7 +182,7 @@
     function peak(b) { var m = 0, i; for (i = 0; i < b.length; i++) m = Math.max(m, Math.abs(b[i])); return m; }
     function bubble(o, at, a, g, r) { var f = 3.26 / a, d = 0.13 / a + 0.0072 * Math.pow(a, -1.5), n = Math.min(Math.round(5 / d * SR), o.length), s = Math.round(at * SR), ph = 0, up = 0.1 * r() * d, i; for (i = 0; i < n && s + i < o.length; i++) { var t = i / SR; ph += f * (1 + up * t) / SR; o[s + i] += g * Math.min(1, i / 40) * Math.sin(TAU * ph) * Math.exp(-d * t); } }
     // what the core's other events sound like: [sound, dB against a step]
-    var DEEDS = { impact: ['blow', 5], hit: ['blow', 5], strike: ['blow', 3], fall: ['flop', 6], drop: ['blow', 3], punch: ['whoosh', -9], throw: ['whoosh', -10], knock: ['blow', 5], jump: ['swing', -12], grab: ['pat', -12], take: ['pat', -12], grip: ['pat', -14], fetched: ['clatter', -13], place: ['knock', -8], putdown: ['knock', -8], splash: ['splash', 2] };
+    var DEEDS = { impact: ['blow', 5], hit: ['blow', 5], strike: ['blow', 3], fall: ['flop', 6], drop: ['blow', 3], punch: ['whoosh', -9], throw: ['whoosh', -10], knock: ['blow', 5], jump: ['swing', -12], grab: ['pat', -12], take: ['pat', -12], grip: ['pat', -14], fetched: ['clatter', -13], slip: ['whoosh', -13], place: ['knock', -8], putdown: ['knock', -8], splash: ['splash', 2] };
     var MANY = 6, TIMES = [0.1, 0.14, 0.2, 0.28, 0.4, 0.56, 0.8, 1.1, 1.6, 2.2, 3.1];
 
     function make(o) {
@@ -259,6 +259,9 @@
           if (dB3 > -30) { out.push(event(m, key3, dB3, 'deeds', g)); if (P[0] === 'flop' && !hardFloor.test(fl)) out.push(event(m, keyOf('floor', fl, false, 0), dB3 - 4, 'deeds', g)); }
         } else if (m.type === 'unfold' || m.type === 'fold') {
           var opens = m.type === 'unfold', wz = event(m, m.cover === 'feathers' ? opens ? 'riffle/0.4' : 'riffle/0.56' : 'skin', (opens ? -6 : -12) - (m.cover === 'feathers' ? 0 : 1), 'deeds', g); out.push(wz); if (opens) { var ws = event(m, 'wing/0.28', -10, 'deeds', g); ws.t += 0.05; out.push(ws); }
+        } else if (m.type === 'trip') {
+          // the toe against it, and the sole that scrapes on
+          out.push(event(m, 'knock', 1 + 20 * Math.log(clamp((m.hard || 2) / 3, 0.3, 1.6)) / Math.LN10, 'deeds', g)); var sc = event(m, keyOf('floor', fl, false, 0), -4 + FLOORS[fl], 'deeds', g); sc.t += 0.03; out.push(sc);
         } else if (m.type === 'alight') {
           // both feet, one just after the other
           [0, 1].forEach(function (q, e) { var la = event(m, keyOf('floor', fl, false, e % VOICES), 1 + FLOORS[fl], 'steps', g); la.t += 0.045 * e; out.push(la); });
