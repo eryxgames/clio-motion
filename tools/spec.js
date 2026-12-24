@@ -67,7 +67,7 @@ fs.writeFileSync(path.join(dir, '..', 'python', 'clio_motion', 'characters.json'
       + (fz ? [fz.amp, fz.wave, fz.stride, fz.deep, fz.wide, fz.tail, fz.fin, fz.burst, fz.idle] : [0, 0, 0, 0, 0, 0, 0, 0, 0]).map(num).join(', ') + ',');
     out.push('    ' + (wz ? 1 : 0) + ', ' + (wz ? wz.n : 0) + ', ' + (wz ? wz.side : 0) + ', ' + (wz ? [wz.thick, wz.waves, wz.amp, wz.head, wz.strike] : [0, 0, 0, 0, 0]).map(num).join(', ') + ', '
       + (bz2 ? 1 : 0) + ', ' + (bz2 ? [bz2.r, bz2.stiff, bz2.damp, bz2.give, bz2.hop] : [0, 0, 0, 0, 0]).map(num).join(', ') + ', '
-      + (c.human ? 1 : 0) + ', ' + num(c.tall || 0) + ', ' + num(c.loose || 0) + ', 0, 0, 0 },');
+      + (c.human ? 1 : 0) + ', ' + num(c.tall || 0) + ', ' + num(c.loose || 0) + ', 0, 0, 0, 0.0, 0.0, 0.0, 0 },');
   });
   out.push('};', '', 'int cm_character_count(void) { return (int)(sizeof CHARACTERS / sizeof CHARACTERS[0]); }',
     'const cm_character *cm_character_at(int i) { return i >= 0 && i < cm_character_count() ? &CHARACTERS[i] : 0; }',

@@ -84,7 +84,7 @@ def ground_from(obj, floor=None):
 class Body:
     """One body of the library and the armature that shows it."""
 
-    def __init__(self, arm, character=None, ground=None, water=None, style=None, x=0.0, z=0.0, heading=0.0):
+    def __init__(self, arm, character=None, ground=None, water=None, style=None, x=0.0, z=0.0, heading=0.0, manner=None, much=1.0, things=None):
         cm = self.cm = package()
         self.arm = arm
         rig = json.loads(arm[RIG_KEY]) if arm.get(RIG_KEY) else {}
@@ -97,7 +97,10 @@ class Body:
         self.ground = ground or (lambda x, z=0.0: 0.0)
         self.water = water
         self.style = dict(style or cm.STYLE)
+        if things:                                      # {"rifle": {the numbers that differ}}: a gun of its own in the hands
+            self.ch = dict(self.ch, things=dict(things))
         self.S = cm.create_state(self.ch, self.ground)
+        cm.manner(self.S, manner, much)
         if x or z or heading:
             cm.place(self.S, self.ch, self.ground, x, z, heading)
         self.pose = self.sk = None
@@ -187,9 +190,10 @@ class Fast(Body):
             who.apply(frame)
 
     ground: a mesh object, or ground(x, z); it is read once, on a grid of `cell` metres over `area` (x0, z0, x1, z1 in the
-    library's axes; left out: the object's own size, or 20 m about the origin).  events: dictionaries with type, pos ..."""
+    library's axes; left out: the object's own size, or 20 m about the origin).  manner, much, things: as Person's.  events: dictionaries with type, pos ..."""
 
-    def __init__(self, arm, character=None, ground=None, area=None, cell=0.1, style=None, seed=0, heed=0.0, steady=1.0, up=None, x=0.0, z=0.0, heading=0.0):
+    def __init__(self, arm, character=None, ground=None, area=None, cell=0.1, style=None, seed=0, heed=0.0, steady=1.0, up=None, x=0.0, z=0.0, heading=0.0,
+                 manner=None, much=1.0, things=None):
         cm = self.cm = package()
         from clio_motion import native
         if native.load() is None:
@@ -202,6 +206,10 @@ class Fast(Body):
         self.ch, self.kit, self.up = cm.characters()[name], rig.get("kit"), up
         self.body = native.Body(name, style)
         self.body.life((style or {}).get("life", 1.0 if self.ch.get("human") else 0.0), seed)
+        if manner:
+            self.body.manner(manner, much)
+        for k, v in (things or {}).items():
+            self.body.thing(k, **v)
         self.body.minds(heed, steady, up)
         if ground is not None:
             if not callable(ground):
@@ -340,10 +348,12 @@ class Person(Body):
             who.step({"speed": 1.4}, 1 / 30)          # metres a second in the scene
             who.apply(frame)
 
-    seed: whose ways of moving these are (0: the average person's).  style: as for Body; style["life"] is 1 if left out.
+    seed: whose ways of moving these are (0: the average person's).  style: as for Body; style["life"], style["weight"] (how
+    much of what is carried is felt) and style["ease"] (the breaks taken out of the movement) are 1 if left out.
+    manner: "man", "woman", "trained man", "trained woman"; much: how much of it.  things: numbers of guns and cases of its own.
     base: "person", or "soldier" for one who stands like a soldier.  roles: see model.fit."""
 
-    def __init__(self, arm, ground=None, style=None, seed=0, base="person", kit="hands", roles=None):
+    def __init__(self, arm, ground=None, style=None, seed=0, base="person", kit="hands", roles=None, manner=None, much=1.0, things=None):
         cm = self.cm = package()
         from clio_motion import model
         self.arm, self.time, self.events, self.pose, self.sk = arm, 0.0, [], None, None
@@ -360,14 +370,17 @@ class Person(Body):
         self.ch, self.names = self.fit.character, [b.name for b in bones]
         self.parents = [p for _, p in nodes]
         self.kit = kit if kit in cm.KITS and cm.kit_fits(self.ch, kit) else "hands"
-        self.style = dict(cm.STYLE, **dict({"life": 1}, **(style or {})))
+        self.style = dict(cm.STYLE, **dict({"life": 1, "weight": 1, "ease": 1}, **(style or {})))
         f = self.fit
         c = [Vector(a) * f.scale for a in f.axes]                  # the character's axes in the scene
         self.frame = Matrix(((c[0].x, c[1].x, c[2].x, f.origin[0]), (c[0].y, c[1].y, c[2].y, f.origin[1]), (c[0].z, c[1].z, c[2].z, f.origin[2]), (0, 0, 0, 1)))
         self._rest = [mw @ b.matrix_local for b in bones]
         self._local = [b.matrix_local.copy() for b in bones]
         self.water, self.ground = None, self._ground(ground)
+        if things:
+            self.ch = f.character = dict(self.ch, things=dict(things))
         self.S = f.state(self.ground, seed)
+        cm.manner(self.S, manner, much)
         self._quat = {}
         self.moved = {i for i in ([f.bones["hips"], f.bones["head"]] + f.bones["spine"] + f.bones["neck"] + f.bones["eyes"]
                                   + [leg.get(k) for leg in f.bones["leg"] for k in ("upper", "lower", "foot", "toe")]

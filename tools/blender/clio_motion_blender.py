@@ -698,6 +698,11 @@ class CLIO_OT_move_person(bpy.types.Operator):
     seconds: bpy.props.FloatProperty(name="Seconds", default=6, min=0.2, max=120)
     life: bpy.props.FloatProperty(name="Life", default=1, min=0, max=1, description="How much one step differs from the next, and how much the person looks about")
     person: bpy.props.IntProperty(name="Person", default=7, min=0, description="Whose ways of moving: another number, another person")
+    manner: bpy.props.EnumProperty(name="Walks like", default="NONE", items=(
+        ("NONE", "Anybody", "The average person"), ("man", "A man", ""), ("trained man", "A trained man", "Chest out, feet apart, the arms held off the sides, long strides"),
+        ("woman", "A woman", ""), ("trained woman", "A trained woman", "")))
+    much: bpy.props.FloatProperty(name="How much", default=1, min=0, max=1.5, description="0.5: half way from the average person")
+    ease: bpy.props.FloatProperty(name="Smoothing", default=1, min=0, max=1, description="Takes the breaks out of the movement: an offset that wears off, nothing comes late")
 
     @classmethod
     def poll(cls, context):
@@ -713,7 +718,7 @@ class CLIO_OT_move_person(bpy.types.Operator):
         sc = context.scene
         try:
             arm.data.pose_position = "POSE"
-            who = live.Person(arm, ground=ground, seed=self.person, style={"life": self.life})
+            who = live.Person(arm, ground=ground, seed=self.person, style={"life": self.life, "ease": self.ease}, manner=None if self.manner == "NONE" else self.manner, much=self.much)
         except ValueError as e:
             self.report({"ERROR"}, str(e))
             return {"CANCELLED"}

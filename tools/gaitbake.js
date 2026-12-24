@@ -37,10 +37,15 @@ for (let i = 0; i < args.length; i++) {
   else if (a === '--check') opt.check = true;
   else if (a === '--fit') opt.fit = args[++i];
   else if (a === '--seed') opt.seed = +args[++i];
+  else if (a === '--manner') opt.manner = args[++i];
+  else if (a === '--much') opt.much = +args[++i];
+  else if (a === '--weight') opt.weight = +args[++i];
   else if (a === '--names') opt.names = args[++i];
   else if (a === '--figure') opt.figure = true;
   else if (a[0] !== '-') who = a;
 }
+if (opt.manner && !M.MANNERS[opt.manner]) { console.error('--manner is one of: ' + Object.keys(M.MANNERS).join(', ')); process.exit(1); }
+const style = opt.weight ? { bounce: 1, stride: 1, arm: 1, lean: 1, step: 1, snap: 0.3, weight: opt.weight } : undefined;
 if (opt.figure || opt.fit) {
   const G = require('../js/glb.js'); fs.mkdirSync(opt.out, { recursive: true });
   if (opt.figure) { const b = require('../js/figure.js')(G)({ names: opt.names }), f = path.join(opt.out, 'figure.glb'); fs.writeFileSync(f, b); console.log(f + ': ' + Math.round(b.length / 1024) + ' KB'); process.exit(0); }
@@ -48,7 +53,7 @@ if (opt.figure || opt.fit) {
   try {
     const m = require('../js/model.js')(M, G).open(fs.readFileSync(opt.fit), { base: M.CHARACTERS[who] ? who : 'person' }), kit = opt.kit && M.kitFits(m.character, opt.kit) ? opt.kit : 'hands';
     console.log(path.basename(opt.fit) + ': ' + m.height.toFixed(2) + ' m tall, bones found by their ' + (m.byShape ? 'places' : 'names') + (m.missing.length ? '; not found: ' + m.missing.join(', ') : ''));
-    const clips = m.record(B, { frames: opt.frames === 8 ? 24 : opt.frames, fps: 24, clips: opt.clips, kit: kit, seed: opt.seed }), out = m.bake(clips), f = path.join(opt.out, path.basename(opt.fit).replace(/\.glb$/i, '') + '_clio.glb');
+    const clips = m.record(B, { frames: opt.frames === 8 ? 24 : opt.frames, fps: 24, clips: opt.clips, kit: kit, seed: opt.seed, manner: opt.manner, much: opt.much, style: style }), out = m.bake(clips), f = path.join(opt.out, path.basename(opt.fit).replace(/\.glb$/i, '') + '_clio.glb');
     fs.writeFileSync(f, out); console.log(f + ': ' + clips.length + ' clips (' + clips.map(c => c.name).join(', ') + '), ' + Math.round(out.length / 1024) + ' KB');
   } catch (e) { console.error(e.message); process.exit(1); }
   process.exit(0);
@@ -66,7 +71,7 @@ if (opt.model) {
     if (rep.ok) console.log('All ' + rep.joints + ' joints of ' + who + (kit ? ' (' + kit + ')' : '') + ' are there; the furthest is ' + (rep.offset * 1000).toFixed(1) + ' mm from the template.');
     process.exit(rep.ok ? 0 : 1);
   }
-  const clips = B.recordAll(ch, { frames: opt.frames, clips: opt.clips, kit: kit }), fit = B.glbFit(ch, clips, bytes, { kit: kit });
+  const clips = B.recordAll(ch, { frames: opt.frames, clips: opt.clips, kit: kit, seed: opt.seed, manner: opt.manner, much: opt.much, style: style }), fit = B.glbFit(ch, clips, bytes, { kit: kit });
   say(fit.report);
   if (!fit.glb) process.exit(1);
   fs.mkdirSync(opt.out, { recursive: true });
@@ -83,7 +88,7 @@ for (const id of ids) {
   const kit = ch.mount.type === 'held' && opt.kit && opt.kit !== ch.mount.kit ? opt.kit : null;
   if (kit && !M.KITS[kit]) { console.error('Unknown kit "' + kit + '". Known: ' + Object.keys(M.KITS).join(', ')); process.exit(1); }
   const name = kit ? id + '_' + kit : id;
-  const clips = B.recordAll(ch, { frames: opt.frames, clips: opt.clips, kit: kit });
+  const clips = B.recordAll(ch, { frames: opt.frames, clips: opt.clips, kit: kit, seed: opt.seed, manner: opt.manner, much: opt.much, style: style });
   if (!clips.length || clips[0].name !== 'idle') { console.error('The clip list must include idle (it is the rest pose).'); process.exit(1); }
   const sh = B.sheet(ch, clips, { fw: opt.fw, fh: opt.fh, image: name + '_sheet.png' });
   const png = B.png(sh.w, sh.h, new Uint8Array(zlib.deflateSync(Buffer.from(B.pngScanlines(sh.rgba, sh.w, sh.h)), { level: 9 })));

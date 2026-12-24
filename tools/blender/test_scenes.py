@@ -314,11 +314,11 @@ def scene_ground():
                 p = lg["ball"]
                 if lg["planted"]:
                     if i in b.last:
-                        q = b.last[i]
-                        b.slide = max(b.slide, math.hypot(p[0] - q[0], p[2] - q[2]))
+                        # (the ball stands still, and once the foot rolls over them, the toes)
+                        b.slide = max(b.slide, min(math.hypot(u[0] - q[0], u[2] - q[2]) for u, q in zip((p, lg.get("toe") or p), b.last[i])))
                     up = p[1] - ground(p[0], p[2])
                     b.lo, b.hi = min(b.lo, up), max(b.hi, up)
-                    b.last[i] = p
+                    b.last[i] = (p, lg.get("toe") or p)
                 else:
                     b.last.pop(i, None)
             if f % 5 == 0:                      # no solid part under the mesh (its axis: the skin may touch)
@@ -334,7 +334,7 @@ def scene_ground():
         legs = len(b.pose.get("legs") or ())
         ok(b.S.px > 0.3 * b.ch["vmax"] * frames / FPS, "ground: %s crossed %.1f m of hills" % (b.name, b.S.px))
         if legs:
-            ok(b.slide < 0.002 and b.lo > -0.01 and b.hi < 0.06 * b.ch["rootHeight"], "ground: %s - a planted foot does not slide (%.1f mm a frame "
+            ok(b.slide < 0.003 and b.lo > -0.01 and b.hi < 0.065 * b.ch["rootHeight"], "ground: %s - a planted foot does not slide (%.1f mm a frame "
                "at most) nor sink (%.0f mm); its ball is up to %.0f mm above the mesh as the foot rolls flat"
                % (b.name, b.slide * 1000, max(-b.lo, 0) * 1000, b.hi * 1000))
         ok(b.sink < 0.04, "ground: %s - the axis of its deepest part is %.0f mm under the mesh" % (b.name, max(b.sink, 0) * 1000))

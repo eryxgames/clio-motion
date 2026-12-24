@@ -40,7 +40,11 @@
    the template pose, each as one number.
 
    A run with "style": { ... } is played with those style settings over the usual ones; its replay has an s line:
-   bounce stride arm lean step snap still life, and the seed ("seed": a whole number, a person's own ways; 0: none).
+   bounce stride arm lean step snap still life, and the seed ("seed": a whole number, a person's own ways; 0: none); then, if any of them
+   is given, weight, ease, the manner ("manner": 1 a man, 2 a woman, 3 a trained man, 4 a trained woman) and how much of it ("much").
+   "load": { "mass": 80, "back": 20, "body": 10 } (what he weighs, a pack, armour) gives an o line with the three. "things": { "rifle": { ... } }
+   gives an h line for each: which (0 rifle, 1 pistol, 2 sword, ...), then len body, grip, gripLow, 1 and fore (or 0 0 0), magA, magB, kick rise
+   rounds reload seat, mass feed com, back pump wheel rate - 26 numbers.
 
    A run with a rider has "mount": the character ridden, and "mountScript": its own script.  The replay then has
    an m line (the mount's character), j lines (the mount's inputs, like i lines) and d lines (calls on the mount,
@@ -53,7 +57,9 @@
 const fs = require('fs'), path = require('path');
 const M = require('../js/core.js'), R = require('../js/rig.js'), B = require('../js/bake.js')(M, R);
 const dir = path.join(__dirname, '..', 'spec'), out = path.join(dir, 'golden');
-const STYLE0 = { bounce: 1, stride: 1, arm: 1, lean: 1, step: 1, snap: 0.3, still: 0, life: 0 };
+const STYLE0 = { bounce: 1, stride: 1, arm: 1, lean: 1, step: 1, snap: 0.3, still: 0, life: 0, weight: 0, ease: 0 };
+const MANNERN = { man: 1, woman: 2, 'trained man': 3, 'trained woman': 4 }, PROPN = ['rifle', 'pistol', 'sword', 'shield', 'case', 'trolley', 'chaingun', 'sidegun', 'shotgun', 'launcher', 'flamer'];
+require('../js/ease.js')(M);
 
 function ground(g) {
   g = g || {};
@@ -91,7 +97,8 @@ function inputLine(inp) {
    then die (0, 1 knocked down from straight ahead, 2 with the impulse given) ix iy iz,
    then take, ax ay az, hand (0 unsaid, 1 the right, 2 the left), item (0 unsaid, 1 mushroom, 2 teacup, 3 book, 4 apple), place, ax ay az,
    then dive (how far under the surface a swimmer wants to be, in metres) and dart (a fish's burst),
-   then look, x y z (a point to look at without aiming at it) */
+   then look, x y z (a point to look at without aiming at it), low (how far the muzzle points down with nothing to aim at) and what the crate
+   that is picked up weighs (0: as a parcel does) */
 const KITN = { rifle: 1, pistols: 2, sword: 3, hands: 4, 'case': 5, trolley: 6, chaingun: 7, chainguns: 8, shotgun: 9, rpg: 10, flamer: 11 }, PUNCHN = { jab: 1, cross: 2, hook: 3 }, SWINGN = { slash: 1, chop: 2, thrust: 3 };
 const TALLY = ['fire', 'reload', 'loaded', 'throw', 'grab', 'putdown', 'punch', 'strike', 'land', 'jump', 'hit', 'drop', 'bite', 'pounce', 'pinch', 'sting', 'ink', 'grip', 'top', 'die', 'mount', 'dismount', 'take', 'place', 'fall', 'bump', 'impact', 'splash', 'dart'];
 const ITEMN = { mushroom: 1, teacup: 2, book: 3, apple: 4 };
@@ -109,7 +116,7 @@ function inputLine3(inp) {
     aimed(inp.bite), aimed(inp.pinch), aimed(inp.sting), aimed(inp.grab), [inp.ink ? 1 : 0],
     [inp.depth === undefined ? 0 : 1, inp.depth || 0, inp.height === undefined ? 0 : 1, inp.height || 0, inp.climb ? 1 : 0, inp.drop ? 1 : 0],
     [inp.die ? (inp.die.impulse ? 2 : 1) : 0], v3(inp.die && inp.die.impulse),
-    [tk ? 1 : 0], v3(tk && tk.at), [tk && (tk.hand === 0 || tk.hand === 1) ? tk.hand + 1 : 0, tk ? ITEMN[tk.item] || 0 : 0, pl ? 1 : 0], v3(pl && pl.at), [inp.dive || 0, inp.dart ? 1 : 0, inp.look ? 1 : 0], v3(inp.look));
+    [tk ? 1 : 0], v3(tk && tk.at), [tk && (tk.hand === 0 || tk.hand === 1) ? tk.hand + 1 : 0, tk ? ITEMN[tk.item] || 0 : 0, pl ? 1 : 0], v3(pl && pl.at), [inp.dive || 0, inp.dart ? 1 : 0, inp.look ? 1 : 0], v3(inp.look), [inp.low || 0, pk && pk.mass || 0]);
   return inputLine(inp) + ' ' + v.map(fmt17).join(' ');
 }
 /* What the ground step leaves behind: px pz h x y v a phase om crouch run gal ground pitch-state reach-drop hop bank side,
@@ -145,13 +152,13 @@ function skeletonLine(sk) {
 
 function play(sc) {
   const STYLE = Object.assign({}, STYLE0, sc.style || {});
-  const ch = M.CHARACTERS[sc.character], env = { terrain: ground(sc.ground) };
+  const own = sc.things || sc.load, ch = own ? Object.assign({}, M.CHARACTERS[sc.character], sc.things ? { things: JSON.parse(JSON.stringify(sc.things)) } : {}, sc.load ? { mass: sc.load.mass || 75, burden: { back: sc.load.back || 0, body: sc.load.body || 0 } } : {}) : M.CHARACTERS[sc.character], env = { terrain: ground(sc.ground) };
   if (waterOf(sc.ground)) env.water = waterOf(sc.ground);
   if (sc.ladder) env.ladder = ladderOf(sc.ladder);
   const cmt = sc.mount ? M.CHARACTERS[sc.mount] : null, envM = { terrain: env.terrain }, Sm = cmt ? M.createState(cmt, envM) : null, inpM = { speed: 0 }, scriptM = (sc.mountScript || []).slice();
   let atM = 0, lastInM = null;
   if (cmt) env.mount = { S: Sm, ch: cmt };
-  const S = M.createState(ch, env); if (sc.seed) M.setSeed(S, sc.seed);
+  const S = M.createState(ch, env); if (sc.seed) M.setSeed(S, sc.seed); if (sc.manner) M.manner(S, sc.manner, sc.much);
   const hz = sc.hz || 60, dt = 1 / hz, every = sc.every || 10, n = Math.round(sc.seconds * hz);
   const inp = { speed: 0 }, script = sc.script.slice(), lines = ['# ' + sc.id + ' ' + sc.character + ' ' + hz];
   let at = 0, lastIn = null, lands = 0, jumps = 0;
@@ -167,7 +174,9 @@ function play(sc) {
   const B3 = whole ? ['# ' + sc.id + ' ' + sc.character + ' ' + hz + ' ' + n + ' ' + every, G2 ? G2[1] : 'g ' + gw.length + ' ' + [].concat.apply([], gw).map(fmt17).join(' ') + (gw.length ? ' ' : '') + (wl ? '1 ' + fmt17(wl.x) + ' ' + fmt17(wl.h) : '0 0 0') + waterText + stepsText] : null;
   if (B3 && sc.ladder) B3.push('l ' + [sc.ladder.x, sc.ladder.y0, sc.ladder.spacing, sc.ladder.amp || 0, sc.ladder.freq || 0, sc.ladder.phase || 0].map(fmt17).join(' '));
   if (B3 && cmt) B3.push('m ' + sc.mount);
-  if (B3 && (sc.style || sc.seed)) B3.push('s ' + [STYLE.bounce, STYLE.stride, STYLE.arm, STYLE.lean, STYLE.step, STYLE.snap, STYLE.still, STYLE.life, sc.seed || 0].map(fmt17).join(' '));
+  if (B3 && (sc.style || sc.seed || sc.manner)) B3.push('s ' + [STYLE.bounce, STYLE.stride, STYLE.arm, STYLE.lean, STYLE.step, STYLE.snap, STYLE.still, STYLE.life, sc.seed || 0].concat(STYLE.weight || STYLE.ease || sc.manner ? [STYLE.weight, STYLE.ease, MANNERN[sc.manner] || 0, sc.much == null ? 1 : sc.much] : []).map(fmt17).join(' '));
+  if (B3 && sc.load) B3.push('o ' + [ch.mass, ch.burden.back, ch.burden.body].map(fmt17).join(' '));
+  if (B3) PROPN.forEach(function (k, i) { if (sc.things && sc.things[k]) { const D = M.thing(ch, k); B3.push('h ' + [i, D.len, D.body].concat(D.grip, D.gripLow, D.fore ? [1].concat(D.fore) : [0, 0, 0], D.magA, D.magB, [D.kick, D.rise, D.rounds, D.reload, D.seat, D.mass, D.feed || 0], D.com, [D.back || 0, D.pump || 0, D.wheel || 0, D.rate || 0]).map(fmt17).join(' ')); } });
   const tally = TALLY.map(function () { return 0; });
   let lastIn3 = null, evsum = 0;
   play.body = B3;
