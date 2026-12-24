@@ -10427,6 +10427,428 @@
     ]
    ],
    "stage": 3
+  },
+  {
+   "id": "soldier_stands_to_his_guns",
+   "character": "soldier",
+   "seconds": 15,
+   "seed": 4,
+   "style": {
+    "life": 1,
+    "weight": 1
+   },
+   "manner": "trained man",
+   "script": [
+    [
+     0,
+     {
+      "armed": true,
+      "kit": "rifle",
+      "aim": [
+       20,
+       1.4,
+       2
+      ]
+     }
+    ],
+    [
+     1.5,
+     {
+      "fire": true
+     }
+    ],
+    [
+     1.6,
+     {
+      "fire": false
+     }
+    ],
+    [
+     3,
+     {
+      "fire": true
+     }
+    ],
+    [
+     4.4,
+     {
+      "fire": false
+     }
+    ],
+    [
+     6,
+     {
+      "kit": "shotgun",
+      "speed": 1.3
+     }
+    ],
+    [
+     7.5,
+     {
+      "fire": true
+     }
+    ],
+    [
+     9,
+     {
+      "speed": 0
+     }
+    ],
+    [
+     10.5,
+     {
+      "fire": false
+     }
+    ],
+    [
+     11.5,
+     {
+      "kit": "rpg",
+      "aim": [
+       15,
+       2.0,
+       -6
+      ]
+     }
+    ],
+    [
+     13,
+     {
+      "fire": true
+     }
+    ],
+    [
+     13.6,
+     {
+      "fire": false,
+      "aim": null
+     }
+    ]
+   ],
+   "stage": 3
+  },
+  {
+   "id": "soldier_one_pistol_in_both_hands",
+   "character": "soldier",
+   "seconds": 14,
+   "style": {
+    "weight": 1
+   },
+   "script": [
+    [
+     0,
+     {
+      "armed": true,
+      "kit": "pistol",
+      "speed": 1.2
+     }
+    ],
+    [
+     1.5,
+     {
+      "aim": [
+       12,
+       1.5,
+       3
+      ]
+     }
+    ],
+    [
+     2.2,
+     {
+      "fire": true
+     }
+    ],
+    [
+     5.8,
+     {
+      "speed": 0
+     }
+    ],
+    [
+     7.4,
+     {
+      "fire": false,
+      "!throw": {
+       "target": [
+        8,
+        0,
+        1
+       ]
+      }
+     }
+    ],
+    [
+     9,
+     {
+      "aim": null
+     }
+    ],
+    [
+     10,
+     {
+      "!reload": true
+     }
+    ],
+    [
+     11.2,
+     {
+      "crouch": 0.8
+     }
+    ],
+    [
+     12.4,
+     {
+      "armed": false,
+      "crouch": 0
+     }
+    ]
+   ],
+   "stage": 3
+  },
+  {
+   "id": "commando_one_pistol_weightless",
+   "character": "commando",
+   "seconds": 8,
+   "script": [
+    [
+     0,
+     {
+      "armed": true,
+      "kit": "pistol",
+      "aim": [
+       9,
+       2.4,
+       -3
+      ]
+     }
+    ],
+    [
+     1,
+     {
+      "fire": true
+     }
+    ],
+    [
+     3.5,
+     {
+      "speed": 3,
+      "fire": false
+     }
+    ],
+    [
+     4.6,
+     {
+      "!jump": true
+     }
+    ],
+    [
+     5.5,
+     {
+      "speed": 0,
+      "!reload": true
+     }
+    ],
+    [
+     7.2,
+     {
+      "armed": false
+     }
+    ]
+   ],
+   "stage": 3
+  },
+  {
+   "id": "gunner_leans_into_it",
+   "character": "gunner",
+   "seconds": 12,
+   "style": {
+    "weight": 1
+   },
+   "load": {
+    "mass": 95,
+    "back": 12,
+    "body": 18
+   },
+   "ground": {
+    "waves": [
+     [
+      0.08,
+      0.9,
+      0.4,
+      0.3
+     ]
+    ]
+   },
+   "script": [
+    [
+     0,
+     {
+      "armed": true,
+      "aim": [
+       18,
+       1.2,
+       -4
+      ]
+     }
+    ],
+    [
+     1.5,
+     {
+      "fire": true
+     }
+    ],
+    [
+     4,
+     {
+      "fire": false
+     }
+    ],
+    [
+     5.5,
+     {
+      "kit": "chainguns",
+      "aim": [
+       16,
+       1.6,
+       5
+      ]
+     }
+    ],
+    [
+     7,
+     {
+      "fire": true
+     }
+    ],
+    [
+     9,
+     {
+      "speed": 0.9
+     }
+    ],
+    [
+     10,
+     {
+      "fire": false,
+      "aim": null
+     }
+    ]
+   ],
+   "stage": 3
+  },
+  {
+   "id": "soldier_more_than_he_can_stand",
+   "character": "soldier",
+   "seconds": 9,
+   "style": {
+    "weight": 1
+   },
+   "things": {
+    "shotgun": {
+     "kick": 10,
+     "rise": 16
+    }
+   },
+   "script": [
+    [
+     0,
+     {
+      "armed": true,
+      "kit": "shotgun",
+      "aim": [
+       14,
+       1.4,
+       6
+      ]
+     }
+    ],
+    [
+     1.5,
+     {
+      "fire": true
+     }
+    ],
+    [
+     1.6,
+     {
+      "fire": false
+     }
+    ],
+    [
+     4,
+     {
+      "fire": true
+     }
+    ],
+    [
+     5.1,
+     {
+      "fire": false,
+      "heading": 1.2
+     }
+    ]
+   ],
+   "stage": 3
+  },
+  {
+   "id": "soldier_fires_and_dives",
+   "character": "soldier",
+   "seconds": 8,
+   "hz": 60,
+   "style": {
+    "weight": 0.6
+   },
+   "script": [
+    [
+     0,
+     {
+      "armed": true,
+      "kit": "pistol",
+      "aim": [
+       14,
+       1.4,
+       2
+      ]
+     }
+    ],
+    [
+     1,
+     {
+      "fire": true
+     }
+    ],
+    [
+     2.3,
+     "call",
+     "enterSwim"
+    ],
+    [
+     2.31,
+     {
+      "speed": 0.8,
+      "depth": 1.0
+     }
+    ],
+    [
+     5,
+     "call",
+     "leaveSwim"
+    ],
+    [
+     5.05,
+     {
+      "speed": 0
+     }
+    ],
+    [
+     7,
+     {
+      "fire": false
+     }
+    ]
+   ],
+   "stage": 4
   }
  ]
 }
