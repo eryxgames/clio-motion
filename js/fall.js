@@ -35,6 +35,11 @@
   function lerp(a, b, t) { return a + (b - a) * t; }
   function mix(a, b, t) { return [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)]; }
   function smooth(a, b, x) { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }
+  /* Places and speeds are kept to a fifth of a thousandth of a millimetre. Bodies that knock against the ground make much of
+     little: two machines that differ in the last digit would soon see two falls. This way they see the same one. */
+  var LEAST = 1e-6;      // (what only just touches does not touch)
+  function grain(x) { return Math.floor(x * 8388608 + 0.5) / 8388608; }
+  function grain3(v) { return [grain(v[0]), grain(v[1]), grain(v[2])]; }
   function turned(v, k, a) { var c = Math.cos(a), s = Math.sin(a), d = dot(k, v) * (1 - c), w = cross(k, v); return [v[0] * c + w[0] * s + k[0] * d, v[1] * c + w[1] * s + k[1] * d, v[2] * c + w[2] * s + k[2] * d]; }
 
   // the masses: right before left, as a pose has its limbs
@@ -85,7 +90,7 @@
       var a = points(p0), props = (p0.props || []).map(function (w) { return { o: w.o.slice(), m: w.muzzle.slice() }; }), ev = S.events.length, was = S.asked || {}, one = { speed: S.v, kit: S.kit, armed: ch.id === 'soldier' }; ['steer', 'heading', 'dir', 'crouch', 'aim', 'look', 'guard', 'armed', 'kit'].forEach(function (k) { if (was.inp && was.inp[k] != null) one[k] = was.inp[k]; }); S.shove = null;
       M.step(S, ch, one, was.st || { bounce: 1, stride: 1, arm: 1, lean: 1, step: 1, snap: 0.3 }, env, dt); S.events.length = ev;
       var p = S.pose, c = points(p), F = { P: [], B: [], t: 0, still: 0, asleep: false, m: m, g: g, out: !!b.out, frame: { ox: 0, px: 0, pz: 0, c: 1, s: 0, h: 0 }, tone: 1, met: 0, h0: S.h, rods: [], worn: [], rest: {}, hurt: b.at || 'chest', seed: 0, slick: 1, then: b.up != null && b.up !== false ? Object.assign({ after: b.up === true ? 0.6 : +b.up }, b.rise || {}) : null };
-      for (i = 0; i < N0; i++) { var v = mul(sub(c[i], a[i]), 1 / dt), l = len(v); if (l > 9) v = mul(v, 9 / l); F.P.push({ p: c[i], q: c[i].slice(), v: v, m: SHARE[i] * m, w: 1 / (SHARE[i] * m), r: ROUND[i] * g, mu: GRIP[i], part: PART[i], on: 0, off: 9, hard: 0 }); }
+      for (i = 0; i < N0; i++) { var v = mul(sub(c[i], a[i]), 1 / dt), l = len(v); if (l > 9) v = mul(v, 9 / l); F.P.push({ p: grain3(c[i]), q: c[i].slice(), v: grain3(v), m: SHARE[i] * m, w: 1 / (SHARE[i] * m), r: ROUND[i] * g, mu: GRIP[i], part: PART[i], on: 0, off: 9, hard: 0 }); }
       function bone(x, y) { F.B.push([x, y, len(sub(c[x], c[y]))]); }
       bone(0, 1); bone(0, 2); bone(1, 2); bone(3, 4); bone(2, 3); bone(2, 4); bone(3, 5); bone(4, 5);
       for (k = 0; k < 2; k++) { F.B.push([HIP + k, KNEE + k, ch.legs[k].upper]); F.B.push([KNEE + k, ANK + k, ch.legs[k].lower]); bone(ANK + k, TOE + k); bone(SHO + k, ELB + k); bone(ELB + k, HAND + k); }
@@ -101,7 +106,7 @@
       (p.props || []).forEach(function (w, k) {
         if (w.stow > 0.5) { F.worn.push({ w: w, l: inside(fr, w, p.chest) }); return; }
         var was = props[k] || { o: w.o, m: w.muzzle }, vo = mul(sub(w.o, was.o), 1 / dt), vm = mul(sub(w.muzzle, was.m), 1 / dt), lim = function (v) { var l = len(v); return l > 3 ? mul(v, 3 / l) : v; };
-        F.rods.push({ kind: w.kind, L: len(sub(w.muzzle, w.o)) || 0.3, up: w.up ? w.up.slice() : Y, a: { p: w.o.slice(), q: w.o.slice(), v: lim(vo), r: 0.035 * g, m: 1.6, w: 1 / 1.6, mu: 0.4, part: 'gun', on: 0, off: 9 }, b: { p: w.muzzle.slice(), q: w.muzzle.slice(), v: lim(vm), r: 0.03 * g, m: 1.4, w: 1 / 1.4, mu: 0.4, part: 'gun', on: 0, off: 9 }, tw: k });
+        F.rods.push({ kind: w.kind, L: len(sub(w.muzzle, w.o)) || 0.3, up: w.up ? w.up.slice() : Y, a: { p: grain3(w.o), q: w.o.slice(), v: grain3(lim(vo)), r: 0.035 * g, m: 1.6, w: 1 / 1.6, mu: 0.4, part: 'gun', on: 0, off: 9 }, b: { p: grain3(w.muzzle), q: w.muzzle.slice(), v: grain3(lim(vm)), r: 0.03 * g, m: 1.4, w: 1 / 1.4, mu: 0.4, part: 'gun', on: 0, off: 9 }, tw: k });
       });
       S.mode = 'fall'; S.fall = F; S.jump = null; S.lad = null; S.v = 0; S.om = 0; S.kv = [0, 0]; S.act = null; S.carry = null; S.item = null; S.shove = null;
       S.events.push({ type: 'die' });
@@ -218,7 +223,7 @@
       return ch.hull.map(function (h) {
         var part = h[0], w; if (part < 2) { var up = clamp((part ? -h[2] / lc : h[2] / lb), 0, 1), rt = clamp(0.5 + h[3] / (2 * (part ? sw : hw)), 0, 1); w = [(1 - up) * rt, (1 - up) * (1 - rt), up]; }
         else if (PARTS[part].length < 2) w = [1]; else { var k = part & 1 ? 0 : 1, o = 8 + 5 * k, L = part < 5 ? B[o + 3][2] : part < 7 ? B[o + 4][2] : part < 11 ? B[o][2] : part < 13 ? B[o + 1][2] : B[o + 2][2], t = clamp(h[1] / L, 0, 1); w = [1 - t, t]; }
-        return { part: part, x: h[1], y: h[2], z: h[3], r: h[4], m: PARTS[part], w: w, s: w.reduce(function (a, b) { return a + b * b; }, 0) };
+        w = w.map(function (x) { return x < LEAST ? 0 : x; }); return { part: part, x: h[1], y: h[2], z: h[3], r: h[4], m: PARTS[part], w: w, s: w.reduce(function (a, b) { return a + b * b; }, 0) };
       });
     }
     // where a part is and how it is turned: from the places X of the masses
@@ -239,7 +244,7 @@
       var H = F.hull, T = partFrames(X, fr, F.foot), i, j, k, last = -1, A; for (i = 0; i < H.length; i++) {
         var h = H[i]; if (h.part > most || h.part > 6 && h.part < 9 && most < 14) continue; if (h.part !== last) { last = h.part; A = T[last]; }
         var o = A[0], p = [o[0] + A[1][0] * h.x + A[2][0] * h.y + A[3][0] * h.z, o[1] + A[1][1] * h.x + A[2][1] * h.y + A[3][1] * h.z, o[2] + A[1][2] * h.x + A[2][2] * h.y + A[3][2] * h.z], y = env.terrain(p[0], p[2]), d = (y + h.r - p[1]) * keep;
-        if (d > 0) { var n = slope(env, p); move(h, n, d * n[1]); }
+        if (d > LEAST) { var n = slope(env, p); move(h, n, d * n[1]); }
         if (boxes) for (j = 0; j < boxes.length; j++) { var b = inBox(p, h.r + 0.004, boxes[j]); if (b) move(h, [b[0], b[1], b[2]], b[3]); }
       }
       function move(h, n, d) {
@@ -258,7 +263,7 @@
       var dx = p[0] - w.x, dz = p[2] - w.z, x = dx * w.c + dz * w.s, z = -dx * w.s + dz * w.c, y = p[1], ax = Math.abs(x) - w.hx, az = Math.abs(z) - w.hz, ay = y - w.top; if (ax >= r || az >= r || ay >= r || y < w.low) return null; var n, k;
       if (ax <= 0 && az <= 0 && ay <= 0) { if (ay >= ax && ay >= az) { n = [0, 1, 0]; k = r - ay; } else if (ax >= az) { n = [x < 0 ? -1 : 1, 0, 0]; k = r - ax; } else { n = [0, 0, z < 0 ? -1 : 1]; k = r - az; } }
       else { var ex = Math.max(ax, 0), ez = Math.max(az, 0), ey = Math.max(ay, 0), l = Math.sqrt(ex * ex + ey * ey + ez * ez); if (l >= r) return null; n = [ex / l * (x < 0 ? -1 : 1), ey / l, ez / l * (z < 0 ? -1 : 1)]; k = r - l; }
-      return [n[0] * w.c - n[2] * w.s, n[1], n[0] * w.s + n[2] * w.c, k];
+      return k > LEAST ? [n[0] * w.c - n[2] * w.s, n[1], n[0] * w.s + n[2] * w.c, k] : null;
     }
     function rub(q, n, k, mu) { var s = off(sub(q.p, q.q), n), l = len(s); if (l > 1e-9) q.p = mad(q.p, s, -Math.min(1, mu * k / l)); }      // friction: no more than its share of what bears it
     function things(P, all, T) {
@@ -282,14 +287,15 @@
         }
       }
       for (i = 0; i < all.length; i++) {
-        q = all[i]; var vy = q.v[1], v = mul(sub(q.p, q.q), 1 / h); if (q.n > 0) { if (v[1] > 0) v[1] = Math.min(v[1], 0.05); if (q.off > 0.10 && -vy > 0.35) T.ev.push({ type: 'thud', part: q.part, hard: -vy, share: q.m / F.m, pos: q.p.slice() }); q.off = 0; q.on += h; } else { q.off += h; q.on = 0; } q.v = v;
+        q = all[i]; var vy = q.v[1], v = mul(sub(q.p, q.q), 1 / h); if (q.n > 0) { if (v[1] > 0) v[1] = Math.min(v[1], 0.05); if (q.off > 0.10 && -vy > 0.35) T.ev.push({ type: 'thud', part: q.part, hard: -vy, share: q.m / F.m, pos: q.p.slice() }); q.off = 0; q.on += h; } else { q.off += h; q.on = 0; } q.v = grain3(v); q.p = grain3(q.p);
       }
+      F.way = grain3(F.way);
       // down for good once the hips, the back or a shoulder lies on the ground
       if (!F.met) for (i = 0; i < 5; i++) if (P[i].n > 0) F.met = F.t; F.t += h;
     }
     function apart(a, b, L) { var x = b.p[0] - a.p[0], y = b.p[1] - a.p[1], z = b.p[2] - a.p[2], l = Math.sqrt(x * x + y * y + z * z); if (l < 1e-9) return; var k = (l - L) / (l * (a.w + b.w)); a.p = [a.p[0] + x * k * a.w, a.p[1] + y * k * a.w, a.p[2] + z * k * a.w]; b.p = [b.p[0] - x * k * b.w, b.p[1] - y * k * b.w, b.p[2] - z * k * b.w]; }
     function ground(q, env, T) {
-      var y = env.terrain(q.p[0], q.p[2]), d = y + q.r - q.p[1]; if (d <= 0) return; var n = slope(env, q.p), k = d * n[1]; q.p = mad(q.p, n, k); q.n += k;
+      var y = env.terrain(q.p[0], q.p[2]), d = y + q.r - q.p[1]; if (d <= LEAST) return; var n = slope(env, q.p), k = d * n[1]; q.p = mad(q.p, n, k); q.n += k;
       rub(q, n, k, env.friction ? q.mu * Math.min(env.friction(q.p[0], q.p[2]) / 0.7, 1.5) : q.mu);
     }
 
@@ -304,7 +310,7 @@
         F.tone = F.met ? Math.max(0.10, F.tone * Math.exp(-dt / 0.22)) : 1;
         var fast = 0; P.forEach(function (q) { fast = Math.max(fast, len(q.v)); }); F.prop = !F.met && F.t > 0.8 && fast < 0.5 ? (F.prop || 0) + dt : 0; if (F.prop > 0.25) F.met = F.t;      // (on hands and knees he does not stay: he sinks down)
         F.still = F.met && fast < 0.10 ? F.still + dt : 0; if (F.still > 0.7 || F.t > 9) F.asleep = true;
-        F.rods.forEach(function (r) { var d = unit(sub(r.b.p, r.a.p)), f = off(Y, d), l = len(f); if (r.a.n + r.b.n > 0 && l > 0.05) { f = mul(f, 1 / l); var s = r.kind === 'shield' ? f : cross(d, f), want = dot(r.up, s) < 0 ? mul(s, -1) : s; r.up = unit(mix(r.up, want, 1 - Math.exp(-dt / 0.09))); } r.up = unit(off(r.up, d), Y); });
+        F.rods.forEach(function (r) { var d = unit(sub(r.b.p, r.a.p)), f = off(Y, d), l = len(f); if (r.a.n + r.b.n > 0 && l > 0.05) { f = mul(f, 1 / l); var s = r.kind === 'shield' ? f : cross(d, f), want = dot(r.up, s) < 0 ? mul(s, -1) : s; r.up = unit(mix(r.up, want, 1 - Math.exp(-dt / 0.09))); } r.up = grain3(unit(off(r.up, d), Y)); });
       }
       F.lying = F.asleep || F.met && F.t - F.met > 0.8 && F.still > 0 ? (F.lying || 0) + dt : 0;
       S.pose = S.local = pose(S, ch, F); var r = S.pose.root; S.px = r[0]; S.pz = r[2]; S.x += 0; S.y = S.lastY = r[1];
@@ -348,7 +354,7 @@
       },
       step: step,
       // for js/rise.js, which gets him up again
-      inner: { frames: frames, points: points, pose: pose, propNow: propNow, over: over, outOf: outOf, partFrames: partFrames }
+      inner: { frames: frames, points: points, pose: pose, propNow: propNow, over: over, grain3: grain3, outOf: outOf, partFrames: partFrames }
     };
     return { knock: knock, SHARE: SHARE, PART: PART };
   };

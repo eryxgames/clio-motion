@@ -212,6 +212,9 @@ function play(sc) {
   return lines.join('\n') + '\n';
 }
 
+module.exports = { ground: ground, fmt17: fmt17, fmt: fmt, inputLine3: inputLine3 };      // for tools/falls.js
+if (require.main === module) main();
+function main() {
 const scenarios = JSON.parse(fs.readFileSync(path.join(dir, 'scenarios.json'), 'utf8')).scenarios, check = process.argv.indexOf('--check') >= 0;
 let bad = 0, samples = 0, bytes = 0, grounds = 0, bodies = 0;
 if (!check) fs.mkdirSync(out, { recursive: true });
@@ -268,3 +271,4 @@ Object.keys(M.CHARACTERS).forEach(function (id) {
 }
 console.log((check ? 'checked ' : 'recorded ') + scenarios.length + ' runs, ' + samples + ' poses, ' + Math.round(bytes / 1024) + ' KB, ' + grounds + ' ground replays, ' + bodies + ' body replays' + (bad ? ', ' + bad + ' wrong' : ''));
 process.exit(bad ? 1 : 0);
+}

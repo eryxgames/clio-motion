@@ -171,9 +171,13 @@
       if (w.up > 0.50 * k && S.mode === 'ground') enter(S, ch, env); return o;
     }
     function enter(S, ch, env) {
-      var w = S.wear, two = self(S), was = S.asked || {}; w.up = null; w.ready = false; w.want = null; S.soar = { t: 0, from: { S: two, inp: was.inp || {}, st: was.st }, body: 1.2, vb: 0, leg: [[0, 0], [0, 0]], arm: [0, 0], down: false, spine: [0, 0] };
+      var w = S.wear, two = self(S), was = S.asked || {}; w.up = null; w.ready = false; w.want = null; S.soar = { t: 0, worn: wornBy(S.pose), from: { S: two, inp: was.inp || {}, st: was.st }, body: 1.2, vb: 0, leg: [[0, 0], [0, 0]], arm: [0, 0], down: false, spine: [0, 0] };
       S.air = null; S.mode = 'soar'; S.act = null; S.carry = null; S.jump = null; S.events.push({ type: 'jump' }); S.soar.v0 = S.v;
     }
+    // what is slung or holstered goes with the chest
+    function chestOf(p) { var cu = unit(p.cu || p.u), cs = unit(off(p.side, cu)); return [cross(cu, cs), cu, cs]; }
+    function wornBy(p) { var c = chestOf(p); return (p.props || []).map(function (w) { var o = {}, k; for (k in w) o[k] = Array.isArray(w[k]) ? c.map(function (x) { return dot(k === 'dir' || k === 'up' ? w[k] : sub(w[k], p.chest), x); }) : w[k]; return o; }); }
+    function wornOn(worn, p) { var c = chestOf(p); return worn.map(function (w) { var o = {}, k; for (k in w) if (!Array.isArray(w[k])) o[k] = w[k]; else { var v = add(add(mul(c[0], w[k][0]), mul(c[1], w[k][1])), mul(c[2], w[k][2])); o[k] = k === 'dir' || k === 'up' ? v : add(p.chest, v); } return o; }); }
     // the measures that the flight (js/wings.js) wants: those of his wings, as if he were a little larger than he is
     function flier(ch, w) { return w.flier || (w.flier = { L: ch.L, wing: { span: w.span, area: 0.33 * w.span * w.span * 0.52, big: w.big, r: 1.02 * ch.L, vmax: 1.7 * w.span } }); }
     function step(S, ch, inp, st, env, dt) {
@@ -201,7 +205,7 @@
       }
       // out of the crouch into the air, by way of both
       if (Q.from) { var t = smooth(0, 0.42, Q.t); if (t >= 1) Q.from = null; else { M.step(Q.from.S, ch, { speed: 0, kit: S.kit, jump: false }, st, env, dt); Q.from.S.events.length = 0; var c = ways(Q.from.S.pose), dy = S.y - y0 + (Q.dy || 0); Q.dy = dy; p = Object.assign(between(c, p, t, ch), { down: true, rising: lerp(1, 0.35, t), soaring: true }); p.legs.forEach(function (l, i) { l.across = sd; }); } }
-      S.pose = S.local = p; S.stats.gait = A.glide > 0.6 ? 'Gliding' : Q.down ? 'Coming down' : S.v < 0.1 * cruise ? 'Hanging in the air' : 'Flying';
+      p.props = wornOn(Q.worn, p); S.pose = S.local = p; S.stats.gait = A.glide > 0.6 ? 'Gliding' : Q.down ? 'Coming down' : S.v < 0.1 * cruise ? 'Hanging in the air' : 'Flying';
       // his feet are on the ground
       if (Q.down) { var low = 9; p.legs.forEach(function (l) { low = Math.min(low, l.ankle[1] - env.terrain(l.ankle[0], l.ankle[2]) - 0.08 * g); }); if (low < 0.02 * g) alight(S, ch, env, inp); }
     }

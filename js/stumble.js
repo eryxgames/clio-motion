@@ -53,7 +53,7 @@
         var mu = Math.min(env.friction(S.px + 0.45 * g * hc, S.pz + 0.45 * g * hs), env.friction(S.px + (0.9 * g + 0.4 * S.v) * hc, S.pz + (0.9 * g + 0.4 * S.v) * hs), env.friction(S.px, S.pz)), want = clamp((0.34 - mu) / 0.20, 0, 1) * Math.max(Q.heed, P.wary);
         P.care += (want - P.care) * (1 - Math.exp(-(want > P.care ? 5 : 2) * dt));
       }
-      P.wary *= Math.exp(-dt / 6);
+      P.wary *= Math.exp(-dt / 6); for (i = 0; i < 2; i++) if (!S.legs[i].swing) { P.lift[i] = 0; P.side[i] = 0; P.toe[i] = null; }
       if (P.care > 0.01) { o = Object.assign({}, o); o.speed = Math.min(o.speed || 0, lerp(9, 0.95, Math.sqrt(P.care)) * kt); }
       if (T && !T.fall) {
         T.t += dt; var lg = S.legs[T.leg], period = S.stats && S.stats.period || 1; if (!lg.swing) T.down = true;
@@ -120,27 +120,28 @@
       if (T && !T.down && T.leg === i) {
         if (T.fall) return T.at.slice();
         if (T.late) { var d = smooth(0, 0.11 * kt, T.t), low = env.terrain(T.at[0], T.at[2]); return [lerp(T.at[0], q[0], d), Math.max(lerp(T.at[1], low, d), low), lerp(T.at[2], q[2], d)]; }
-        var t0 = 0.08 * kt, rise = smooth(t0, t0 + 0.12 * kt, T.t), go = smooth(t0 + 0.05 * kt, t0 + 0.26 * kt, T.t), over = Math.max(q[1], T.top + clearOf(env.things[T.thing], g)); if (T.passed) over = q[1];
+        var t0 = 0.08 * kt, rise = smooth(t0, t0 + 0.12 * kt, T.t), go = smooth(t0 + 0.05 * kt, t0 + 0.26 * kt, T.t), over = Math.max(q[1], T.top + clearOf(env.things[T.thing], g));
         var e0 = seen(env.things[T.thing], S.h), at = [lerp(T.at[0], q[0], go), 0, lerp(T.at[2], q[2], go)], r0 = from(env.things[T.thing], S.h, at[0], at[2]), gone = smooth(e0[0] + F.fb + F.hb - 0.02, e0[0] + F.fb + F.hb + 0.20 * g, r0[0]);
-        at[1] = lerp(T.at[1], lerp(over, q[1], gone), rise); P.toe[i] = null; return at;
+        at[1] = lerp(T.at[1], lerp(over, q[1], gone), rise); if (T.y != null) at[1] = Math.max(at[1], T.y - 3.4 * kt * dt); T.y = at[1]; P.toe[i] = null; return at;
       }
       var tips = [[q[0] + F.toe * hc, q[1], q[2] + F.toe * hs], [q[0] - (F.fb + F.hb) * hc, q[1], q[2] - (F.fb + F.hb) * hs]], was = P.toe[i], want = 0; P.toe[i] = tips;
       for (j = 0; env.things && j < env.things.length; j++) {
         var w = env.things[j]; if (!P.saw[j]) continue; var e = seen(w, S.h), r = from(w, S.h, q[0], q[2]), top = baseOf(env, w) + w.size[1]; if (Math.abs(r[1]) > e[1] + 0.06 * g) continue;
-        if (P.saw[j] === 1) {      // carried over it
+        if (P.saw[j] === 1) {      // carried over it, unless he puts it down this side of it
+          if (P.side[i] < 0 && P.which[i] === j) continue;
           var front = r[0] + F.toe + e[0], rear = r[0] - F.fb - F.hb - e[0], up = smooth(-0.42 * g, -0.05 * g, front) * (1 - smooth(0.0, 0.20 * g, rear)); if (up > 0) want = Math.max(want, (top + clearOf(w, g) - q[1]) * up); continue;
         }
         if (!was || T || S.jump) continue;
         for (k = 0; k < 2; k++) {      // does the tip of the foot, or its heel, run into a side of it?
           var h = enters(w, was[k], tips[k]); if (h < 0 || was[k][1] + (tips[k][1] - was[k][1]) * h > top - 0.004) continue;
           var hit = mix(was[k], tips[k], h), at0 = k ? [hit[0] + (F.fb + F.hb) * hc, hit[1], hit[2] + (F.fb + F.hb) * hs] : [hit[0] - F.toe * hc, hit[1], hit[2] - F.toe * hs], fast = len(sub(tips[k], was[k])) / dt, high = Math.min(w.size[1] / ch.L, 0.35), Q = mindOf(S);
-          T = P.trip = { leg: i, t: 0, thing: j, at: at0, top: top, back: k === 1, late: s > 0.55, over: S.v / (2.05 * kt) * (0.62 + 1.9 * high) * (s > 0.55 ? 1.12 : 1) * (k ? 1.6 : 1) * lerp(0.86, 1.14, rnd(P)) / Math.max(Q.steady, 1e-3), fall: false, down: false };
+          T = P.trip = { leg: i, t: 0, thing: j, at: at0, top: top, back: k === 1, late: s > 0.55, over: S.v / (2.05 * kt) * (0.62 + 1.9 * high) * (s > 0.55 ? 1.12 : 1) * (k ? 2.3 : 1) * lerp(0.86, 1.14, rnd(P)) / Math.max(Q.steady, 1e-3), fall: false, down: false, y: null };
           T.fall = T.over >= 1; P.saw[j] = 1; P.back = k; P.arms = Math.max(P.arms, 0.3 + 0.7 * Math.min(T.over, 1)); S.events.push({ type: 'trip', leg: i, hard: fast, over: T.over, pos: hit });
           var o = Math.min(T.over, 1) * (k ? -1 : 1); S.lean.v += 5.5 * o; S.hop.v -= 0.5 * Math.abs(o) * g; S.v *= 1 - 0.22 * Math.abs(o); S.kv[0] += 0.30 * o * kt * hc; S.kv[1] += 0.30 * o * kt * hs; return at0;
         }
       }
       // no faster up or down than a leg can fold
-      if (s < 0.04) P.lift[i] = 0; if (s > 0.97) P.side[i] = 0; P.lift[i] += clamp(want - P.lift[i], -3.0 * kt * dt, 3.4 * kt * dt); q[1] += P.lift[i]; return q;
+      P.lift[i] += clamp(want - P.lift[i], -3.0 * kt * dt, 3.4 * kt * dt); q[1] += P.lift[i]; return q;
     }
     // where on its way from a to b a point goes into the thing, seen from above: 0 to 1, or -1
     function enters(w, a, b) {

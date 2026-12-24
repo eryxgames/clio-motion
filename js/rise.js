@@ -251,7 +251,7 @@
         var floor = env.terrain(X[m[1] + k][0], X[m[1] + k][2]) + (P[m[1] + k].r0 || P[m[1] + k].r) - 0.015 * F.g, low = cen - rad * le < floor, most = low ? Math.max(1.3, Math.acos(clamp((floor - cen) / (rad * le + 1e-9), -1, 1))) : 9; if (low && Math.abs(fn - fo) > Math.PI) by = fn - fo;      // (not round by way of the ground)
         if (Math.abs(by) <= may) return; fo += by > 0 ? may : -may; if (low) fo = clamp(fo, -most, most); X[m[1] + k] = M.ik2(a, c, m[3], m[4], add(mul(e1, Math.cos(fo)), mul(e2, Math.sin(fo)))).mid;
       });
-      for (i = 0; i < N0; i++) { P[i].v = mul(sub(X[i], P[i].p), 1 / dt); P[i].p = X[i]; P[i].n = 0; }
+      for (i = 0; i < N0; i++) { P[i].v = mul(sub(X[i], P[i].p), 1 / dt); P[i].p = I.grain3(X[i]); P[i].n = 0; }
       R.pins.forEach(function (p) { if (t >= p[1] && t <= p[2]) P[p[0]].n = 1; });
       while (R.seen < R.ev.length) { var next = null; R.ev.forEach(function (v) { if (!v.done && v.t <= t) next = v; }); if (!next) break; next.done = true; R.seen++; S.events.push({ type: 'set', part: next.part, hard: next.hard / Math.sqrt(R.pace), share: next.share, pos: P[next.i].p.slice() }); }
       var p = I.pose(S, ch, F); p.rising = full; p.feet = null; press(p, R, env, t); if (full > 0) p = over(p, q, full, L);

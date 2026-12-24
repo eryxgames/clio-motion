@@ -222,9 +222,10 @@
     if (p.kind === 'biped') {
       var D = wear;                                // null: a soldier, in armour
       var H = HEAVY[c.id] || null;                 // a gunner: a soldier heavily built
+      var legLeft = p.hu ? mul(unit(sub(p.legs[0].hip, p.legs[1].hip)), -1) : null, armLeft = p.hu ? mul(p.side, -1) : null;      // (a body that lies or flies: its left is not the ground's)
       for (i = 0; i < p.legs.length; i++) {
         l = p.legs[i]; if (i === 0) G('leg0', 2, 3); else G('leg1', -2, 1);
-        J(sideName('UpperLeg', i), 'Hips', l.hip, l.knee);
+        J(sideName('UpperLeg', i), 'Hips', l.hip, l.knee, legLeft);
         if (!D) cap(l.hip, l.knee, 0.078, C.suit, { part: 'thigh' });
         else {
           if (W('legs', 'long')) cap(l.hip, l.knee, 0.078, P('suit'), { part: 'thigh' });
@@ -236,7 +237,7 @@
           if (W('skirt', 'long')) cap(l.hip, l.knee, 0.098, P('skirt'), { of: 'thigh' });
           W();
         }
-        J(sideName('LowerLeg', i), sideName('UpperLeg', i), l.knee, l.ankle);
+        J(sideName('LowerLeg', i), sideName('UpperLeg', i), l.knee, l.ankle, legLeft);
         if (!D) { cap(l.knee, l.ankle, 0.058, C.suit, { part: 'shin' }); cap(mix(l.knee, l.ankle, 0.5), l.ankle, 0.066, C.armor, { of: 'shin' }); ball(l.knee, 0.066, C.armor, { of: 'shin' }); }
         else {
           if (W('legs', 'long')) cap(l.knee, l.ankle, 0.058, P('suit'), { part: 'shin' });
@@ -247,15 +248,16 @@
           W();
         }
         var fd = unit(sub(l.ball, l.heel)), fn = perp(fd), td = unit(sub(l.toe, l.ball)), tn = perp(td);
-        J(sideName('Foot', i), sideName('LowerLeg', i), l.ankle, add(l.ankle, fd));
+        J(sideName('Foot', i), sideName('LowerLeg', i), l.ankle, add(l.ankle, fd), legLeft && l.across ? mul(l.across, -1) : legLeft);
         cap(add(l.heel, mul(fn, 0.04)), add(l.ball, mul(fn, 0.04)), 0.046, D ? P('shoe') : C.armor, { part: 'foot', end: add(l.toe, mul(tn, 0.04)) });
-        J(sideName('Toe', i), sideName('Foot', i), l.ball, add(l.ball, td));
+        J(sideName('Toe', i), sideName('Foot', i), l.ball, add(l.ball, td), legLeft && l.across ? mul(l.across, -1) : legLeft);
         cap(add(l.ball, mul(tn, 0.035)), add(l.toe, mul(tn, 0.035)), 0.04, D ? P('shoe') : C.armor, { of: 'foot' });
       }
-      var mid = mix(p.root, p.chest, 0.5), u = p.u, f = p.f;
+      // lying down and in the air the hips and the chest each have a turn of their own (pose.hu, pose.cu), and the body bends between them
+      var u = p.u, f = p.f, mid = p.hu ? add(p.root, mul(p.hu, 0.5 * Math.sqrt(Math.pow(p.chest[0] - p.root[0], 2) + Math.pow(p.chest[1] - p.root[1], 2) + Math.pow(p.chest[2] - p.root[2], 2)))) : mix(p.root, p.chest, 0.5);
       G('torso', 0, 2);
       var pkA = upY(add(p.chest, add(mul(f, -0.21), mul(u, -0.04))), p.pack), pkB = upY(add(mid, mul(f, -0.20)), p.pack);
-      J('Hips', null, p.root, p.chest, unit(sub(p.legs[0].hip, p.legs[1].hip))); J('Pack', 'Hips', pkA, pkB);
+      J('Hips', null, p.root, p.hu ? add(p.root, p.hu) : p.chest, unit(sub(p.legs[0].hip, p.legs[1].hip))); J('Pack', 'Hips', pkA, pkB, armLeft);
       var tanks = !D && (p.props || []).some(function (w) { return w.kind === 'flamer'; });      // a flamethrower's two tanks are on the back in place of the pack
       if (tanks) { cap(aside(pkA, 0.075), aside(pkB, 0.075), 0.068, C.metal, { part: 'pack' }); cap(aside(pkA, -0.075), aside(pkB, -0.075), 0.068, C.metal, { of: 'pack' }); }
       else if (!D) cap(pkA, pkB, H ? H.pack : 0.10, C.pack, { part: 'pack' });
@@ -279,7 +281,7 @@
       function asideH(pt, dist) { return add(pt, mul(hs, dist)); }
       if (!D) {
         cap(add(p.root, mul(u, 0.05)), mid, 0.122, C.suit, { part: 'torso', end: p.chest });
-        J('Spine', 'Hips', mid, p.chest, rtU);
+        J('Spine', 'Hips', mid, p.cu ? add(mid, p.cu) : p.chest, rtU);
         cap(mid, add(p.chest, mul(u, -0.07)), 0.148, C.armor, { of: 'torso' });
         cap(p.arms[0].shoulder, p.arms[1].shoulder, 0.074, C.armor, { of: 'torso' });
         if (H && H.pads) { ball(add(p.arms[0].shoulder, mul(u, 0.02)), 0.082, C.armor, { of: 'torso' }); ball(add(p.arms[1].shoulder, mul(u, 0.02)), 0.082, C.armor, { of: 'torso' }); }
@@ -309,7 +311,7 @@
         if (W('shape', 'm')) cap(add(p.root, mul(u, 0.05)), mid, 0.120, P('top'), { part: 'torso', end: p.chest });
         if (W('shape', 'f')) cap(add(p.root, mul(u, 0.05)), mid, 0.102, P('top'), { part: 'torso', end: p.chest });
         W();
-        J('Spine', 'Hips', mid, p.chest, rtU);
+        J('Spine', 'Hips', mid, p.cu ? add(mid, p.cu) : p.chest, rtU);
         if (W('shape', 'm')) cap(mid, add(p.chest, mul(u, -0.07)), 0.134, P('top'), { of: 'torso' });
         if (W('shape', 'f')) cap(add(mid, mul(u, 0.03)), add(p.chest, mul(u, -0.07)), 0.120, P('top'), { of: 'torso' });
         if (W('band', 'on')) cap(add(mid, mul(u, 0.03)), add(mid, mul(u, 0.07)), 0.139, P('band'), { of: 'torso' });
@@ -455,23 +457,23 @@
       // a grenade on the belt, or in the throwing hand; and the place where a carried load sits
       var gr = p.grenade || { p: aside(add(p.root, add(mul(u, 0.09), mul(f, 0.07))), 0.185), held: false };
       G('grenade', gr.held ? 3.05 : 2.2, 3);
-      J('Grenade', 'Hips', gr.p, add(gr.p, u));
+      J('Grenade', 'Hips', gr.p, add(gr.p, u), armLeft);
       if (!D) ball(gr.p, 0.036, '#566238', { part: 'grenade' });
       var cr = p.carry || { c: add(p.root, add(mul(f, 0.34), mul(u, 0.22))), f: f, u: u, side: rtU };
       J('Carry', 'Hips', cr.c, add(cr.c, cr.u), cr.side);
       if (p.carry && !(opt && opt.model)) cratePrims(out, p.carry, { j: 'Carry' });
       for (i = 0; i < 2; i++) {
         s = p.arms[i]; if (i === 0) G('arm0', 3, 3); else G('arm1', -3, 1);
-        J(sideName('UpperArm', i), 'Spine', s.shoulder, s.elbow);
+        J(sideName('UpperArm', i), 'Spine', s.shoulder, s.elbow, armLeft);
         cap(s.shoulder, s.elbow, D ? 0.048 : 0.052, D ? P('top') : H && H.bare ? C.skin : C.suit, { part: 'upperArm' });
-        J(sideName('LowerArm', i), sideName('UpperArm', i), s.elbow, s.hand);
+        J(sideName('LowerArm', i), sideName('UpperArm', i), s.elbow, s.hand, armLeft);
         if (!D) cap(s.elbow, s.hand, 0.048, H && H.bare ? C.skin : C.armor, { part: 'forearm' });
         else {
           if (W('sleeves', 'long')) cap(s.elbow, s.hand, 0.043, P('top'), { part: 'forearm' });
           if (W('sleeves', 'short')) cap(s.elbow, s.hand, 0.040, P('skin'), { part: 'forearm' });
           W();
         }
-        J(sideName('Hand', i), sideName('LowerArm', i), s.hand, add(s.hand, sub(s.hand, s.elbow)));
+        J(sideName('Hand', i), sideName('LowerArm', i), s.hand, add(s.hand, sub(s.hand, s.elbow)), armLeft);
         ball(s.hand, D ? 0.042 : 0.046, D ? P('glove') : C.dark, { of: 'forearm' });
       }
     } else if (p.kind === 'mech') {

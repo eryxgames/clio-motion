@@ -754,6 +754,7 @@
       return kit === ch.mount.kit ? null : kit;
     }
     var rigs = {};
+    var hulls = {};
     function rigData(ch, o) {
       o = o || {};
       var kit = ch.mount.type === 'held' && o.kit && o.kit !== ch.mount.kit ? o.kit : null, key = ch.id + (kit ? '_' + kit : '');
@@ -773,6 +774,23 @@
       data.tpl = data.joints.map(function (j) { return { o: conv(j.o), B: [conv(j.x), conv(j.y), conv(j.z)] }; });
       rigs[key] = data;
       return data;
+    }
+    /* The surface of the library's own bodies for js/fall.js (ch.hull): the balls at the ends of their parts, from the rig. What is
+       in the hands is left out, the pack on the back is not. Each: [part, x, y, z, r]; see PARTS in js/fall.js. */
+    function hull(ch) {
+      if (hulls[ch.id]) return hulls[ch.id]; var d = rigData(ch, {}), J = {}, out = []; d.joints.forEach(function (j) { J[j.name] = j; });
+      function v(a, b) { return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; } function un(a) { var l = Math.sqrt(dot3(a, a)) || 1; return [a[0] / l, a[1] / l, a[2] / l]; } function mid(a, b) { return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2]; }
+      var hip = mid(J.UpperLeg_R.o, J.UpperLeg_L.o), sho = mid(J.UpperArm_R.o, J.UpperArm_L.o), LIMB = { UpperArm: ['LowerArm', 3], LowerArm: ['Hand', 5], UpperLeg: ['LowerLeg', 9], LowerLeg: ['Foot', 11] };
+      d.parts.forEach(function (q) {
+        var j = d.joints[q.joint], nm = j.name, sd = /_L$/.test(nm) ? 1 : 0, base = nm.replace(/_[RL]$/, ''), li = LIMB[base];
+        [q.a, q.b].forEach(function (l) {
+          if (!l) return; var p = [0, 1, 2].map(function (k) { return j.o[k] + j.x[k] * l[0] + j.y[k] * l[1] + j.z[k] * l[2]; }), w;
+          if (nm === 'Hips') w = [0].concat(v(p, hip)); else if (nm === 'Spine' || nm === 'Pack') w = [1].concat(v(p, sho)); else if (nm === 'Head') w = [2].concat(v(p, j.o)); else if (base === 'Hand') w = [7 + sd, 0, 0, 0]; else if (base === 'Foot' || base === 'Toe') w = [13 + sd].concat(v(p, J[sd ? 'Foot_L' : 'Foot_R'].o));
+          else if (li) { var ax = un(v(J[li[0] + (sd ? '_L' : '_R')].o, j.o)), e = v(p, j.o), t = dot3(e, ax); if (li[1] < 9) w = [li[1] + sd, t, 0, 0]; else { var fr = un([1 - ax[0] * ax[0], -ax[0] * ax[1], -ax[0] * ax[2]]), s = [fr[1] * -ax[2] + fr[2] * ax[1], fr[2] * -ax[0] + fr[0] * ax[2], fr[0] * -ax[1] + fr[1] * ax[0]]; w = [li[1] + sd, t, dot3(e, fr), dot3(e, s)]; } }
+          if (w) out.push(r6(w.concat(q.r)));
+        });
+      });
+      out.sort(function (a, b) { return a[0] - b[0]; }); return hulls[ch.id] = out;
     }
     // The wardrobe of a person who is not a soldier, for other languages: every part of every option (R.OPTIONS), placed as rigData
     // places a rig's parts, each with the option it belongs to ('tag': "hair=long", or null for what is always worn) and the name of
@@ -1185,7 +1203,7 @@
       all.forEach(function (p) { out.set(p, at); at += p.length; }); return out;
     }
 
-    return { record: record, recordAll: recordAll, clipNames: clipNames, walkSpeed: walkSpeed, runSpeed: runSpeed, newPalette: newPalette, rasterize: rasterize,
+    return { hull: hull, record: record, recordAll: recordAll, clipNames: clipNames, walkSpeed: walkSpeed, runSpeed: runSpeed, newPalette: newPalette, rasterize: rasterize,
       framePrims: framePrims, spriteView: spriteView, sheet: sheet, clio: clio, glb: glb, glbSkinned: glbSkinned,
       templatePose: templatePose, rig: rig, glbTemplate: glbTemplate, svgTemplate: svgTemplate, cutout: cutout,
       rigData: rigData, kitsKept: kitsKept, wardrobe: wardrobe, dressedParts: dressedParts, liveSkeleton: liveSkeleton, liveParts: liveParts, jointMove: jointMove, glbCheck: glbCheck, glbFit: glbFit, glbFollows: glbFollows, parseGlb: parseGlb, pngScanlines: pngScanlines, zlibStored: zlibStored, png: png, zip: zip, crc32: crc32 };
