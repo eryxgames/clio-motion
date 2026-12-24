@@ -486,6 +486,10 @@ class Model:
             if not arms:
                 return
             ap, sg, pr = arms[k], -1 if k else 1, par[i0]
+            give = None                                     # how far the shoulder is from its place: up and round the butt of a gun, or driven back by it
+            if grounded and pose.get("side"):
+                give = _sub(ap["shoulder"], _add(_add(pose["chest"], _mul(u, -0.04)), _mul(pose["side"], sg * self.character["torso"]["shoulderW"])))
+                give = give if _len(give) <= 0.12 else None
             du = _unit(_sub(ap["elbow"], ap["shoulder"]), [0, -1, 0])
             df = _unit(_sub(ap["hand"], ap["elbow"]), du)
             qp = (q[pr] if pr >= 0 else None) or top
@@ -493,6 +497,9 @@ class Model:
                 rise = 0.33 * smooth(0, 1.2, math.acos(clamp(_dot(du, _mul(ct, -1)), -1, 1)) - 0.5) * 0.9 + 1.2 * max(breath, 0)
                 reach = 0.16 * clamp(_dot(du, cf), -1, 1)
                 put[a["collar"]] = qmul(qmul(_about(ct, sg * reach), _about(cf, -sg * rise)), top)
+                if give:
+                    c0 = turn(put[a["collar"]], _sub(p0[a["upper"]], p0[a["collar"]]))
+                    put[a["collar"]] = qmul(_between(_unit(c0), _unit(_add(c0, give))), put[a["collar"]])
                 cp = _add(t[pr], turn(qp, _sub(p0[a["collar"]], p0[pr])))
                 sh0 = _add(cp, turn(put[a["collar"]], _sub(p0[a["upper"]], p0[a["collar"]])))
             else:
@@ -585,12 +592,26 @@ class Model:
                 acc = put[bo[0]] = qmul(qmul(hq, _about(across, b1 - f["rest"][0])), _about(a["palm"], (-1 if k else 1) * -(fan - f["side"])))
                 for e in range(1, len(bo)):
                     acc = put[bo[e]] = qmul(acc, _about(f["axis"], (b2 if e == 1 else b3) - f["rest"][e]))
+        # behind the sights of a gun: the neck takes the head to where the pose has it, all of it from its root
+        ck = pose.get("cheek") or 0 if b["head"] is not None and pose.get("hside") and not pose.get("down") else 0
+        seat = _sub(pose["head"], _mul(_cross(pose["hside"], pose["gaze"]), 0.08)) if ck > 0 else None
         for i in range(n):
             if i in first:
                 arm(first[i], i)
             pr = par[i]
+            if ck > 0 and nn and i == b["neck"][0]:
+                n0 = _add(t[pr], turn(q[pr], _sub(p0[i], p0[pr]))) if pr >= 0 else p0[i]
+                hn, chain = n0, b["neck"] + [b["head"]]
+                for e in range(nn):
+                    hn = _add(hn, turn(put[chain[e]], _sub(p0[chain[e + 1]], p0[chain[e]])))
+                qn = _slerp(NONE, _between(_unit(_sub(hn, n0)), _unit(_sub(seat, n0))), ck)
+                for e in range(nn):
+                    put[chain[e]] = qmul(qn, put[chain[e]])
             q[i] = put.get(i) or (q[pr] if pr >= 0 else NONE)
             t[i] = place.get(i) or (_add(t[pr], turn(q[pr], _sub(p0[i], p0[pr]))) if pr >= 0 else p0[i])
+            if ck > 0 and i == b["head"]:
+                h3 = _sub(seat, t[i])
+                t[i] = _add(t[i], _mul(h3, ck * min(1, 0.03 / max(_len(h3), 1e-6))))
         return q, t
 
 
@@ -656,6 +677,10 @@ def _measure(b, p0, parents, base, points):
            "shoulderW": clamp(two(lambda k: abs(p0[arms[k]["upper"]][2])), 0.08, 0.4) if has else bt["shoulderW"],
            "armUpper": two(lambda k: d(arms[k]["lower"], arms[k]["upper"])) if has else base["arms"]["upper"],
            "armLower": two(lambda k: d(arms[k]["hand"], arms[k]["lower"])) if has else base["arms"]["lower"]}
+    # where the neck begins, from the point between the shoulders, and how long it is up to the head
+    n0 = p0[b["neck"][0]] if b["neck"] else None
+    out["nape"] = ({"x": n0[0], "y": n0[1] - hip_y - torso, "r": d(b["head"], b["neck"][0])} if n0 and b["head"] is not None and d(b["head"], b["neck"][0]) > 0.03
+                   else {"x": 0, "y": 0, "r": out["neck"] + 0.7 * bt["headR"] - 0.08})
     # how far out the body reaches at each height, and how thick the arms and the legs are
     N, y0, y1 = 16, 0.5 * hip_y, sh_y
     wide, fat = [[] for _ in range(N)], {"fore": [], "shank": []}
@@ -730,6 +755,7 @@ def fit(nodes, places, points=(), base="person", up=(0.0, 1.0, 0.0), roles=None)
     ch["legs"] = [dict(bc["legs"][k], upper=F["legUpper"], lower=F["legLower"], attach=[0, 0, (-1 if k else 1) * F["hipW"]],
                        rest=[bl["rest"][0], (-1 if k else 1) * max(F["hipW"], 0.075)], foot=F["foot"]) for k in (0, 1)]
     ch["torso"] = dict(bc["torso"], len=F["torso"], neck=F["neck"], shoulderW=F["shoulderW"])
+    ch["nape"] = F["nape"]
     ch["arms"] = dict(bc["arms"], upper=F["armUpper"], lower=F["armLower"] + 0.9 * F["palm"])      # the core's hand is where things are held: in the palm
     da = F["foot"]["ah"] - bl["foot"]["ah"]
     ch["L"], ch["rootHeight"], ch["thick"] = bc["L"] + da, bc["rootHeight"] + da, F["thick"]

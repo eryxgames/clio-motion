@@ -170,6 +170,7 @@ class State:
         self.stride_k = 1.0
         self.tread = people.Tread()
         self.aim_k = 0.0
+        self.aim_up, self.back, self.hold, self.spent = 0.0, Spring(), None, False      # how high or low it is aimed, the back's part of that; how a gun for the shoulder is held; a fired case is still in it
         self.tall = 0.0
         people.set_seed(self, 0)
         self.wade = 0.0

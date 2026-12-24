@@ -209,6 +209,9 @@ def joints(ch, pose, rig=None):
             if w["kind"] in ("sword", "shield", "case", "trolley"):
                 continue
             add(side_name("Magazine", k) if pistol else "Magazine", nm, w["magA"], w["magB"], sv)
+            if w["kind"] == "shotgun":                           # the fore-end goes back and forward by itself
+                fe = _add(w["body"], _add(_mul(w["dir"], 0.02 - w.get("work", 0)), _mul(w["up"], -0.040)))
+                add("ForeEnd", nm, fe, _add(fe, _mul(w["dir"], 0.13)), sv)
         gr = p.get("grenade")
         gp = gr["p"] if gr else _add(_add(p["root"], _add(_mul(u, 0.09), _mul(f, 0.07))), _mul(rt, 0.185))
         add("Grenade", "Hips", gp, _add(gp, u))

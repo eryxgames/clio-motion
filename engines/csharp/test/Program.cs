@@ -20,7 +20,7 @@ namespace ClioMotion.Test
         static readonly Event[] Tally = {
             Event.Fire, Event.Reload, Event.Loaded, Event.Throw, Event.Grab, Event.Putdown, Event.Punch, Event.Strike, Event.Land, Event.Jump,
             Event.Hit, Event.Drop, Event.Bite, Event.Pounce, Event.Pinch, Event.Sting, Event.Ink, Event.Grip, Event.Top, Event.Die, Event.Mount,
-            Event.Dismount, Event.Take, Event.Place, Event.Fall, Event.Bump, Event.Impact, Event.Splash, Event.Dart };
+            Event.Dismount, Event.Take, Event.Place, Event.Fall, Event.Bump, Event.Impact, Event.Splash, Event.Dart, Event.Pump };
         static int bad;
 
         static double[] Nums(string[] w, int from, int n = -1)
@@ -84,7 +84,7 @@ namespace ClioMotion.Test
                 {
                     if (ways[2] != 0) body.WalkLike((Manner)(int)ways[2], ways[3]);
                     body.Weight(ways[0], body_of[0], body_of[1], body_of[2]); if (ways[1] != 0) body.Ease(ways[1]);
-                    foreach (var h in own) body.Hold((Thing)(int)h[0], h.Skip(1).Take(26).ToArray());
+                    foreach (var h in own) { body.Hold((Thing)(int)h[0], h.Skip(1).Take(26).ToArray()); body.Shoulder((Thing)(int)h[0], h[27], h[28], h[29], h[30]); }
                 }
                 body.GroundWaves(waves, wall, wall ? g[2 + 4 * nw] : 0, wall ? g[3 + 4 * nw] : 0);
                 if (g.Length > 11 + 4 * nw && g[6 + 4 * nw] != 0) body.GroundSteps(g[7 + 4 * nw], g[8 + 4 * nw], g[9 + 4 * nw], (int)g[10 + 4 * nw], g[11 + 4 * nw]);
@@ -124,7 +124,7 @@ namespace ClioMotion.Test
                     if (i % every != every - 1) continue;
                     var want = wants[k];
                     bool same = (int)b.Mode == (int)want[want.Length - 1];
-                    for (int t = 0; t < Tally.Length; t++) same &= tally[(int)Tally[t]] == (int)want[want.Length - 31 + t];
+                    for (int t = 0; t < Tally.Length; t++) same &= tally[(int)Tally[t]] == (int)want[want.Length - 32 + t];
                     if (!same) { wrong++; first = first ?? "sample " + k + ": events or mode"; }
                     if (skel.TryGetValue(k, out var sk))
                     {

@@ -25,7 +25,7 @@ import test_body  # noqa: E402
 
 TOL = 1e-6
 TALLY = ("fire", "reload", "loaded", "throw", "grab", "putdown", "punch", "strike", "land", "jump", "hit", "drop", "bite", "pounce",
-         "pinch", "sting", "ink", "grip", "top", "die", "mount", "dismount", "take", "place", "fall", "bump", "impact", "splash", "dart")
+         "pinch", "sting", "ink", "grip", "top", "die", "mount", "dismount", "take", "place", "fall", "bump", "impact", "splash", "dart", "pump")
 MODES = ("ground", "ladder", "ragdoll", "swim", "fly", "ledge", "ride")
 bad = 0
 
@@ -105,6 +105,7 @@ def replay(path):
                 b.weight(style.get("weight", 0.0), *body_of)
             for h in own:
                 b.lib.cm_body_thing(b.ptr, int(h[0]), (ctypes.c_double * 26)(*h[1:27]))
+                b.lib.cm_body_thing_hold(b.ptr, int(h[0]), (ctypes.c_double * 4)(*h[27:31]))
         b.ground_waves(waves, wall)
         if len(g) > 11 + 4 * nw and g[6 + 4 * nw]:
             b.ground_steps(*g[7 + 4 * nw: 10 + 4 * nw], int(g[10 + 4 * nw]), g[11 + 4 * nw])
@@ -156,9 +157,9 @@ def replay(path):
         if i % every == every - 1:
             want = wants[k]
             got = [tally[t] for t in TALLY] + [MODES.index(b.mode)]
-            if got != [int(x) for x in want[-31:-2]] + [int(want[-1])]:
+            if got != [int(x) for x in want[-32:-2]] + [int(want[-1])]:
                 wrong += 1
-                first = first or "sample %d: events and mode %s, expected %s" % (k, got, want[-29:])
+                first = first or "sample %d: events and mode %s, expected %s" % (k, got, want[-32:])
             if k in skel:
                 name, nj, nums = skel[k]
                 joints, moves = numbers_of(b.joints(), b.moves())
@@ -433,6 +434,17 @@ def main():
     now = N.thing("rifle", len=0.72, mass=4.9, fore=(0.2, -0.05), com=(0.12, 0.01))
     check(abs(now["mass"] - 4.9) < 1e-12 and now["fore"] == [0.2, -0.05] and now["rounds"] == before["rounds"], "a gun of its own: its numbers, the others as they were")
     check(N.thing("rifle") == before, "and the built-in one again")
+    N.thing("shotgun", each=0.5)
+    N.build(0.27, 0.29, 0.36, 0.08, 0.12)
+    N.head(0.15, (-0.035, 0.0, 0.081), (0.26, 0.080, 0.124))
+    far, got = 0.0, []
+    for i in range(900):
+        N.step(1 / 60, {"armed": True, "kit": "shotgun", "aim": [20, 1.4, 0], "fire": 300 < i < 700, "reload": i == 760})
+        got += N.events()
+        w = N.props()
+        far = max([far] + [q["work"] for q in w])
+    check(len(w) == 1 and w[0]["kind"] == "shotgun" and w[0]["dir"][0] > 0.99, "a shotgun on a thick body with a wide helmet: %s" % w)
+    check(got.count("fire") >= 8 and got.count("pump") >= 16 and got.count("loaded") >= 4 and abs(far - 0.105) < 0.003, "fired, worked and loaded round by round")
     fast, slow = native.speed_of("hyena", 20000)
     print("a walking hyena: %.0f steps a second in the library, %.0f in Python (%.0f times)" % (fast, slow, fast / slow))
     print("%d failed" % bad if bad else "native: all passed")

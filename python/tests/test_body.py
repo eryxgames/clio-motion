@@ -23,7 +23,7 @@ KITS = (None, "rifle", "pistols", "sword", "hands", "case", "trolley", "chaingun
 PUNCHES = (None, "jab", "cross", "hook")
 SWINGS = (None, "slash", "chop", "thrust")
 TALLY = ("fire", "reload", "loaded", "throw", "grab", "putdown", "punch", "strike", "land", "jump", "hit", "drop", "bite", "pounce", "pinch", "sting", "ink",
-         "grip", "top", "die", "mount", "dismount", "take", "place", "fall", "bump", "impact", "splash", "dart")
+         "grip", "top", "die", "mount", "dismount", "take", "place", "fall", "bump", "impact", "splash", "dart", "pump")
 ITEMS = (None, "mushroom", "teacup", "book", "apple")
 THINGS = ("rifle", "pistol", "sword", "shield", "case", "trolley", "chaingun", "sidegun", "shotgun", "launcher", "flamer")
 MANNERS = (None, "man", "woman", "trained man", "trained woman")
@@ -161,7 +161,8 @@ def play(path):
         elif w[0] == "h":                                    # a thing of his own
             v = [float(x) for x in w[1:]]
             T = {"len": v[1], "body": v[2], "grip": v[3:5], "gripLow": v[5:7], "fore": v[8:10] if v[7] else None, "magA": v[10:12], "magB": v[12:14], "kick": v[14], "rise": v[15],
-                 "rounds": int(v[16]), "reload": v[17], "seat": v[18], "mass": v[19], "feed": v[20], "com": v[21:23], "back": v[23], "pump": v[24], "wheel": v[25], "rate": v[26]}
+                 "rounds": int(v[16]), "reload": v[17], "seat": v[18], "mass": v[19], "feed": v[20], "com": v[21:23], "back": v[23], "pump": v[24], "wheel": v[25], "rate": v[26],
+                 "butt": v[27], "eye": v[28], "near": v[29], "each": v[30]}
             ch = dict(ch, things=dict(ch.get("things") or {}, **{THINGS[int(v[0])]: T}))
         elif w[0] == "m":
             mch = cm.characters()[w[1]]

@@ -29,6 +29,7 @@ _ROWS = {
     "ledge": (58, 42, 14, 58, 44, 14, 58, 44, 14, 60, 42, 14, 0.8, 0.80, 0.42, 0.42, 10, 12, -20),
     "grip": (56, 72, 42, 62, 76, 44, 66, 78, 44, 66, 74, 42, 0.4, 0.70, 0.20, 0.68, 24, 30, -14),
     "trigger": (30, 26, 12, 62, 78, 44, 66, 80, 44, 66, 76, 42, 0.5, 0.78, 0.18, 0.60, 16, 18, -8),
+    "pump": (44, 58, 30, 48, 62, 32, 50, 62, 32, 50, 60, 30, 0.6, 0.76, 0.28, 0.60, 28, 34, -14),
     "cradle": (30, 38, 20, 34, 40, 22, 36, 42, 22, 36, 42, 22, 0.9, 0.62, 0.66, 0.42, 10, 14, -12),
     "support": (50, 60, 30, 54, 64, 32, 56, 64, 32, 56, 62, 30, 0.3, 0.84, 0.44, 0.30, 8, 6, -14),
     "cup": (46, 74, 40, 52, 76, 40, 58, 80, 42, 54, 72, 36, 0.5, 0.74, 0.20, 0.64, 18, 34, -10),
@@ -38,7 +39,7 @@ _ROWS = {
 }
 SHAPES = {k: [v if 12 <= i < 16 else v * (math.pi / 180) for i, v in enumerate(row)] for k, row in _ROWS.items()}
 # where the middle of what is held lies: this far along the hand and this far out of the palm, in lengths of the palm
-GRASP = {"hook": (1.12, 0.30), "ledge": (1.30, 0.16), "grip": (0.88, 0.32), "trigger": (0.88, 0.32), "cradle": (0.72, 0.42), "support": (0.80, 0.62), "cup": (1.15, 0.50), "pinch": (1.36, 0.62), "ball": (1.02, 0.60), "book": (1.15, 0.34)}
+GRASP = {"hook": (1.12, 0.30), "ledge": (1.30, 0.16), "grip": (0.88, 0.32), "trigger": (0.88, 0.32), "cradle": (0.72, 0.42), "pump": (0.78, 0.36), "support": (0.80, 0.62), "cup": (1.15, 0.50), "pinch": (1.36, 0.62), "ball": (1.02, 0.60), "book": (1.15, 0.34)}
 ITEM = {0: "pinch", 1: "pinch", 2: "cup", 3: "book", 4: "ball"}
 LONG = frozenset(("rifle", "shotgun", "launcher", "chaingun", "sidegun", "flamer", "pistol"))
 TAU = 2 * math.pi
@@ -115,7 +116,9 @@ def holds(pose, on_ledge=False):
             near(w.get("fore"), 0.04, "grip", [-x for x in w["dir"]], 1)
         elif kd in LONG:
             near(w.get("grip"), 0.04, "trigger", w["up"])
-            near(along(w, arms[1]["hand"]) if w.get("fore") else None, 0.04, "cradle", outward)
+            near(along(w, arms[1]["hand"]) if w.get("fore") else None, 0.04, "pump" if kd == "shotgun" else "cradle", outward)
+            if w.get("load", 0) > 0:
+                near(w["magB"], 0.05, "pinch", w["up"], 1)
     c = pose.get("carry")
     if c and c.get("held") is not False and c.get("size"):
         for k in (0, 1):
@@ -244,7 +247,7 @@ def step(H, pose, S=None, life=0.0):
                         tr = [x + y for x, y in zip(SHAPES[kind], [0.10, 0.42, 0.22] + [0] * 16)]
             want, speed = _blend(want, tr, q["hold"]), max(speed, 16)
             # now and then a long hold is shifted: the fingers let go a little and close again
-            if life > 0 and S is not None and dt > 0 and q["hold"] > 0.9 and kind in ("hook", "grip", "cradle") and not pose.get("climbing"):
+            if life > 0 and S is not None and dt > 0 and q["hold"] > 0.9 and kind in ("hook", "grip", "cradle", "pump") and not pose.get("climbing"):
                 if I["what"] != "regrip" and I["t"] > I["wait"]:
                     I["what"], I["t"], I["dur"] = "regrip", 0.0, 0.55 + 0.3 * _rnd(H)
                 if I["what"] == "regrip":

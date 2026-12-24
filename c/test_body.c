@@ -92,6 +92,7 @@ static int flatten(const cm_pose *P, double *v) {
   for (i = 0; i < P->n_arms; i++) for (j = 0; j < 7; j++) put3(v, &n, P->arms[i][j]);
   if (!up) { put3(v, &n, P->axis); put3(v, &n, P->back); }
   if (P->has_carry && !P->climbing) { put3(v, &n, P->carry.c); put3(v, &n, P->carry.f); v[n++] = P->carry.held; put3(v, &n, P->carry.side); put3(v, &n, P->carry.size); put3(v, &n, P->carry.u); }
+  if (b == CM_BODY_BIPED && !P->climbing && !P->down && !P->swimming) v[n++] = P->cheek;
   if (up) put3(v, &n, P->chest);
   for (i = 0; i < P->n_claws; i++) {
     const cm_claw_pose *c = &P->claw[i];
@@ -126,7 +127,7 @@ static int flatten(const cm_pose *P, double *v) {
   for (i = 0; i < P->n_props; i++) {
     const cm_prop_pose *w = &P->prop[i];
     put3(v, &n, w->body); put3(v, &n, w->dir); v[n++] = w->flash; if (w->has_fore) put3(v, &n, w->fore);
-    put3(v, &n, w->grip); put3(v, &n, w->grip_low); put3(v, &n, w->mag_a); put3(v, &n, w->mag_b); put3(v, &n, w->muzzle); put3(v, &n, w->o); v[n++] = w->stow; put3(v, &n, w->up);
+    put3(v, &n, w->grip); put3(v, &n, w->grip_low); v[n++] = w->load; put3(v, &n, w->mag_a); put3(v, &n, w->mag_b); put3(v, &n, w->muzzle); put3(v, &n, w->o); v[n++] = w->stow; put3(v, &n, w->up); v[n++] = w->work;
   }
   for (i = 0; i < P->n_reins; i++) { put3(v, &n, P->reins[i][0]); put3(v, &n, P->reins[i][1]); }
   put3(v, &n, P->base.root);
@@ -146,7 +147,7 @@ static int tally_slot(int type) {
     case CM_EV_BITE: return 12; case CM_EV_POUNCE: return 13; case CM_EV_PINCH: return 14; case CM_EV_STING: return 15; case CM_EV_INK: return 16;
     case CM_EV_GRIP: return 17; case CM_EV_TOP: return 18; case CM_EV_DIE: return 19; case CM_EV_MOUNT: return 20; case CM_EV_DISMOUNT: return 21;
     case CM_EV_TAKE: return 22; case CM_EV_PLACE: return 23; case CM_EV_FALL: return 24; case CM_EV_BUMP: return 25; case CM_EV_IMPACT: return 26;
-    case CM_EV_SPLASH: return 27; case CM_EV_DART: return 28;
+    case CM_EV_SPLASH: return 27; case CM_EV_DART: return 28; case CM_EV_PUMP: return 29;
   }
   return -1;
 }
@@ -168,6 +169,7 @@ static double carried(const cm_event *e) {
     case CM_EV_INK: return e->pos[0] + e->pos[1] + e->pos[2] + e->vel[0] + e->vel[1] + e->vel[2];
     case CM_EV_DROP: return e->pos[0] + e->pos[1] + e->pos[2] + e->hd;
     case CM_EV_GRIP: return e->hand;
+    case CM_EV_PUMP: return e->gun + e->way + e->kind;
     case CM_EV_TAKE: case CM_EV_PLACE: return e->pos[0] + e->pos[1] + e->pos[2] + e->hand + e->kind;
     case CM_EV_BUMP: return e->x + e->y + e->z + e->over + e->speed;
     case CM_EV_IMPACT: return e->speed + e->drop + e->hard;
@@ -213,7 +215,7 @@ static int play(const char *path, int *samples, double *worst) {
   char krig[64];
   FILE *f = fopen(path, "r");
   char id[64], name[64];
-  int hz, steps, every, i = 0, k, n, bad = 0, shown = 0, tally[29], pend = 0;
+  int hz, steps, every, i = 0, k, n, bad = 0, shown = 0, tally[30], pend = 0;
   rungs lr;
   cm_ladder ladder;
   ground g;
@@ -262,11 +264,12 @@ static int play(const char *path, int *samples, double *worst) {
         if (line[0] == 'o') { own.mass = v[0]; own.burden_back = v[1]; own.burden_body = v[2]; }
         else {
           cm_held *h = &held[(int)v[0]];
-          if (n < 27) { fclose(f); return -1; }
+          if (n < 31) { fclose(f); return -1; }
           cm_thing_plain((int)v[0], h); own.held = held;
           h->len = v[1]; h->body = v[2]; h->grip[0] = v[3]; h->grip[1] = v[4]; h->grip_low[0] = v[5]; h->grip_low[1] = v[6]; h->has_fore = v[7] != 0; h->fore[0] = v[8]; h->fore[1] = v[9];
           h->mag_a[0] = v[10]; h->mag_a[1] = v[11]; h->mag_b[0] = v[12]; h->mag_b[1] = v[13]; h->kick = v[14]; h->rise = v[15]; h->rounds = (int)v[16]; h->reload = v[17]; h->seat = v[18];
           h->mass = v[19]; h->feed = v[20]; h->com[0] = v[21]; h->com[1] = v[22]; h->back = v[23]; h->pump = v[24]; h->wheel = v[25]; h->rate = v[26];
+          h->butt = v[27]; h->eye = v[28]; h->near_ = v[29]; h->each = v[30];
         }
         continue;
       }
@@ -303,7 +306,7 @@ static int play(const char *path, int *samples, double *worst) {
       if (line[0] != 'p') { fclose(f); return -1; }
       nw = numbers(line + 1, v, MAXV) - 1;
       ng = flatten(&P, got);
-      for (k = 0; k < 29; k++) got[ng++] = tally[k];
+      for (k = 0; k < 30; k++) got[ng++] = tally[k];
       got[ng++] = evsum; got[ng++] = S.mode;
       (*samples)++;
       if (ng != nw || ng != (int)v[0]) { bad++; if (!shown++) printf("%s: sample at step %d has %d values, expected %d\n", id, i + 1, ng, nw); }

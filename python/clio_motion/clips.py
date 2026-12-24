@@ -25,7 +25,7 @@ from .ground import DIR_KEYS, STYLE, create_state
 from .kernel import G, idle_period, wrap_pi
 from .modes import Ladder, enter_fly, enter_ladder, enter_swim, grab_ledge, step
 from .people import set_seed
-from .weight import manner as _manner
+from .weight import manner as _manner, thing
 
 DT = 1 / 120
 
@@ -313,7 +313,7 @@ def record(ch, name, frames=8, fps=None, kit=None, style=None, armed=True, impul
         if not (S.ammo or ch["mount"].get("kit")) or (S.kit and KITS[S.kit].get("melee")):
             return None
         level_weapons()                                    # weapons up and level, as when firing
-        S.ammo = [0 for _ in S.ammo]
+        S.ammo = [D["rounds"] - 2 if D.get("each") else 0 for D in (thing(ch, k) for k in KITS[S.kit]["props"])]      # (a gun loaded round by round: two of them)
         inp["reload"] = True
         stp(DT)
         inp["reload"] = False

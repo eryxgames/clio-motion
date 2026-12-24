@@ -88,6 +88,12 @@ static void declare(const cm_character *c, const cm_pose *p, const cm_rig *rig, 
         cross3(w->dir, w->up, sv);
         add(D, w->o, w->muzzle, sv);
         if (w->kind != CM_PROP_SWORD && w->kind != CM_PROP_SHIELD && w->kind != CM_PROP_CASE && w->kind != CM_PROP_TROLLEY) add(D, w->mag_a, w->mag_b, sv);      /* a firearm's magazine */
+        if (w->kind == CM_PROP_SHOTGUN) {      /* the fore-end goes back and forward by itself */
+          double fa[3], fb[3];
+          int j;
+          for (j = 0; j < 3; j++) { fa[j] = w->body[j] + (w->dir[j] * (0.02 - w->work) + w->up[j] * -0.040); fb[j] = fa[j] + w->dir[j] * 0.13; }
+          add(D, fa, fb, sv);
+        }
       }
       if ((!p->climbing && !p->down && !p->swimming) || p->has_grenade) copy3(gp, p->grenade);
       else set3(gp, root[0] + (u[0] * 0.09 + f[0] * 0.07) + rt[0] * 0.185, root[1] + (u[1] * 0.09 + f[1] * 0.07) + rt[1] * 0.185, root[2] + (u[2] * 0.09 + f[2] * 0.07) + rt[2] * 0.185);

@@ -68,7 +68,7 @@ enum { CM_EV_HIT = 1, CM_EV_JUMP, CM_EV_LAND, CM_EV_FIRE, CM_EV_RELOAD, CM_EV_LO
        CM_EV_BITE, CM_EV_POUNCE, CM_EV_PINCH, CM_EV_STING, CM_EV_INK, CM_EV_GRIP, CM_EV_TOP, CM_EV_DIE, CM_EV_MOUNT, CM_EV_DISMOUNT,
        CM_EV_TAKE, CM_EV_PLACE, CM_EV_FALL, CM_EV_BUMP, CM_EV_IMPACT, CM_EV_SPLASH, CM_EV_DART,
        /* knocked down, up again, tripping and slipping, wings (clio_motion_falls.c, clio_motion_wings.c) */
-       CM_EV_KNOCK, CM_EV_THUD, CM_EV_RISE, CM_EV_SET, CM_EV_UP, CM_EV_FETCHED, CM_EV_TRIP, CM_EV_SLIP, CM_EV_BEAT, CM_EV_ALIGHT, CM_EV_FOLD, CM_EV_UNFOLD };
+       CM_EV_KNOCK, CM_EV_THUD, CM_EV_RISE, CM_EV_SET, CM_EV_UP, CM_EV_FETCHED, CM_EV_TRIP, CM_EV_SLIP, CM_EV_BEAT, CM_EV_ALIGHT, CM_EV_FOLD, CM_EV_UNFOLD, CM_EV_PUMP };
 enum { CM_MODE_GROUND, CM_MODE_LADDER, CM_MODE_RAGDOLL, CM_MODE_SWIM, CM_MODE_FLY, CM_MODE_LEDGE, CM_MODE_RIDE, CM_MODE_FALL, CM_MODE_RISE, CM_MODE_SOAR };
 enum { CM_PART_HIP, CM_PART_BACK, CM_PART_SHOULDER, CM_PART_HEAD, CM_PART_ELBOW, CM_PART_HAND, CM_PART_KNEE, CM_PART_FOOT, CM_PART_GUN };      /* what meets the ground */
 #define CM_MAX_THINGS 64                       /* things that lie about, as far as one body looks out for them */
@@ -86,8 +86,9 @@ enum { CM_GAIT_STANDING, CM_GAIT_WALK, CM_GAIT_RUN, CM_GAIT_TROT, CM_GAIT_GALLOP
 typedef struct { double fb, hb, toe, ah, heel_lift, strike; } cm_foot;
 /* How a body whose chest is thick holds what it holds (cm_bulk_fit): for each CM_PROP_... where it is from the chest, how
    far it is turned to the left and where along it the other hand is; how far the chest reaches to the front, and the hips and
-   an arm to the side. */
-typedef struct { double front, side; struct { int on; double x, y, z, yaw, fore; } at[11]; } cm_bulk;
+   an arm to the side. rest: a gun for the shoulder; then that place is where the middle of its butt is (butt: how high that is on it)
+   when it is aimed, and low its height when it is not. */
+typedef struct { double front, side; struct { int on; double x, y, z, yaw, fore; int rest; double butt, low; } at[11]; } cm_bulk;
 /* A point of a body's surface that stands out: what it lies on when it lies, and what is kept out of the ground. part: 0 hips,
    1 chest, 2 head (x forward, y up, z right, from the middle of the hips, of the shoulders, of the head); 3 4 upper arms, 5 6
    forearms, 7 8 hands (x along, from the shoulder, the elbow, the wrist; right before left); 9 10 thighs, 11 12 shins (x along, y
@@ -99,6 +100,7 @@ typedef struct { double front, side; struct { int on; double x, y, z, yaw, fore;
 typedef struct {
   double len, body, grip[2], grip_low[2]; int has_fore; double fore[2], mag_a[2], mag_b[2], kick, rise; int rounds; double reload, seat;
   double mass, feed, com[2], back, pump, wheel, rate, was;
+  double butt, eye, near_, each;
 } cm_held;
 typedef struct { int part; double x, y, z, r; } cm_hull_point;
 /* a chain of links (a tail, an arm in the water): how many, how long, how it hangs and how stiff it is */
@@ -158,6 +160,10 @@ typedef struct {
   /* and what it carries (cm_style.weight): the body's own mass in kg (0: 75), a pack on the back and armour on it; and things of its own
      in place of the built-in ones, eleven of them, one for each CM_PROP_... (0: the built-in ones; cm_thing_plain fills one in) */
   double mass, burden_back, burden_body; const cm_held *held;
+  /* where the neck begins, from the point between the shoulders (ahead, up), and how long it is up to the joint of the head; where a line
+     of sight passes the head, from that joint (ahead, up, right: before the right eye, or beside a helmet too wide for a stock to be under the
+     eye); how far in front of the line of the back the hollow of the right shoulder is. Without them: as the stand-in has them */
+  int has_nape, has_face, has_pocket; double nape[3], face[3], pocket;
 } cm_character;
 /* The built-in thing of a kind. Copy it into place CM_PROP_... of an array of eleven, change what differs (its length, its grips, its
    mass), leave the others with len 0, and point ch->held at the array. */
@@ -184,7 +190,7 @@ typedef struct { int stage, landed, pounce, struck, bumped, fell; double t, vy, 
    (CM_WAY_...), pos.  set (a hand, knee or foot put down on the way up): part, pos, hard, share.  up: nothing.  fetched (what was
    dropped is in the hand again): kind (CM_PROP_...), pos.  trip: leg, pos, hard (m/s of the foot), over (1: more than can be
    caught).  slip: leg, pos, over.  beat (of wings, with the next one's way down): pos, hard, last (s).  alight: pos, hard.
-   fold, unfold: pos. */
+   fold, unfold: pos.  pump (a fore-end that is worked): way and over (0 back, 1 home again), kind (1: a fired case comes out). */
 typedef struct { int type, leg, side, gun, kind, hand; double x, y, z, hd, pos[3], vel[3], point[3], miss, speed, drop, hard, over; int part, way; double share, last; } cm_event;
 /* A timed action that takes over part of the upper body while the legs carry on. */
 typedef struct {
@@ -192,6 +198,8 @@ typedef struct {
   double t, dur, hit, target[3], prev[3], tw0, rel0[2][3], prev_tip[3];
   /* take and place: how far the knees and the back bend, the rise on the toes, the hop, the turn, the times out and back */
   double c, th, rise, hop, turn, tc, back, got, r, dmin; int has_got, aired, item;
+  /* loading round by round: how many, how many are in, into an empty gun, broken off, when the hand goes back, where it was last */
+  int n, k, empty, cut, has_at; double end, at[3];
 } cm_action;
 typedef struct { double at[3], size[3], yaw, ca, hk; int held; } cm_carry;        /* size: depth, height, width */
 /* A tail's links: each has an angle up or down (th), an angle to the side (ps), and their turning speeds. */
@@ -263,8 +271,9 @@ typedef struct {
 } cm_ground_pose;
 
 typedef struct { double shoulder[3], elbow[3], hand[3]; int side; } cm_arm_pose;
-/* A thing held in the hands. For a sword 'muzzle' is its point and 'body' where the blade starts. */
-typedef struct { int kind, has_fore; double o[3], muzzle[3], body[3], grip[3], grip_low[3], fore[3], mag_a[3], mag_b[3], dir[3], up[3], flash, stow; } cm_prop_pose;
+/* A thing held in the hands. For a sword 'muzzle' is its point and 'body' where the blade starts. work: how far back a fore-end that is worked
+   is now (m); load: 1 while the other hand has the round it is loaded with, which lies from mag_a to mag_b. */
+typedef struct { int kind, has_fore; double o[3], muzzle[3], body[3], grip[3], grip_low[3], fore[3], mag_a[3], mag_b[3], dir[3], up[3], flash, stow, work, load; } cm_prop_pose;
 #define CM_MAX_PROPS 4
 typedef struct { double c[3], f[3], u[3], side[3], size[3]; int held; } cm_carry_pose;
 typedef struct { double c[3]; int hand, kind; } cm_item_pose;
@@ -275,6 +284,7 @@ typedef struct {
   int kind;                                    /* CM_BIPED, ... */
   cm_ground_pose base;                         /* root, pitch, heading, crouch, legs, gait */
   double lean, pack, chest[3], head[3], gaze[3], u[3], f[3], side[3];
+  double cheek;                                /* how much the head is behind the sights of what is aimed (0..1) */
   int has_look; double look[3], hside[3];      /* where the eyes look (gaze is the way the face points); the head's own right-hand side */
   cm_arm_pose arm[2];                          /* bipeds: right, left */
   int n_props; cm_prop_pose prop[CM_MAX_PROPS];      /* (more than two only while something lies on the ground that was dropped) */
@@ -396,6 +406,8 @@ typedef struct cm_state {
      eyes and the head are; the leg rested on; how tall the body stands; whether it is aiming, eased */
   unsigned seed, rng;
   double habit[CM_HABITS], vary[8], vary_now[8], stride_k, aim_k, tall;
+  /* how high or low it is aimed, and the back's part of that; how a gun for the shoulder is held (worked out when it is taken up); a fired case is still in it */
+  double aim_up; cm_spring back; struct { const cm_held *of; cm_bulk at; } hold; int spent;
   /* the rhythm of the steps: the pace now, how it drifts, and for each leg how much sooner or later it steps, by habit, next
      time and now, how far beside its place it comes down and how high it is lifted */
   struct { int on; double k, slow[2], own[CM_MAX_LEGS], to[CM_MAX_LEGS], off[CM_MAX_LEGS], at[CM_MAX_LEGS][2], high[CM_MAX_LEGS]; } beat;
@@ -619,14 +631,14 @@ __asm__(".symver exp,exp@GLIBC_2.17"); __asm__(".symver pow,pow@GLIBC_2.17"); __
 __asm__(".symver log,log@GLIBC_2.17");
 #  endif
 #endif
-#define CM_VERSION "0.41.0"
+#define CM_VERSION "0.42.0"
 #define CM_NIN 82                                  /* how many numbers the inputs are */
 #define CM_NIN2 92                                 /* with the ones that came after 0.29 (cm_input_from_numbers_n) */
 #define CM_NIN3 94                                 /* and with the ones that came with 0.31: 92 dive (metres under the surface)  93 dart */
 #define CM_NIN4 98                                 /* and with 0.33: 94 look  95-97 at what point */
 #define CM_NIN5 100                                /* and with 0.40: 98 low (how far the muzzle points down)  99 what the crate picked up weighs */
 #define CM_NTHING 26                               /* how many numbers a thing is (cm_body_thing) */
-#define CM_NEV 41                                  /* how many kinds of event there are (CM_EV_... run from 1) */
+#define CM_NEV 42                                  /* how many kinds of event there are (CM_EV_... run from 1) */
 
 /* The inputs from CM_NIN numbers, in the order the recorded runs keep them (tools/golden.js: inputLine, inputLine3):
    0 speed  1 crouch  2 steer  3 a heading is given  4 heading  5 dir  6 jump (1 a full one, 0.3 to 1 that part of one)  7 a blow  8-10 its push  11 a drift
@@ -694,6 +706,15 @@ CM_API void cm_body_parcel(void *body, double mass);
    js/thing.js and CLIo Rig work them out from the shape of a weapon. */
 CM_API int cm_body_thing(void *body, int kind, const double *v);
 CM_API int cm_body_thing_now(const void *body, int kind, double *out);
+/* What a gun for the shoulder needs besides (rifle, shotgun; and of a pistol the second), four numbers: butt (how high on its rear end the middle of the
+   butt plate is), eye (how high above the bore the line of sight runs), near (the nearest place along it for the other hand), each (seconds to load one
+   round, for a gun loaded round by round; 0: by magazines). Give them after cm_body_thing, which takes them from the built-in thing; not a number (NaN)
+   leaves one as it is. */
+CM_API int cm_body_thing_hold(void *body, int kind, const double v[4]);
+/* What is in the hands now and where, fourteen numbers each, at most n of them: kind (CM_PROP_...), its rear end (x y z), the way it points, its up,
+   how far back its fore-end is, whether the other hand has a round for it, the flash at its muzzle, how much it is put away. Returns how many. In the
+   world: x forward, y up, z right. */
+CM_API int cm_body_props(const void *body, double *out, int n);
 /* The small thing in a hand: 0 if there is none, else 1 and out = its place (x y z), the hand (0 right, 1 left), its kind. */
 CM_API int cm_body_item(const void *body, double out[5]);
 /* A call that changes what the body is doing, by the numbers the recorded runs use: 1 dive in (swim), 2 out of the
@@ -758,6 +779,10 @@ CM_API void cm_body_minds(void *body, double heed, double steady, double up, int
    NULL: as the stand-in does). Both stay through a reset. */
 CM_API int cm_body_hull(void *body, int n, const double *points);
 CM_API void cm_body_bulk(void *body, const double *b);
+/* Where such a model's head is, for aiming, seven numbers: how far in front the hollow of the right shoulder is (below -1: not known); where the neck
+   begins (ahead, up from the point between the shoulders) and how long it is; where a line of sight passes the head, from the joint of the head
+   (ahead, up, right). As js/model.js measures them (pocket, nape, face). NULL: as the stand-in has them. */
+CM_API void cm_body_head(void *body, const double *v);
 /* How many things it has dropped that still lie there. And what happened in the last step, eleven numbers for each event, at
    most n of them: CM_EV_..., leg (-1: none), part (CM_PART_...), kind, hard, share, over, x y z, last. Returns how many. */
 CM_API int cm_body_lost(const void *body);

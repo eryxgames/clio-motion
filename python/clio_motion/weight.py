@@ -41,6 +41,11 @@ def thing(ch, kind):
         return D
     o = dict(D)
     o.update((k, v) for k, v in T.items() if v is not None)
+    if D.get("butt") is None:
+        o.pop("butt", None)
+        o.pop("near", None)
+    elif (T.get("fore") or T.get("grip")) and T.get("near") is None:       # the nearest place for the other hand, clear of the first
+        o["near"] = min(o["fore"][0], max(o["grip"][0] + 0.18, o["fore"][0] - 0.14))
     o["was"] = D["mass"] + (D.get("feed") or 0)
     return o
 

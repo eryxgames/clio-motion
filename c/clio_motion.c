@@ -18,7 +18,9 @@ double cm_idle_noise(double t, double period, double k) {
 }
 
 void cm_spring_step(cm_spring *s, double target, double omega, double zeta, double dt) {
-  double a = -2 * zeta * omega * s->v - omega * omega * (s->x - target);
+  double a;
+  if (omega * dt > 0.8) { int n = (int)ceil(2 * omega * dt), k; for (k = 0; k < n; k++) cm_spring_step(s, target, omega, zeta, dt / n); return; }      /* a stiff one and a long step: it would swing ever wider */
+  a = -2 * zeta * omega * s->v - omega * omega * (s->x - target);
   s->v += a * dt; s->x += s->v * dt;
 }
 

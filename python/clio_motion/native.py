@@ -35,14 +35,15 @@ except ImportError:                     # pragma: no cover
 HERE = os.path.dirname(os.path.abspath(__file__))
 NAMES = {"win32": "clio_motion.dll", "darwin": "libclio_motion.dylib"}
 DIRS = []                               # more folders to look in (a program that fetches the library adds its own)
-NIN, NEV = 82, 41
+NIN, NEV = 82, 42
 _MANNER = {None: 0, "": 0, "man": 1, "woman": 2, "trained man": 3, "trained woman": 4}
 # where a thing's numbers lie among the twenty-six of cm_body_thing, and how many each has
 _THING = {"len": (0, 1), "body": (1, 1), "grip": (2, 2), "gripLow": (4, 2), "fore": (7, 2), "magA": (9, 2), "magB": (11, 2), "kick": (13, 1), "rise": (14, 1), "rounds": (15, 1), "reload": (16, 1),
           "seat": (17, 1), "mass": (18, 1), "feed": (19, 1), "com": (20, 2), "back": (22, 1), "pump": (23, 1), "wheel": (24, 1), "rate": (25, 1)}
+_HOLD = ("butt", "eye", "near", "each")      # and what a gun for the shoulder needs besides (cm_body_thing_hold)
 EVENTS = ("hit", "jump", "land", "fire", "reload", "loaded", "throw", "grab", "putdown", "punch", "strike", "drop", "bite",
           "pounce", "pinch", "sting", "ink", "grip", "top", "die", "mount", "dismount", "take", "place", "fall", "bump", "impact", "splash", "dart",
-          "knock", "thud", "rise", "set", "up", "fetched", "trip", "slip", "beat", "alight", "fold", "unfold")
+          "knock", "thud", "rise", "set", "up", "fetched", "trip", "slip", "beat", "alight", "fold", "unfold", "pump")
 ITEMS = {"mushroom": 1, "teacup": 2, "book": 3, "apple": 4}
 MODES = ("ground", "ladder", "ragdoll", "swim", "fly", "ledge", "ride", "fall", "rise", "soar")
 PARTS = ("hip", "back", "shoulder", "head", "elbow", "hand", "knee", "foot", "gun")
@@ -93,6 +94,7 @@ def _declare(lib):
             ("cm_body_life", None, [P, c.c_double, c.c_int]), ("cm_body_look", None, [P, D]),
             ("cm_body_manner", None, [P, c.c_int, c.c_double, D]), ("cm_body_weight", None, [P, c.c_double, c.c_double, c.c_double, c.c_double]), ("cm_body_ease", None, [P, c.c_double]),
             ("cm_body_low", None, [P, c.c_double]), ("cm_body_parcel", None, [P, c.c_double]), ("cm_body_thing", c.c_int, [P, c.c_int, D]), ("cm_body_thing_now", c.c_int, [P, c.c_int, D]),
+            ("cm_body_thing_hold", c.c_int, [P, c.c_int, D]), ("cm_body_props", c.c_int, [P, D, c.c_int]), ("cm_body_head", None, [P, D]),
             ("cm_body_item", c.c_int, [P, D]),
             ("cm_body_rig", c.c_char_p, [P]), ("cm_body_joints", c.c_int, [P, D]), ("cm_body_moves", c.c_int, [P, D]),
             ("cm_body_joint_name", c.c_char_p, [P, c.c_int]), ("cm_body_joint_parent", c.c_int, [P, c.c_int]),
@@ -455,10 +457,11 @@ class Body:
 
     def thing(self, kind, **numbers):
         """A thing of its own in place of the built-in one ("rifle", "pistol", ...): the numbers of ``PROPS`` that differ (len, grip, fore,
-        mass, com ...).  With none, the built-in one again.  Gives its numbers as they are then."""
+        mass, com ...; butt, eye, near and each of a gun for the shoulder).  With none, the built-in one again.  Gives its numbers as they are then."""
         from .body import PROPS
         n = list(PROPS).index(kind)
-        if not numbers:
+        four = {k: numbers.pop(k) for k in _HOLD if k in numbers}
+        if not numbers and not four:
             self.lib.cm_body_thing(self.ptr, n, None)
         v = (ctypes.c_double * 26)()
         self.lib.cm_body_thing_now(self.ptr, n, v)
@@ -471,6 +474,8 @@ class Body:
                 for e, y in enumerate((x,) if m == 1 else x):
                     v[i + e] = float(y or 0)
             self.lib.cm_body_thing(self.ptr, n, v)
+        if four:
+            self.lib.cm_body_thing_hold(self.ptr, n, (ctypes.c_double * 4)(*[float("nan") if four.get(k) is None else four[k] for k in _HOLD]))
         return {k: (v[i] if m == 1 else list(v[i:i + 2])) if k != "fore" or v[6] else None for k, (i, m) in _THING.items()}
 
     def look(self, at=None):
@@ -556,6 +561,19 @@ class Body:
         """A model thicker than the stand-in: how far its chest reaches to the front and the sides, its hips, how thick a
         forearm is, how high the shoulders stand (metres). It holds things accordingly. None: as the stand-in."""
         self.lib.cm_body_bulk(self.ptr, None if front is None else (ctypes.c_double * 5)(front, wide, hip, arm, top))
+
+    def head(self, pocket=None, nape=None, face=None):
+        """Where such a model's head is, for aiming (js/model.js measures them): ``pocket`` how far in front the hollow of the right shoulder is, ``nape``
+        where the neck begins (ahead, up) and how long it is, ``face`` where a line of sight passes the head (ahead, up, right). None: as the stand-in."""
+        self.lib.cm_body_head(self.ptr, None if nape is None or face is None else (ctypes.c_double * 7)(-2.0 if pocket is None else pocket, *nape, *face))
+
+    def props(self):
+        """What is in the hands now: a dictionary each with ``kind``, ``o`` (its rear end), ``dir``, ``up``, ``work`` (how far back a fore-end that is
+        worked is), ``load`` (the other hand has a round for it), ``flash`` and ``stow``."""
+        from .body import PROPS
+        v, kinds = (ctypes.c_double * 56)(), list(PROPS)
+        return [{"kind": kinds[int(q[0])], "o": q[1:4], "dir": q[4:7], "up": q[7:10], "work": q[10], "load": q[11] > 0, "flash": q[12], "stow": q[13]}
+                for q in (v[14 * i: 14 * i + 14] for i in range(self.lib.cm_body_props(self.ptr, v, 4)))]
 
     dropped = property(lambda self: self.lib.cm_body_lost(self.ptr))
 

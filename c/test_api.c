@@ -248,6 +248,21 @@ int main(void) {
     for (i = 0; i < 600; i++) { v[0] = i % 150 < 90 ? 3 : 0; cm_body_step(p, v, 1.0 / 60); n = cm_body_joints(p, j); if (n < 0) ok = 0; for (k = 0; k < 12 * n; k++) if (!(fabs(j[k]) < 1e4)) ok = 0; }
     cm_body_state(p, st); n = cm_body_joints(p, j); far_ = fabs(j[0] - st[0]); check(ok && far_ < 0.3, "eased he goes where he goes", "ease"); cm_body_reset(p); cm_body_step(p, v, 1.0 / 60);
     for (i = 0; i < cm_character_count(); i++) { cm_body_init(p, cm_character_at(i)->id, NULL); cm_body_ease(p, 1); v[0] = 1; for (k = 0; k < 120; k++) cm_body_step(p, k ? NULL : v, 1.0 / 60); n = cm_body_joints(p, j); check(n > 0 && fabs(j[0]) < 100, "every body can be eased", cm_character_at(i)->id); }
+    /* a gun at the shoulder, asked for from outside: where it is, a fore-end that is worked, rounds one by one, a head in a wide helmet */
+    {
+      double q[14 * 4], four[4] = { -0.10, 0.05, 0.50, 0.5 }, head[7] = { 0.15, -0.035, 0, 0.081, 0.26, 0.080, 0.124 }, thick[5] = { 0.27, 0.29, 0.36, 0.08, 0.12 }, y0 = 0, y1, most = 0, held = 0;
+      int ev[CM_NEV], loaded = 0, pumps = 0;
+      cm_body_init(p, "soldier", NULL); memset(v, 0, sizeof v); v[24] = 1; v[25] = 9; v[19] = 3; v[20] = 20; v[21] = 1.4;
+      for (r = 0; r < 2; r++) {
+        if (r) { four[0] = NAN; four[2] = NAN; check(cm_body_thing_hold(p, 8, four) == 1 && cm_body_thing_hold(p, 11, four) == 0, "a gun's sights", "hold"); cm_body_bulk(p, thick); cm_body_head(p, head); }
+        for (i = 0; i < 300; i++) cm_body_step(p, i ? NULL : v, 1.0 / 60);
+        n = cm_body_props(p, q, 4); check(n == 1 && q[0] == 8 && fabs(q[4]) > 0.99 && q[13] < 1e-3, "what is in his hands", "props"); if (r) y1 = q[2]; else y0 = q[2];
+      }
+      check(fabs(y1 - y0) > 0.02, "other sights and another head: another height", "head");
+      v[23] = 1; cm_body_events_n(p, ev, CM_NEV); for (i = 0; i < 360; i++) { cm_body_step(p, i ? NULL : v, 1.0 / 60); cm_body_props(p, q, 4); most = fmax(most, q[10]); } cm_body_events_n(p, ev, CM_NEV); pumps = ev[CM_EV_PUMP - 1];
+      v[23] = 0; v[26] = 1; cm_body_step(p, v, 1.0 / 60); v[26] = 0; for (i = 0; i < 420; i++) { cm_body_step(p, i ? NULL : v, 1.0 / 60); cm_body_props(p, q, 4); held += q[11]; } cm_body_events_n(p, ev, CM_NEV); loaded = ev[CM_EV_LOADED - 1];
+      check(pumps >= 14 && fabs(most - 0.105) < 0.003, "the fore-end is worked", "pump"); check(loaded >= 7 && held > 60, "loaded round by round, two a second", "load");
+    }
     free(p);
   }
   printf("C interface for other languages (%s): %d characters, %d wrong\n", cm_version(), bodies, bad);

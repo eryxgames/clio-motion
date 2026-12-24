@@ -474,11 +474,37 @@ CM_API int cm_body_thing(void *body, int kind, const double *v) {
   cm_body *b = (cm_body *)body;
   cm_character *c;
   if (kind < 0 || kind > 10) return 0;
-  c = own_ch(b); c->held = b->held;
+  c = own_ch(b); c->held = b->held; b->S.hold.of = 0;
   if (!v) memset(&b->held[kind], 0, sizeof b->held[kind]);
-  else { double w[CM_NTHING]; memcpy(w, v, sizeof w); cm_thing_plain(kind, &b->held[kind]); thing_numbers(&b->held[kind], w, 0); }
+  else { double w[CM_NTHING]; memcpy(w, v, sizeof w); cm_thing_plain(kind, &b->held[kind]); thing_numbers(&b->held[kind], w, 0); if (b->held[kind].near_ > 0) b->held[kind].near_ = fmin(b->held[kind].fore[0], fmax(b->held[kind].grip[0] + 0.18, b->held[kind].fore[0] - 0.14)); }
   if (b->has_bulk) cm_bulk_fit(c, b->bulk_in[0], b->bulk_in[1], b->bulk_in[2], b->bulk_in[3], b->bulk_in[4], &b->bulk);
   return 1;
+}
+CM_API int cm_body_thing_hold(void *body, int kind, const double v[4]) {
+  cm_body *b = (cm_body *)body;
+  cm_character *c;
+  if (kind < 0 || kind > 10 || !v) return 0;
+  c = own_ch(b); c->held = b->held; b->S.hold.of = 0; if (!(b->held[kind].len > 0)) cm_thing_plain(kind, &b->held[kind]);
+  if (v[1] == v[1]) b->held[kind].eye = v[1];
+  if (b->held[kind].near_ > 0) { if (v[0] == v[0]) b->held[kind].butt = v[0]; if (v[2] > 0) b->held[kind].near_ = v[2]; if (v[3] == v[3]) b->held[kind].each = v[3]; }
+  if (b->has_bulk) cm_bulk_fit(c, b->bulk_in[0], b->bulk_in[1], b->bulk_in[2], b->bulk_in[3], b->bulk_in[4], &b->bulk);
+  return 1;
+}
+CM_API int cm_body_props(const void *body, double *out, int n) {
+  const cm_body *b = (const cm_body *)body;
+  int i;
+  for (i = 0; i < b->P.n_props && i < n; i++) {
+    const cm_prop_pose *w = &b->P.prop[i];
+    double *o = out + 14 * i;
+    o[0] = w->kind; c3(o + 1, w->o); c3(o + 4, w->dir); c3(o + 7, w->up); o[10] = w->work; o[11] = w->load; o[12] = w->flash; o[13] = w->stow;
+  }
+  return i;
+}
+CM_API void cm_body_head(void *body, const double *v) {
+  cm_body *b = (cm_body *)body;
+  cm_character *c = own_ch(b);
+  c->has_pocket = v && v[0] >= -1; c->has_nape = c->has_face = v != 0; if (v) { c->pocket = v[0]; c3(c->nape, v + 1); c3(c->face, v + 4); }
+  b->S.hold.of = 0; if (b->has_bulk) cm_bulk_fit(c, b->bulk_in[0], b->bulk_in[1], b->bulk_in[2], b->bulk_in[3], b->bulk_in[4], &b->bulk);
 }
 CM_API int cm_body_thing_now(const void *body, int kind, double *out) {
   const cm_body *b = (const cm_body *)body;

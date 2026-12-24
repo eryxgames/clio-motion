@@ -386,8 +386,9 @@ def _stowed_props(S, ch, root, chest, u, f, zc):
     kit, props = _b.held_kit(S, ch), []
     if kit:
         for i, kind in enumerate(kit["props"]):
-            pl = _b._mix_place(_b._stow_place(kind, i, root, u, f, zc), _b._ready_place(kind, i, chest, u, f, 0, 0, ch), S.armed.x)
-            w = _b.prop_at(kind, pl["o"], pl["th"], pl["z"], 0, ch)
+            Hh = _b.hold_of(S, ch, kind)
+            pl = _b._mix_place(_b._stow_place(kind, i, root, u, f, zc), _b._ready_place(kind, i, chest, u, f, 0, 0, ch, False, Hh), S.armed.x)
+            w = _b.prop_at(kind, pl["o"], pl["th"], pl["z"], pl.get("yaw") or 0, ch, Hh["fore"] if Hh else 0)
             w["stow"] = 1 - S.armed.x
             if not S.ammo[i] > 0:
                 _b.unload(w, ch)

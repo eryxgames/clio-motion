@@ -66,6 +66,11 @@ class Spring:
         self.v = v
 
     def step(self, target, omega, zeta, dt):
+        if omega * dt > 0.8:                                 # a stiff one and a long step: it would swing ever wider
+            n = math.ceil(2 * omega * dt)
+            for _ in range(n):
+                self.step(target, omega, zeta, dt / n)
+            return
         a = -2 * zeta * omega * self.v - omega * omega * (self.x - target)
         self.v += a * dt
         self.x += self.v * dt

@@ -10,6 +10,7 @@
 #include <godot_cpp/classes/ref_counted.hpp>
 #include <godot_cpp/classes/skeleton3d.hpp>
 #include <godot_cpp/variant/array.hpp>
+#include <godot_cpp/variant/dictionary.hpp>
 #include <godot_cpp/variant/packed_float64_array.hpp>
 #include <godot_cpp/variant/packed_int32_array.hpp>
 #include <godot_cpp/variant/string.hpp>
@@ -91,6 +92,9 @@ public:
 	void parcel(double mass);
 	PackedFloat64Array thing_now(int kind) const;
 	bool hold(int kind, const PackedFloat64Array &numbers);
+	bool shoulder(int kind, double butt, double eye, double near_hand, double each);
+	Array props() const;
+	void head(double pocket, const Vector3 &nape, const Vector3 &face);
 
 	bool call_mode(int call, const PackedFloat64Array &args);
 	bool ride(const Ref<ClioMotionBody> &mount_body);

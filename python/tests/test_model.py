@@ -41,7 +41,10 @@ m = model.fit(nodes, places, points)
 d = max(abs(a - b) for a, b in zip(numbers(m.measures), numbers(J["measures"])))
 ok(len(numbers(m.measures)) == len(numbers(J["measures"])) and d < 1e-9 and abs(m.scale - J["scale"]) < 1e-9, "the figure's lengths: %d numbers, %.1e apart at most" % (len(numbers(J["measures"])), d))
 n = worst = 0
+armed = model.fit(nodes, places, points, base="soldier")
+plain = m
 for r in J["runs"]:
+    m = armed if r.get("base") else plain
     S, inp, changes = m.state(flat, r["seed"]), None, dict((e[0], e[1]) for e in r["inputs"])
     if r.get("manner"):
         manner(S, r["manner"])
@@ -56,7 +59,8 @@ for r in J["runs"]:
                 a, b = want[7 * o:7 * o + 7], q[new[o]] + t[new[o]]
                 s = -1 if sum(x * y for x, y in zip(a[:4], b[:4])) < 0 else 1
                 worst = max(worst, max(abs(x - y * (s if e < 4 else 1)) for e, (x, y) in enumerate(zip(a, b))))
-ok(worst < 1e-6, "its bones walking, running, standing, with a case, looking, falling, with fists, taking an apple, hands at rest: %d poses of %d bones, %.1e apart at most" % (n, len(nodes), worst))
+m = plain
+ok(worst < 1e-6, "its bones walking, running, standing, with a case, looking, falling, with fists, taking an apple, hands at rest, behind the sights: %d poses of %d bones, %.1e apart at most" % (n, len(nodes), worst))
 z = model.fit(nodes, [[p[0], -p[2], p[1]] for p in places], [[p[0], -p[2], p[1], p[3]] for p in points], up=(0, 0, 1))
 ok(max(abs(a - b) for a, b in zip(numbers(z.measures), numbers(m.measures))) < 1e-9 and max(math.dist(z.from_character(a), [p[0], -p[2], p[1]]) for a, p in zip(z.rest, places)) < 1e-9,
    "the same with z up, as Blender has it")

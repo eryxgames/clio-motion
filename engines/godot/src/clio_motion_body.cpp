@@ -219,6 +219,37 @@ bool ClioMotionBody::hold(int kind, const PackedFloat64Array &numbers) {
 	return cm_body_thing(mem, kind, numbers.size() ? numbers.ptr() : nullptr) != 0;
 }
 
+// What a gun for the shoulder needs besides, after hold(): how high on its rear end the middle of the butt plate is, how high above the bore the
+// line of sight runs, the nearest place along it for the other hand, seconds to load one round (0: by magazines). NAN leaves one as it is.
+bool ClioMotionBody::shoulder(int kind, double butt, double eye, double near_hand, double each) {
+	ERR_FAIL_NULL_V(mem, false);
+	const double v[4] = { butt, eye, near_hand, each };
+	return cm_body_thing_hold(mem, kind, v) != 0;
+}
+
+// What is in the hands now: a dictionary each, with kind, at (its rear end), dir (the way it points), up, work (how far back a fore-end that is
+// worked is, metres), load (the other hand has a round for it), flash, stow (how much it is put away). In Godot's axes.
+Array ClioMotionBody::props() const {
+	Array out;
+	ERR_FAIL_NULL_V(mem, out);
+	double v[14 * CM_MAX_PROPS];
+	int n = cm_body_props(mem, v, CM_MAX_PROPS);
+	for (int i = 0; i < n; i++) {
+		const double *q = v + 14 * i;
+		Dictionary d;
+		d["kind"] = int(q[0]);
+		d["at"] = to_godot(q[1], q[2], q[3]);
+		d["dir"] = to_godot(q[4], q[5], q[6]);
+		d["up"] = to_godot(q[7], q[8], q[9]);
+		d["work"] = q[10];
+		d["load"] = q[11] > 0;
+		d["flash"] = q[12];
+		d["stow"] = q[13];
+		out.push_back(d);
+	}
+	return out;
+}
+
 void ClioMotionBody::dart() {
 	ERR_FAIL_NULL(mem);
 	cm_body_dart(mem);
@@ -317,6 +348,14 @@ void ClioMotionBody::build(double chest_front, double chest_side, double hip_sid
 	ERR_FAIL_NULL(mem);
 	const double b[5] = { chest_front, chest_side, hip_side, forearm, shoulders };
 	cm_body_bulk(mem, b);
+}
+
+// Where such a model's head is, for aiming: how far in front the hollow of the right shoulder is (below -1: not known); where the neck begins (x ahead,
+// y up from the point between the shoulders) and in z how long it is; where a line of sight passes the head, from its joint (x ahead, y up, z right).
+void ClioMotionBody::head(double pocket, const Vector3 &nape, const Vector3 &face) {
+	ERR_FAIL_NULL(mem);
+	const double v[7] = { pocket, nape.x, nape.y, nape.z, face.x, face.y, face.z };
+	cm_body_head(mem, v);
 }
 
 int ClioMotionBody::dropped() const {
@@ -615,6 +654,9 @@ void ClioMotionBody::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("parcel", "mass"), &ClioMotionBody::parcel);
 	ClassDB::bind_method(D_METHOD("thing_now", "kind"), &ClioMotionBody::thing_now);
 	ClassDB::bind_method(D_METHOD("hold", "kind", "numbers"), &ClioMotionBody::hold, DEFVAL(PackedFloat64Array()));
+	ClassDB::bind_method(D_METHOD("shoulder", "kind", "butt", "eye", "near_hand", "each"), &ClioMotionBody::shoulder);
+	ClassDB::bind_method(D_METHOD("props"), &ClioMotionBody::props);
+	ClassDB::bind_method(D_METHOD("head", "pocket", "nape", "face"), &ClioMotionBody::head);
 	ClassDB::bind_method(D_METHOD("call_mode", "call", "args"), &ClioMotionBody::call_mode, DEFVAL(PackedFloat64Array()));
 	ClassDB::bind_method(D_METHOD("ride", "mount_body"), &ClioMotionBody::ride);
 	ClassDB::bind_method(D_METHOD("set_height", "metres"), &ClioMotionBody::set_height);

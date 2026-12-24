@@ -25,7 +25,7 @@ namespace ClioMotion
     {
         Hit = 0, Jump, Land, Fire, Reload, Loaded, Throw, Grab, Putdown, Punch, Strike, Drop, Bite, Pounce, Pinch, Sting, Ink,
         Grip, Top, Die, Mount, Dismount, Take, Place, Fall, Bump, Impact, Splash, Dart,
-        Knock, Thud, GetUp, SetDown, Up, Fetched, Trip, Slip, WingBeat, Alight, WingsFold, WingsUnfold
+        Knock, Thud, GetUp, SetDown, Up, Fetched, Trip, Slip, WingBeat, Alight, WingsFold, WingsUnfold, Pump
     }
 
     public enum Kit { AsItIs = 0, Rifle, Pistols, Sword, Hands, Case, Trolley, Chaingun, Chainguns, Shotgun, Rpg, Flamer, Pistol }
@@ -46,7 +46,7 @@ namespace ClioMotion
     public sealed class Body : IDisposable
     {
         public const int InputCount = 82;       // CM_NIN
-        public const int EventCount = 41;       // CM_NEV
+        public const int EventCount = 42;       // CM_NEV
         public const int MaxJoints = 56;
         public const int MaxParts = 64;
         const string Lib = "clio_motion";
@@ -103,6 +103,9 @@ namespace ClioMotion
         [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] static extern void cm_body_parcel(IntPtr body, double mass);
         [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] static extern int cm_body_thing(IntPtr body, int kind, double[] numbers);
         [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] static extern int cm_body_thing_now(IntPtr body, int kind, double[] numbers);
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] static extern int cm_body_thing_hold(IntPtr body, int kind, double[] four);
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] static extern int cm_body_props(IntPtr body, double[] numbers, int most);
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] static extern void cm_body_head(IntPtr body, double[] seven);
 
         IntPtr mem, fallsRoom, wingsRoom;
         GCHandle grid;                           // a ground given as a grid is not copied by the library: kept here
@@ -236,6 +239,14 @@ namespace ClioMotion
         public double[] ThingNow(Thing kind) { var v = new double[26]; cm_body_thing_now(mem, (int)kind, v); return v; }
         /// <summary>A thing of one's own in place of the built-in one; null: the built-in one again.</summary>
         public void Hold(Thing kind, double[] numbers) { if (numbers != null && numbers.Length != 26) throw new ArgumentException("a thing: twenty-six numbers"); cm_body_thing(mem, (int)kind, numbers); }
+        /// <summary>What a gun for the shoulder needs besides, after Hold: how high on its rear end the middle of the butt plate is, how high above the
+        /// bore the line of sight runs, the nearest place along it for the other hand, and seconds to load one round where it is loaded round
+        /// by round (0: by magazines). What is left out stays as it is. js/thing.js reads the first three off a model.</summary>
+        public void Shoulder(Thing kind, double butt = double.NaN, double eye = double.NaN, double near = double.NaN, double each = double.NaN) { cm_body_thing_hold(mem, (int)kind, new double[] { butt, eye, near, each }); }
+        /// <summary>What is in the hands now, fourteen numbers for each thing: its kind (as Thing), its rear end (x, y, z), the way it points, its up, how
+        /// far back a fore-end that is worked is (m), 1 while the other hand has a round for it, the flash at its muzzle, how much it is put
+        /// away. In the library's axes: x forward, y up, z right. Returns how many things.</summary>
+        public int Props(double[] numbers) { return cm_body_props(mem, numbers, numbers.Length / 14); }
 
         /// <summary>One step of dt seconds with Input. False if the step failed.</summary>
         public bool Step(double dt)
@@ -301,6 +312,10 @@ namespace ClioMotion
         public int Surface(double[] points) { MakeFalls(); return points == null ? cm_body_hull(mem, -1, null) : cm_body_hull(mem, points.Length / 5, points); }
         public void Build(double chestFront, double chestSide, double hipSide = 0, double forearm = 0, double shoulders = 0) { cm_body_bulk(mem, new double[] { chestFront, chestSide, hipSide, forearm, shoulders }); }
         public void PlainBuild() { cm_body_bulk(mem, null); }
+        /// <summary>Where such a model's head is, for aiming: how far in front the hollow of the right shoulder is (below -1: not known); where the
+        /// neck begins (ahead, up from the point between the shoulders) and how long it is; where a line of sight passes the head, from its
+        /// joint (ahead, up, right). js/model.js measures them (pocket, nape, face). null for the arrays: as the stand-in.</summary>
+        public void Head(double pocket, double[] nape, double[] face) { cm_body_head(mem, nape == null || face == null ? null : new double[] { pocket, nape[0], nape[1], nape[2], face[0], face[1], face[2] }); }
         /// <summary>How many things he has dropped that still lie there.</summary>
         public int Dropped => cm_body_lost(mem);
         /// <summary>What happened in the last step, eleven numbers for each: the event (as Event, plus one), leg, Part, kind,
