@@ -49,16 +49,17 @@ typedef struct {
   cm_gait_params gp;
   int human, on_ground;                        /* a person on the move (then dx, how far forwards, and psi, the right leg's place in the stride); stepped by the ground step */
   double dx, psi;
+  double hv, low;                              /* how much harder what he holds is to swing round than a rifle; how far the muzzle points down */
 } cm_bctx;
 
 void cm_ground_core(cm_state *S, const cm_character *ch, const cm_input *inp, const cm_style *st, cm_terrain_fn terrain, void *user, double dt, cm_ground_pose *out, cm_bctx *B);
 void cm_event_push(cm_state *s, const cm_event *e);
 double cm_rnd(cm_state *s);                    /* the body's own next random number, 0 to 1 */
-void cm_kit_fill(cm_state *s);                 /* full magazines for the kit in hand */
+void cm_kit_fill(cm_state *s, const cm_character *ch);                 /* full magazines for the kit in hand */
 double cm_water_at(const cm_state *S, double x, double z);       /* the water's surface there, or CM_NO_WATER */
 double cm_float_depth(const cm_character *ch);                    /* how deep the water has to be for a swimmer to come off its feet */
 void cm_to_swim(cm_state *S, const cm_character *ch, cm_terrain_fn terrain, void *user, double vy, double y);
-void cm_prop_along(int kind, const double o[3], const double d[3], const double n[3], cm_prop_pose *w);
+void cm_prop_along(int kind, const cm_held *D, const double o[3], const double d[3], const double n[3], cm_prop_pose *w);
 int cm_kit_civil(int kit);                     /* a kit for people who are not soldiers */
 int cm_step_core(cm_state *S, const cm_character *ch, const cm_input *inp, const cm_style *st, cm_terrain_fn terrain, void *user, double dt, cm_pose *pose);
 /* clio_motion_falls.c, for the ground step: where a foot comes down among things that lie about, and what it meets on its way */
@@ -73,6 +74,13 @@ void cm_soar_after(cm_state *S, const cm_character *ch, double dt);
 /* between two poses of the same body, and of a thing in its hands: numbers and places in between, all else as in b */
 void cm_blend_pose(const cm_pose *a, const cm_pose *b, double t, cm_pose *o);
 void cm_blend_prop(const cm_prop_pose *a, const cm_prop_pose *b, double t, cm_prop_pose *o);
+const cm_held *cm_thing_of(const cm_character *ch, int kind);       /* his own, or the built-in one */
+double cm_heft(const cm_character *ch, const cm_state *S, int i, int kind);      /* what it weighs with what is left in it */
+void cm_feel_load(cm_state *S, const cm_character *ch, const cm_style *st, double dt);
+extern const cm_manner CM_PLAIN;
+void cm_settle(cm_spring *s, double omega, double dt);                 /* back to nothing without swinging, worked out exactly */
+double cm_heel_down(double a, double w);
+void cm_ease_pose(cm_state *S, const cm_character *ch, double dt, double k, int ev0, cm_pose *P);
 double cm_kit_pace(const cm_state *s, const cm_character *ch);       /* how fast what is in the hand lets the body go: 0 for as fast as it likes */
 
 #endif

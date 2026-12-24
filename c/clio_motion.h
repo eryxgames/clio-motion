@@ -93,6 +93,13 @@ typedef struct { double front, side; struct { int on; double x, y, z, yaw, fore;
    forearms, 7 8 hands (x along, from the shoulder, the elbow, the wrist; right before left); 9 10 thighs, 11 12 shins (x along, y
    to the front, z to the right); 13 14 feet (from the ankle: x to the toes, y up, z right). r: a ball there. Part after part. */
 #define CM_MAX_HULL 512
+/* A thing to hold, from its rear end: along it, and up. mass in kg, feed: of what it is loaded with when full, com: where that weight is;
+   len: to its muzzle; grip, grip_low: where the right hand is on it, and which way that grip goes; fore: the other hand; mag_a, mag_b:
+   the magazine from its top to its lower end; kick, rise: what a shot does to it; rate: rounds a second (0: as its kit has it). */
+typedef struct {
+  double len, body, grip[2], grip_low[2]; int has_fore; double fore[2], mag_a[2], mag_b[2], kick, rise; int rounds; double reload, seat;
+  double mass, feed, com[2], back, pump, wheel, rate, was;
+} cm_held;
 typedef struct { int part; double x, y, z, r; } cm_hull_point;
 /* a chain of links (a tail, an arm in the water): how many, how long, how it hangs and how stiff it is */
 typedef struct { int n; double seg, rest, curl, omega, zeta, soft, sag, bend, inert; } cm_chain_def;
@@ -148,15 +155,21 @@ typedef struct {
   double loose;                                /* how loosely the body keeps time when it lives (cm_style.life); 0: by its legs */
   /* what a model that wears armour adds, in a copy of the character (0: as it is): how it holds things, and its surface */
   const cm_bulk *bulk; const cm_hull_point *hull; int n_hull;
+  /* and what it carries (cm_style.weight): the body's own mass in kg (0: 75), a pack on the back and armour on it; and things of its own
+     in place of the built-in ones, eleven of them, one for each CM_PROP_... (0: the built-in ones; cm_thing_plain fills one in) */
+  double mass, burden_back, burden_body; const cm_held *held;
 } cm_character;
+/* The built-in thing of a kind. Copy it into place CM_PROP_... of an array of eleven, change what differs (its length, its grips, its
+   mass), leave the others with len 0, and point ch->held at the array. */
+int cm_thing_plain(int kind, cm_held *out);
 
 /* The built-in characters (clio_motion_characters.c, written by tools/spec.js from the reference). */
 int cm_character_count(void);
 const cm_character *cm_character_at(int i);
 const cm_character *cm_character_find(const char *id);
 
-typedef struct { int active, air, manual, early, has_start_w, has_tz, has_z0, has_tread; double s, rate, start[3], alpha0, roll0, on, tx, ty, tz, psi0, start_w[3], t_rem, z0, tread, hold[2]; } cm_swing;
-typedef struct { double ball[3]; cm_swing swing; double alpha, strike, slope, fwd, drop, ref_y, roll, turn; int has_w; double w[3], hd, psi, over, behind; } cm_leg_state;
+typedef struct { int active, air, manual, early, has_start_w, has_tz, has_z0, has_tread; double s, rate, start[3], alpha0, roll0, on, tx, ty, tz, psi0, start_w[3], t_rem, z0, tread, hold[2]; int has_from, has_off; double from[4], off[4], off_a; } cm_swing;      /* from: where the foot was when the step changed its mind; off: what that is beside the new way */
+typedef struct { double ball[3]; cm_swing swing; double alpha; cm_spring strike; int has_join; double join, slope, fwd, drop, ref_y, roll, turn; int has_w; double w[3], hd, psi, over, behind; } cm_leg_state;
 enum { CM_JUMP_NONE, CM_JUMP_PREP, CM_JUMP_PUSH, CM_JUMP_AIR, CM_JUMP_LAND };
 typedef struct { int stage, landed, pounce, struck, bumped, fell; double t, vy, y, v0, phi, acc, vx, top; } cm_jump;
 /* land: leg, side, x y z, hd.  fire, reload, loaded: gun.  throw: pos, vel, point (the target).  putdown: pos, hd.
@@ -213,15 +226,29 @@ typedef struct {
   double dive;                                 /* a swimmer: how far under the surface it wants to be, in metres */
   int dart;                                    /* a fish: a burst of speed */
   int has_look; double look[3];                /* a person: a point to look at, without aiming at it */
+  double low;                                  /* 0..1: with nothing to aim at, how far the muzzle points down */
+  double pickup_mass;                          /* what the crate weighs, in kg (0: as a parcel of its size does) */
 } cm_input;
 /* How the motion is styled: 1 is the plain setting for the first five. still (0..1) takes the life out of a standing
    body: no shifting of weight, no breathing, no looking about (0: alive, the usual).
    life (0..1), for people: how much changes from one step to the next, how much they look about and shift from leg to
    leg when they stand (0: every stride the same, as a clip that loops needs it; 1: as people are).
    stairs (0..1), for people: how much they take steps in the ground as steps (1: a foot whole on each tread; 0: as any
-   uneven ground). Start from CM_STYLE, so that a field added later has its usual value. */
-typedef struct { double bounce, stride, arm, lean, step, snap, still, life, stairs; } cm_style;
-extern const cm_style CM_STYLE;                /* 1, 1, 1, 1, 1, 0.3, 0, 0, 1 */
+   uneven ground).
+   weight (0..1), for people: how much what they carry is felt - guns, a case, a crate, a pack, armour (see cm_character): they lean
+   against it, take shorter steps, start, stop and turn slower, and what they hold lags and swings.
+   ease (0..1): how much of the breaks in a part's speed are taken out of the pose (js/ease.js). It keeps its own memory, so either ask
+   for it at every step or not at all.
+   Start from CM_STYLE, so that a field added later has its usual value. */
+typedef struct { double bounce, stride, arm, lean, step, snap, still, life, stairs, weight, ease; } cm_style;
+extern const cm_style CM_STYLE;                /* 1, 1, 1, 1, 1, 0.3, 0, 0, 1, 0, 0 */
+/* How somebody goes about walking, against the average person. Times what that one does: stride, hips (how far they tip), turn (how far they
+   turn), sway, twist (of the shoulders against the hips), arm (their swing), width (between the feet), toes (turned out), bounce, own (how much
+   one step differs from the next). As it is: chest (how much of the sway the chest leaves out; 0.5 for the average, less than nothing and the
+   shoulders roll). Added: out (elbows away from the body), elbow (bent), lean, chin (radians), fist (0..1, for the hands of a model). */
+typedef struct { double stride, hips, turn, sway, chest, twist, arm, width, toes, bounce, own, out, elbow, lean, chin, fist; } cm_manner;
+enum { CM_MANNER_NONE, CM_MANNER_MAN, CM_MANNER_WOMAN, CM_MANNER_TRAINED_MAN, CM_MANNER_TRAINED_WOMAN };
+const cm_manner *cm_manner_of(int which);      /* one of the above; CM_MANNER_NONE: the average person */
 
 /* Ground height at a point of the world. */
 typedef double (*cm_terrain_fn)(double x, double z, void *user);
@@ -378,6 +405,12 @@ typedef struct cm_state {
      depth of the treads and the height of the steps, how many are taken in a stride, up (1) or down (-1), the way the
      ground slopes; how much the body is on stairs, eased; what speed it has gained going down; how far its steps are off the treads */
   struct { int n, many, way; double edge[CM_MAX_EDGES][3], deep, rise, slope, on, push, off; } tread;
+  /* a person's manner (cm_set_manner); what is carried, as it is felt; how fast the squat is going */
+  cm_manner manner; double crouch_v;
+  struct { int on; cm_spring m, x, z; double hands, q, lean, side; int held, moved; double at[3], hd, v[3], yv, a[3], ya, o[3], d[3], r[2], e[2]; } load;
+  int has_local; struct { double root[3]; int n; cm_prop_pose prop[2]; int carry; double crate[3]; } local;      /* where his things were at the last step, in his own frame */
+  double crate_mass;
+  struct cm_eased *eased;                      /* cm_give_ease: room for cm_style.ease */
   int legs;
   cm_leg_state leg[CM_MAX_LEGS];
   int n_events;                                /* read, then set to 0 */
@@ -396,6 +429,12 @@ void cm_set_water(cm_state *s, cm_terrain_fn water, void *user);
 /* A person's own way of moving, from a whole number: the length of the step, how the arms are carried, how upright, how
    often they look about (0: none of it, the average person). The same number gives the same person in every language. */
 void cm_set_seed(cm_state *s, unsigned seed);
+/* His manner: one of cm_manner_of or your own; much: how much of it (1 all, 0.5 half way from the average person, 1.5 more than that); 0: none. */
+void cm_set_manner(cm_state *s, const cm_manner *m, double much);
+/* For cm_style.ease: room of its own beside the state, cm_ease_size() bytes, which stays where it is as long as the state is used (0 takes it
+   away). Without it ease does nothing. */
+int cm_ease_size(void);
+void cm_give_ease(cm_state *s, void *room);
 void cm_step_ground(cm_state *s, const cm_character *ch, const cm_input *in, const cm_style *st, cm_terrain_fn terrain, void *user, double dt, cm_ground_pose *out);
 
 /* Stage 3: one step of a whole character on the ground: legs and hips, then the upper body, weapons and actions,
@@ -576,11 +615,13 @@ __asm__(".symver exp,exp@GLIBC_2.17"); __asm__(".symver pow,pow@GLIBC_2.17"); __
 __asm__(".symver log,log@GLIBC_2.17");
 #  endif
 #endif
-#define CM_VERSION "0.39.0"
+#define CM_VERSION "0.40.0"
 #define CM_NIN 82                                  /* how many numbers the inputs are */
 #define CM_NIN2 92                                 /* with the ones that came after 0.29 (cm_input_from_numbers_n) */
 #define CM_NIN3 94                                 /* and with the ones that came with 0.31: 92 dive (metres under the surface)  93 dart */
 #define CM_NIN4 98                                 /* and with 0.33: 94 look  95-97 at what point */
+#define CM_NIN5 100                                /* and with 0.40: 98 low (how far the muzzle points down)  99 what the crate picked up weighs */
+#define CM_NTHING 26                               /* how many numbers a thing is (cm_body_thing) */
 #define CM_NEV 41                                  /* how many kinds of event there are (CM_EV_... run from 1) */
 
 /* The inputs from CM_NIN numbers, in the order the recorded runs keep them (tools/golden.js: inputLine, inputLine3):
@@ -594,7 +635,7 @@ __asm__(".symver log,log@GLIBC_2.17");
    77 drop  78 die (1 from straight ahead, 2 with a push)  79-81 the push */
 CM_API void cm_input_from_numbers(const double *v, cm_input *in);
 /* The same from n numbers. Past the first CM_NIN: 82 take  83-85 where  86 hand (0 the body chooses, 1 right, 2 left)
-   87 item (CM_ITEM_...)  88 place  89-91 where  92 dive  93 dart  94 look  95-97 at what point. What n leaves out is
+   87 item (CM_ITEM_...)  88 place  89-91 where  92 dive  93 dart  94 look  95-97 at what point  98 low  99 the crate's mass. What n leaves out is
    left unset. */
 CM_API void cm_input_from_numbers_n(const double *v, int n, cm_input *in);
 
@@ -632,6 +673,23 @@ CM_API void cm_body_dart(void *body);
    it, from now on; NULL: wherever they like. */
 CM_API void cm_body_life(void *body, double amount, int seed);
 CM_API void cm_body_look(void *body, const double *at);
+/* People: how somebody goes about walking (which: CM_MANNER_...; own: sixteen numbers in the order of cm_manner instead, or NULL) and how
+   much of it (1; 0.5 half way from the average person, up to 1.5). What they carry is felt (0..1; 0, as a new body has it: not at
+   all); what the body itself weighs in kg (0: 75), a pack on its back and armour on it. And for every body, how much of the breaks in
+   its movement are taken out of the pose (0..1). All stay through a reset. */
+CM_API void cm_body_manner(void *body, int which, double much, const double *own);
+CM_API void cm_body_weight(void *body, double felt, double mass, double back, double armour);
+CM_API void cm_body_ease(void *body, double amount);
+/* How far the muzzle points down while there is nothing to aim at (0..1), from now on. */
+CM_API void cm_body_low(void *body, double amount);
+/* What the crates picked up from now on weigh, in kg (0: as a parcel of their size does). */
+CM_API void cm_body_parcel(void *body, double mass);
+/* A thing of its own in place of the built-in one of a kind (CM_PROP_...), CM_NTHING numbers in the order of cm_held: len, body, grip (2), grip_low (2),
+   whether there is a fore grip and where (2), mag_a (2), mag_b (2), kick, rise, rounds, reload, seat, mass, feed, com (2), back, pump, wheel, rate.
+   NULL: the built-in one again. cm_body_thing_now gives the numbers as they are, to change some of them. Both return 0 for no such kind.
+   js/thing.js and CLIo Rig work them out from the shape of a weapon. */
+CM_API int cm_body_thing(void *body, int kind, const double *v);
+CM_API int cm_body_thing_now(const void *body, int kind, double *out);
 /* The small thing in a hand: 0 if there is none, else 1 and out = its place (x y z), the hand (0 right, 1 left), its kind. */
 CM_API int cm_body_item(const void *body, double out[5]);
 /* A call that changes what the body is doing, by the numbers the recorded runs use: 1 dive in (swim), 2 out of the

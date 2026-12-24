@@ -13,7 +13,7 @@
 #define MAXW 8
 #define MAXV 900
 #define MAXLINE 20000
-#define NIN 98
+#define NIN 100
 
 typedef struct { int n; double w[MAXW][4]; int wall; double wx, wh; int water; double level; int steps; double sx, rise, deep, top; } ground;
 static double surface(double x, double z, void *user) { (void)x; (void)z; return ((const ground *)user)->level; }
@@ -58,7 +58,7 @@ static void inputs(const double *v, cm_input *in) {
   in->take = w[63] != 0; c3(in->take_at, w + 64); in->take_hand = (int)w[67]; in->take_item = (int)w[68];
   in->place = w[69] != 0; c3(in->place_at, w + 70);
   in->dive = w[73]; in->dart = w[74] != 0;
-  in->has_look = w[75] != 0; memcpy(in->look, w + 76, 3 * sizeof(double));
+  in->has_look = w[75] != 0; memcpy(in->look, w + 76, 3 * sizeof(double)); in->low = w[79]; in->pickup_mass = w[80];
 }
 static void put3(double *v, int *n, const double *p) { v[(*n)++] = p[0]; v[(*n)++] = p[1]; v[(*n)++] = p[2]; }
 
@@ -220,6 +220,8 @@ static int play(const char *path, int *samples, double *worst) {
   const cm_character *ch, *mch = 0;
   cm_input in, min;
   cm_style style = CM_STYLE;
+  static cm_character own; static cm_held held[11]; static double eased[100000];
+  int seed = 0, manner = 0, changed = 0; double much = 1;
   long next_step = -1;
   double pending[NIN] = { 0 }, evsum = 0;
   if (!f) return -1;
@@ -254,11 +256,29 @@ static int play(const char *path, int *samples, double *worst) {
       if (line[0] == 'i') { n = numbers(line + 1, v, MAXV); if (n < NIN + 1) { fclose(f); return -1; } next_step = (long)v[0]; memcpy(pending, v + 1, NIN * sizeof(double)); pend = 'i'; }
       else if (line[0] == 'c') { n = numbers(line + 1, v, MAXV); if (n < 2) { fclose(f); return -1; } next_step = (long)v[0]; memset(pending, 0, sizeof pending); memcpy(pending, v + 1, (size_t)(n - 1) * sizeof(double)); pend = 'c'; }
       else if (line[0] == 'l') { n = numbers(line + 1, v, MAXV); if (n < 6) { fclose(f); return -1; } ladder.x = v[0]; ladder.y0 = v[1]; ladder.spacing = v[2]; ladder.rung = rung; ladder.user = &lr; lr.y0 = v[1]; lr.spacing = v[2]; lr.amp = v[3]; lr.freq = v[4]; lr.phase = v[5]; continue; }
-      else if (line[0] == 's') { n = numbers(line + 1, v, MAXV); if (n < 9) { fclose(f); return -1; } style.bounce = v[0]; style.stride = v[1]; style.arm = v[2]; style.lean = v[3]; style.step = v[4]; style.snap = v[5]; style.still = v[6]; style.life = v[7]; cm_set_seed(&S, (unsigned)v[8]); continue; }
+      else if (line[0] == 's') { n = numbers(line + 1, v, MAXV); if (n < 9) { fclose(f); return -1; } style.bounce = v[0]; style.stride = v[1]; style.arm = v[2]; style.lean = v[3]; style.step = v[4]; style.snap = v[5]; style.still = v[6]; style.life = v[7]; seed = (int)v[8]; if (n > 12) { style.weight = v[9]; style.ease = v[10]; manner = (int)v[11]; much = v[12]; } changed = 1; continue; }
+      else if (line[0] == 'o' || line[0] == 'h') {
+        n = numbers(line + 1, v, MAXV); if (ch != &own) { own = *ch; ch = &own; memset(held, 0, sizeof held); } changed = 1;
+        if (line[0] == 'o') { own.mass = v[0]; own.burden_back = v[1]; own.burden_body = v[2]; }
+        else {
+          cm_held *h = &held[(int)v[0]];
+          if (n < 27) { fclose(f); return -1; }
+          cm_thing_plain((int)v[0], h); own.held = held;
+          h->len = v[1]; h->body = v[2]; h->grip[0] = v[3]; h->grip[1] = v[4]; h->grip_low[0] = v[5]; h->grip_low[1] = v[6]; h->has_fore = v[7] != 0; h->fore[0] = v[8]; h->fore[1] = v[9];
+          h->mag_a[0] = v[10]; h->mag_a[1] = v[11]; h->mag_b[0] = v[12]; h->mag_b[1] = v[13]; h->kick = v[14]; h->rise = v[15]; h->rounds = (int)v[16]; h->reload = v[17]; h->seat = v[18];
+          h->mass = v[19]; h->feed = v[20]; h->com[0] = v[21]; h->com[1] = v[22]; h->back = v[23]; h->pump = v[24]; h->wheel = v[25]; h->rate = v[26];
+        }
+        continue;
+      }
       else if (line[0] == 'm') { if (sscanf(line + 1, "%63s", name) != 1 || !(mch = cm_character_find(name))) { fclose(f); return -1; } cm_state_init(&Sm, mch, height, &g); continue; }
       else if (line[0] == 'j') { n = numbers(line + 1, v, MAXV); if (n < NIN + 1) { fclose(f); return -1; } next_step = (long)v[0]; memcpy(pending, v + 1, NIN * sizeof(double)); pend = 'j'; }
       else if (line[0] == 'd') { n = numbers(line + 1, v, MAXV); if (n < 2) { fclose(f); return -1; } next_step = (long)v[0]; memset(pending, 0, sizeof pending); memcpy(pending, v + 1, (size_t)(n - 1) * sizeof(double)); pend = 'd'; }
       else if (line[0] == 'p') next_step = steps + 1;
+    }
+    if (changed) {      /* what the header lines said about him: he starts as that */
+      changed = 0; cm_state_init(&S, ch, height, &g); if (g.water) cm_set_water(&S, surface, &g);
+      cm_set_seed(&S, (unsigned)seed); if (manner) cm_set_manner(&S, cm_manner_of(manner), much);
+      if (style.ease > 0) { if ((size_t)cm_ease_size() > sizeof eased) { fclose(f); return -1; } cm_give_ease(&S, eased); }
     }
     if (next_step == i && (pend == 'c' || pend == 'd')) {
       cm_state *T = pend == 'd' ? &Sm : &S;         /* d: a call on the mount */

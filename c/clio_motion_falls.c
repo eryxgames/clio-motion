@@ -44,7 +44,7 @@ static env_t env_of(const cm_state *S, cm_terrain_fn fn, void *user) {
 }
 
 typedef struct { v3 p, q, v; double m, w, r, r0, mu, n, on, off; int part; } mass;
-typedef struct { int kind; double L; v3 up; mass a, b; } rod;
+typedef struct { int kind; const cm_held *D; double L; v3 up; mass a, b; } rod;
 typedef struct { int part, n, m[3]; double x, y, z, r, w[3], s; } skin;
 typedef struct { v3 hs, hu, hf, cs, cu, cf; } ways_t;
 typedef struct { v3 o, x, y, z; } place_of;
@@ -255,7 +255,7 @@ static void ride(cm_prop_pose *w, const env_t *env) {
 }
 static void prop_now(const rod *r, cm_prop_pose *w) {
   double o[3], d[3], n[3];
-  put(o, r->a.p); put(d, unit(sub(r->b.p, r->a.p))); put(n, r->up); cm_prop_along(r->kind, o, d, n, w);
+  put(o, r->a.p); put(d, unit(sub(r->b.p, r->a.p))); put(n, r->up); cm_prop_along(r->kind, r->D, o, d, n, w);
 }
 
 static double side_of(double l, double w) { return sqrt(fmax(l * l - w * w, 1e-6)); }
@@ -309,6 +309,7 @@ static void fall_down(cm_state *S, const cm_character *ch, const env_t *env, con
     one.has_look = w->has_look; memcpy(one.look, w->look, sizeof one.look); one.guard = w->guard; one.armed = w->armed; if (w->kit) one.kit = w->kit;
     st = F->asked_st;
   }
+  st.ease = 0;
   F->shove.on = 0;
   cm_step(S, ch, &one, &st, env->fn, env->user, dt, &now);
   S->n_events = ev;
@@ -353,7 +354,7 @@ static void fall_down(cm_state *S, const cm_character *ch, const env_t *env, con
     v3 wo = V(w->o), wm = V(w->muzzle);
     if (w->stow > 0.5) { if (F->n_worn < CM_MAX_PROPS) inside(&fr, w, V(p->chest), &F->worn[F->n_worn++]); continue; }
     if (F->n_rods >= 2) continue;
-    r = &F->rods[F->n_rods++]; r->kind = w->kind; r->L = len(sub(wm, wo)); if (r->L == 0) r->L = 0.3;
+    r = &F->rods[F->n_rods++]; r->kind = w->kind; r->D = cm_thing_of(ch, w->kind); r->L = len(sub(wm, wo)); if (r->L == 0) r->L = 0.3;
     r->up = V(w->up);
     r->a = end_of(wo, at_most(mul(sub(wo, k < n0 ? o0[k] : wo), 1 / dt), 3), 0.035 * g, 1.6); r->b = end_of(wm, at_most(mul(sub(wm, k < n0 ? m0[k] : wm), 1 / dt), 3), 0.03 * g, 1.4);
   }
@@ -943,7 +944,7 @@ static void plan(const cm_state *S, const cm_character *ch, const env_t *env, fa
 }
 
 /* ------------------------------------------------------------------------------------------ another of him, to go on by itself; and back into the first */
-static void another(const cm_state *S, cm_state *w) { *w = *S; w->n_events = 0; memset(&w->last, 0, sizeof w->last); w->has_last = 0; w->falls = 0; w->wings = 0; }
+static void another(const cm_state *S, cm_state *w) { *w = *S; w->n_events = 0; memset(&w->last, 0, sizeof w->last); w->has_last = 0; w->falls = 0; w->wings = 0; w->eased = 0; }
 static void become(cm_state *S, const cm_state *w) {
   static const int keep = CM_MAX_EVENTS;
   cm_event ev[CM_MAX_EVENTS];
@@ -1471,7 +1472,14 @@ static void stumble_after(cm_state *S, const cm_character *ch, double dt) {
 }
 
 /* ------------------------------------------------------------------------------------------ the step everybody calls */
+static int step_it(cm_state *S, const cm_character *ch, const cm_input *inp, const cm_style *st, cm_terrain_fn terrain, void *user, double dt, cm_pose *pose);
+/* (S->last stays as the rules have it: what is eased is the pose that is handed out) */
 int cm_step(cm_state *S, const cm_character *ch, const cm_input *inp, const cm_style *st, cm_terrain_fn terrain, void *user, double dt, cm_pose *pose) {
+  int ev0 = S->n_events, r = step_it(S, ch, inp, st, terrain, user, dt, pose);
+  if (!r && st->ease > 0 && S->eased) cm_ease_pose(S, ch, dt, st->ease, ev0, pose);
+  return r;
+}
+static int step_it(cm_state *S, const cm_character *ch, const cm_input *inp, const cm_style *st, cm_terrain_fn terrain, void *user, double dt, cm_pose *pose) {
   fall_t *F = S->falls;
   env_t env = env_of(S, terrain, user);
   cm_input in;

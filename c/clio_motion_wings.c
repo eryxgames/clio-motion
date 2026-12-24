@@ -448,7 +448,7 @@ int cm_soar_before(cm_state *S, const cm_character *ch, const cm_input *inp, con
   w->up += dt; o->crouch = w->up < 0.42 * k ? 0.75 : 0; o->jump = 0; o->take = 0; o->punch = 0; o->speed = fmin(o->speed, S->v + 0.02);
   if (!(w->up > 0.50 * k && S->mode == CM_MODE_GROUND)) return 0;
   w->has_up = 0; w->ready = 0; w->has_want = 0; memset(&w->soar, 0, sizeof w->soar);
-  w->from = *S; w->from.n_events = 0; w->from.falls = 0; w->from.wings = 0; memset(&w->from.last, 0, sizeof w->from.last); w->from.has_last = 0;
+  w->from = *S; w->from.n_events = 0; w->from.falls = 0; w->from.wings = 0; w->from.eased = 0; memset(&w->from.last, 0, sizeof w->from.last); w->from.has_last = 0;
   worn_by(&S->last, w); w->soar.has_from = 1; w->soar.body = 1.2; w->soar.v0 = S->v; w->air.on = 0; S->mode = CM_MODE_SOAR; S->act = CM_ACT_NONE; S->carry = 0; S->jump.stage = CM_JUMP_NONE;
   say(S, CM_EV_JUMP, vec(0, 0, 0), 0, 0);
   return 1;

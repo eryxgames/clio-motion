@@ -195,7 +195,7 @@ int main(void) {
     check(cm_body_call(p, 20, push) == 4 && cm_body_hull(p, -1, NULL) > 20, "240 N s: he falls", "falls");
     for (i = 0; i < 600; i++) {
       cm_body_step(p, NULL, 1.0 / 60); cm_body_state(p, st); n = cm_body_joints(p, j); if (n < 0) ok = 0;
-      if (st[5] == 7) { for (k = 0; k < n; k++) if (strcmp(cm_body_joint_name(p, k), "Carry")) low = fmin(low, j[12 * k + 1]); }      /* (the place for a crate is no part of him) */
+      if (st[5] == 7) { for (k = 0; k < n; k++) if (strcmp(cm_body_joint_name(p, k), "Carry") && strcmp(cm_body_joint_name(p, k), "Pack")) low = fmin(low, j[12 * k + 1]); }      /* (the places for a crate and for a pack are no part of him) */
       n = cm_body_happened(p, hap, CM_MAX_EVENTS); for (k = 0; k < n; k++) if (hap[11 * k] == CM_EV_THUD && hap[11 * k + 4] > 0) said++;
       cm_body_events_n(p, ev, CM_NEV); thuds += ev[CM_EV_THUD - 1]; ups += ev[CM_EV_UP - 1];
     }
@@ -226,6 +226,29 @@ int main(void) {
       for (r = 0; r < 2; r++) { double *to = r ? &b : &a; int hd = -1, ch = -1; if (r) cm_body_bulk(p, bulk); cm_body_reset(p); for (i = 0; i < 120; i++) cm_body_step(p, i ? NULL : v, 1.0 / 60); n = cm_body_joints(p, j); for (k = 0; k < n; k++) { if (!strcmp(cm_body_joint_name(p, k), "Hand_R")) hd = k; if (!strcmp(cm_body_joint_name(p, k), "Spine")) ch = k; } *to = hd >= 0 && ch >= 0 ? j[12 * hd] - j[12 * ch] : 0; }
       check(b > a + 0.05, "a thick chest holds the rifle further out", "bulk"); }
     free(p); free(falls); free(wings);
+  }
+  {      /* weight, a manner, things of his own, easing */
+    void *p = malloc((size_t)cm_body_size());
+    double v[CM_NIN2] = { 0 }, w[CM_NTHING], st[8], sp[2] = { 0, 0 }, wide[3], j[12 * 64], how[16] = { 1, 1, 1, 1, 0.5, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0 }, far_ = 0;
+    int i, r, k, n, ok = 1;
+    v[24] = 1; v[25] = 1;
+    for (r = 0; r < 2; r++) {
+      cm_body_init(p, "soldier", NULL); v[0] = 5; if (r) { cm_body_weight(p, 1, 70, 25, 12); check(cm_body_thing_now(p, 0, w) == 1 && w[18] == 3.6, "a thing's numbers can be read", "things"); w[18] = 14; check(cm_body_thing(p, 0, w) == 1 && cm_body_thing(p, 11, w) == 0, "and changed", "things"); }
+      for (i = 0; i < 300; i++) cm_body_step(p, i ? NULL : v, 1.0 / 60);
+      cm_body_state(p, st); sp[r] = st[3];
+    }
+    check(sp[1] < sp[0] - 0.8, "with a pack, armour and a heavy rifle he is slower", "weight");
+    for (r = 0; r < 3; r++) {
+      double a = 0; cm_body_init(p, "person", NULL); v[0] = 1.4; if (r == 1) cm_body_manner(p, CM_MANNER_TRAINED_MAN, 1, NULL); if (r == 2) { how[7] = 1.6; cm_body_manner(p, 0, 1, how); } cm_body_reset(p);
+      for (i = 0; i < 480; i++) { cm_body_step(p, i ? NULL : v, 1.0 / 60); if (i < 240) continue; n = cm_body_joints(p, j); for (k = 0; k < n; k++) { const char *nm = cm_body_joint_name(p, k); if (!strcmp(nm, "Foot_R")) a += j[12 * k + 2]; if (!strcmp(nm, "Foot_L")) a -= j[12 * k + 2]; } }
+      wide[r] = a / 240;
+    }
+    check(wide[1] > wide[0] + 0.02 && wide[2] > wide[0] + 0.02, "a trained man's feet are further apart, also with numbers of one's own", "manner");
+    cm_body_init(p, "soldier", NULL); cm_body_ease(p, 1);
+    for (i = 0; i < 600; i++) { v[0] = i % 150 < 90 ? 3 : 0; cm_body_step(p, v, 1.0 / 60); n = cm_body_joints(p, j); if (n < 0) ok = 0; for (k = 0; k < 12 * n; k++) if (!(fabs(j[k]) < 1e4)) ok = 0; }
+    cm_body_state(p, st); n = cm_body_joints(p, j); far_ = fabs(j[0] - st[0]); check(ok && far_ < 0.3, "eased he goes where he goes", "ease"); cm_body_reset(p); cm_body_step(p, v, 1.0 / 60);
+    for (i = 0; i < cm_character_count(); i++) { cm_body_init(p, cm_character_at(i)->id, NULL); cm_body_ease(p, 1); v[0] = 1; for (k = 0; k < 120; k++) cm_body_step(p, k ? NULL : v, 1.0 / 60); n = cm_body_joints(p, j); check(n > 0 && fabs(j[0]) < 100, "every body can be eased", cm_character_at(i)->id); }
+    free(p);
   }
   printf("C interface for other languages (%s): %d characters, %d wrong\n", cm_version(), bodies, bad);
   return bad ? 1 : 0;

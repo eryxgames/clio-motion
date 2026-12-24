@@ -3,7 +3,7 @@ CC ?= cc
 CFLAGS ?= -std=c99 -O2 -Wall -Wextra -pedantic
 # -ffp-contract=off: no fused multiply-add, so every platform rounds the way the JavaScript reference does
 override CFLAGS += -ffp-contract=off
-OBJ = clio_motion.o clio_motion_ground.o clio_motion_body.o clio_motion_characters.o clio_motion_rig.o clio_motion_rigs.o clio_motion_falls.o clio_motion_wings.o clio_motion_api.o
+OBJ = clio_motion.o clio_motion_ground.o clio_motion_body.o clio_motion_characters.o clio_motion_rig.o clio_motion_rigs.o clio_motion_falls.o clio_motion_wings.o clio_motion_ease.o clio_motion_api.o
 SRC = $(OBJ:.o=.c)
 
 # The library for programs that load it at run time (Python, C#, an engine's extension): make shared

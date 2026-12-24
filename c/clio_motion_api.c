@@ -33,7 +33,12 @@ typedef struct cm_body {
   int n_things, n_wet; cm_thing things[CM_MAX_THINGS]; double wet[MAXWET][4]; int has_minds; cm_minds minds;
   int n_last;                            /* events of the last step */
   int dressed; cm_wings_now W;
+  double low, parcel;                                      /* how far the muzzle points down with nothing to aim at */
+  int manner; cm_manner how; double much;          /* 0 none, else how */
+  int has_bulk, eases; double bulk_in[5]; cm_held held[11];      /* things of his own (len 0: the built-in one) */
 } cm_body;
+/* the room for easing lies behind the body itself (cm_body_size) */
+static size_t body_room(void) { return (sizeof(cm_body) + 15) / 16 * 16; }
 static double floor_hold(double x, double z, void *user) {
   const cm_body *b = (const cm_body *)user;
   int i;
@@ -121,11 +126,12 @@ CM_API void cm_input_from_numbers_n(const double *v, int n, cm_input *in) {
   }
   if (n >= CM_NIN3) { in->dive = v[CM_NIN2]; in->dart = v[CM_NIN2 + 1] != 0; }
   if (n >= CM_NIN4) { in->has_look = v[CM_NIN3] != 0; c3(in->look, v + CM_NIN3 + 1); }
+  if (n >= CM_NIN5) { in->low = v[CM_NIN4]; in->pickup_mass = v[CM_NIN4 + 1]; }
 }
 static double body_water(double x, double z, void *user) { (void)x; (void)z; return ((const cm_body *)user)->water_level; }
 
 CM_API const char *cm_version(void) { return CM_VERSION; }
-CM_API int cm_body_size(void) { return (int)sizeof(cm_body); }
+CM_API int cm_body_size(void) { return (int)(body_room() + (size_t)cm_ease_size()); }
 
 CM_API void cm_body_reset(void *body) {
   cm_body *b = (cm_body *)body;
@@ -139,6 +145,8 @@ CM_API void cm_body_reset(void *body) {
   if (b->wings) cm_give_wings(&b->S, b->wings);
   cm_set_things(&b->S, b->things, b->n_things); cm_set_friction(&b->S, b->n_wet ? floor_hold : 0, b);
   if (b->has_minds) cm_set_minds(&b->S, &b->minds);
+  if (b->manner) cm_set_manner(&b->S, &b->how, b->much);
+  if (b->style.ease > 0) cm_give_ease(&b->S, (char *)b + body_room());
 }
 CM_API int cm_body_init(void *body, const char *character, const double *style) {
   cm_body *b = (cm_body *)body;
@@ -214,7 +222,7 @@ CM_API int cm_body_step(void *body, const double *in, double dt) {
   b->in.take = b->take; c3(b->in.take_at, b->take_at); b->in.take_hand = b->take_hand; b->in.take_item = b->take_item;
   b->in.place = b->put; c3(b->in.place_at, b->put_at);
   b->take = 0; b->put = 0;
-  b->in.dive = b->dive; b->in.dart = b->dart; b->dart = 0;
+  b->in.low = b->low; b->in.pickup_mass = b->parcel; b->in.dive = b->dive; b->in.dart = b->dart; b->dart = 0;
   b->in.has_look = b->looks; c3(b->in.look, b->look_at);
   if (cm_step(&b->S, b->ch, &b->in, &b->style, height, b, dt, &b->P) != 0) return -1;
   for (k = 0; k < b->S.n_events; k++) { int t = b->S.events[k].type; if (t >= 1 && t <= CM_NEV) b->tally[t - 1]++; }
@@ -430,8 +438,55 @@ CM_API int cm_body_hull(void *body, int n, const double *points) {
 CM_API void cm_body_bulk(void *body, const double *v) {
   cm_body *b = (cm_body *)body;
   cm_character *c = own_ch(b);
-  if (v) cm_bulk_fit(c, v[0], v[1], v[2], v[3], v[4], &b->bulk);
-  c->bulk = v ? &b->bulk : 0;
+  if (v) { memmove(b->bulk_in, v, sizeof b->bulk_in); cm_bulk_fit(c, v[0], v[1], v[2], v[3], v[4], &b->bulk); }
+  b->has_bulk = v != 0; c->bulk = v ? &b->bulk : 0;
+}
+CM_API void cm_body_ease(void *body, double amount) {
+  cm_body *b = (cm_body *)body;
+  if (amount > 0 && !(b->style.ease > 0)) cm_give_ease(&b->S, (char *)b + body_room());
+  b->style.ease = amount > 0 ? amount : 0;
+}
+CM_API void cm_body_weight(void *body, double felt, double mass, double back, double armour) {
+  cm_body *b = (cm_body *)body;
+  b->style.weight = felt;
+  if (mass > 0 || back > 0 || armour > 0 || b->ch == &b->own) { cm_character *c = own_ch(b); c->mass = mass; c->burden_back = back; c->burden_body = armour; }
+}
+CM_API void cm_body_low(void *body, double amount) { ((cm_body *)body)->low = amount; }
+CM_API void cm_body_parcel(void *body, double mass) { ((cm_body *)body)->parcel = mass; }
+CM_API void cm_body_manner(void *body, int which, double much, const double *own) {
+  cm_body *b = (cm_body *)body;
+  b->manner = own || (which > 0 && which <= 4); b->much = much;
+  if (own) memcpy(&b->how, own, sizeof b->how); else b->how = *cm_manner_of(which);
+  cm_set_manner(&b->S, b->manner ? &b->how : 0, much);
+}
+/* a thing's 26 numbers, one after another as in the header */
+static void thing_numbers(cm_held *h, double *v, int out) {
+  double fore = h->has_fore, rounds = h->rounds;
+  double *at[CM_NTHING];
+  int i;
+  at[0] = &h->len; at[1] = &h->body; at[2] = &h->grip[0]; at[3] = &h->grip[1]; at[4] = &h->grip_low[0]; at[5] = &h->grip_low[1]; at[6] = &fore; at[7] = &h->fore[0]; at[8] = &h->fore[1];
+  at[9] = &h->mag_a[0]; at[10] = &h->mag_a[1]; at[11] = &h->mag_b[0]; at[12] = &h->mag_b[1]; at[13] = &h->kick; at[14] = &h->rise; at[15] = &rounds; at[16] = &h->reload; at[17] = &h->seat;
+  at[18] = &h->mass; at[19] = &h->feed; at[20] = &h->com[0]; at[21] = &h->com[1]; at[22] = &h->back; at[23] = &h->pump; at[24] = &h->wheel; at[25] = &h->rate;
+  for (i = 0; i < CM_NTHING; i++) { if (out) v[i] = *at[i]; else *at[i] = v[i]; }
+  if (!out) { h->has_fore = fore != 0; h->rounds = (int)rounds; }
+}
+CM_API int cm_body_thing(void *body, int kind, const double *v) {
+  cm_body *b = (cm_body *)body;
+  cm_character *c;
+  if (kind < 0 || kind > 10) return 0;
+  c = own_ch(b); c->held = b->held;
+  if (!v) memset(&b->held[kind], 0, sizeof b->held[kind]);
+  else { double w[CM_NTHING]; memcpy(w, v, sizeof w); cm_thing_plain(kind, &b->held[kind]); thing_numbers(&b->held[kind], w, 0); }
+  if (b->has_bulk) cm_bulk_fit(c, b->bulk_in[0], b->bulk_in[1], b->bulk_in[2], b->bulk_in[3], b->bulk_in[4], &b->bulk);
+  return 1;
+}
+CM_API int cm_body_thing_now(const void *body, int kind, double *out) {
+  const cm_body *b = (const cm_body *)body;
+  cm_held h;
+  if (kind < 0 || kind > 10) return 0;
+  if (b->ch->held && b->ch->held[kind].len > 0) h = b->ch->held[kind]; else cm_thing_plain(kind, &h);
+  thing_numbers(&h, out, 1);
+  return 1;
 }
 CM_API int cm_body_lost(const void *body) { return cm_lost(&((const cm_body *)body)->S); }
 CM_API int cm_body_happened(const void *body, double *out, int n) {

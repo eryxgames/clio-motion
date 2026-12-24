@@ -143,7 +143,7 @@ axes if wanted. The 82 numbers are listed at `cm_input_from_numbers`: they are t
 recorded runs keep the inputs in.
 
 `test_api.c` (part of `make test`) uses every call on every character. `python/tests/test_native.py`
-plays all 149 recorded runs through the library from Python and gets the reference's skeletons,
+plays all 176 recorded runs through the library from Python and gets the reference's skeletons,
 events and modes. On Linux the library asks for the maths functions as the oldest C library
 has them, so one built on a new system loads on an old one.
 
@@ -152,6 +152,18 @@ Since 0.32 the skeleton can be had from the library alone, with no rig file: `cm
 (twelve numbers each), and `cm_body_capsules(b, out)` for the stand-in model's solid parts (nine numbers each: joint,
 two ends in glTF's axes, radius, colour). A part moved by its joint's move (`cm_body_moves`) is where the pose has it:
 a model to look at, or collision shapes for an engine's cloth. `engines/` has what is built on this for Unity and Godot.
+
+Since 0.40 what is carried weighs something, people have manners, and breaks in a movement are eased.
+
+    st.weight = 1; st.ease = 1;                           /* cm_style: how much weight is felt, how much is smoothed */
+    cm_set_manner(&S, cm_manner_of(3), 1.0);              /* 1 man, 2 woman, 3 trained man, 4 trained woman; or a cm_manner of your own */
+    cm_give_ease(&S, malloc(cm_ease_size()));             /* room for the easing, 30 KB; without it ease does nothing */
+    cm_character own = *ch; cm_held held[11] = { 0 }; cm_thing_plain(0, &held[0]); held[0].len = 0.72; held[0].mass = 4.9; own.held = held;     /* a rifle of its own */
+
+Through the flat interface: `cm_body_weight(b, felt, mass, back, armour)`, `cm_body_manner(b, which, much, own16)`,
+`cm_body_ease(b, amount)` (a body has the room for it), `cm_body_low(b, amount)`, `cm_body_parcel(b, kg)`, and `cm_body_thing(b, kind, v26)`
+with `cm_body_thing_now` for a thing's twenty-six numbers. `cm_input_from_numbers_n` reads 100 numbers. There is one more file to
+compile: `clio_motion_ease.c`.
 
 Since 0.39 people fall, get up, trip and slip, and wear wings (`clio_motion_falls.c`, `clio_motion_wings.c`). It takes room beside
 the state, which you give and which stays where it is; a body without it is as it was.
