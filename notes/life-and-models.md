@@ -299,6 +299,22 @@ is held, and bones, ground and body are put right around it. The timing is ours,
 measured one: 2.7 to 3.9 s over 72 falls, half of them within 3.2 s. A check that we did not aim for: once he is off his back or his front, his centre of mass is
 within 9 cm of the area he stands on in 19 of 20 moments, though nothing in the method asks for it.
 
+### Over what lies about, and on what is wet
+
+A foot that is caught early in its swing is lifted over the thing, and the leg he stands on pushes the body up to win time; caught
+late in its swing it is put down before the thing at once, with a short step; the first answer comes after 60 to 140 ms [39].
+Both are here, as two ways of the foot. People who saw a thing 25 mm high carried the foot 64 mm over it, about three times
+as high as in plain walking, and higher over higher ones [40]. In older people who were tripped, walking fast was what
+told those who fell from those who did not: 91 against 68 % of body height a second for one way of catching oneself, 93 against 68
+for the other [41]. So whether he catches himself is here a matter of his speed, with a smaller part for how high the thing is, and
+some luck. The numbers are ours. In 20 people each: up to 1.4 m/s nobody fell; at 1.8 m/s 8 fell over a thing 20 cm high and
+18 over one of 30; running, all did (over 10 cm most of them ran clean over it).
+
+A foot slides when the step asks more of the floor than it holds. What a step asks grows with its length. People who thought the
+floor might be slippery asked 16 to 33 % less of it, with shorter steps and flatter feet, though they were told to walk as
+usual [42]; he who takes care here (`heed`) does the same. On ice (0.05) everybody slips from 1.4 m/s on and falls, or walks slowly, slips a
+little and stays up; on oil (0.12) runners fall; on wet tiles (0.2) hardly anybody even slides at a walk.
+
 ## 11. Wings
 
 How often a bird beats its wings when it cruises can be told from its weight, span, wing area, gravity and the density of the
@@ -412,5 +428,16 @@ laid from finger to finger in each step and bellied by the load; it cannot tear,
 38. Schwickert L et al. (2016). Model development to study strategies of younger and older adults getting up from the floor.
     Aging Clinical and Experimental Research 28(2). [10.1007/s40520-015-0397-1](https://doi.org/10.1007/s40520-015-0397-1)
     (found through PubMed; not read in full)
+39. Eng JJ, Winter DA, Patla AE (1994). Strategies for recovery from a trip in early and late swing during human walking.
+    Experimental Brain Research 102(2), 339-349. [10.1007/BF00227520](https://doi.org/10.1007/BF00227520) (found through PubMed; not
+    read in full)
+40. Chen HC, Ashton-Miller JA, Alexander NB, Schultz AB (1991). Stepping over obstacles: gait patterns of healthy young and old
+    adults. Journal of Gerontology 46(6), M196-203. [10.1093/geronj/46.6.m196](https://doi.org/10.1093/geronj/46.6.m196) (found
+    through PubMed; not read in full)
+41. Pavol MJ, Owings TM, Foley KT, Grabiner MD (2001). Mechanisms leading to a fall from an induced trip in healthy older adults.
+    The Journals of Gerontology Series A 56(7), M428-437. [10.1093/gerona/56.7.m428](https://doi.org/10.1093/gerona/56.7.m428) (found
+    through PubMed; not read in full)
+42. Cham R, Redfern MS (2002). Changes in gait when anticipating slippery floors. Gait & Posture 15(2), 159-171.
+    [10.1016/s0966-6362(01)00150-3](https://doi.org/10.1016/s0966-6362%2801%2900150-3) (found through PubMed; not read in full)
 
 Tools and models named: [Meshy's rigging page](https://docs.meshy.ai/), [UniRig](https://github.com/VAST-AI-Research/UniRig).

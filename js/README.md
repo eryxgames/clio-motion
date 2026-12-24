@@ -17,6 +17,7 @@ No dependencies beyond Node.js.
 | `js/wings.js` | Wings with joints: a beat, and a flight that follows from weight and span. `creature.js` uses it for models with wings. |
 | `js/fall.js` | A person knocked down by a force. Adds itself to the core. |
 | `js/rise.js` | And getting up again, however he lies. Needs `fall.js` before it. |
+| `js/stumble.js` | Tripping over what lies about and slipping on what is wet. Needs `fall.js` before it. |
 | `js/winged.js` | Wings of skin or feathers for a body that has none: their corners in every step, take-off, flight and landing. |
 | `js/bat.js` | A bat as a .glb, made from formulas. |
 | `js/props.js` | The things people hold, as meshes to the core's measures. |
@@ -550,7 +551,8 @@ when its health runs out, and gets up again after a few seconds.
 - The ragdoll (`die`) moves in the forward-up plane; each joint keeps its sideways offset. That suits
   side-view games and baked clips. For people in three dimensions there is `js/fall.js` (below); for other bodies give the
   skinned skeleton to the engine's own physics.
-- `js/fall.js` and `js/rise.js` know the ground, not walls or other people: he may get up through a table.
+- `js/fall.js`, `js/rise.js` and `js/stumble.js` know the ground and boxes (`env.things`), not walls or other people: he may
+  get up through a table that is not among them. Things do not move when they are kicked.
 - A flier from CLIo Rig is always in the air; it does not land or fold its wings yet, though the wings can (`fold: 1`).
   Wings from `js/winged.js` pass through what is worn on the back, and a person takes off with empty hands only.
 - The skeleton is not set up for humanoid retargeting (no T-pose, simplified spine).
@@ -558,7 +560,7 @@ when its health runs out, and gets up again after a few seconds.
   shuffle along a ledge, no jump up to catch one (the game places the grab), and no climb down
   onto a hang. The weapons are put away for it.
 - Turning round out of a run makes the body dip for a moment.
-- There are no Unity, Godot or Unreal wrappers yet.
+- There is no Unreal wrapper yet (Unity, Godot, Blender, C#: `engines/`).
 
 ## Knocked down by a force
 
@@ -582,6 +584,24 @@ topple.
 grown person. `S.mode` is `rise` meanwhile and then `ground`. In `S.events`: `rise` with the way, `set` for each hand, knee
 and foot put down, `up`, and `fetched` for each thing he takes back. `S.lost` holds what still lies on the ground, drawn with
 the pose's props; `fetch: false` leaves it there. Knock him again at any time.
+
+## Over what lies about, and on what is wet
+
+    const Stumble = require('./js/stumble.js')(M);        // after fall.js (and rise.js, to get him up again)
+    env.things = [{ at: [4, 0], size: [0.2, 0.15, 1.7], yaw: 0.1 }];             // boxes: middle, deep x high x wide in metres
+    env.friction = (x, z) => x > 7 && x < 9 ? 0.05 : 0.7; // what the floor holds: 0.7 dry, 0.25 wet tiles, 0.12 oil, 0.05 ice
+    Stumble.mind(S, { heed: 0.5, steady: 1, up: 1.2 });   // sees every second thing; gets up after 1.2 s
+
+`S.events` gets `trip` (`leg`, `hard`, `over`: from 1 on he cannot catch himself, `pos`) and `slip`. `heed: 1` sees everything
+and walks with care where it is slippery. Without `mind` he sees nothing.
+
+## Thick bodies
+
+    M.bulk(ch, { front: 0.24, wide: 0.27, hip: 0.25, arm: 0.07, top: 0.06 });    // how far the chest reaches to the front and the sides ...
+    ch.hull = [[1, 0.21, -0.05, 0.08, 0.02], ...];        // the surface as points that stand out: [part, x, y, z, r], see js/fall.js
+
+`js/model.js` measures both on a model and sets them; `js/bake.js`'s `hull(ch)` gives the surface of the library's own bodies.
+Without them a body is held to be as slim as the stand-in, and lies on balls at its joints.
 
 ## Wings for a body that has none
 

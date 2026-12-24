@@ -38,7 +38,7 @@
     function seen(w, h) { var a = h - (w.yaw || 0), c = Math.abs(Math.cos(a)), s = Math.abs(Math.sin(a)); return [(c * w.size[0] + s * w.size[2]) / 2, (s * w.size[0] + c * w.size[2]) / 2]; }
     function from(w, h, x, z) { var dx = x - w.at[0], dz = z - w.at[1], c = Math.cos(h), s = Math.sin(h); return [dx * c + dz * s, -dx * s + dz * c]; }
     function baseOf(env, w) { return env.terrain(w.at[0], w.at[1]); }
-    function clearOf(w, g) { return Math.min(0.05 + 0.40 * w.size[1], 0.13) * g; }      // how far over a thing the foot is carried: 6 cm over one of 2.5 cm, 11 cm over one of 15 (Chen and others 1991)
+    function clearOf(w, g) { return Math.min(0.05 + 0.40 * w.size[1], 0.13) * g; }      // how far over a thing the foot is carried: 6 cm over one of 2.5 cm (Chen and others 1991), more over a higher one
 
     // ------------------------------------------------------------ before a step of the core
     function before(S, ch, inp, env, dt) {

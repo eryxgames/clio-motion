@@ -1,5 +1,39 @@
 # Changelog
 
+## 0.39.0
+
+People trip over what lies about and slip on what is wet; armour counts, in the hands and on the ground; and falls, getting up
+and wings have left JavaScript: they are in C now, and through it in Unity, Godot, Blender, C# and Python.
+
+- **Tripping and slipping** (`js/stumble.js`): `env.things` are boxes that lie about, `env.friction` says what the floor holds.
+  What a person sees he steps over, or on to if it is deep. What he does not see catches his foot: early in the step the foot
+  is lifted over it and comes down further on, late in the step it is put down before it at once; a few quick steps, the arms
+  thrown out, or he goes down over it. Backwards over a crate he lands on his back. Where a step asks more of the floor than it holds
+  the foot slides, a little and nobody sees it, or he throws his arms up, or he falls. `Stumble.mind(S, { heed, steady, up })`
+  says how often he looks, how well he catches himself, and whether he gets up. On Model Stage: "Things", "Ice and water", "Both".
+- **Thick bodies.** A model's own chest, hips, forearms and shoulders are measured from its surface, and what it holds is held in
+  front of them (`ch.bulk`): a rifle's butt against the breastplate, the gun turned as far as the left hand needs, the body
+  turned back by as much when he aims. Rifle, shotgun, pistols, sword and shield no longer go through armour.
+- **What he lies on is his own surface** (`ch.hull`): up to a few hundred points of the model that stand out, each carried by its part.
+  On two armoured models the armour lay 14 and 27 cm deep in the ground; now it is within half a centimetre on average, 1 cm at
+  the deepest. While he falls it is up to 5 cm for a moment, while he gets up up to 8, at fingers and toes. The body also
+  bends between hips and chest, as lying bodies do, and what is slung on the back gives way to the ground.
+- **C**: `clio_motion_falls.c` (knocked down, up again, picking up what was dropped, tripping, slipping) and
+  `clio_motion_wings.c` (wings of skin or feathers with their corners, and a person in the air on them). They need room of their
+  own beside the body, so a body that never falls is as small as before. 19 recorded falls and flights (`spec/falls`, 918
+  poses, `tools/falls.js`) come out the same to nine digits. For that, places and speeds of a falling body are rounded to a ten-thousandth of a
+  millimetre in every language: a fall makes much of little.
+- **For engines** (the plain-number interface): `cm_body_call` 20 to 24 to knock, get up, wear, take off and land;
+  `cm_body_things`, `_floor`, `_minds`, `_hull`, `_bulk`, `_happened` (what met the ground, where and how hard, for sound and dust)
+  and `_wing` (corners and normals). In **C#**, in the **Unity** component (box colliders to trip over, wings as meshes, `Knock`,
+  `TakeOff`), in **Godot** (`knock`, `add_thing`, `wear`, `wing` for an `ArrayMesh`), in **Python** through the library
+  (`native.Body`), and in **Blender** (`live.Fast`: keyed bones, and wings as shape keys that play with nothing installed).
+- Blender runs two new scenes, falls and flight: all measurements pass in Blender 5.3.1. Unity's run on the stand-in; the Godot
+  extension compiles; neither engine has been run.
+- Two more films ready to be made on Model Stage: "He never looks down" and "Mind the ice".
+- Not yet: the plain Python version (without the library) has no falls and no wings for people; the largest guns still brush
+  the thickest armour (a launcher 8 to 11 cm); he knows boxes and the ground, not walls or other people.
+
 ## 0.38.0
 
 Down is no longer the end of it: people get up again. And wings for those who have none.

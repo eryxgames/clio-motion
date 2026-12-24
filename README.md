@@ -96,8 +96,8 @@ made elsewhere (Meshy, Mixamo ...) dropped on the page walks at once.
 
 ## What is ported
 
-The JavaScript version does everything above. Creatures and machines from CLIo Rig, their wings, fingers, the fall from a
-push and getting up from it, wings for people, the things in the hands and the sound are in JavaScript only so far. The C and Python versions are being built up from
+The JavaScript version does everything above. Creatures and machines from CLIo Rig, their wings, fingers, the things in the
+hands as meshes and the sound are in JavaScript only so far. The C and Python versions are being built up from
 the bottom, each stage checked against the reference before the next one starts.
 
 | Stage | JavaScript | C | Python |
@@ -108,6 +108,7 @@ the bottom, each stage checked against the reference before the next one starts.
 | 3b. Animals, arthropods and the octopus: bending spines, necks, jaws, claws, arms, tail chains, folded wings; bites, pinches, stings, grabs, ink | yes | yes | yes |
 | 4a. Swimming, flight, the ladder, the ledge grab | yes | yes | yes |
 | 4b. The ragdoll, riding | yes | yes | yes |
+| 4c. People knocked down by a force, up again, tripping and slipping; wings of skin or feathers, and flying on them; thick bodies | yes | yes | through the C library |
 | 5a. The skeleton, live: every joint of a pose, the move that takes a model's bone from its template to where it is now, the parts the joints carry and their draw order, where a part's picture goes | yes | yes | yes |
 | 5b. Clips recorded from the core at run time; a stand-in model in triangles that follows the skeleton | yes | | yes |
 | 5c. In an engine: CLIo (models moved by the library, carried in CLIo as `engine/motion`: clips for a game by beats, bodies run live, fliers and swimmers, a model of your own on the skeleton, lines) | | | yes |

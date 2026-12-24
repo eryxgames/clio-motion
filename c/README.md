@@ -153,6 +153,21 @@ Since 0.32 the skeleton can be had from the library alone, with no rig file: `cm
 two ends in glTF's axes, radius, colour). A part moved by its joint's move (`cm_body_moves`) is where the pose has it:
 a model to look at, or collision shapes for an engine's cloth. `engines/` has what is built on this for Unity and Godot.
 
+Since 0.39 people fall, get up, trip and slip, and wear wings (`clio_motion_falls.c`, `clio_motion_wings.c`). It takes room beside
+the state, which you give and which stays where it is; a body without it is as it was.
+
+    cm_give_falls(&S, malloc(cm_falls_size()));           /* about 130 KB; through the flat interface cm_body_give_falls */
+    cm_knock k; cm_knock_init(&k); k.push[0] = 260; k.up = 0.6;
+    cm_knock_down(&S, ch, &k, terrain, user);             /* and cm_step as ever: S.mode CM_MODE_FALL, CM_MODE_RISE, then CM_MODE_GROUND */
+    cm_set_things(&S, boxes, n); cm_set_friction(&S, hold, user); cm_set_minds(&S, &minds);
+
+A model that is thicker than the stand-in gets a copy of its character with `bulk` (from `cm_bulk_fit`) and `hull` (points of its
+surface; `cm_hull_of` gives the stand-in's). Wings: `cm_give_wings`, `cm_wear_wings`, `cm_take_off`, `cm_land`, and `cm_dress` after
+each step for the corners. Through the flat interface all of it is listed at the end of `clio_motion.h`. Twelve new events (`CM_NEV`
+is 41); `cm_pose` tells more of a body that lies or flies (`has_ways`: `hu`, `cu`) and may hold up to four things. A step takes
+about 80 microseconds while somebody falls, 10 while he gets up, 55 with feathered wings to lay.
+`test_falls.c` plays the 19 recorded runs of `spec/falls` (`tools/falls.js`).
+
 Since 0.33 people walk and run as people do. `cm_style.life` (0 to 1) and `cm_set_seed(&S, n)` make them alive and
 somebody in particular; `cm_input.has_look` and `look` give a point to look at. Through the flat interface:
 `cm_body_life(b, amount, seed)` and `cm_body_look(b, at)` (NULL lets go). In `cm_pose`, `look` is where the eyes go and

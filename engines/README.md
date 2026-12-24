@@ -16,13 +16,13 @@ matrix a joint: `world = move * rest`, in glTF's axes.
 | | Test | Run where | Result |
 |---|---|---|---|
 | Blender, the add-on (import a rig, bind, check, export; clips put on the export and played back) | `python tools/blender/test_addon.py` | Blender 5.3.1 as a Python module | 149 checks pass; bones within 1.8 mm of the rig's joints in every clip |
-| Blender, live: four test scenes | `python tools/blender/test_scenes.py --render` | the same | all pass (below) |
+| Blender, live: six test scenes | `python tools/blender/test_scenes.py --render` | the same | all pass (below) |
 | Blender, people on skeletons of their own | `python tools/blender/test_people.py out/figure.glb` | the same | five models over hills: ankles within 0.5 mm, planted feet within 2.4 mm a frame |
-| C#: every recorded run through the binding | `dotnet run --project engines/csharp/test -- spec` | .NET 8 on Linux | 157 runs, 2,470 skeletons, 0 wrong (2.3e-9) |
-| Unity, the package's own arithmetic: its four test scenes | `dotnet run --project engines/unity/Standin~` | .NET 8 on Linux, with a small stand-in for Unity's vectors, matrices and transforms | all pass |
-| Unity itself: the same four scenes | menu **CLIo Motion > Run the test scenes** | **not run: no Unity here** | |
+| C#: every recorded run through the binding | `dotnet run --project engines/csharp/test -- spec` | .NET 8 on Linux | 165 runs and 19 falls and flights, 0 wrong (4.9e-9) |
+| Unity, the package's own arithmetic: its six test scenes | `dotnet run --project engines/unity/Standin~` | .NET 8 on Linux, with a small stand-in for Unity's vectors, matrices and transforms | all pass |
+| Unity itself: the same six scenes | menu **CLIo Motion > Run the test scenes** | **not run: no Unity here** | |
 | Godot, the extension | `scons platform=windows use_mingw=yes` in `engines/godot` | built for Windows against Godot's 4.3 interface | compiles and links |
-| Godot itself: four test scenes | `godot --headless --path engines/godot/project` | **not run: no Godot here** | the script has only been parsed |
+| Godot itself: six test scenes | `godot --headless --path engines/godot/project` | **not run: no Godot here** | the script has only been parsed |
 | Unreal | none yet | | |
 
 So: in Blender everything was run and measured. For Unity the arithmetic is checked but Unity has not seen the
@@ -41,10 +41,17 @@ the rig), keying the bones if asked:
         body.step({"speed": 1.4, "armed": True, "aim": live.from_blender(target.matrix_world.translation)}, 1 / 30)
         body.apply(frame)
 
+Who falls or flies is stepped by the C library (`make -C c shared`, or `c/build.bat`): `live.Fast` in place of `live.Body`.
+
+    who = live.Fast(armature, ground=terrain_object, up=0.8)      # up: again on his feet after so many seconds
+    who.things([log, crate]); who.slippery([(ice.location, 1.1, 0.05)])
+    who.knock((0, -260, 0))                                       # newton-seconds, in Blender's world
+    who.wear("feathers"); who.take_off()                          # the wings are meshes, keyed with the bones
+
 `ground_from` makes the library's ground out of any mesh; `add_collision` makes the model a collision body for
 Blender's cloth; `body.capsules()` gives the solid parts as capsules.
 
-`tools/blender/test_scenes.py` builds four scenes, measures in Blender what came of them, and saves each as a
+`tools/blender/test_scenes.py` builds six scenes, measures in Blender what came of them, and saves each as a
 `.blend` with the motion keyed (they play with nothing installed). With Blender 5.3.1 and CLIo Motion 0.34.0:
 
 - **parade**: all 25 characters driven live. Blender's bones are within 0.02 mm of the library's joints; 1.5 ms a
@@ -57,6 +64,10 @@ Blender's cloth; `body.capsules()` gives the solid parts as capsules.
   not sink; no part's axis goes under the mesh, but for the raptor's toes (31 mm).
 - **cloth**: a cape, Blender's cloth, pinned at the shoulders, the body's model as the collision body, through
   standing, walking, running and a turn. Without the collision the cape goes 95 mm into the body; with it, 0 mm.
+- **falls** (0.39): eight people pushed over from all sides, one over a log, one on ice. All go down the way they were pushed
+  and get up again; bones within 0.01 mm of the joints, no part's axis more than 3 mm under the ground.
+- **flight** (0.39): a person takes off on feathered wings, flies round and comes down. Played from its keys, the wing is
+  within 0.002 mm of where the library had it.
 
 ### People made elsewhere (Meshy, Mixamo, VRoid, Unreal, Rigify)
 
@@ -101,7 +112,10 @@ In a game: copy `project/clio_motion.gdextension` and `project/bin` into it, imp
 
 Everything is in Godot's terms: metres, Y up, yaw about Y; the library's world is the skeleton node's own space.
 `ground_grid` takes heights sampled from a terrain; `capsules()` gives the solid parts for collision shapes
-(the test scene puts a `CapsuleShape3D` on a `BoneAttachment3D` for each); `set_input(index, value)` reaches any
+(the test scene puts a `CapsuleShape3D` on a `BoneAttachment3D` for each); people are knocked down with `knock(push)`, trip
+over what `add_thing(at, size, yaw)` lays there, slip where `add_slippery` says, and get up as `minds(heed, steady, up_after)`
+tells; `wear(3)`, `take_off()` and `wing(side)` for an `ArrayMesh` are the wings; `happened()` says what met the ground and how
+hard; `set_input(index, value)` reaches any
 input `c/clio_motion.h` lists.
 
 ## Unity (6 or later)
@@ -111,14 +125,15 @@ input `c/clio_motion.h` lists.
 `libclio_motion.dylib`) in `engines/unity/Runtime/Plugins/x86_64/` - built by `c/build.bat` or `make -C c shared`,
 or taken from a release.
 
-- **CLIo Motion > Run the test scenes**: the four scenes, measured, in the Console. From a shell:
+- **CLIo Motion > Run the test scenes**: the six scenes, measured, in the Console. From a shell:
   `Unity -batchmode -projectPath <project> -executeMethod ClioMotion.ClioMotionTests.Run -logFile -`
 - **CLIo Motion > Make a scene to play**: every character walking in a ring; press Play.
 - The component **CLIo Motion > Body** on an empty object: choose a character, give it a speed and a target.
   With nothing below it, it builds a stand-in from the library (a bone a joint, a capsule with a collider a
   part); with a model built on the rig below it, untick *Build Stand In* and the bones are found by name.
   `AddCapsules(false)` gives such a model the capsule colliders (for Unity's Cloth, hits and pushes);
-  `SetGround(terrain)` samples a terrain; `Body` is the whole interface of `engines/csharp/ClioMotion.cs`.
+  `SetGround(terrain)` samples a terrain; *Things* takes box colliders to trip over, *Wings* a pair of wings, and `Knock(push)`,
+  `TakeOff()` and `Land()` do what they say; `Body` is the whole interface of `engines/csharp/ClioMotion.cs`.
 
 The library's world is the object's own space, with x to the right, y up and z forward.
 

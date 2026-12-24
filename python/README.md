@@ -181,6 +181,11 @@ forty times as fast as the Python, the same to nine digits.
         b.joints(), b.moves()                       # 12 and 16 numbers a joint
         m = native.bind(cm.mesh.build(rig))         # once; b.points(m): the model's corners, an array('d')
 
+    b = native.Body("person"); b.minds(heed=0.3, up=0.8)                         # people who fall, trip, slip and fly: only in the library
+    b.things([(4, 0, 0.2, 0.15, 1.7, 0.1)]); b.slippery([(8, 0, 1.0, 0.05)])    # x, z, deep, high, wide, yaw; x, z, radius, hold
+    b.knock((260, 0, 0), up=1.2); b.happened()                                  # newton-seconds; what met the ground in the last step, and how hard
+    b.wear("feathers"); b.call("take_off"); b.wings()                           # the wings' corners, faces and colours
+
     python -m clio_motion.native                    # what is in use, and how fast
 
 The library is built from `c/` (`make shared`; `build.bat` on Windows) and looked for in
