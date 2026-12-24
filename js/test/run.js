@@ -19,6 +19,7 @@ function run(label, cmd, want) {
 }
 tests.forEach(function (t) { run(t[0], 'node js/test/' + t[0], t[1]); });
 run('recorded runs (spec/body, spec/ground)', 'node tools/golden.js --check', 0);
+run('recorded falls and flights (spec/falls)', 'node tools/falls.js --check', 0);
 run('templates are what the code makes now (templates/)', 'node tools/templates.js --check', 0);
 console.log(bad ? bad + ' failed' : 'all passed');
 process.exit(bad ? 1 : 0);
