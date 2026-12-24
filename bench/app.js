@@ -1,7 +1,7 @@
 // Copyright 2026 Daniel Sandner. Licensed under the Apache License, Version 2.0 (see LICENSE). SPDX-License-Identifier: Apache-2.0
 (function () {
   'use strict';
-  var M = MotionCore, R = GaitRig, B = GaitBake(M, R), G = M.G, Winged = ClioWinged(M, ClioWings(M));
+  var M = MotionCore, R = GaitRig, B = GaitBake(M, R), G = M.G, Winged = ClioWinged(M, ClioWings(M)), Ease = ClioEase(M);
   function $(id) { return document.getElementById(id); }
   function clamp(x, a, b) { return x < a ? a : x > b ? b : x; }
 
@@ -17,11 +17,11 @@
   var set = {
     ch: boot.ch || 'soldier', speed: boot.speed != null ? boot.speed : 1.4, crouch: boot.crouch || 0, terrain: boot.terrain || 'rough',
     ladder: false, armed: boot.armed !== false, view: boot.view || 'side', fps: boot.fps || 0, overlays: boot.overlays !== false,
-    preset: boot.preset || 'neutral', style: boot.style || { bounce: 1, stride: 1, arm: 1, lean: 1, step: 1, snap: 0.3, life: 1 }, who: boot.who || 7,
+    preset: boot.preset || 'neutral', style: boot.style || { bounce: 1, stride: 1, arm: 1, lean: 1, step: 1, snap: 0.3, life: 1 }, who: boot.who || 7, manner: boot.manner || '',
     paused: false, slow: false, down: false, steer: 0, heading: null, dir: 0, kit: M.KITS[boot.kit] ? boot.kit : 'rifle', joints: boot.joints !== false
   };
   if (!M.CHARACTERS[set.ch]) set.ch = 'soldier';
-  if (set.style.life == null) set.style.life = 1;
+  if (set.style.life == null) set.style.life = 1; if (set.style.ease == null) set.style.ease = 1; if (set.style.weight == null) set.style.weight = 1;
   if (window.claude && window.claude.hot && window.claude.hot.snapshot) {
     window.claude.hot.snapshot(function () {
       return { ch: set.ch, speed: set.speed, crouch: set.crouch, terrain: set.terrain, armed: set.armed, kit: set.kit, view: set.view, fps: set.fps, overlays: set.overlays, preset: set.preset, style: set.style, who: set.who, gen: gen };
@@ -193,7 +193,7 @@
     blocks = [];
     env = { terrain: function (x, z) { var y = baseTerrain(x, z), i; for (i = 0; i < blocks.length; i++) if (x > blocks[i].x && x <= blocks[i].x1) y += blocks[i].h; return y; }, ladder: null,
       water: set.terrain === 'water' ? function () { return yOff; } : null };
-    S = M.createState(ch, env); M.setSeed(S, set.who); rider = null; riderArmed = false;
+    S = M.createState(ch, env); M.setSeed(S, set.who); if (ch.human) M.manner(S, set.manner); rider = null; riderArmed = false;
     if (ch.fish) { M.place(S, ch, env, 22 * Math.max(ch.L / 0.92, 0.6), 0, 0); set.crouch = 0.45; }      // in the middle of the pond, half-way down
     else if (wasFish) set.crouch = 0;
     wasFish = !!ch.fish;
@@ -1011,7 +1011,7 @@
     var kit = ch.mount.type === 'held' && set.kit !== ch.mount.kit ? set.kit : null, nm = kit ? id + '_' + kit : id;
     btn.disabled = true; note.textContent = 'Baking clips.';
     setTimeout(function () {
-      var clips = B.recordAll(ch, { style: set.style, frames: 8, kit: kit });
+      var clips = B.recordAll(ch, { style: set.style, frames: 8, kit: kit, manner: ch.human ? set.manner : '' });
       var sh = B.sheet(ch, clips, imgs ? { render: function (p, c, fw, fh) { return framePixels(p, B.framePrims(ch, c, p), B.spriteView(ch, fw, fh, p, c.ladder), fw, fh); }, image: nm + '_sheet.png' } : { image: nm + '_sheet.png' });
       var glb = B.glbSkinned(ch, clips), parts = B.glb(ch, clips), cl = B.clio(ch, clips, { name: nm }), cut = B.cutout(ch, clips, { name: nm, parts: imgs }), cutZ;
       deflate(B.pngScanlines(cut.rgba, cut.w, cut.h)).then(function (z0) { cutZ = z0; return deflate(B.pngScanlines(sh.rgba, sh.w, sh.h)); }).then(function (z) {
@@ -1094,7 +1094,7 @@
     $('cHand').textContent = r ? mm(r.off) + ' mm' : '\u2013';
     $('cLap').textContent = C.laps ? C.lastLap.toFixed(1) + ' s' + (C.missed ? ', ' + C.missed + ' missed' : '') : (C.lapT.toFixed(1) + ' s so far');
   }
-  var STYLE_IDS = { bounce: 'sBounce', stride: 'sStride', arm: 'sArm', lean: 'sLean', step: 'sStep', snap: 'sSnap', life: 'sLife' };
+  var STYLE_IDS = { bounce: 'sBounce', stride: 'sStride', arm: 'sArm', lean: 'sLean', step: 'sStep', snap: 'sSnap', life: 'sLife', weight: 'sWeight', ease: 'sEase' };
   function press(el, on) { el.setAttribute('aria-pressed', on ? 'true' : 'false'); }
   function syncUI() {
     [].forEach.call($('crowdN').children, function (b) { press(b, +b.dataset.n === crowdSet.n); }); [].forEach.call($('crowdMode').children, function (b) { press(b, b.dataset.m === crowdSet.mode); });
@@ -1109,7 +1109,7 @@
     $('speedOut').textContent = (set.ladder ? clamp(set.speed * 0.3, 0, 1.3) : set.speed).toFixed(2) + ' m/s';
     $('crouch').value = set.crouch; $('crouchOut').textContent = Math.round(set.crouch * 100) + '%'; $('crouch').disabled = set.ladder;
     for (k in STYLE_IDS) { $(STYLE_IDS[k]).value = set.style[k]; $(STYLE_IDS[k] + 'Out').textContent = (+set.style[k]).toFixed(2); }
-    $('lifeRow').hidden = $('whoRow').hidden = $('lifeNote').hidden = !ch.human; $('whoOut').textContent = 'person ' + set.who;
+    $('lifeRow').hidden = $('weightRow').hidden = $('mannerRow').hidden = $('mannerWhat').hidden = $('whoRow').hidden = $('lifeNote').hidden = !ch.human; $('whoOut').textContent = 'person ' + set.who; [].forEach.call($('mannerRow').children, function (b) { press(b, b.dataset.v === set.manner); });
     $('ladder').hidden = !biped; $('ladderNote').hidden = !biped; $('jump').disabled = set.ladder || set.down; $('ladder').disabled = set.down;
     press($('knock'), set.down); $('knock').textContent = set.down ? 'Get up' : 'Knock down';
     var noTurn = set.ladder || set.down;
@@ -1247,7 +1247,7 @@
   $('presets').addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return;
     var p = PRESETS[b.dataset.p]; set.preset = b.dataset.p;
-    set.style = { bounce: p.bounce, stride: p.stride, arm: p.arm, lean: p.lean, step: p.step, snap: p.snap, life: set.style.life };
+    set.style = { bounce: p.bounce, stride: p.stride, arm: p.arm, lean: p.lean, step: p.step, snap: p.snap, life: set.style.life, weight: set.style.weight, ease: set.style.ease };
     set.fps = p.fps; set.crouch = p.crouch || 0; held = null; syncUI();
   });
   $('fps').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; set.fps = +b.dataset.f; held = null; syncUI(); });
@@ -1257,6 +1257,7 @@
     $(STYLE_IDS[k]).addEventListener('input', function () { set.style[k] = +this.value; set.preset = ''; syncUI(); });
   });
   $('who').addEventListener('click', function () { set.who = 1 + Math.floor(Math.random() * 998); if (S) M.setSeed(S, set.who); syncUI(); });
+  $('mannerRow').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; set.manner = b.dataset.v; if (S && ch.human) M.manner(S, set.manner); syncUI(); });
   $('gStand').addEventListener('click', function () { setSpeed(0); });
   $('gWalk').addEventListener('click', function () { setSpeed(B.walkSpeed(ch)); });
   $('gRun').addEventListener('click', function () { setSpeed(B.runSpeed(ch)); });
@@ -1334,7 +1335,7 @@
     rd.onload = function () {
       setTimeout(function () {
         var fit;
-        try { fit = B.glbFit(c0, B.recordAll(c0, { style: set.style, frames: 8, kit: kit }), new Uint8Array(rd.result), { kit: kit }); }
+        try { fit = B.glbFit(c0, B.recordAll(c0, { style: set.style, frames: 8, kit: kit, manner: c0.human ? set.manner : '' }), new Uint8Array(rd.result), { kit: kit }); }
         catch (e) { note.textContent = 'That model could not be read (' + (e && e.message ? e.message : e) + ').'; return; }
         var rep = fit.report, warn = rep.warnings.length ? ' ' + rep.warnings.join(' ') : '';
         if (!fit.glb) { note.textContent = rep.errors.join(' '); return; }
@@ -1399,15 +1400,16 @@
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(readTokens);
 
   // ---------------------------------------------------------------- loop
-  var lastT = 0, acc = 0, uiClock = 0, DT = 1 / 120, uiCarry = false, uiKd = 0;
+  var lastT = 0, uiClock = 0, DT = 1 / 120, pace = 1 / 60, late = 0, uiCarry = false, uiKd = 0;
   function frame(now) {
     var real = Math.min((now - lastT) / 1000, 0.1); lastT = now;
     var wantYaw = set.view === 'side' ? 0 : -0.5, wantPit = set.view === 'side' ? 0 : 0.28, kk = 1 - Math.exp(-real * 7);
     cam.yaw += (wantYaw - cam.yaw) * kk; cam.pit += (wantPit - cam.pit) * kk;
     if (Math.abs(cam.yaw - wantYaw) < 0.002) { cam.yaw = wantYaw; cam.pit = wantPit; }
     if (!set.paused) {
-      acc += real * (set.slow ? 0.25 : 1);
-      while (acc >= DT) { simStep(DT); acc -= DT; }
+      // even steps for even pictures, though the browser may tell us of them a little early or late
+      pace = Math.abs(real - pace) > 0.4 * pace ? real : pace + 0.08 * (real - pace); late += real - pace; var dt = Math.max(pace + 0.1 * late, 0); late -= dt - pace; if (Math.abs(late) > 0.03) late = 0;
+      dt *= set.slow ? 0.25 : 1; var ns = Math.max(1, Math.round(dt / DT)); if (dt > 1e-9) for (var is = 0; is < ns; is++) simStep(dt / ns);
     }
     render(); drawFootfall();
     uiClock += real;

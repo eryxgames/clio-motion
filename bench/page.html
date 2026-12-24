@@ -361,8 +361,12 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
       <div class="row"><label for="sStep">Step height</label><input type="range" id="sStep" min="0.4" max="2.5" step="0.05" value="1"><output id="sStepOut" for="sStep">1.00</output></div>
       <div class="row"><label for="sSnap">Snap</label><input type="range" id="sSnap" min="0" max="1" step="0.02" value="0.3"><output id="sSnapOut" for="sSnap">0.30</output></div>
       <div class="row" id="lifeRow"><label for="sLife">Life</label><input type="range" id="sLife" min="0" max="1" step="0.05" value="1"><output id="sLifeOut" for="sLife">1.00</output></div>
+      <div class="row" id="weightRow"><label for="sWeight">Weight</label><input type="range" id="sWeight" min="0" max="1" step="0.05" value="1"><output id="sWeightOut" for="sWeight">1.00</output></div>
+      <div class="row"><label for="sEase">Smooth</label><input type="range" id="sEase" min="0" max="1" step="0.05" value="1"><output id="sEaseOut" for="sEase">1.00</output></div>
+      <p class="note" id="mannerWhat">Walks like</p>
+      <div class="seg" id="mannerRow" role="group" aria-label="Walks like"><button data-v="" aria-pressed="true">Anybody</button><button data-v="man" aria-pressed="false">A man</button><button data-v="trained man" aria-pressed="false">A trained man</button><button data-v="woman" aria-pressed="false">A woman</button><button data-v="trained woman" aria-pressed="false">A trained woman</button></div>
       <div class="pair" id="whoRow"><button class="btn" id="who">Somebody else</button><span class="note" id="whoOut">person 7</span></div>
-      <p class="note" id="lifeNote">People only. Life: how much one step differs from the next, how often the eyes and the head go to something, how the weight shifts when standing. At 0 every stride is the same, as a clip that loops has to be. A person is a number: the length of the step, how the arms are carried, how upright, how curious.</p>
+      <p class="note" id="lifeNote">People only. Life: how much one step differs from the next, how often the eyes and the head go to something, how the weight shifts when standing. Weight: how much of what is carried is felt. At life 0 every stride is the same, as a clip that loops has to be. A person is a number: the length of the step, how the arms are carried, how upright, how curious.</p>
       <div class="seg" id="fps" role="group" aria-label="Pose rate">
         <button data-f="0" aria-pressed="true">Smooth</button><button data-f="12" aria-pressed="false">12 poses/s</button><button data-f="8" aria-pressed="false">8 poses/s</button>
       </div>
@@ -415,6 +419,7 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
 <script>
 /*__WINGS__*/
 /*__WINGED__*/
+/*__EASE__*/
 /*__FIGHT__*/
 </script>
 <script>

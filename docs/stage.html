@@ -40,7 +40,7 @@ p { margin: 8px 0; } .soft { color: var(--muted); font-size: 14px; }
 .btn[aria-pressed="true"], .seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
 .seg { display: flex; flex-wrap: wrap; gap: 0; margin: 8px 0; } .seg button { flex: 1 1 auto; margin: 0 -1px -1px 0; border-radius: 0; } .seg[hidden], [hidden] { display: none !important; }
 .pair { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 8px 0; }
-.row { display: grid; grid-template-columns: 66px minmax(0, 1fr) 76px; gap: 10px; align-items: center; min-height: 36px; } .row output { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); font-size: 14px; }
+.row { display: grid; grid-template-columns: 82px minmax(0, 1fr) 76px; gap: 10px; align-items: center; min-height: 36px; } .row output { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); font-size: 14px; }
 input[type="range"] { width: 100%; accent-color: var(--accent); height: 28px; margin: 0; }
 .pick { position: relative; overflow: hidden; display: inline-flex; align-items: center; } .pick input { position: absolute; inset: 0; opacity: 0; cursor: pointer; font-size: 0; } .pick:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
 dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 3px 14px; margin: 10px 0; } dt { color: var(--muted); } dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
@@ -70,16 +70,16 @@ a { color: inherit; text-decoration-color: var(--accent); }
   <button class="btn" id="bones" aria-pressed="false">Show the bones</button>
   <h2 id="filmPart">Video</h2>
   <div class="pair"><button class="btn" id="film" aria-pressed="false">Make a video</button></div>
-  <div class="seg" id="ideas" role="group" aria-label="Ready-made videos"><button data-v="life">Life off, life on</button><button data-v="skin">Under the skin</button><button data-v="five">Five of them</button><button class="people" data-v="hands">A hand</button><button data-v="run">Slow run</button><button class="people" data-v="fall">Knocked down</button><button class="people" data-v="up">Up again</button><button class="people" data-v="wings">On wings</button><button class="people" data-v="trip">Trips</button><button class="people" data-v="slip">Slips</button></div>
+  <div class="seg" id="ideas" role="group" aria-label="Ready-made videos"><button data-v="life">Life off, life on</button><button data-v="skin">Under the skin</button><button data-v="five">Five of them</button><button class="people" data-v="hands">A hand</button><button data-v="run">Slow run</button><button class="people" data-v="fall">Knocked down</button><button class="people" data-v="up">Up again</button><button class="people" data-v="wings">On wings</button><button class="people" data-v="trip">Trips</button><button class="people" data-v="slip">Slips</button><button class="people" data-v="walks">Two walks</button><button class="people" data-v="weight">A weight</button><button class="people" data-v="arms">Aims and fires</button></div>
   <div id="filmMore" hidden>
     <div class="seg" id="shape" role="group" aria-label="Shape"><button data-v="4:5">Feed 4:5</button><button data-v="9:16">Story 9:16</button><button data-v="16:9">Wide 16:9</button></div>
     <label class="field"><span>Headline</span><input type="text" id="head" maxlength="60"></label>
     <label class="field"><span>Line under it</span><input type="text" id="sub" maxlength="110"></label>
     <p class="what">Picture</p>
-    <div class="seg" id="shot" role="group" aria-label="Picture"><button data-v="stage">As on the stage</button><button data-v="life">Life off and on</button><button data-v="skin">Model over rules</button></div>
+    <div class="seg" id="shot" role="group" aria-label="Picture"><button data-v="stage">As on the stage</button><button data-v="life">Life off and on</button><button class="people" data-v="walks">Two walks</button><button class="people" data-v="weight">Weight off and on</button><button data-v="skin">Model over rules</button></div>
     <p class="what">Camera</p>
     <div class="seg" id="swing" role="group" aria-label="Camera"><button data-v="still">Still</button><button data-v="sway">Sways</button><button data-v="round">All round</button></div>
-    <div class="seg" id="deed" role="group" aria-label="What happens"><button data-v="none">Just moves</button><button class="people" data-v="take">Takes an apple</button><button class="people" data-v="punch">Punches</button><button data-v="jump">Jumps</button><button data-v="hit">Is shoved</button><button class="people" data-v="knock">Is knocked down</button><button class="people" data-v="soar">Takes off</button></div>
+    <div class="seg" id="deed" role="group" aria-label="What happens"><button data-v="none">Just moves</button><button class="people" data-v="take">Takes an apple</button><button class="people" data-v="punch">Punches</button><button class="people" data-v="fire">Aims and fires</button><button data-v="jump">Jumps</button><button data-v="hit">Is shoved</button><button class="people" data-v="knock">Is knocked down</button><button class="people" data-v="soar">Takes off</button></div>
     <p class="what">Name and background</p>
     <div class="seg" id="title" role="group" aria-label="Name"><button data-v="lab">eigensound lab</button><button data-v="page">Model Stage</button><button data-v="none">None</button></div>
     <div class="seg" id="back" role="group" aria-label="Background"><button data-v="light">Light</button><button data-v="dark">Dark</button></div>
@@ -119,7 +119,12 @@ a { color: inherit; text-decoration-color: var(--accent); }
   </div>
   <h2>Life</h2>
   <div class="row"><label for="life">Life</label><input type="range" id="life" min="0" max="1" step="0.05"><output id="lifeOut" for="life"></output></div>
-  <p class="soft">How much one step differs from the next, how often the eyes and the head go to something, how the weight shifts when standing. With a mouse, the model looks at the pointer.</p>
+  <p class="what">Walks like</p>
+  <div class="seg people" id="manner" role="group" aria-label="Walks like"><button data-v="">Anybody</button><button data-v="man">A man</button><button data-v="trained man">A trained man</button><button data-v="woman">A woman</button><button data-v="trained woman">A trained woman</button></div>
+  <div class="row people" id="muchRow"><label for="much">How much</label><input type="range" id="much" min="0" max="1.5" step="0.05"><output id="muchOut" for="much"></output></div>
+  <div class="row people"><label for="heavy">Weight felt</label><input type="range" id="heavy" min="0" max="1" step="0.05"><output id="heavyOut" for="heavy"></output></div>
+  <div class="row"><label for="ease">Smoothing</label><input type="range" id="ease" min="0" max="1" step="0.05"><output id="easeOut" for="ease"></output></div>
+  <p class="soft">How much one step differs from the next, how often the eyes and the head go to something, how the weight shifts when standing. With a mouse, the model looks at the pointer. Smoothing takes what is left of the breaks out of the movement, and nothing comes late by it.</p>
   <div class="pair"><button class="btn" id="other">Somebody else</button><span class="soft" id="who"></span></div>
   <div class="seg" id="many" role="group" aria-label="How many"><button data-v="1">One</button><button data-v="5">Five</button><button data-v="15">Fifteen</button></div>
   <h2 id="soundPart">Sound</h2>
@@ -141,7 +146,16 @@ a { color: inherit; text-decoration-color: var(--accent); }
   <p class="soft">Every sound is set off by the movement: a foot that lands or lifts, a breath in step, a blow. The step comes first; Body, Breath and Place say how much of the rest is heard. A video gets the sound that is set here. Steps are made with <a href="https://eigensoundlab.github.io/ballistic/">Ballistic Foley Lab</a>; nothing is a recording.</p>
   <div class="people">
   <h2>In the hands</h2>
-  <div class="seg" id="kit" role="group" aria-label="In the hands"><button data-v="hands">Nothing</button><button data-v="case">A case</button><button data-v="trolley">A case on wheels</button><button data-v="rifle">A rifle</button><button data-v="pistols">Two pistols</button><button data-v="sword">Sword and shield</button></div>
+  <div class="seg" id="kit" role="group" aria-label="In the hands"><button data-v="hands">Nothing</button><button data-v="case">A case</button><button data-v="trolley">A case on wheels</button><button data-v="rifle">A rifle</button><button data-v="pistols">Two pistols</button><button data-v="shotgun">A shotgun</button><button data-v="rpg">A launcher</button><button data-v="chaingun">A chaingun</button><button data-v="sword">Sword and shield</button></div>
+  <div class="pair" id="armsRow"><button class="btn" id="aim" aria-pressed="false">Aim</button><button class="btn" id="fire">Fire</button><button class="btn" id="reload">Reload</button></div>
+  <div class="pair"><label class="btn pick">Your own weapon<input type="file" id="gunFile" accept=".glb,model/gltf-binary"></label><button class="btn" id="gunAway" hidden>Put it away</button><span class="soft" id="gunName"></span></div>
+  <div id="gunMore" hidden>
+    <div class="seg" id="gunLike" role="group" aria-label="What it is"><button data-v="pistol">Pistol</button><button data-v="rifle">Rifle</button><button data-v="shotgun">Shotgun</button><button data-v="launcher">Launcher</button><button data-v="chaingun">Chaingun</button></div>
+    <div class="row"><label for="gunLen">Length</label><input type="range" id="gunLen" min="0.12" max="1.6" step="0.01"><output id="gunLenOut" for="gunLen"></output></div>
+    <div class="row"><label for="gunMass">Weight</label><input type="range" id="gunMass" min="0.3" max="40" step="0.1"><output id="gunMassOut" for="gunMass"></output></div>
+    <div class="pair"><button class="btn" id="gunFlip" aria-pressed="false">Turn it round</button></div>
+  </div>
+  <p class="soft">A weapon is a .glb without a skeleton. Its muzzle, its grip and where the other hand goes are read off its outline; what it weighs is felt.</p>
   <div class="pair"><button class="btn" id="fists" aria-pressed="false">Fists up</button><button class="btn" id="take">Take something</button><button class="btn" id="hands" aria-pressed="false">Look at the hand</button></div>
   <p class="soft">A hand with nothing in it is never quite still: it closes, rubs thumb and finger, drums, stretches. It opens before it takes a thing, and holds each its own way.</p>
   </div>
@@ -183,6 +197,9 @@ a { color: inherit; text-decoration-color: var(--accent); }
     var a = -2 * zeta * omega * s.v - omega * omega * (s.x - target);
     s.v += a * dt; s.x += s.v * dt;
   }
+
+  // The same on its way back to nothing, without swinging, worked out exactly: for one so stiff that a long step would upset it
+  function settle(s, omega, dt) { var x = Math.exp(-omega * dt), c = s.v + omega * s.x; s.x = (s.x + c * dt) * x; s.v = c * x - omega * s.x; }
 
   // Two-bone inverse kinematics. Works unchanged in 2D and 3D: the joint
   // bends in the plane that holds root, target and the pole direction.
@@ -481,6 +498,19 @@ a { color: inherit; text-decoration-color: var(--accent); }
     }
     return a;
   }
+  // how far the toes are up (radians; 0 if they are not), and in the air (w) coming on by degrees, so that the foot is not jerked up by the heel
+  function heelDown(a, w) { return a >= w ? Math.max(a, 0) : a <= -w ? 0 : (a + w) * (a + w) / (4 * w); }
+  /* a foot on the ground that its leg cannot quite reach: the heel comes up round the ball, until the ankle is R from the hip or as far as it
+     goes (0.5 radians). The ball and the toes stay where they stand */
+  function heelGive(an, hip, R) {
+    var a = an.ankle, b = an.ball, fx = b[0] - a[0], fz = b[2] - a[2], fl = Math.sqrt(fx * fx + fz * fz); if (fl < 1e-6) return;
+    fx /= fl; fz /= fl;
+    var gx = hip[0] - b[0], gy = hip[1] - b[1], gz = hip[2] - b[2], ax = -fl, ay = a[1] - b[1], hx = gx * fx + gz * fz;
+    var ra = Math.sqrt(ax * ax + ay * ay), rh = Math.sqrt(hx * hx + gy * gy), phi = Math.atan2(ay * hx - ax * gy, ax * hx + ay * gy); if (phi <= 0 || rh < 1e-6) return;
+    var t = Math.min(phi - Math.acos(clamp((ra * ra + gx * gx + gy * gy + gz * gz - R * R) / (2 * ra * rh), -1, 1)), 0.5); if (t <= 0) return;
+    var c = Math.cos(t), s = Math.sin(t);
+    ['ankle', 'heel'].forEach(function (q) { var p = an[q]; if (!p) return; var u = (p[0] - b[0]) * fx + (p[2] - b[2]) * fz, v = p[1] - b[1], w = u * c + v * s; an[q] = [p[0] + (w - u) * fx, b[1] + v * c - u * s, p[2] + (w - u) * fz]; });
+  }
   // how high a foot on its way over the treads has to be at x: up before the edge, down only when the heel is past it
   function overEdges(T, x, F, L) {
     var e = T.edges, y = -1e9, i; for (i = 0; i < e.length; i++) {
@@ -602,22 +632,24 @@ a { color: inherit; text-decoration-color: var(--accent); }
       mode: 'ground', lad: null, events: [], stats: null, pose: null,
       jump: null, hop: sp(0), airB: 0, idleT: 0,
       px: 0, pz: 0, h: 0, om: 0, kv: [0, 0], bank: sp(0), side: sp(0), flinch: sp(0), flinchDir: -1, local: null, ladFrame: null,
-      twist: sp(0), kit: ch.mount.kit || null, ammo: ch.mount.kit ? fullAmmo(ch.mount.kit) : null, act: null,
+      twist: sp(0), kit: ch.mount.kit || null, ammo: ch.mount.kit ? fullAmmo(ch.mount.kit, ch) : null, act: null,
       jaw: sp(0), gal: 0, galWant: false, chains: {}, vl: null, tv: [1, 0],
       guard: sp(0), block: sp(0), stance: sp(0), carry: null, mv: [0, 0], actCrouch: 0, actBack: 0, acTw: 0, hoRel: [null, null],
       item: null, actRise: 0, hopWant: 0, brace: sp(0), braceH: 0, stun: 0, faced: false, wade: 0, swim: null,
       tread: { edges: [], deep: 0, rise: 0, many: 1, way: 0, slope: 0, on: 0, push: 0, off: 0 }, seed: 0, rng: 0, habit: {}, vary: [], varyNow: [], look: null, rest: null, strideK: 1, aimK: 0, tall: 0
     };
-    setSeed(S, 0);
+    S.crouchV = 0; S.manner = null; S.load = null; S.had = null; setSeed(S, 0); if (ch.manner) manner(S, ch.manner);
     S.legs = ch.legs.map(function (l) {
-      var fx = l.rest[0] + (ch.human ? EASY * ch.tall : 0); return { ball: [fx, env.terrain(fx), l.rest[1]], swing: null, alpha: 0, strike: 0, slope: 0, fwd: 0, drop: 0, refY: g0, w: null, hd: 0 };
+      var fx = l.rest[0] + (ch.human ? EASY * ch.tall : 0); return { ball: [fx, env.terrain(fx), l.rest[1]], swing: null, alpha: 0, strike: sp(0), join: null, slope: 0, fwd: 0, drop: 0, refY: g0, w: null, hd: 0 };
     });
     if (ch.fish) { S.mode = 'swim'; S.y = S.lastY = g0 + 1.5 * ch.L; }
     return S;
   }
 
   // the slope under a foot; across the edge of a step there is none: the foot is flat on one side of it
-  function slopeAt(terrain, x, w) { var d = terrain(x + w) - terrain(x - w); return Math.abs(d) > 2 * w ? 0 : clamp(Math.atan2(d, 2 * w), -0.45, 0.45); }
+  function slopeAt(terrain, x, w) { var a = terrain(x + w), b = terrain(x - w), d = a - b; return Math.abs(d) > 2 * w || Math.abs(d) > 0.25 * w && Math.abs(terrain(x) - 0.5 * (a + b)) > 0.45 * Math.abs(d) ? 0 : clamp(Math.atan2(d, 2 * w), -0.45, 0.45); }
+  // a foot that leaves the ground is tilted as it stood there: with the ground
+  function tilt(lg) { var a = lg.alpha = lg.alpha - lg.slope; lg.slope = 0; return a; }
 
   // ------------------------------------------------------- ground movement
   function stepGround(S, ch, inp, st, env, dt) {
@@ -634,6 +666,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
     if (roomT) omSpot = Math.min(omSpot, roomT.travel / (roomT.far * roomT.sets * 0.17 * Tn0));      // many feet: no faster than they can all be brought round without crossing
     var omMax = Math.max(omSpot, S.v > 0.01 ? Math.min(0.35 * G / S.v, S.v / (1.1 * L)) : 0) * clamp(1 - S.reachDrop / (0.05 * L), 0.1, 1);   // and never faster than the legs can reach
     var omT = inp.heading != null ? clamp(he * 6, -omMax, omMax) : clamp(inp.steer || 0, -1, 1) * omMax;
+    if (S.load) omT /= 1 + 0.8 * S.load.q;
     if (S.jump && S.jump.stage === 'air') omT = S.om;
     S.om += (omT - S.om) * decay(16 / Tn0, dt);
     S.h = wrapPi(S.h + S.om * dt);
@@ -660,13 +693,15 @@ a { color: inherit; text-decoration-color: var(--accent); }
       S.events.push({ type: 'hit' });
     }
     // an action can ask for a deeper crouch than the player does (squatting down to a crate)
-    S.crouch += (Math.max(clamp(inp.crouch || 0, 0, 1), S.actCrouch || 0) - S.crouch) * decay(14 / Tn0, dt);
-    var vT = clamp(inp.speed || 0, 0, ch.vmax * (1 - 0.65 * Math.min(S.crouch, 1)));
+    var crT = Math.max(clamp(inp.crouch || 0, 0, 1), S.actCrouch || 0), crW = 28 / Tn0; S.crouchV += (crW * crW * (crT - S.crouch) - 2 * crW * S.crouchV) * dt; S.crouch = Math.max(S.crouch + S.crouchV * dt, 0);
+    var W = S.manner || PLAIN, LD = st.weight > 0 && ch.human ? feelLoad(S, ch, st, dt) : (S.load = null), LQ = LD ? LD.q : 0;
+    var vT = clamp(inp.speed || 0, 0, ch.vmax * (1 - 0.65 * Math.min(S.crouch, 1)) * (1 - 0.45 * Math.min(LQ, 1)));
     if (S.stun > 0) { S.stun -= dt; vT = 0; }                  // getting up out of a hard landing
     if (wade > 0) vT = Math.min(vT, ch.vmax * (1 - 0.88 * wk));
     if (S.carry) vT = S.act ? 0 : Math.min(vT, 0.62 * Math.sqrt(G * L));       // a load is walked, not run; lifting and setting down are done standing
     var kitNow = heldKit(S, ch);
     if (kitNow && kitNow.pace && S.armed.x > 0.5) vT = Math.min(vT, kitNow.pace * Math.sqrt(G * L));       // nor is a case on wheels run with
+    if (LD && LD.hands > 9) vT = Math.min(vT, lerp(ch.vmax, Math.sqrt(9 / LD.hands) * 1.1 * Math.sqrt(G * L), st.weight));      // (nor with a heavy gun)
     if (inp.heading != null) vT *= clamp(1.5 - Math.abs(he) / 0.8, 0, 1);      // brake for a sharp turn, pivot, then go
     var Tr = S.tread, down = 0, stairs = ch.human && !inp.dir && !S.vl ? st.stairs == null ? 1 : st.stairs : 0;
     if (stairs > 0) {
@@ -680,6 +715,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
     var aMax = (vT > S.v ? 0.4 : 0.65 * (1 - 0.85 * down)) * G;
     if (S.jump && S.jump.pounce && S.jump.stage === 'land') aMax = 1.3 * G;      // dig in after a pounce
     if (S.stun > 0) aMax = (0.65 + 0.9 * S.braceH) * G;        // and after coming down hard
+    aMax /= 1 + LQ;
     if (wade > 0) aMax *= vT > S.v ? 1 - 0.55 * wade : 1 + 1.5 * wade;      // water holds a body back, and stops it sooner
     var dv = clamp(vT - S.v, -aMax * dt, aMax * dt), dx = 1, dz = 0;
     if (S.jump && S.jump.stage === 'air') dv = 0;              // no steering in the air
@@ -700,7 +736,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
     }
     S.a += (dv / dt - S.a) * decay(30 / Tn0, dt);
     S.v += dv;
-    var gp = gaitParams(ch, S, st, dt); gaitRoom(ch, S, gp, Math.abs(dz)); beat(ch, S, gp, st.life || 0, dt);
+    var gp = gaitParams(ch, S, st, dt); gaitRoom(ch, S, gp, Math.abs(dz)); beat(ch, S, gp, (st.life || 0) * W.own, dt); if (LQ > 0) gp.duty = Math.min(gp.duty + 0.06 * Math.min(LQ, 1) * (1 - gp.run), 0.8);
     if (Tr.on > 0.01 && Tr.deep > 0) { gp.stride = lerp(gp.stride, 2 * Tr.many * Tr.deep, Tr.on * stairs); gp.period = Math.max(gp.stride / Math.max(S.v, 1e-4), 0.25 * gp.Tn); gp.stride = gp.period * S.v; }
     // jump: crouch (prep), leave the ground on a ballistic arc (air), absorb the landing with a spring (land)
     var J = S.jump, n = S.legs.length;
@@ -731,7 +767,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
         J.phi = frac(0.02 - gp.phases[0] + 1);                 // the stride phase to land in
         for (i = 0; i < n; i++) {
           lg = S.legs[i];
-          lg.swing = { air: true, s: 0, manual: true, rate: 0, start: lg.ball.slice(), alpha0: lg.alpha, tx: lg.ball[0], ty: lg.ball[1] };
+          lg.swing = { air: true, s: 0, manual: true, rate: 0, start: lg.ball.slice(), alpha0: tilt(lg), tx: lg.ball[0], ty: lg.ball[1] };
         }
         S.events.push({ type: 'jump' });
       }
@@ -756,7 +792,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
       // the ground has gone from under the body (walked, run or pushed off an edge): it falls, on the arc its speed gives
       J = S.jump = { stage: 'air', t: 0, vy: 0, y: S.y, top: S.y, v0: Math.sqrt(2 * G * ch.jumpH * L), phi: frac(0.02 - gp.phases[0] + 1), landed: false, fell: true };
       S.reachDrop = 0; S.hop.x = S.hop.v = 0;
-      for (i = 0; i < n; i++) { lg = S.legs[i]; lg.swing = { air: true, s: 0, manual: true, rate: 0, start: lg.ball.slice(), alpha0: lg.alpha, tx: lg.ball[0], ty: lg.ball[1] }; }
+      for (i = 0; i < n; i++) { lg = S.legs[i]; lg.swing = { air: true, s: 0, manual: true, rate: 0, start: lg.ball.slice(), alpha0: tilt(lg), tx: lg.ball[0], ty: lg.ball[1] }; }
       S.events.push({ type: 'fall' });
     }
     var air = !!J && J.stage === 'air';
@@ -786,11 +822,15 @@ a { color: inherit; text-decoration-color: var(--accent); }
           lg = S.legs[i];
           var lx = lg.ball[0], ly = terrain(lx);
           if (Math.abs(ly - gl) > CLEAR * L) { lx = S.x + ch.legs[i].rest[0]; ly = terrain(lx); }      // not on another level than the body comes down on
-          lg.ball = [lx, ly, lg.ball[2]]; lg.swing = null; lg.w = null; lg.hd = S.h; lg.strike = 0; lg.alpha = 0; lg.refY = ly; lg.drop = 0;
-          lg.slope = ch.legs[i].foot ? slopeAt(terrain, lx, 0.5 * ch.legs[i].foot.fb) : 0;
+          lg.drop = clamp(lg.ball[1] - ly, 0, 0.1 * L); lg.ball = [lx, ly, lg.ball[2]]; lg.swing = null; lg.w = null; lg.hd = S.h; lg.refY = ly;
+          lg.slope = ch.legs[i].foot ? slopeAt(terrain, lx, 0.5 * ch.legs[i].foot.fb) : 0; lg.join = lg.alpha + lg.slope;
           var wj = toW(lg.ball); S.events.push({ type: 'land', leg: i, x: wj[0], y: ly, z: wj[2], hd: S.h, side: ch.legs[i].side });
         }
       }
+    }
+    if (air) {      // the arms and the hips go on, to the place in the stride that it lands in
+      var dph = frac(J.phi - S.phase + 1), tlb = (J.vy + Math.sqrt(J.vy * J.vy + 2 * G * Math.max(0, J.y - (S.gRef.x + ch.rootHeight)))) / G;
+      S.phase = frac(S.phase + (dph > 0.65 ? dph - 1 : dph) * Math.min(dt / Math.max(tlb, dt), 1) + 1);
     }
     S.airB += ((air ? 1 : 0) - S.airB) * decay(24 / Tn0, dt);
     var standing = vT <= 1e-4 && S.v < 0.05 * Math.sqrt(G * L);
@@ -800,7 +840,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
         var sw0 = S.legs[i].swing;
         if (sw0 && !sw0.manual) {
           var tr = clamp((1 - sw0.s) * (1 - gp.duty) * gp.period, 0.06 * gp.Tn, 0.2 * gp.Tn);
-          sw0.manual = true; sw0.rate = Math.max(1 - sw0.s, 0.05) / tr;
+          sw0.manual = true; sw0.rate = Math.max(1 - sw0.s, 0.05) / tr; sw0.from = [S.legs[i].ball[0], S.legs[i].ball[1], S.legs[i].ball[2], S.legs[i].alpha];
         }
       }
     }
@@ -834,8 +874,8 @@ a { color: inherit; text-decoration-color: var(--accent); }
 
     var stanceTravel = gp.duty * gp.stride, hb = S.habit, vn = S.varyNow, life = ch.human ? st.life || 0 : 0;
     if (ch.human) {
-      for (i = 0; i < 8; i++) vn[i] += (life * S.vary[i] - vn[i]) * decay(8 / Tn0, dt);
-      S.strideK = (1 + 0.05 * hb.stride) * (1 + 0.045 * vn[0]);
+      for (i = 0; i < 8; i++) vn[i] += (life * W.own * S.vary[i] - vn[i]) * decay(8 / Tn0, dt);
+      S.strideK = (1 + 0.05 * hb.stride) * (1 + 0.045 * vn[0]) * W.stride * (1 - 0.16 * Math.min(LQ, 1));
     }
     /* Two legs on a side, one behind the other: once the steps are long enough for the hind foot to come forward
        past where the fore foot goes back, they cannot share a track. The hind feet then go down outside the fore
@@ -863,11 +903,11 @@ a { color: inherit; text-decoration-color: var(--accent); }
         var txa = S.x + ld.rest[0] + offx * dx;
         if (terrain(txa) - gl > CLEAR * L && terrain(txa) - (J.y - hStand) > CLEAR * L) txa = S.x + ld.rest[0];      // a face ahead: the foot stays this side of it
         var tya = Math.max(J.y + ld.attach[1] - hStand * ext * (1 - tuck), terrain(txa) + 0.01 * L);
-        var kA = decay(34 / Tn0, dt);
-        lg.ball = [lerp(lg.ball[0] + S.v * dt, txa, kA), lerp(lg.ball[1], tya, kA), ld.rest[1]];
+        // (they are where they land by the time they land)
+        var tl = (J.vy + Math.sqrt(J.vy * J.vy + 2 * G * Math.max(0, J.y - (S.gRef.x + ch.rootHeight)))) / G, kA = Math.max(decay(34 / Tn0, dt), Math.min(dt / Math.max(tl, dt), 1));
+        lg.ball = [lerp(lg.ball[0] + S.v * dt, txa, kA), lerp(lg.ball[1], tya, kA), lerp(lg.ball[2], ld.rest[1], kA)];
         lg.ball[1] = Math.max(lg.ball[1], terrain(lg.ball[0]) + 0.004 * L);      // (over an edge that comes up under it, too)
-        lg.alpha = ld.foot ? 0.12 + 0.6 * Math.max(0, J.vy / J.v0) : 0;
-        var tl = (J.vy + Math.sqrt(J.vy * J.vy + 2 * G * Math.max(0, J.y - (S.gRef.x + ch.rootHeight)))) / G;
+        lg.alpha = ld.foot ? lerp(lg.alpha, 0.12 + 0.6 * Math.max(0, J.vy / J.v0), kA) : 0;
         lg.swing.tx = txa + S.v * tl; lg.swing.ty = terrain(lg.swing.tx);
         lg.refY = terrain(S.x + ld.rest[0]); lg.psi = psiL; lg.drop = 0;
         continue;
@@ -876,7 +916,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
       lg.psi = psi;
       lg.drop *= Math.exp(-dt / 0.03);
       if (!lg.swing && !standing && psi >= gp.duty) {
-        lg.swing = { s: 0, psi0: Math.min(psi, 0.97) - (ch.human ? dt / gp.period : 0), start: lg.ball.slice(), alpha0: lg.alpha, roll0: lg.roll || 0, on: (lg.turn || 0) * (1 - gp.duty) * gp.period / gp.Tn, manual: false, rate: 0, ty: lg.ball[1] };
+        lg.swing = { s: 0, psi0: Math.min(psi, 0.97) - (ch.human ? dt / gp.period : 0), start: lg.ball.slice(), alpha0: tilt(lg), roll0: lg.roll || 0, on: (lg.turn || 0) * (1 - gp.duty) * gp.period / gp.Tn, manual: false, rate: 0, ty: lg.ball[1] };
         if (stairs > 0) feel(S, terrain, L);
       }
       var sw = lg.swing;
@@ -899,7 +939,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
         var rr = restOf(i), rx = rr[0] + lead * dx, rz = rr[1] + lead * dz + lane[i], own2 = ch.human ? 0 : (st.life || 0) * looseOf(ch), ch2 = Math.cos(ang / 2), sh2 = Math.sin(ang / 2);
         if (own2 > 0 && !standing) { rx += 0.008 * L * own2 * S.beat.at[i][0]; rz += 0.006 * L * own2 * S.beat.at[i][1]; }
         // on the move a person's feet come down nearer the middle line than they stand, as near as the legs are thick; no two steps quite alike
-        if (ch.human) rz = lerp(rz, (ld.side > 0 ? 1 : -1) * Math.max(lerp(0.66, 0.56, gp.run) * Math.abs(rr[1]) + 0.012 * hb.width + 0.017 * vn[1], 0.95 * ch.thick), gp.moving * dx * dx * (1 - 0.7 * clamp(Math.abs(S.om) / 1.5, 0, 1)));
+        if (ch.human) rz = lerp(rz, (ld.side > 0 ? 1 : -1) * Math.max(lerp(0.66, 0.56, gp.run) * Math.abs(rr[1]) * W.width + 0.012 * hb.width + 0.017 * vn[1], 0.95 * ch.thick), gp.moving * dx * dx * (1 - 0.7 * clamp(Math.abs(S.om) / 1.5, 0, 1)));
         if (dz) {
           // going sideways, a foot closes up to the other but does not cross it, nor come nearer than the legs are thick:
           // the feet are set that much wider apart, as a side step is taken
@@ -962,10 +1002,8 @@ a { color: inherit; text-decoration-color: var(--accent); }
           Rp += Math.min(0.4 * Math.abs(S.om) * S.v / G * ch.rootHeight, 0.6 * Rp);      // leaning into a turn brings the knees over: more room
           for (jp = 0; jp < n; jp++) {
             if (jp === i || S.legs[jp].swing || ch.legs[jp].side === ld.side) continue;
-            var px2 = bx - S.legs[jp].ball[0], pr = Rp * Rp - px2 * px2;
-            if (pr <= 0) continue;
-            var zl = S.legs[jp].ball[2] + sgp * Math.sqrt(pr);
-            if (sgp * (zl - bz) > 0) bz = zl;
+            var px2 = bx - S.legs[jp].ball[0], zl = S.legs[jp].ball[2] + sgp * (Rp - 0.5 * px2 * px2 / Rp);
+            bz += sgp * heelDown(sgp * (zl - bz), 0.02 * L);      // (in a bow, not in a zigzag)
           }
         }
         var dist = Math.sqrt(Math.pow(tx - sw.start[0], 2) + Math.pow(tz - sw.start[2], 2));
@@ -978,6 +1016,9 @@ a { color: inherit; text-decoration-color: var(--accent); }
         var by = lerp(sw.start[1], ty, eY) + (own ? own * L * swingUp(sw.s, S.run, gp.Fr) + (sw.roll0 || 0) * (1 - smooth(0, 0.45, sw.s)) : lift * Math.sin(Math.PI * sw.s));
         if (stairs > 0 && Tr.edges.length && ld.foot && Math.abs(S.om) < 0.6) { var cl = overEdges(Tr, bx, ld.foot, L); if (cl > by) by = lerp(by, cl, stairs * smooth(0, 0.12, sw.s) * (1 - smooth(0.92, 1, sw.s))); }
         by = Math.max(by, terrain(bx, bz) + 0.004 * L);
+        // a step that has changed its mind (the body stops): it goes on from where the foot is, and what that differs from the new way wears off on the way down
+        if (sw.from) { sw.off = [sw.from[0] - bx, sw.from[1] - by, sw.from[2] - bz, Math.min(sw.s, 0.95)]; }
+        if (sw.off) { var ko = 1 - smooth(sw.off[3], 1, sw.s); bx += sw.off[0] * ko; by = Math.max(by + sw.off[1] * ko, terrain(bx, bz) + 0.004 * L); bz += sw.off[2] * ko; }
         if (S.path) { var qw0 = toL(api.stumble.foot(S, ch, env, i, toW([bx, by, bz]), sw.s, dt)); bx = qw0[0]; by = qw0[1]; bz = qw0[2]; }
         if (ld.foot) {
           var landA = -ld.foot.strike * (1 - 0.8 * S.run) * clamp(dist / (0.3 * L), 0, 1) * (sw.manual ? 0.3 : 1);
@@ -985,12 +1026,15 @@ a { color: inherit; text-decoration-color: var(--accent); }
           lg.alpha = own ? swingFoot(sw.s, S.run, gp.Fr, sw.alpha0, sw.on || 0, landA, own)
             : sw.alpha0 * (1 - smooth(0, 0.55, sw.s)) + landA * smooth(0.5, 0.95, sw.s);
           if (stairs > 0 && up && lg.alpha > 0.15) lg.alpha = lerp(lg.alpha, 0.15, 0.8 * stairs * clamp((ty - sw.start[1]) / (0.13 * L), 0, 1) * smooth(0, 0.22, sw.s));      // up a step the toes are held up
+          if (sw.from) sw.offA = sw.from[3] - lg.alpha;
+          if (sw.off) lg.alpha += sw.offA * (1 - smooth(sw.off[3], 1, sw.s));
         }
+        sw.from = null;
         if (done && over) { done = false; sw.s = 1; }
         if (done) {
           var gy = S.path ? Math.max(terrain(bx, bz), ty) : terrain(bx, bz);
           lg.drop = by - gy; lg.ball = [bx, gy, bz]; lg.swing = null; lg.w = null; lg.hd = S.h;
-          lg.strike = lg.alpha; lg.slope = ld.foot ? slopeAt(terrain, bx, 0.5 * ld.foot.fb) : 0;
+          lg.slope = ld.foot ? slopeAt(terrain, bx, 0.5 * ld.foot.fb) : 0; lg.join = lg.alpha + lg.slope;
           lg.refY = gy;
           if (life > 0) newStep(S);
           if (st.life > 0) newBeat(S, i);
@@ -1018,7 +1062,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
         var grp = (ch.gait.run || ch.gait.walk).phases;
         if (i !== worst && (offs[i] < 0.045 * L || Math.abs(wrapPi(TAU * (grp[i] - grp[worst]))) > 0.1)) continue;
         lg = S.legs[i];
-        lg.swing = { s: 0, psi0: 0, start: lg.ball.slice(), alpha0: lg.alpha, manual: true, rate: 1 / ((0.17 - 0.05 * clamp(mvs / (0.5 * mvMax), 0, 1)) * gp.Tn), tx: lg.ball[0], ty: lg.ball[1], tz: lg.ball[2] };
+        lg.swing = { s: 0, psi0: 0, start: lg.ball.slice(), alpha0: tilt(lg), manual: true, rate: 1 / ((0.17 - 0.05 * clamp(mvs / (0.5 * mvMax), 0, 1)) * gp.Tn), tx: lg.ball[0], ty: lg.ball[1], tz: lg.ball[2] };
       }
     }
 
@@ -1043,14 +1087,14 @@ a { color: inherit; text-decoration-color: var(--accent); }
     var cp = Math.cos(pitch), sn = Math.sin(pitch);
 
     if (ch.human) S.tall += ((J || S.act || S.carry || S.stun > 0 || inp.guard || S.guard.x > 0.05 ? 0 : lerp(lerp(ch.tall, hipsAt(ch, gp.stride)[0] - ch.rootHeight, gp.moving * (1 - gp.run)), ch.legs[0].foot.ah + 0.97 * (ch.legs[0].upper + ch.legs[0].lower) - ch.legs[0].attach[1] - ch.rootHeight - 0.5 * Tr.rise * Tr.many - (Tr.way < 0 ? 0.11 * Tn0 * Tr.rise * Tr.many / gp.period : 0), Tr.on * stairs) * (1 - S.crouch) * (1 - 0.4 * gp.run) * (1 - S.wade) * dx * dx) - S.tall) * decay(12 / Tn0, dt);
-    var h = ch.rootHeight * (1 - ch.crouchDrop * S.crouch) * (1 - ch.runDrop * gp.run) + S.tall;
+    var h = ch.rootHeight * (1 - ch.crouchDrop * S.crouch) * (1 - ch.runDrop * gp.run) + S.tall - 0.035 * L * Math.min(LQ, 1);
     var phiMid = gp.duty / 2 - gp.phases[0];
     function rise(ph) { var c0 = Math.cos(2 * TAU * (ph - phiMid)); return (c0 < 0 ? -1 : 1) * Math.pow(Math.abs(c0), 1 - 0.6 * st.snap); }
     var c = rise(S.phase);
-    var bobA = st.bounce * (1 + 0.15 * hb.bounce) * ch.bob * gp.moving * ((1 - gp.run) * (ch.human ? lerp(gp.Aw, hipsAt(ch, gp.stride)[1], dx * dx * (1 - S.crouch)) : gp.Aw) - gp.run * gp.Ar) * (1 - 0.6 * S.wade) * (1 - 0.85 * Tr.on * stairs), bob = bobA * c;
+    var bobA = st.bounce * (1 + 0.15 * hb.bounce) * W.bounce * (1 - 0.3 * Math.min(LQ, 1)) * ch.bob * gp.moving * ((1 - gp.run) * (ch.human ? lerp(gp.Aw, hipsAt(ch, gp.stride)[1], dx * dx * (1 - S.crouch)) : gp.Aw) - gp.run * gp.Ar) * (1 - 0.6 * S.wade) * (1 - 0.85 * Tr.on * stairs), bob = bobA * c;
     var bobL = ch.human ? (bobA * rise(-gp.phases[0]) - bob) * (1 - gp.run) : 0;      // how much lower a walker's hips will be when a foot comes down
     if (gp.gal > 1e-3) bob = lerp(bob, st.bounce * ch.bob * 0.075 * L * Math.cos(TAU * (S.phase - 0.95)), gp.gal);   // one rise and fall a stride, highest in flight
-    var sway = 0.02 * L * ch.sway * (1 - gp.run) * gp.moving * Math.cos(TAU * (S.phase - phiMid)) * ch.legs[0].side;
+    var sway = 0.02 * L * ch.sway * W.sway * (1 - gp.run) * gp.moving * Math.cos(TAU * (S.phase - phiMid)) * ch.legs[0].side;
     // idle: slow weight shifts; the planted feet stay put, so the knees and hips do the work
     // style.still (0..1) takes the life out of a standing body: no shifting of weight, no breathing, no looking about
     var idle = (1 - gp.moving) * (J ? 0 : 1) * (1 - (st.still || 0)), P = idlePeriod(ch);
@@ -1084,9 +1128,9 @@ a { color: inherit; text-decoration-color: var(--accent); }
        the leg in the air. hy: right side forward; hr: right side up. */
     var hy = 0, hr = 0;
     if (ch.human) {
-      var psR = frac(S.phase + gp.phases[0]), hk = gp.moving * (1 + 0.2 * hb.hips) * (1 - 0.5 * S.wade);
-      hy = lerp(0.080, 0.125, gp.run) * hk * dx * Math.cos(TAU * (psR - lerp(1, 0.6, gp.run)));
-      hr = lerp(0.055, 0.080, gp.run) * ch.sway * hk * Math.cos(TAU * (psR - lerp(0.22, 0.13, gp.run))) + 0.055 * S.rest.x.x;
+      var psR = frac(S.phase + gp.phases[0]), hk = gp.moving * (1 + 0.2 * hb.hips) * (1 - 0.5 * S.wade), ht = W.turn * (1 - 0.35 * Math.min(LQ, 1));
+      hy = lerp(0.080, 0.125, gp.run) * ht * hk * dx * Math.cos(TAU * (psR - lerp(1, 0.6, gp.run)));
+      hr = lerp(0.055, 0.080, gp.run) * W.hips * ch.sway * hk * Math.cos(TAU * (psR - lerp(0.22, 0.13, gp.run))) + 0.055 * S.rest.x.x;
     }
     var hips = [], ankles = [], footYaw = [], need = 0;
     for (i = 0; i < S.legs.length; i++) {
@@ -1101,25 +1145,27 @@ a { color: inherit; text-decoration-color: var(--accent); }
       if (ld.foot) {
         var F = ld.foot;
         if (!lg.swing) {
-          lg.strike *= Math.exp(-dt / ((ch.human ? 0.026 : 0.035) * gp.Tn));
           var behind = (hip[0] - ball[0]) / L, most = ch.human ? Math.max(lerp(0.42, (0.5 * gp.duty - 0.013) * gp.stride / L, 0.8), 0.2) : 1;
-          var was = lg.alpha; lg.alpha = lg.strike + (ch.human ? lerp(heelUp(behind, most, gp.moving), F.heelLift * (smooth(0.06, 0.46, behind) + 0.25 * smooth(0.44, 0.60, behind)), gp.run) : F.heelLift * smooth(0.2, 0.62, behind)) * (0.4 + 0.6 * gp.moving);
+          var was = lg.alpha, heelA = (ch.human ? lerp(heelUp(behind, most, gp.moving), F.heelLift * (smooth(0.06, 0.46, behind) + 0.25 * smooth(0.44, 0.60, behind)), gp.run) : F.heelLift * smooth(0.2, 0.62, behind)) * (0.4 + 0.6 * gp.moving);
+          // it lands as it was held in the air, and from there is let down on to the ground: not with a jolt, and quickly
+          if (lg.join != null) { lg.strike = sp(lg.join - heelA); lg.join = null; } else settle(lg.strike, 2 / ((ch.human ? 0.026 : 0.035) * gp.Tn), dt);
+          lg.alpha = lg.strike.x + heelA;
           lg.turn = ch.human ? clamp((lg.alpha - was) / dt * gp.Tn, 0, 15) : 0;      // how fast it tips, for the swing to go on with
           lg.roll = ch.human ? F.toe * toeRoll(behind, most) * gp.moving * (1 - gp.run) : 0;
         }
         var al = lg.alpha + (lg.swing ? 0 : TIPTOE * (S.actRise || 0)), rot = al - (lg.swing ? 0 : lg.slope);
         var ca = Math.cos(rot), sa = Math.sin(rot);
-        var up2 = lg.swing ? 0 : lg.roll, b2 = [ball[0] + (up2 ? F.toe - Math.sqrt(F.toe * F.toe - up2 * up2) : 0), ball[1] + Math.max(0, (F.fb + F.hb) * Math.sin(-al)) + up2, ball[2]];   // toes up: pivot on the heel
+        var up2 = lg.swing ? 0 : lg.roll, b2 = [ball[0] + (up2 ? F.toe - Math.sqrt(F.toe * F.toe - up2 * up2) : 0), ball[1] + (F.fb + F.hb) * Math.sin(heelDown(-al, lg.swing && !lg.swing.air ? 0.25 * smooth(0, 0.2, lg.swing.s) * (1 - smooth(0.85, 1, lg.swing.s)) : 0)) + up2, ball[2]];   // toes up: pivot on the heel
         ankle = [b2[0] - F.fb * ca + F.ah * sa, b2[1] + F.fb * sa + F.ah * ca, b2[2]];
         heel = [b2[0] - (F.fb + F.hb) * ca, b2[1] + (F.fb + F.hb) * sa, b2[2]];
         // the toes: flat on the ground while the heel comes up; in the air, in line with the foot
-        var ta = rot > 0 ? (ch.human && lg.swing && !lg.swing.air ? rot * smooth(0, 0.25, lg.swing.s) : 0) : rot;
+        var ta = rot > 0 ? (ch.human && lg.swing && !lg.swing.air ? lerp(Math.asin(clamp((lg.swing.roll0 || 0) / F.toe, 0, 1)), rot, smooth(0, 0.25, lg.swing.s)) : 0) : rot;
         toe = up2 ? [ball[0] + F.toe, ball[1], ball[2]] : ta === 0 ? [b2[0] + F.toe, b2[1], b2[2]] : [b2[0] + F.toe * Math.cos(ta), b2[1] - F.toe * Math.sin(ta), b2[2]];
         ball = b2;
         if (ch.human) {
           /* the foot keeps the way it was put down while the body turns over it, and swings round to the body's new way in the air; people's toes point a little out */
           fy = wrapPi(lg.hd - S.h); fy = clamp(fy, -0.9, 0.9) * lerp(0.5, 1, gp.moving) * (lg.swing ? lg.swing.air ? 1 - S.airB : 1 - smooth(0, 0.7, lg.swing.s) : 1);
-          var fo = fy + (ld.side > 0 ? 1 : -1) * lerp(0.12, 0.04, gp.run) * Math.abs(dx), cf = Math.cos(fo), sf = Math.sin(fo);
+          var fo = fy + (ld.side > 0 ? 1 : -1) * lerp(0.12, 0.04, gp.run) * W.toes * Math.abs(dx), cf = Math.cos(fo), sf = Math.sin(fo);
           ankle = [b2[0] + (ankle[0] - b2[0]) * cf, ankle[1], b2[2] + (ankle[0] - b2[0]) * sf]; heel = [b2[0] + (heel[0] - b2[0]) * cf, heel[1], b2[2] + (heel[0] - b2[0]) * sf]; toe = [b2[0] + (toe[0] - b2[0]) * cf, toe[1], b2[2] + (toe[0] - b2[0]) * sf];
         }
       }
@@ -1129,7 +1175,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
         var dh2 = Math.pow(ankle[0] - hip[0], 2) + Math.pow(ankle[2] - hip[2], 2);
         var top = ankle[1] + Math.sqrt(Math.max(Lmax * Lmax - dh2, 0));
         lg.over = hip[1] - top; lg.behind = hip[0] - ankle[0];
-        need = Math.max(need, lg.over);
+        need = Math.max(need, ch.human ? heelDown(lg.over, 0.006 * L) : lg.over);      // (the last of the reach is given up by degrees, or the knee would lock with a snap)
         // a planted foot that the body has been carried across in a side step has run out of room as surely as one out of reach
         if (dz && (ld.side > 0 ? 1 : -1) * lg.ball[2] < 0.25 * footClear(ch)) { lg.over = Math.max(lg.over, 0.04 * L); lg.behind = Math.max(lg.behind, 1e-3); }
       } else {
@@ -1156,10 +1202,10 @@ a { color: inherit; text-decoration-color: var(--accent); }
           if (lg.psi > gp.duty - 0.2) {
             // close to its normal lift-off: simply start the real step a little early
             if (stairs > 0) feel(S, terrain, L);
-            lg.swing = { s: 0, psi0: lg.psi, early: true, start: lg.ball.slice(), alpha0: lg.alpha, roll0: lg.roll || 0, on: (lg.turn || 0) * (1 - gp.duty) * gp.period / gp.Tn, manual: false, rate: 0, tx: lg.ball[0], ty: lg.ball[1], tz: lg.ball[2] };
+            lg.swing = { s: 0, psi0: lg.psi, early: true, start: lg.ball.slice(), alpha0: tilt(lg), roll0: lg.roll || 0, on: (lg.turn || 0) * (1 - gp.duty) * gp.period / gp.Tn, manual: false, rate: 0, tx: lg.ball[0], ty: lg.ball[1], tz: lg.ball[2] };
           } else {
             // far out of step (a gait change): one quick corrective step
-            lg.swing = { s: 0, psi0: 0, start: lg.ball.slice(), alpha0: lg.alpha, manual: true, rate: 1 / Math.max(0.7 * (1 - gp.duty) * gp.period, 0.08 * gp.Tn), tx: lg.ball[0], ty: lg.ball[1], tz: lg.ball[2] };
+            lg.swing = { s: 0, psi0: 0, start: lg.ball.slice(), alpha0: tilt(lg), manual: true, rate: 1 / Math.max(0.7 * (1 - gp.duty) * gp.period, 0.08 * gp.Tn), tx: lg.ball[0], ty: lg.ball[1], tz: lg.ball[2] };
           }
           down--;
         }
@@ -1175,9 +1221,15 @@ a { color: inherit; text-decoration-color: var(--accent); }
     for (i = 0; i < S.legs.length; i++) {
       lg = S.legs[i]; ld = ch.legs[i];
       hips[i][1] -= S.reachDrop;
-      if (ch.human && lg.swing) {      // a leg in the air comes gently to its full length, and not with a snap
+      if (ch.human) {      // a leg comes gently to its full length, and not with a snap
         var an = ankles[i], full = ld.upper + ld.lower, r0 = len(sub(an.ankle, hips[i])) / full;
-        if (r0 > 0.985) { var in0 = mul(sub(hips[i], an.ankle), (r0 - 0.985 - 0.012 * (1 - Math.exp((0.985 - r0) / 0.012))) / r0 * (1 - smooth(0.88, 1, lg.swing.s))); ['ankle', 'heel', 'toe', 'ball'].forEach(function (q) { if (an[q]) an[q] = add(an[q], in0); }); }
+        // (in the air its knee stays a little bent; on the ground, as it leaves it and as it comes back to it, hardly)
+        var fs0 = lg.swing && !lg.swing.air ? Math.max(smooth(0.80, 1, lg.swing.s), 1 - smooth(0, 0.30, lg.swing.s)) : 1, r1 = lerp(0.980, 0.9925, fs0), room1 = lerp(0.016, 0.004, fs0);
+        if (r0 > r1) {
+          // (with the foot on the ground it is the heel that gives, not the hold of the ball)
+          var ex0 = r0 - r1 - room1 * (1 - Math.exp((r1 - r0) / room1)); if (an.heel) heelGive(an, hips[i], full * (r0 - fs0 * ex0));
+          var in1 = sub(hips[i], an.ankle), l1 = len(in1), in0 = mul(in1, Math.max(0, l1 - full * (r0 - ex0)) / l1); ['ankle', 'heel', 'toe', 'ball'].forEach(function (q) { if (an[q]) an[q] = add(an[q], in0); });
+        }
       }
       var k = ik2(hips[i], ankles[i].ankle, ld.upper, ld.lower, ch.human ? [1, 0, (ld.side > 0 ? 0.14 : -0.14) * gp.moving + 0.5 * footYaw[i]] : ld.pole);      // (a person's knees point a little out, and half-way to where the foot points)
       legs.push({
@@ -1206,9 +1258,9 @@ a { color: inherit; text-decoration-color: var(--accent); }
       human: ch.human ? { dx: dx, psi: frac(S.phase + gp.phases[0]) } : null, om: S.om,
       drift: [mvl[0] + S.kv[0] * hc + S.kv[1] * hs, mvl[1] - S.kv[0] * hs + S.kv[1] * hc],
       prep: J && (J.stage === 'prep' || J.stage === 'push') ? clamp(-S.hop.x / (0.22 * h), 0, 1) : 0,
-      leanBase: ((0.03 + 0.05 * Math.min(gp.Fr, 2) + 0.09 * gp.run) * st.lean * dx + accLean * dx + 0.42 * S.crouch) - 0.8 * S.hop.x / h - 0.06 * S.airB + (ch.human ? 0.03 * hb.lean + 0.015 * vn[7] - 0.045 * gp.run * dx : 0)
+      leanBase: ((0.03 + 0.05 * Math.min(gp.Fr, 2) + 0.09 * gp.run) * st.lean * dx + accLean * dx + 0.42 * S.crouch) - 0.8 * S.hop.x / h - 0.06 * S.airB + (ch.human ? 0.03 * hb.lean + 0.015 * vn[7] - 0.045 * gp.run * dx + W.lean * (1 - 0.5 * gp.run) + (LD ? LD.lean : 0) : 0)
     });
-    S.local.heading = S.h;
+    S.local.heading = S.h; if (ch.human) S.had = S.local;      // (where what he carries was, for its weight at the next step)
     if (ch.fly) S.local.wings = wingPose(ch, S.local.root, S.local.axis, S.local.up, 0, 0, 1);
     for (i = 0; i < S.legs.length; i++) { lg = S.legs[i]; if (!lg.swing && !lg.w) lg.w = toW(lg.ball); }
     S.stats.heading = S.h; S.stats.turn = S.om; S.stats.ammo = S.ammo ? S.ammo.slice() : null; S.stats.kit = S.kit; S.stats.action = S.act ? S.act.name : null;
@@ -1218,30 +1270,32 @@ a { color: inherit; text-decoration-color: var(--accent); }
   // ------------------------------------------------- props, kits and firing
   /* A prop is a thing held in the hands. Its points are [along, up] in metres from its rear end, in the
      prop's own plane. A kit is the set of props a character carries. Every prop has a place when held
-     ready and a place when stowed: the rifle across the back, pistols in hip holsters. */
+     ready and a place when stowed: the rifle across the back, pistols in hip holsters.
+     mass: what it weighs (kg), feed: and what it is loaded with when full; com: where on it that weight is.
+     ch.things = { rifle: { ... } } says how a character's own rifle differs: any of these numbers, and rate (rounds a second). */
   var PROPS = {
-    rifle: { len: 0.91, body: 0.57, grip: [0.24, -0.06], gripLow: [0.225, -0.115], fore: [0.53, -0.035], magA: [0.35, -0.035], magB: [0.35, -0.15],
+    rifle: { mass: 3.6, feed: 0.5, com: [0.40, -0.03], len: 0.91, body: 0.57, grip: [0.24, -0.06], gripLow: [0.225, -0.115], fore: [0.53, -0.035], magA: [0.35, -0.035], magB: [0.35, -0.15],
       kick: 1.5, rise: 5, rounds: 30, reload: 1.7, seat: 0.80 },
-    pistol: { len: 0.20, body: 0.12, grip: [0.025, -0.03], gripLow: [0.0, -0.11], fore: null, magA: [0.012, -0.045], magB: [0.012, -0.12],
+    pistol: { mass: 0.8, feed: 0.2, com: [0.07, -0.03], len: 0.20, body: 0.12, grip: [0.025, -0.03], gripLow: [0.0, -0.11], fore: null, magA: [0.012, -0.045], magB: [0.012, -0.12],
       kick: 1.6, rise: 3, rounds: 12, reload: 1.1, seat: 0.60 },
     // a sword: 'muzzle' is its point, 'body' where the blade starts. A shield: a board held by a grip behind its middle; it faces the way its 'up' points away from
-    sword: { len: 0.95, body: 0.15, grip: [0.07, 0], gripLow: [0.13, -0.09], fore: null, magA: [0.13, 0.09], magB: [0.13, -0.09], kick: 0, rise: 0, rounds: 0, reload: 0, seat: 0 },
-    shield: { len: 0.62, body: 0.31, grip: [0.31, 0.06], gripLow: [0.31, 0.02], fore: null, magA: [0.26, 0.0], magB: [0.36, 0.0], kick: 0, rise: 0, rounds: 0, reload: 0, seat: 0 },
+    sword: { mass: 1.2, com: [0.27, 0], len: 0.95, body: 0.15, grip: [0.07, 0], gripLow: [0.13, -0.09], fore: null, magA: [0.13, 0.09], magB: [0.13, -0.09], kick: 0, rise: 0, rounds: 0, reload: 0, seat: 0 },
+    shield: { mass: 4.5, com: [0.31, 0], len: 0.62, body: 0.31, grip: [0.31, 0.06], gripLow: [0.31, 0.02], fore: null, magA: [0.26, 0.0], magB: [0.36, 0.0], kick: 0, rise: 0, rounds: 0, reload: 0, seat: 0 },
     // what people who are not soldiers carry. A case by its handle: 'o' and 'muzzle' are its top corners, 'magA' and 'magB' its bottom ones.
     // A case on wheels pulled by its handle: 'o' is the axle, 'body' where the case ends and the handle's rods begin, 'muzzle' the grip;
     // 'magA' to 'magB' is the middle line of the case itself, which lies on the side of the rods away from the ground.
-    'case': { len: 0.42, body: 0.21, grip: [0.21, 0.035], gripLow: [0.21, 0], fore: null, magA: [0, -0.30], magB: [0.42, -0.30], kick: 0, rise: 0, rounds: 0, reload: 0, seat: 0 },
-    trolley: { len: 0.98, body: 0.56, grip: [0.98, 0], gripLow: [0.90, 0], fore: null, magA: [0.03, 0.11], magB: [0.56, 0.11], kick: 0, rise: 0, rounds: 0, reload: 0, seat: 0, wheel: 0.035 },
+    'case': { mass: 6, com: [0.21, -0.17], len: 0.42, body: 0.21, grip: [0.21, 0.035], gripLow: [0.21, 0], fore: null, magA: [0, -0.30], magB: [0.42, -0.30], kick: 0, rise: 0, rounds: 0, reload: 0, seat: 0 },
+    trolley: { mass: 14, com: [0.30, 0.11], len: 0.98, body: 0.56, grip: [0.98, 0], gripLow: [0.90, 0], fore: null, magA: [0.03, 0.11], magB: [0.56, 0.11], kick: 0, rise: 0, rounds: 0, reload: 0, seat: 0, wheel: 0.035 },
     // a gunner's: a chaingun carried at the hip by its rear grip and the handle on top, its barrels from 'body' to the muzzle and its
     // ammunition in a box under it ('magA' to 'magB'); and the same gun as one of a pair, one in each hand
-    chaingun: { len: 1.05, body: 0.50, grip: [0.10, -0.07], gripLow: [0.08, -0.16], fore: [0.42, 0.11], magA: [0.30, -0.07], magB: [0.30, -0.24], kick: 0.32, rise: 0.5, rounds: 200, reload: 3.2, seat: 0.80 },
-    sidegun: { len: 1.05, body: 0.50, grip: [0.10, -0.07], gripLow: [0.08, -0.16], fore: null, magA: [0.30, -0.07], magB: [0.30, -0.24], kick: 0.32, rise: 0.5, rounds: 150, reload: 3.2, seat: 0.80 },
+    chaingun: { mass: 15, feed: 7, com: [0.42, -0.06], len: 1.05, body: 0.50, grip: [0.10, -0.07], gripLow: [0.08, -0.16], fore: [0.42, 0.11], magA: [0.30, -0.07], magB: [0.30, -0.24], kick: 0.32, rise: 0.5, rounds: 200, reload: 3.2, seat: 0.80 },
+    sidegun: { mass: 11, feed: 5, com: [0.42, -0.06], len: 1.05, body: 0.50, grip: [0.10, -0.07], gripLow: [0.08, -0.16], fore: null, magA: [0.30, -0.07], magB: [0.30, -0.24], kick: 0.32, rise: 0.5, rounds: 150, reload: 3.2, seat: 0.80 },
     // a shotgun: shouldered as a rifle is, its fore-end worked back and forward after every shot; 'magA' to 'magB' is a shell at the port
     // a launcher: a tube on the right shoulder; 'magA' to 'magB' is the rocket in its mouth (inside the tube when there is none: 'back')
     // a flamethrower: a lance at the hip, fed from the tanks on the back; 'magA' to 'magB' is the canister under it
-    shotgun: { len: 0.95, body: 0.50, grip: [0.26, -0.06], gripLow: [0.245, -0.115], fore: [0.58, -0.045], magA: [0.42, -0.035], magB: [0.42, -0.08], kick: 3.4, rise: 10, rounds: 8, reload: 2.2, seat: 0.80, pump: 0.10 },
-    launcher: { len: 0.95, body: 0.30, grip: [0.50, -0.07], gripLow: [0.49, -0.16], fore: [0.68, -0.06], magA: [0.92, 0], magB: [1.14, 0], kick: 2.2, rise: 3, rounds: 1, reload: 2.8, seat: 0.78, back: 0.62 },
-    flamer: { len: 0.90, body: 0.42, grip: [0.10, -0.07], gripLow: [0.08, -0.16], fore: [0.40, -0.06], magA: [0.22, -0.06], magB: [0.22, -0.20], kick: 0.04, rise: 0, rounds: 120, reload: 3.0, seat: 0.80 }
+    shotgun: { mass: 3.3, feed: 0.4, com: [0.42, -0.03], len: 0.95, body: 0.50, grip: [0.26, -0.06], gripLow: [0.245, -0.115], fore: [0.58, -0.045], magA: [0.42, -0.035], magB: [0.42, -0.08], kick: 3.4, rise: 10, rounds: 8, reload: 2.2, seat: 0.80, pump: 0.10 },
+    launcher: { mass: 6.4, feed: 2.6, com: [0.55, 0], len: 0.95, body: 0.30, grip: [0.50, -0.07], gripLow: [0.49, -0.16], fore: [0.68, -0.06], magA: [0.92, 0], magB: [1.14, 0], kick: 2.2, rise: 3, rounds: 1, reload: 2.8, seat: 0.78, back: 0.62 },
+    flamer: { mass: 7, feed: 2, com: [0.35, -0.04], len: 0.90, body: 0.42, grip: [0.10, -0.07], gripLow: [0.08, -0.16], fore: [0.40, -0.06], magA: [0.22, -0.06], magB: [0.22, -0.20], kick: 0.04, rise: 0, rounds: 120, reload: 3.0, seat: 0.80 }
   };
   // civil: a kit for people who are not soldiers (and only for them); it is in the hand whether or not weapons are asked for.
   // pace: the fastest it can be taken along, as a Froude number's root (1 is a hurried jog)
@@ -1261,12 +1315,16 @@ a { color: inherit; text-decoration-color: var(--accent); }
   function kitsOf(ch) { return ch.mount.type === 'held' ? Object.keys(KITS).filter(function (k) { return kitFits(ch, k); }) : []; }
   // the three ways to swing a blade: when it lands (as a share of the whole) and how long it takes
   var SWINGS = { slash: { dur: 0.62 }, chop: { dur: 0.70 }, thrust: { dur: 0.55 } };
-  function fullAmmo(kitName) { return KITS[kitName].props.map(function (k) { return PROPS[k].rounds; }); }
+  function thing(ch, kind) {
+    var D = PROPS[kind], T = ch && ch.things && ch.things[kind], o, k; if (!T || !D) return D; if (T.full) return T.full;
+    o = {}; for (k in D) o[k] = D[k]; for (k in T) if (T[k] != null) o[k] = T[k]; o.was = D.mass + (D.feed || 0); T.full = o; return o;
+  }
+  function fullAmmo(kitName, ch) { return KITS[kitName].props.map(function (k) { return thing(ch, k).rounds; }); }
   function heldKit(S, ch) { return ch.mount.type === 'held' && S.kit ? KITS[S.kit] : null; }
 
   // A prop at a place: o is its rear end, th its angle in the body's forward-up plane, z how far to the side.
-  function propAt(kind, o, th, z, yaw, fore) {      // yaw: turned about its rear end to the left, for a body too thick to hold it straight ahead; fore: where along it the other hand is
-    var D = PROPS[kind], d = [Math.cos(th), Math.sin(th), 0], n = [-Math.sin(th), Math.cos(th), 0];
+  function propAt(kind, o, th, z, yaw, fore, ch) {      // yaw: turned about its rear end to the left, for a body too thick to hold it straight ahead; fore: where along it the other hand is
+    var D = thing(ch, kind), d = [Math.cos(th), Math.sin(th), 0], n = [-Math.sin(th), Math.cos(th), 0];
     if (yaw) { var cy = Math.cos(yaw), sy = Math.sin(yaw); d = [d[0] * cy, d[1], -d[0] * sy]; n = [n[0] * cy, n[1], -n[0] * sy]; }
     function pt(a) { return [o[0] + d[0] * a[0] + n[0] * a[1], o[1] + d[1] * a[0] + n[1] * a[1], yaw ? z + d[2] * a[0] + n[2] * a[1] : z]; }
     return { kind: kind, o: [o[0], o[1], z], muzzle: pt([D.len, 0]), body: pt([D.body, 0]), grip: pt(D.grip), gripLow: pt(D.gripLow), fore: D.fore ? pt(fore ? [fore, D.fore[1]] : D.fore) : null,
@@ -1291,7 +1349,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
     var H = {}, A = ch.arms, reach = 0.94 * (A.upper + A.lower), sw = ch.torso.shoulderW, F = o.front, w = Math.max(o.wide, 0.12), room = 0.02 + (o.arm || 0.05);
     function face(z) { return Math.abs(z) >= w ? 0 : F * Math.sqrt(1 - z * z / (w * w)); }
     function two(kind, z, y, x, least, most) {
-      var D = PROPS[kind], best = null, yaw, s, i; for (yaw = 0; yaw <= most + 1e-9; yaw += 0.05) for (s = D.fore[0]; s >= least - 1e-9; s -= 0.02) {
+      var D = thing(ch, kind), best = null, yaw, s, i; for (yaw = 0; yaw <= most + 1e-9; yaw += 0.05) for (s = D.fore[0]; s >= least - 1e-9; s -= 0.02) {
         var c = Math.cos(yaw), n = Math.sin(yaw), l = [x + s * c, y + D.fore[1], z - s * n], g = [x + D.grip[0] * c, y + D.grip[1], z - D.grip[0] * n], dl = Math.sqrt(l[0] * l[0] + (l[1] + 0.04) * (l[1] + 0.04) + (l[2] + sw) * (l[2] + sw)), dg = Math.sqrt(g[0] * g[0] + (g[1] + 0.04) * (g[1] + 0.04) + (g[2] - sw) * (g[2] - sw)), cost = yaw + 1.6 * (D.fore[0] - s) + 12 * Math.max(0, dl - reach) + 12 * Math.max(0, dg - reach) + 12 * Math.max(0, face(l[2]) + room - l[0]) + 12 * Math.max(0, face(g[2]) + room - g[0]);
         for (i = 1; i < 4; i++) cost += 4 * Math.max(0, face(lerp(-sw, l[2], 0.25 * i)) + 0.5 * room - 0.25 * i * l[0]);      // (and the arm has to come round the chest to it)
         if (!best || cost < best.cost) best = { cost: cost, x: x, y: y, z: z, yaw: yaw, fore: s };
@@ -1326,8 +1384,8 @@ a { color: inherit; text-decoration-color: var(--accent); }
     return { o: [chest[0] + 0.03 * u[0] + Math.cos(W) * r, chest[1] + 0.03 * u[1] + Math.sin(W) * r], th: W - 8 * kick, z: chest[2] + (k === 0 ? 0.08 : -0.08) };
   }
   // an empty launcher has no rocket in its mouth: the one it is drawn with is drawn back inside the tube, out of sight
-  function unload(w) {
-    var bk = PROPS[w.kind].back, k;
+  function unload(w, ch) {
+    var bk = thing(ch, w.kind).back, k;
     if (!bk) return;
     for (k = 0; k < 3; k++) { w.magA[k] -= w.dir[k] * bk; w.magB[k] -= w.dir[k] * bk; }
   }
@@ -1341,15 +1399,15 @@ a { color: inherit; text-decoration-color: var(--accent); }
   function startReload(S, ch, asked) {
     var kit = heldKit(S, ch), q = [], i;
     if (!kit || kit.melee || S.act || S.armed.x < 0.8 || (S.mode !== 'ground' && S.mode !== 'ride')) return false;
-    for (i = 0; i < kit.props.length; i++) if (S.ammo[i] < PROPS[kit.props[i]].rounds) q.push(i);
+    for (i = 0; i < kit.props.length; i++) if (S.ammo[i] < thing(ch, kit.props[i]).rounds) q.push(i);
     if (!q.length && asked) for (i = 0; i < kit.props.length; i++) q.push(i);
     if (!q.length) return false;
-    S.act = { name: 'reload', queue: q, gun: q[0], t: 0, done: false, dur: PROPS[kit.props[q[0]]].reload * Math.sqrt(ch.L / 0.92) };
+    S.act = { name: 'reload', queue: q, gun: q[0], t: 0, done: false, dur: thing(ch, kit.props[q[0]]).reload * Math.sqrt(ch.L / 0.92) };
     S.events.push({ type: 'reload', gun: q[0] });
     return true;
   }
 
-  function fireControl(S, ch, inp, dt) {
+  function fireControl(S, ch, inp, dt, st) {
     var m = ch.mount, kit = heldKit(S, ch), n = kit ? kit.props.length : (m.n || 1), i, g = -1;
     if (kit && kit.melee) { for (i = 0; i < 2; i++) S.flash[i] = 0; return; }      // blades are swung, not fired: see inp.swing
     S.cool -= dt;
@@ -1365,11 +1423,74 @@ a { color: inherit; text-decoration-color: var(--accent); }
       S.ammo[g]--;
     } else g = n === 2 ? 1 - S.gun : 0;
     S.gun = g;
-    var D = kit ? PROPS[kit.props[g]] : m;
-    S.cool = 1 / (kit ? kit.rate : m.rate); S.flash[g] = 1; S.kick[g].v -= D.kick; S.rise.v += D.rise;
-    S.lean.v -= (kit && kit.bodyKick) || m.bodyKick || 0.5;
+    var D = kit ? thing(ch, kit.props[g]) : m;
+    S.cool = 1 / (kit ? D.rate || kit.rate : m.rate); S.flash[g] = 1; S.kick[g].v -= D.kick * lighter(D, st); S.rise.v += D.rise * lighter(D, st);
+    S.lean.v -= ((kit && kit.bodyKick) || m.bodyKick || 0.5) * (st && st.weight > 0 ? lerp(1, 75 / (ch.mass || 75), st.weight) : 1);
     S.events.push({ type: 'fire', gun: g });
     if (kit && kit.auto && S.ammo[g] === 0) startReload(S, ch);      // a launcher is loaded again as soon as it has fired
+  }
+
+  // ------------------------------------------------------------------------- weight
+  /* What is carried has weight (st.weight, 0..1: how much of that is minded; 0 is a body that does not feel it).
+     Standing: the body leans the other way, so that it and its load together are over its feet. A gun held in front leans
+     him back, a pack or a rifle on the back forward, a case in one hand to the other side.
+     Going: shorter steps with both feet down for longer, hips that turn less, slower to start, to stop and to turn.
+     And what is in the hands is held as if by springs, softer for its weight: it stays behind when the body sets off and goes
+     on when it stops, it dips with every step, comes round after him in a turn and swings past what he aims at.
+     Loads: S.had.props and S.carry, by where they are; ch.burden { back, body } in kg for a pack and for armour. ch.mass
+     is the body itself (75). Sources: notes/life-and-models.md. */
+  function lighter(D, st) { return st && st.weight > 0 && D.was ? lerp(1, clamp(D.was / (D.mass + (D.feed || 0)), 0.2, 4), st.weight) : 1; }      // a lighter gun of the same power kicks harder
+  function heft(ch, S, i, kind) { var D = thing(ch, kind); return (D.mass || 0) + (D.feed || 0) * (D.rounds && S.ammo ? clamp((S.ammo[i] || 0) / D.rounds, 0, 1) : D.feed ? 1 : 0); }
+  // how hard it is to swing round, held at its grip (kg m2)
+  function swinging(ch, S, i, kind) { var D = thing(ch, kind), m = heft(ch, S, i, kind), a = (D.com ? D.com[0] : 0.45 * D.len) - D.grip[0]; return m * (a * a + D.len * D.len / 12); }
+  function feelLoad(S, ch, st, dt) {
+    var F = S.load || (S.load = { m: sp(0), x: sp(0), z: sp(0), hands: 0, q: 0, lean: 0, side: 0, hold: null }), w = st.weight, P = S.had, m = 0, x = 0, z = 0, h = 0, i, mb = ch.mass || 75, k = ch.L / 0.92, B = ch.burden;
+    if (P && P.root) {
+      (P.props || []).forEach(function (p, e) {
+        var D = thing(ch, p.kind), g = heft(ch, S, e, p.kind) * (p.kind === 'trolley' ? 0.12 : 1), c = D.com || [0.45 * D.len, 0]; m += g; if (p.stow < 0.5) h = Math.max(h, g);
+        x += g * (p.o[0] + p.dir[0] * c[0] + p.up[0] * c[1] - P.root[0]); z += g * (p.o[2] + p.dir[2] * c[0] + p.up[2] * c[1] - P.root[2]);
+      });
+      if (P.carry && S.carry && S.carry.held) { var cm = S.carry.mass || 0; m += cm; h = Math.max(h, cm); x += cm * (P.carry.c[0] - P.root[0]); z += cm * (P.carry.c[2] - P.root[2]); }
+    }
+    if (B) { m += (B.back || 0) + (B.body || 0); x -= 0.20 * k * (B.back || 0); }
+    var om = 7 / Math.sqrt(k); spring(F.m, m, om, 1, dt); spring(F.x, x, om, 1, dt); spring(F.z, z, om, 1, dt); F.hands += (h - F.hands) * decay(8, dt);
+    // the trunk, head and arms are some 55 % of the body, their middle a third of a metre above the hips: that is what there is to balance with. The hips and ankles do a part of it
+    var arm = 0.55 * mb * 0.36 * k; F.q = w * clamp(F.m.x / mb, 0, 1.5); F.lean = -0.24 * Math.tanh(0.60 * w * F.x.x / arm / 0.24); F.side = -0.17 * Math.tanh(0.60 * w * F.z.x / arm / 0.17); return F;
+  }
+  /* What is in the hands against the body that holds it: o, how far it is from its place (forward, up, right), and the same for the way
+     it points (up, right). at: where the shoulders are in the world; hd: which way they face. */
+  function holdOn(S, ch, st, dt, at, hd, m, firm) {
+    var F = S.load, H = F.hold, w = st.weight, k = ch.L / 0.92, i, n, a, c, s, fr; if (!H) { F.hold = { at: at, hd: hd, v: null, yv: 0, a: [0, 0, 0], ya: 0, o: [0, 0, 0], d: [0, 0, 0], r: [0, 0], e: [0, 0] }; return F.hold; }
+    var v = [(at[0] - H.at[0]) / dt, (at[1] - H.at[1]) / dt, (at[2] - H.at[2]) / dt], yv = wrapPi(hd - H.hd) / dt; H.at = at; H.hd = hd; if (!H.v || len(sub(v, H.v)) > 6) { H.v = v; H.yv = yv; return H; }
+    var kd = decay(45, dt); for (i = 0; i < 3; i++) H.a[i] += (clamp((v[i] - H.v[i]) / dt, -40, 40) - H.a[i]) * kd; H.ya += (clamp((yv - H.yv) / dt, -60, 60) - H.ya) * kd; H.v = v; H.yv = yv;
+    // two arms and a shoulder hold a rifle to some 2.5 swings a second, a chaingun to one and a bit
+    var om = 26 / Math.sqrt(1 + m / 2.5) / Math.sqrt(k) * (1 + 0.5 * firm), ze = 0.45 + 0.15 * firm; c = Math.cos(hd); s = Math.sin(hd); fr = [H.a[0] * c + H.a[2] * s, H.a[1], -H.a[0] * s + H.a[2] * c];
+    n = Math.max(1, Math.ceil(dt * 90)); a = dt / n; while (n-- > 0) {
+      for (i = 0; i < 3; i++) { H.d[i] += (-om * om * H.o[i] - 2 * ze * om * H.d[i] - 0.55 * w * fr[i]) * a; H.o[i] += H.d[i] * a; }
+      for (i = 0; i < 2; i++) { H.e[i] += (-om * om * H.r[i] - 2 * ze * om * H.e[i] - w * (i ? 0.5 * H.ya : 0.3 * fr[1] / k)) * a; H.r[i] += H.e[i] * a; }
+    }
+    return H;
+  }
+  function within(x, most) { return most * Math.tanh(x / most); }
+
+  // ------------------------------------------- manners
+  /* How somebody goes about walking: a man, a woman, and the same trained - a soldier, somebody who lifts and carries. All numbers
+     say how that differs from the average person: stride, hips (how far they tip), turn (how far they turn), sway (go from side to
+     side), chest (how much of that sway the chest leaves out: 0.5; less than nothing, and the shoulders roll), twist (of the shoulders
+     against the hips), arm (their swing), width (between the feet), toes (turned out), bounce, own (how much one step differs from the next)
+     are times that; out (elbows away from the body), elbow (bent), lean, chin (radians) and fist (0..1) are added.
+     M.manner(S, 'trained man'), M.manner(S, 'woman', 0.5), M.manner(S, { arm: 1.3 }) or M.manner(S, null).
+     Where these come from is in notes/life-and-models.md; how much, by eye. */
+  var PLAIN = { stride: 1, hips: 1, turn: 1, sway: 1, chest: 0.5, twist: 1, arm: 1, width: 1, toes: 1, bounce: 1, own: 1, out: 0, elbow: 0, lean: 0, chin: 0, fist: 0 };
+  var MANNERS = {
+    man: { stride: 1.03, hips: 0.88, turn: 0.88, sway: 1.1, chest: -0.30, twist: 1.0, arm: 0.95, width: 1.30, toes: 1.6, bounce: 1.0, own: 1.0, out: 0.10, elbow: 0.05, lean: 0, chin: 0, fist: 0.2 },
+    woman: { stride: 0.97, hips: 1.65, turn: 1.35, sway: 1.5, chest: 0.85, twist: 1.2, arm: 1.12, width: 0.80, toes: 0.7, bounce: 0.95, own: 1.0, out: -0.03, elbow: 0.02, lean: -0.01, chin: 0, fist: 0 },
+    'trained man': { stride: 1.06, hips: 0.72, turn: 0.88, sway: 1.35, chest: -0.75, twist: 1.35, arm: 0.95, width: 1.60, toes: 2.2, bounce: 0.95, own: 0.5, out: 0.24, elbow: 0.16, lean: -0.04, chin: 0.03, fist: 0.55 },
+    'trained woman': { stride: 1.03, hips: 1.35, turn: 1.20, sway: 1.2, chest: 0.40, twist: 1.25, arm: 1.05, width: 0.95, toes: 0.9, bounce: 0.95, own: 0.5, out: 0.06, elbow: 0.10, lean: -0.04, chin: 0.03, fist: 0.3 }
+  };
+  function manner(S, who, much) {
+    var W = typeof who === 'string' ? MANNERS[who] : who, o = null, k; if (W) { much = much == null ? 1 : much; o = {}; for (k in PLAIN) o[k] = lerp(PLAIN[k], W[k] == null ? PLAIN[k] : W[k], much); }
+    S.manner = o; return S;
   }
 
   // ------------------------------------------- actions with the hands and body
@@ -1443,9 +1564,9 @@ a { color: inherit; text-decoration-color: var(--accent); }
       sz = inp.pickup.size || CRATE;
       S.carry = {
         at: inp.pickup.at ? inp.pickup.at.slice() : B.toW([S.x + 0.20 * k + sz.d / 2, B.terrain(S.x + 0.20 * k + sz.d / 2, 0) + sz.h / 2, 0]),
-        size: sz, yaw: inp.pickup.heading != null ? foldHalf(inp.pickup.heading - S.h) : 0, ca: 0, hk: 0, held: false
+        size: sz, yaw: inp.pickup.heading != null ? foldHalf(inp.pickup.heading - S.h) : 0, ca: 0, hk: 0, held: false, mass: inp.pickup.mass || 150 * sz.w * sz.h * sz.d      // (packed as a parcel is)
       };
-      a = S.act = { name: 'pickup', t: 0, dur: 1.7 * k, done: false };
+      a = S.act = { name: 'pickup', t: 0, dur: 1.7 * k * (S.load ? 1 + 0.35 * clamp((S.carry.mass - 10) / 20, 0, 1.5) : 1), done: false };
     }
     if (inp.putdown && idle && S.carry && S.carry.held && S.standing) {
       c = S.carry; c.yaw = 0;
@@ -1682,14 +1803,15 @@ a { color: inherit; text-decoration-color: var(--accent); }
     // hands that are busy with a load or a fight cannot hold weapons: those are put away first
     var busy = !!S.carry || S.guard.x > 0.05 || (ch.kind === 'biped' && !!inp.guard);
     var ready = (!!inp.armed || !!m.civil) && kitWant === S.kit && !busy;
-    if (kitWant !== S.kit && S.armed.x < 0.04) { S.kit = kitWant; S.ammo = fullAmmo(S.kit); S.gun = 0; }
+    if (kitWant !== S.kit && S.armed.x < 0.04) { S.kit = kitWant; S.ammo = fullAmmo(S.kit, ch); S.gun = 0; }
     if (!ready && S.act && S.act.name === 'reload') S.act = null;
     if (inp.reload) startReload(S, ch, true);
-    fireControl(S, ch, inp, dt);
+    fireControl(S, ch, inp, dt, st);
     spring(S.brace, S.stun > 0 ? S.braceH : 0, 60 / B.Tn, 1, dt);
     var br = clamp(S.brace.x, 0, 1);
     spring(S.lean, (B.leanBase + AC.lean) * (ch.kind === 'biped' ? 1 : 0.45), 38 / B.Tn, 0.8, dt);
-    spring(S.armed, ready ? 1 : 0, 14, 1, dt);
+    var LW = S.load && st.weight > 0 && S.kit && KITS[S.kit].props.length ? st.weight : 0, hv = LW ? lerp(1, Math.sqrt((0.6 + swinging(ch, S, 0, KITS[S.kit].props[0])) / 1.1), LW) : 1;      // (1: a rifle)
+    spring(S.armed, ready ? 1 : 0, 14 / clamp(hv, 0.8, 1.8), 1, dt);
     spring(S.flinch, 0, 27 / B.Tn, 0.5, dt);
     var lean = S.lean.x + 0.55 * br, FL = clamp(S.flinch.x, -0.3, 1.2), bank = B.bank || 0, sway0 = B.sway0 || 0;       // a hard landing folds the body forward over the knees
     var u = [Math.sin(lean), Math.cos(lean), 0], f = [Math.cos(lean), -Math.sin(lean), 0];
@@ -1706,7 +1828,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
        allows; a point behind the body is out of reach and is let go. share: how much of the turn is taken. */
     function aimFrom(pivot, share) {
       var lim = m.yaw === undefined ? 1 : m.yaw, round = lim >= Math.PI;
-      var want = m.type === 'held' ? -0.5 * smooth(0.8, 2.2, S.idleT) : 0.12 * (B.idle || 0) * idleNoise(S.t, B.P || 4, 6.0);
+      var want = m.type === 'held' ? -0.5 * Math.max(smooth(0.8, 2.2, S.idleT), clamp(inp.low || 0, 0, 1)) : 0.12 * (B.idle || 0) * idleNoise(S.t, B.P || 4, 6.0);
       var yw = round ? S.twist.x - wrapPi(S.twist.x) : 0;
       if (B.aim) {
         var dx = B.aim[0] - pivot[0], dz = B.aim[2] - pivot[2], y = Math.atan2(dz, dx), reach = 1;
@@ -1714,17 +1836,17 @@ a { color: inherit; text-decoration-color: var(--accent); }
         else { reach = 1 - smooth(lim + 0.25, lim + 0.8, Math.abs(y)); yw = clamp(y, -lim, lim) * reach * share; }
         want = reach * Math.atan2(B.aim[1] - pivot[1], Math.max(Math.sqrt(dx * dx + dz * dz), 0.05 * ch.L));
       }
-      spring(S.aim, clamp(want, m.min, m.max), m.aimOmega, 0.9, dt);
-      spring(S.twist, yw, m.aimOmega * 0.7, 1, dt);
+      spring(S.aim, clamp(want, m.min, m.max), m.aimOmega / hv, 0.9 / clamp(Math.sqrt(hv), 1, 1.5), dt);
+      spring(S.twist, yw, m.aimOmega * 0.7 / hv, 1 / clamp(Math.sqrt(hv), 1, 1.45), dt);
       return S.aim.x + S.rise.x;
     }
 
     if (ch.kind === 'biped') {
-      var T = ch.torso, A = ch.arms, gp = B.gp, kit = heldKit(S, ch), e = S.armed.x, i;
+      var T = ch.torso, A = ch.arms, gp = B.gp, kit = heldKit(S, ch), e = S.armed.x, i, W0 = S.manner || PLAIN, LD = S.load && st.weight > 0 ? S.load : null, HD = null, roll = LD ? LD.side : 0;
       var breath = 0.007 * ch.L * B.idle * Math.sin(TAU * S.t / B.P);
-      var chest = [root[0] + u[0] * T.len, root[1] + u[1] * T.len + breath, root[2] - 0.5 * sway0 + bank * T.len];
+      var chest = [root[0] + u[0] * T.len, root[1] + u[1] * T.len + breath, root[2] - W0.chest * sway0 + bank * T.len + roll * T.len];
       var hl = lean * 0.35 + 0.5 * FL * S.flinchDir;
-      var head = [chest[0] + Math.sin(hl) * (T.neck + T.headR * 0.7), chest[1] + Math.cos(hl) * (T.neck + T.headR * 0.7), chest[2] + bank * (T.neck + T.headR * 0.7)];
+      var head = [chest[0] + Math.sin(hl) * (T.neck + T.headR * 0.7), chest[1] + Math.cos(hl) * (T.neck + T.headR * 0.7), chest[2] + bank * (T.neck + T.headR * 0.7) + 0.3 * roll * (T.neck + T.headR * 0.7)];
       var W = aimFrom(add(chest, add(mul(u, -0.11), mul(f, 0.10))), lerp(0.5, 1, e)) + st.bounce * 0.012 * gp.moving * Math.sin(2 * TAU * S.phase) + 0.25 * FL;
       // the turn of everything above the hips: sideways aim plus whatever the action adds
       var tws = S.twist.x + AC.tw;
@@ -1734,7 +1856,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
       S.aimK += ((B.aim ? 1 : 0) - S.aimK) * decay(12, dt);
       if (hu) {
         cr = Math.cos(TAU * (hu.psi - lerp(0.50, 0.38, gp.run))) * hu.dx;
-        tg = -lerp(0.085, 0.26, gp.run) * gp.moving * (1 + 0.2 * hb.turn + 0.2 * vn[5]) * (1 - eh * lerp(0.7, 1, S.aimK)) * (1 - 0.8 * (S.carry ? 1 : 0)) * (1 - S.guard.x) * cr;
+        tg = -lerp(0.085, 0.26, gp.run) * W0.twist * (LD ? 1 - 0.25 * Math.min(LD.q, 1) : 1) * gp.moving * (1 + 0.2 * hb.turn + 0.2 * vn[5]) * (1 - eh * lerp(0.7, 1, S.aimK)) * (1 - 0.8 * (S.carry ? 1 : 0)) * (1 - S.guard.x) * cr;
         if (kit && kit.props[0] === 'trolley') tg = 0;      // its wheels are on the ground
         tws += tg;
       }
@@ -1747,11 +1869,11 @@ a { color: inherit; text-decoration-color: var(--accent); }
       var act = S.act, rs = -1;
       if (act && act.name === 'reload' && kit) {
         act.t += dt; rs = act.t / act.dur;
-        var AD = PROPS[kit.props[act.gun]];
+        var AD = thing(ch, kit.props[act.gun]);
         if (!act.done && rs >= AD.seat) { act.done = true; S.ammo[act.gun] = AD.rounds; S.kick[act.gun].v += 0.6; S.events.push({ type: 'loaded', gun: act.gun }); }
         if (rs >= 1) {
           act.queue.shift();
-          if (act.queue.length) { act.gun = act.queue[0]; act.t = 0; act.done = false; act.dur = PROPS[kit.props[act.gun]].reload * Math.sqrt(ch.L / 0.92); rs = 0; }
+          if (act.queue.length) { act.gun = act.queue[0]; act.t = 0; act.done = false; act.dur = thing(ch, kit.props[act.gun]).reload * Math.sqrt(ch.L / 0.92); rs = 0; }
           else { S.act = act = null; rs = -1; }
         }
       }
@@ -1763,12 +1885,16 @@ a { color: inherit; text-decoration-color: var(--accent); }
       if (an === 'throw') { tk = smooth(0, 0.16, q) * (1 - smooth(0.82, 1, q)); eH[0] = e * (1 - tk); if (kit && kit.props[0] === 'pistol') eP[0] = eH[0]; }
 
       var props = [], hold = [null, null];
+      // what is in the hands is behind when they move off, and goes on when they stop
+      if (LD && kit && kit.props.length && S.mode === 'ground') HD = holdOn(S, ch, st, dt, B.toW(chest), S.h + S.twist.x, heft(ch, S, 0, kit.props[0]), kit.civil ? 0 : S.aimK);
       if (kit) for (i = 0; i < kit.props.length; i++) {
         var kind = kit.props[i], rel = an === 'reload' && act.gun === i ? rs : -1, Wi = W, place, slide = 0;
         if ((kind === 'rifle' || kind === 'shotgun' || kind === 'launcher') && rel >= 0) Wi -= 0.32 * smooth(0, 0.12, rel) * (1 - smooth(0.84, 1, rel));          // muzzle dips while the hand is away
         if (kind === 'rifle' || kind === 'shotgun' || kind === 'launcher') Wi -= 0.45 * tk;
         if ((kind === 'chaingun' || kind === 'sidegun' || kind === 'flamer') && rel >= 0) Wi -= 0.5 * smooth(0, 0.15, rel) * (1 - smooth(0.8, 1, rel));          // a new belt: the muzzle goes down while it is fed in
+        if (HD && kind !== 'trolley' && kind !== 'case') Wi += within(HD.r[0], 0.12);
         place = readyPlace(kind, i, chest, u, f, Wi, S.kick[i].x, ch);
+        if (HD && kind !== 'trolley') { place.o = [place.o[0] + Math.max(within(HD.o[0], 0.07), ch.bulk ? -0.01 : -0.05), place.o[1] + within(HD.o[1], 0.09)]; place.z += within(HD.o[2], 0.07); if (kind !== 'case') place.yaw = (place.yaw || 0) - within(HD.r[1], 0.12); }
         if (kind === 'case' || kind === 'trolley') place.z = Math.max(place.z, legs[0].hip[2] + 2 * ch.thick + 0.05, ch.bulk ? chest[2] + ch.bulk.side : -1);      // what hangs from the hand hangs outside the hip, however the body leans
         if (kind === 'pistol' && rel >= 0) {
           // one-handed: the pistol comes down to the belt, the magazine drops into the holder and a fresh one is pushed home
@@ -1805,24 +1931,29 @@ a { color: inherit; text-decoration-color: var(--accent); }
           place.z = lerp(place.z, chest[2] - 0.04, bk2) - 0.08 * opn;
         }
         place = mixPlace(stowPlace(kind, i, root, u, f, chest[2]), place, eP[i]);
-        var w = propAt(kind, place.o, place.th, place.z, place.yaw, ch.bulk && ch.bulk[kind] ? ch.bulk[kind].fore : 0);
+        var w = propAt(kind, place.o, place.th, place.z, place.yaw, ch.bulk && ch.bulk[kind] ? ch.bulk[kind].fore : 0, ch);
         w.flash = S.flash[i]; w.stow = 1 - eP[i];
         if (slide) { w.magA = [w.magA[0] - w.up[0] * slide, w.magA[1] - w.up[1] * slide, w.magA[2]]; w.magB = [w.magB[0] - w.up[0] * slide, w.magB[1] - w.up[1] * slide, w.magB[2]]; }
-        if (!(S.ammo[i] > 0)) unload(w);
+        if (!(S.ammo[i] > 0)) unload(w, ch);
         props.push(w);
       }
       // hands: the right hand holds prop 0; the left holds prop 1, or the foregrip of a two-handed prop
       if (props.length) { hold[0] = props[0].grip; hold[1] = props.length > 1 ? props[1].grip : props[0].fore; }
+      // a gun longer in the front than his arms are: the other hand takes it nearer, as far out as it reaches
+      if (props.length === 1 && hold[1]) {
+        var s1 = [chest[0] - 0.04 * u[0], chest[1] - 0.04 * u[1], chest[2] - T.shoulderW], hr1 = sub(hold[1], s1), hf = props[0].dir, hb0 = dot(hr1, hf), hc = dot(hr1, hr1) - Math.pow(0.985 * (A.upper + A.lower), 2), hd2 = hb0 * hb0 - hc;
+        if (hc > 0 && hb0 > 0) { var hs = hb0 - Math.sqrt(Math.max(hd2, 0)); hold[1] = sub(hold[1], mul(hf, Math.min(hs, 0.6 * Math.max(dot(sub(hold[1], hold[0]), hf), 0)))); }
+      }
       // a shotgun's fore-end is worked back and forward between shots
       if (props.length && props[0].kind === 'shotgun' && hold[1] && S.cool > 0 && an !== 'reload') {
-        var pm = PROPS.shotgun.pump * Math.sin(Math.PI * smooth(0.12, 0.70, 1 - S.cool * kit.rate));
+        var pm = thing(ch, 'shotgun').pump * Math.sin(Math.PI * smooth(0.12, 0.70, 1 - S.cool * (thing(ch, 'shotgun').rate || kit.rate)));
         hold[1] = [hold[1][0] - props[0].dir[0] * pm, hold[1][1] - props[0].dir[1] * pm, hold[1][2] - props[0].dir[2] * pm];
       }
       if (an === 'reload' && act.gun === 0 && props.length && (props[0].kind === 'rifle' || props[0].kind === 'shotgun' || props[0].kind === 'launcher')) {
         // reloading the rifle: the off hand leaves the foregrip, takes the magazine to the pouch on the hip, comes back
         // with a fresh one, seats it and returns. Every waypoint is a live point, so it works on the move.
         var w0 = props[0], nn = w0.up, seat = w0.magB, mlen = 0.115, kq = 0, magHeld = true, hp;
-        if (PROPS[w0.kind].back && !(S.ammo[0] > 0)) seat = [seat[0] + w0.dir[0] * PROPS[w0.kind].back, seat[1] + w0.dir[1] * PROPS[w0.kind].back, seat[2] + w0.dir[2] * PROPS[w0.kind].back];      // an empty launcher is loaded at its mouth
+        var bk0 = thing(ch, w0.kind).back; if (bk0 && !(S.ammo[0] > 0)) seat = [seat[0] + w0.dir[0] * bk0, seat[1] + w0.dir[1] * bk0, seat[2] + w0.dir[2] * bk0];      // an empty launcher is loaded at its mouth
         var pouch = [root[0] + 0.10 * u[0] + 0.12 * f[0], root[1] + 0.10 * u[1] + 0.12 * f[1], root[2] - 0.16];
         var below = [seat[0] - 0.07 * nn[0], seat[1] - 0.07 * nn[1], seat[2]];
         if (rs < 0.16) { hp = lerp3(w0.fore, seat, smooth(0, 0.16, rs)); magHeld = false; }
@@ -1932,12 +2063,12 @@ a { color: inherit; text-decoration-color: var(--accent); }
           /* A person's arms. They swing further back than forward; the elbow is more bent behind than in front; going
              forward the hand comes in towards the middle, going back the elbow goes out. ao: the upper arm out to the
              side, ai: the forearm in (radians). No two swings are quite alike (S.varyNow), nor the two arms (habit). */
-          var ca2 = side > 0 ? cr : -cr, w1 = gp.moving, amp = st.arm * (1 + 0.18 * hb.arm + 0.12 * side * hb.armSide + 0.16 * vn[s + 2]);
+          var ca2 = side > 0 ? cr : -cr, w1 = gp.moving, amp = st.arm * W0.arm * (1 + 0.18 * hb.arm + 0.12 * side * hb.armSide + 0.16 * vn[s + 2]);
           th = w1 * (amp * lerp(0.40, 0.86, gp.run) * ca2 - lerp(0.06, 0.17, gp.run)) + lean * lerp(0.3, 1, gp.run) + 0.9 * S.airB - 0.6 * B.prep - 0.6 * FL * S.flinchDir
             + 0.035 * B.idle * idleNoise(S.t, B.P, 7 + 2 * s);
           el = lerp(0.24 + w1 * (0.12 + 0.13 * ca2), 1.62 - 0.33 * ca2, gp.run) + (0.14 * hb.elbow + 0.10 * side * hb.elbowSide + 0.12 * vn[4]) * (0.4 + 0.6 * gp.run)
-            + 0.3 * S.crouch + 0.4 * S.airB + 0.6 * Math.abs(FL) + 0.04 * B.idle * idleNoise(S.t, B.P, 8 + 2 * s);
-          ao = lerp(0.13 + 0.04 * ca2 * w1, 0.31 - 0.12 * ca2, gp.run) + 0.06 * hb.out; ai = lerp(0.02 + 0.10 * ca2 * w1, 0.44 + 0.36 * ca2, gp.run);
+            + 0.3 * S.crouch + 0.4 * S.airB + 0.6 * Math.abs(FL) + 0.04 * B.idle * idleNoise(S.t, B.P, 8 + 2 * s) + W0.elbow;
+          ao = lerp(0.13 + 0.04 * ca2 * w1, 0.31 - 0.12 * ca2, gp.run) + 0.06 * hb.out + W0.out; ai = lerp(0.02 + 0.10 * ca2 * w1, 0.44 + 0.36 * ca2, gp.run);
         }
         var eb = [sh[0] + Math.sin(th) * Math.cos(ao) * A.upper, sh[1] - Math.cos(th) * Math.cos(ao) * A.upper, sh[2] + side * (hu ? Math.sin(ao) * A.upper : 0.03)];
         var free = [eb[0] + Math.sin(th + el) * Math.cos(ai) * A.lower, eb[1] - Math.cos(th + el) * Math.cos(ai) * A.lower, eb[2] - side * Math.sin(ai) * A.lower];
@@ -1979,7 +2110,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
       var LK = null, hyw = tws - bt, hpt = gz, eyw = tws - bt, ept = gz;
       if (ch.human && B.om != null) {
         LK = lookTick(S, ch, inp, st, dt, { run: gp.run, moving: gp.moving, om: S.om, free: (1 - eh * S.aimK) * (1 - gA) * (an ? 0.3 : 1), from: head, target: inp.look ? B.toL(inp.look) : null });
-        hyw = tws - bt - 0.84 * tg + LK.head[0].x; hpt = gz + LK.head[1].x + 0.05 * hb.chin; eyw = tws - bt - tg + LK.eye[0]; ept = gz + LK.eye[1];
+        hyw = tws - bt - 0.84 * tg + LK.head[0].x; hpt = gz + LK.head[1].x + 0.05 * hb.chin + W0.chin; eyw = tws - bt - tg + LK.eye[0]; ept = gz + LK.eye[1];
       }
       pose.chest = chest; pose.head = head; pose.gaze = twd([Math.cos(hpt), Math.sin(hpt), 0], hyw); pose.look = twd([Math.cos(ept), Math.sin(ept), 0], eyw); pose.hside = twd([0, 0, 1], hyw);
       pose.arms = arms; pose.props = props; pose.u = u; pose.f = twd(f, tws); pose.side = twd([0, 0, 1], tws);
@@ -2529,7 +2660,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
     S.gRef.x = env.terrain(S.px, S.pz); S.gRef.v = 0; S.y = S.lastY = S.gRef.x + ch.rootHeight;
     for (var i = 0; i < S.legs.length; i++) {
       var r = ch.legs[i].rest;
-      S.legs[i] = { ball: [S.x + r[0], env.terrain(S.px + r[0] * hc - r[1] * hs, S.pz + r[0] * hs + r[1] * hc), r[1]], swing: null, alpha: 0, strike: 0, slope: 0, fwd: 0, drop: 0, refY: S.gRef.x, w: null, hd: S.h };
+      S.legs[i] = { ball: [S.x + r[0], env.terrain(S.px + r[0] * hc - r[1] * hs, S.pz + r[0] * hs + r[1] * hc), r[1]], swing: null, alpha: 0, strike: sp(0), join: null, slope: 0, fwd: 0, drop: 0, refY: S.gRef.x, w: null, hd: S.h };
     }
   }
   // stand a character somewhere in the world, facing a given way, feet on the ground there
@@ -2602,7 +2733,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
     var kit = heldKit(S, ch), props = [];
     if (kit) for (i = 0; i < kit.props.length; i++) {
       var pl = mixPlace(stowPlace(kit.props[i], i, root, u, f, chest[2]), readyPlace(kit.props[i], i, chest, u, f, 0, 0, ch), S.armed.x);
-      var w = propAt(kit.props[i], pl.o, pl.th, pl.z, pl.yaw, ch.bulk && ch.bulk[kit.props[i]] ? ch.bulk[kit.props[i]].fore : 0); w.stow = 1 - S.armed.x; if (!(S.ammo[i] > 0)) unload(w); props.push(w);
+      var w = propAt(kit.props[i], pl.o, pl.th, pl.z, pl.yaw, ch.bulk && ch.bulk[kit.props[i]] ? ch.bulk[kit.props[i]].fore : 0, ch); w.stow = 1 - S.armed.x; if (!(S.ammo[i] > 0)) unload(w, ch); props.push(w);
     }
     S.local = {
       kind: 'biped', heading: S.h, root: root, pitch: 0, lean: lean, legs: legs, crouch: 0, pack: 0, chest: chest, head: head,
@@ -2677,7 +2808,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
     var kit = heldKit(S, ch), props = [];
     if (kit) for (i = 0; i < kit.props.length; i++) {
       var pl = mixPlace(stowPlace(kit.props[i], i, root, u, f, 0), readyPlace(kit.props[i], i, chest, u, f, 0, 0, ch), S.armed.x);
-      var w = propAt(kit.props[i], pl.o, pl.th, pl.z, pl.yaw, ch.bulk && ch.bulk[kit.props[i]] ? ch.bulk[kit.props[i]].fore : 0); w.stow = 1 - S.armed.x; if (!(S.ammo[i] > 0)) unload(w); props.push(w);
+      var w = propAt(kit.props[i], pl.o, pl.th, pl.z, pl.yaw, ch.bulk && ch.bulk[kit.props[i]] ? ch.bulk[kit.props[i]].fore : 0, ch); w.stow = 1 - S.armed.x; if (!(S.ammo[i] > 0)) unload(w, ch); props.push(w);
     }
     S.x = root[0]; S.y = root[1]; S.lastY = S.y;
     var wr = l2w(S.ladFrame, [root[0], 0, 0]); S.px = wr[0]; S.pz = wr[2];
@@ -2779,7 +2910,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
     var kit = heldKit(S, ch), props = [];
     if (kit) for (i = 0; i < kit.props.length; i++) {
       var pl = mixPlace(stowPlace(kit.props[i], i, root, u, f, 0), readyPlace(kit.props[i], i, chest, u, f, 0, 0, ch), S.armed.x);
-      var w = propAt(kit.props[i], pl.o, pl.th, pl.z, pl.yaw, ch.bulk && ch.bulk[kit.props[i]] ? ch.bulk[kit.props[i]].fore : 0); w.stow = 1 - S.armed.x; if (!(S.ammo[i] > 0)) unload(w); props.push(w);
+      var w = propAt(kit.props[i], pl.o, pl.th, pl.z, pl.yaw, ch.bulk && ch.bulk[kit.props[i]] ? ch.bulk[kit.props[i]].fore : 0, ch); w.stow = 1 - S.armed.x; if (!(S.ammo[i] > 0)) unload(w, ch); props.push(w);
     }
     S.local = { kind: 'biped', heading: S.h, root: root, pitch: 0, lean: pit, legs: legs, crouch: 0, pack: 0, chest: chest, head: head,
       gaze: [Math.cos(0.25 * tread), Math.sin(0.25 * tread), 0], arms: arms, u: u, f: f, props: props, swim: true };
@@ -3318,8 +3449,8 @@ a { color: inherit; text-decoration-color: var(--accent); }
         });
         pose.props = (b.props || []).map(function (bp, k) {
           var w;
-          if (R.P['w' + k + 'S']) { var s0 = pt('w' + k + 'S'), m0 = pt('w' + k + 'M'); w = propAt(bp.kind, s0, Math.atan2(m0[1] - s0[1], m0[0] - s0[0]), s0[2]); }
-          else { var pl = stowPlace(bp.kind, k, r, u, f, c[2]); w = propAt(bp.kind, pl.o, pl.th, pl.z); w.stow = 1; }
+          if (R.P['w' + k + 'S']) { var s0 = pt('w' + k + 'S'), m0 = pt('w' + k + 'M'); w = propAt(bp.kind, s0, Math.atan2(m0[1] - s0[1], m0[0] - s0[0]), s0[2], 0, 0, ch); }
+          else { var pl = stowPlace(bp.kind, k, r, u, f, c[2]); w = propAt(bp.kind, pl.o, pl.th, pl.z, 0, 0, ch); w.stow = 1; }
           return w;
         });
       } else {
@@ -3393,7 +3524,14 @@ a { color: inherit; text-decoration-color: var(--accent); }
   function stand(S, ch, env) { S.rag = null; S.fall = null; S.shove = null; S.lost = null; S.fetch = null; leaveLadder(S, ch, env); }
 
   var api;                                       // what this file hands out: fall.js adds itself to it
+  // st.ease (0..1): how much of the breaks in a part's speed is taken out at the end (js/ease.js)
   function step(S, ch, inp, st, env, dt) {
+    S.now = (S.now || 0) + dt; if (S.raw) { S.pose = S.raw; S.raw = null; }
+    var ev0 = S.events.length, p = move(S, ch, inp, st, env, dt);
+    if (st.ease > 0 && api.soften && !S.inner) { S.raw = S.pose; p = S.pose = api.soften(S, ch, dt, st.ease, ev0); }
+    return p;
+  }
+  function move(S, ch, inp, st, env, dt) {
     if (ch.own) { ch.own(S, ch, inp, st, env, dt); return S.pose; }      // a body with a way of its own to go (js/wings.js)
     if (S.mode === 'fall' || S.mode === 'rise') { api.fall.step(S, ch, inp, st, env, dt); return S.pose; }
     if (S.mode === 'soar') { api.soar.step(S, ch, inp, st, env, dt); return S.pose; }      // (on wings: js/winged.js)
@@ -3435,8 +3573,9 @@ a { color: inherit; text-decoration-color: var(--accent); }
   api = {
     G: G, CHARACTERS: CHARACTERS, createState: createState, setSeed: setSeed, step: step, enterLadder: enterLadder, leaveLadder: leaveLadder, stand: stand, place: place, enterSwim: enterSwim, leaveSwim: leaveSwim, enterFly: enterFly, leaveFly: leaveFly, grabLedge: grabLedge, mountUp: mountUp, dismount: dismount,
     // the numeric kernel on its own, for the ports in other languages to be checked against
+    manner: manner, MANNERS: MANNERS, thing: thing,
     kernel: { clamp: clamp, lerp: lerp, frac: frac, smooth: smooth, decay: decay, spring: spring, ease: ease, idleNoise: idleNoise, idlePeriod: idlePeriod, gaitParams: gaitParams, reachChain: reachChain }, frameOf: frameOf, l2w: l2w, w2l: w2l, wrapPi: wrapPi,
-    blendPose: blendPose, bulk: bulk, ik2: ik2, PROPS: PROPS, KITS: KITS, kitFits: kitFits, kitsOf: kitsOf, CRATE: CRATE, PUNCH: PUNCH, SWINGS: SWINGS, lob: lob, startReload: startReload, LAD_PH: LAD_PH, LAD_DUTY: LAD_DUTY, idlePeriod: idlePeriod
+    eased: function (f) { api.soften = f; }, blendPose: blendPose, bulk: bulk, ik2: ik2, PROPS: PROPS, KITS: KITS, kitFits: kitFits, kitsOf: kitsOf, CRATE: CRATE, PUNCH: PUNCH, SWINGS: SWINGS, lob: lob, startReload: startReload, LAD_PH: LAD_PH, LAD_DUTY: LAD_DUTY, idlePeriod: idlePeriod
   };
   return api;
 });
@@ -4406,6 +4545,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
       if (st.life) { st = {}; for (k0 in o.style) st[k0] = o.style[k0]; st.life = 0; }
       var S = M.createState(ch, env), y0 = null;
       if (o.seed) M.setSeed(S, o.seed);
+      if (o.manner && M.manner) M.manner(S, o.manner, o.much);      // whom it walks like, and how much
       var inp = { speed: 0, crouch: 0, aim: null, fire: false, armed: o.armed !== false, jump: false, die: null, hit: null, heading: null, reload: false, kit: null };
       function step(dt) { if (o.aimAt) inp.aim = o.aimAt(S); M.step(S, ch, inp, st, env, dt); S.events.length = 0; if (o.each) o.each(S.pose, S); }
       function run(sec) { for (var n = Math.round(sec / DT), i = 0; i < n; i++) step(DT); }
@@ -5674,10 +5814,11 @@ a { color: inherit; text-decoration-color: var(--accent); }
       o[HEAD] = p.head.slice(); return o;
     }
     function down(S, ch, env, b) {
+      if (S.raw) { S.pose = S.raw; S.raw = null; }      // (from where the rules have him, not from where he is drawn)
       var p0 = S.pose, dt = 1 / 240, m = massOf(ch, b), g = ch.L / 0.92, i, k;
       // one short step more shows how fast each part is going
       var a = points(p0), props = (p0.props || []).map(function (w) { return { o: w.o.slice(), m: w.muzzle.slice() }; }), ev = S.events.length, was = S.asked || {}, one = { speed: S.v, kit: S.kit, armed: ch.id === 'soldier' }; ['steer', 'heading', 'dir', 'crouch', 'aim', 'look', 'guard', 'armed', 'kit'].forEach(function (k) { if (was.inp && was.inp[k] != null) one[k] = was.inp[k]; }); S.shove = null;
-      M.step(S, ch, one, was.st || { bounce: 1, stride: 1, arm: 1, lean: 1, step: 1, snap: 0.3 }, env, dt); S.events.length = ev;
+      M.step(S, ch, one, Object.assign({}, was.st || { bounce: 1, stride: 1, arm: 1, lean: 1, step: 1, snap: 0.3 }, { ease: 0 }), env, dt); S.events.length = ev;
       var p = S.pose, c = points(p), F = { P: [], B: [], t: 0, still: 0, asleep: false, m: m, g: g, out: !!b.out, frame: { ox: 0, px: 0, pz: 0, c: 1, s: 0, h: 0 }, tone: 1, met: 0, h0: S.h, rods: [], worn: [], rest: {}, hurt: b.at || 'chest', seed: 0, slick: 1, then: b.up != null && b.up !== false ? Object.assign({ after: b.up === true ? 0.6 : +b.up }, b.rise || {}) : null };
       for (i = 0; i < N0; i++) { var v = mul(sub(c[i], a[i]), 1 / dt), l = len(v); if (l > 9) v = mul(v, 9 / l); F.P.push({ p: grain3(c[i]), q: c[i].slice(), v: grain3(v), m: SHARE[i] * m, w: 1 / (SHARE[i] * m), r: ROUND[i] * g, mu: GRIP[i], part: PART[i], on: 0, off: 9, hard: 0 }); }
       function bone(x, y) { F.B.push([x, y, len(sub(c[x], c[y]))]); }
@@ -5695,7 +5836,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
       (p.props || []).forEach(function (w, k) {
         if (w.stow > 0.5) { F.worn.push({ w: w, l: inside(fr, w, p.chest) }); return; }
         var was = props[k] || { o: w.o, m: w.muzzle }, vo = mul(sub(w.o, was.o), 1 / dt), vm = mul(sub(w.muzzle, was.m), 1 / dt), lim = function (v) { var l = len(v); return l > 3 ? mul(v, 3 / l) : v; };
-        F.rods.push({ kind: w.kind, L: len(sub(w.muzzle, w.o)) || 0.3, up: w.up ? w.up.slice() : Y, a: { p: grain3(w.o), q: w.o.slice(), v: grain3(lim(vo)), r: 0.035 * g, m: 1.6, w: 1 / 1.6, mu: 0.4, part: 'gun', on: 0, off: 9 }, b: { p: grain3(w.muzzle), q: w.muzzle.slice(), v: grain3(lim(vm)), r: 0.03 * g, m: 1.4, w: 1 / 1.4, mu: 0.4, part: 'gun', on: 0, off: 9 }, tw: k });
+        F.rods.push({ kind: w.kind, own: M.thing(ch, w.kind), L: len(sub(w.muzzle, w.o)) || 0.3, up: w.up ? w.up.slice() : Y, a: { p: grain3(w.o), q: w.o.slice(), v: grain3(lim(vo)), r: 0.035 * g, m: 1.6, w: 1 / 1.6, mu: 0.4, part: 'gun', on: 0, off: 9 }, b: { p: grain3(w.muzzle), q: w.muzzle.slice(), v: grain3(lim(vm)), r: 0.03 * g, m: 1.4, w: 1 / 1.4, mu: 0.4, part: 'gun', on: 0, off: 9 }, tw: k });
       });
       S.mode = 'fall'; S.fall = F; S.jump = null; S.lad = null; S.v = 0; S.om = 0; S.kv = [0, 0]; S.act = null; S.carry = null; S.item = null; S.shove = null;
       S.events.push({ type: 'die' });
@@ -5934,7 +6075,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
       by[1] += Math.max(env.terrain(a[0], a[2]) + 0.03 - a[1], 0); a = add(w.magB, by); by[1] += Math.max(env.terrain(a[0], a[2]) + 0.03 - a[1], 0); if (need > 0 || by[1] > 0) for (k in w) if (Array.isArray(w[k]) && w[k].length === 3 && k !== 'dir' && k !== 'up') w[k] = add(w[k], by); return w;
     }
     function propNow(r) {
-      var D = M.PROPS[r.kind], o = r.a.p, d = unit(sub(r.b.p, o)), n = r.up; function pt(a) { return a ? add(add(o, mul(d, a[0])), mul(n, a[1])) : null; }
+      var D = r.own || M.PROPS[r.kind], o = r.a.p, d = unit(sub(r.b.p, o)), n = r.up; function pt(a) { return a ? add(add(o, mul(d, a[0])), mul(n, a[1])) : null; }
       return { kind: r.kind, o: o.slice(), muzzle: pt([D.len, 0]), body: pt([D.body, 0]), grip: pt(D.grip), gripLow: pt(D.gripLow), fore: pt(D.fore), magA: pt(D.magA), magB: pt(D.magB), dir: d, up: n.slice(), flash: 0, stow: 0 };
     }
 
@@ -6144,8 +6285,8 @@ a { color: inherit; text-decoration-color: var(--accent); }
       var d = sub(at, w.pose.legs[R.stand.f].ankle); M.place(w, ch, env, w.px + d[0], w.pz + d[2], h); for (i = 0; i < 24; i++) M.step(w, ch, one, st, env, 1 / 60); w.events.length = 0; w.t = S.t; return w;
     }
     // another of him, to go on by itself; and back into the first
-    function self(S) { var skip = { fall: 1, pose: 1, local: 1, events: 1, asked: 1, stats: 1, breath: 1, lost: 1, fetch: 1, shove: 1, wear: 1, wings: 1, air: 1, soar: 1 }, w = {}, k; for (k in S) if (S.hasOwnProperty(k) && !skip[k]) w[k] = copy(S[k]); w.events = []; w.pose = w.local = w.stats = w.fall = w.shove = w.lost = w.fetch = null; return w; }
-    function take(S, w) { var ev = S.events, br = S.breath, t = S.t, k; for (k in w) if (w.hasOwnProperty(k)) S[k] = w[k]; S.events = ev; S.breath = br; S.t = t; }
+    function self(S) { var skip = { fall: 1, pose: 1, local: 1, events: 1, asked: 1, stats: 1, breath: 1, lost: 1, fetch: 1, shove: 1, wear: 1, wings: 1, air: 1, soar: 1, eased: 1, raw: 1 }, w = {}, k; for (k in S) if (S.hasOwnProperty(k) && !skip[k]) w[k] = copy(S[k]); w.events = []; w.pose = w.local = w.stats = w.fall = w.shove = w.lost = w.fetch = null; w.inner = true; return w; }      // (inner: his standing self, whose pose is not the one that is eased)
+    function take(S, w) { var ev = S.events, br = S.breath, t = S.t, k; for (k in w) if (w.hasOwnProperty(k) && k !== 'inner') S[k] = w[k]; S.events = ev; S.breath = br; S.t = t; }
     function calm(inp, R) { var o = { speed: 0, kit: inp.kit }; if (inp.armed != null) o.armed = inp.armed; if (inp.look) o.look = inp.look; if (R.bare) o.armed = false; return o; }
 
     // ------------------------------------------------------------ begin
@@ -6434,6 +6575,215 @@ a { color: inherit; text-decoration-color: var(--accent); }
 
     var out = { mind: mind, before: before, aim: aim, foot: foot, after: after, style: style, DRY: DRY }; M.stumble = out; return out;
   };
+});
+
+// Copyright 2026 Daniel Sandner. Licensed under the Apache License, Version 2.0 (see LICENSE). SPDX-License-Identifier: Apache-2.0
+/* CLIo Motion - easing: a filter for the last bit of jerk
+   A body in the core moves by rules that are exact: a foot stops where it lands, a hand is on what it holds, a leg is no longer
+   than it is. Where one rule takes over from another, a part can change its speed from one step to the next. Flesh does not. This
+   filter leaves a movement alone as long as it is smooth, however quick it is: nothing is late, nothing is rounded off. Where the
+   speed of a part breaks - much more than it has been changing just before - the part goes on as it was going, and what
+   that puts it beside its place wears off within a tenth of a second.
+
+     var Ease = ClioEase(ClioMotion);      // it adds itself to the core; from then on
+     style.ease = 1                        // 0 (or nothing): the movement as the rules have it; up to 1: with all breaks taken out
+   S.pose is then the eased one, and S.raw the other.
+
+   What must not be softened is not: a foot that stands stands, a hand stays on what it holds, and blows, shots and falls keep their
+   snap (in part). The idea of carrying a jump on as an offset that wears off, in place of blending two movements, is David
+   Bollo's inertialization (Gears of War, 2018); here nobody has to say where the jump is.                                          */
+(function (root, make) { if (typeof module === 'object' && module.exports) module.exports = make(); else root.ClioEase = make(); })(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+  function clamp(x, a, b) { return x < a ? a : x > b ? b : x; }
+  function add(a, b) { return [a[0] + b[0], a[1] + b[1], a[2] + b[2]]; }
+  function sub(a, b) { return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; }
+  function mul(a, k) { return [a[0] * k, a[1] * k, a[2] * k]; }
+  function dot(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
+  function cross(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
+  function len(a) { return Math.sqrt(dot(a, a)); }
+  function unit(a) { var l = len(a); return l > 1e-9 ? mul(a, 1 / l) : [0, 1, 0]; }
+  function finite(p) { return isFinite(p[0]) && isFinite(p[1]) && isFinite(p[2]); }
+
+  // an offset e that wears off, with its speed d: a spring that does not swing, worked out exactly, so that long steps do no harm
+  function settle(q, w, dt) { var x = Math.exp(-w * dt), i, c; for (i = 0; i < 3; i++) { c = q.d[i] + w * q.e[i]; q.e[i] = (q.e[i] + c * dt) * x; q.d[i] = c * x - w * q.e[i]; } }
+
+  // how much of a break is let through, by what happened: a blow is a blow
+  var SNAP = { fire: 0.85, hit: 0.6, knock: 0.6, thud: 0.5, die: 0.6, strike: 0.5, punch: 0.5, trip: 0.3, slip: 0.3, impact: 0.4, jump: 0.3 };
+  /* One point. floor: how much its speed (m/s, or radians a second for a direction) may always change in a step of 1/120 s; from
+     there it is three times what it has been changing by lately. w: how fast what is left beside its place wears off. */
+  function part(E, key, x, dt, floor, w, snap, k) {
+    var q = E.at[key];
+    if (!finite(x)) return x;
+    if (!q || q.n !== E.n - 1) { E.at[key] = { x: x, v: null, m: 0, e: [0, 0, 0], d: [0, 0, 0], n: E.n }; return x; }
+    var v = mul(sub(x, q.x), 1 / dt), i; q.n = E.n; q.x = x;
+    if (!q.v) { q.v = v; return x; }
+    var a = sub(v, q.v), l = len(a), lim = (floor + 3 * q.m) * 120 * dt; q.v = v;
+    if (l > lim) { var out = k * (1 - snap) * (1 - lim / l); for (i = 0; i < 3; i++) q.d[i] -= a[i] * out; }
+    q.m += (Math.min(l, lim) / (120 * dt) - q.m) * (1 - Math.exp(-14 * dt));
+    // what is beside its place comes back to it, neither swinging nor dragging
+    settle(q, w, dt);
+    return add(x, q.e);
+  }
+  function way(E, key, d, dt, floor, w, snap, k) { return d ? unit(part(E, key, d, dt, floor, w, snap, k)) : d; }
+
+  /* The same for the way a part lies: a quaternion (x y z w) in the frame of what it hangs from. floor in radians a second. For
+     whoever turns a pose into bones (js/model.js): there the elbow goes round a thick chest and the hand round a grip, and both can
+     change their mind. Called once a picture and not once a step; the time in between is taken from S.now. */
+  function qmul(a, b) { return [a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0], a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3], a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]]; }
+  function log(q) { var s = q[3] < 0 ? -1 : 1, l = Math.sqrt(q[0] * q[0] + q[1] * q[1] + q[2] * q[2]), a = 2 * Math.atan2(l, s * q[3]), f = l > 1e-9 ? s * a / l : 2 * s; return [q[0] * f, q[1] * f, q[2] * f]; }
+  function exp(v) { var a = len(v), f = a > 1e-9 ? Math.sin(a / 2) / a : 0.5; return [v[0] * f, v[1] * f, v[2] * f, Math.cos(a / 2)]; }
+  function turn(S, key, q, floor) {
+    var E = S.eased, T = E && (E.turns || (E.turns = {})), p, dt, v, a, l, lim, i, w = 20, out; if (!E || S.now == null || !(E.k > 0)) return q; p = T[key]; dt = p ? S.now - p.t : 0;
+    if (!p || dt > 0.1 || dt < -1e-9) { T[key] = { q: q, t: S.now, v: null, m: 0, e: [0, 0, 0], d: [0, 0, 0], out: q }; return q; } if (dt < 1e-9) return p.out;
+    v = mul(log(qmul(q, [-p.q[0], -p.q[1], -p.q[2], p.q[3]])), 1 / dt); p.q = q; p.t = S.now; if (!p.v) { p.v = v; return (p.out = q); }
+    a = sub(v, p.v); l = len(a); p.v = v; lim = (floor + 3 * p.m) * 120 * dt; if (l > lim) { out = E.k * (1 - (l * dt > 0.25 ? 0 : 0.5) * (E.snap || 0)) * (1 - lim / l);      // (a part that turns over at once has not been struck: it was the rule that turned over)
+      for (i = 0; i < 3; i++) p.d[i] -= a[i] * out; }
+    p.m += (Math.min(l, lim) / (120 * dt) - p.m) * (1 - Math.exp(-14 * dt)); settle(p, w, dt);
+    l = len(p.e); if (l > 2.6) { p.e = mul(p.e, 2.6 / l); } return (p.out = qmul(exp(p.e), q));
+  }
+
+  return function (M) {
+    var DIRS = { gaze: 1, look: 1, hside: 1, u: 1, f: 1, dir: 1, axis: 1, up: 1, side: 1, t1: 1, t2: 1, hu: 1, cu: 1, across: 1 }, PTS = ['o', 'muzzle', 'body', 'grip', 'gripLow', 'fore', 'magA', 'magB'];
+    function step(S, ch, dt, k, ev0) {      // ev0: how many events there were before this step
+      var P = S.pose, E = S.eased || (S.eased = { at: {}, n: 0, root: null }), snap = 0, i, j, o = {}, q; k = clamp(k, 0, 1); if (!P || !P.root) return P;
+      for (i = ev0 || 0; i < S.events.length; i++) snap = Math.max(snap, SNAP[S.events[i].type] || 0); E.k = k; E.snap = Math.max(snap, (E.snap || 0) * Math.exp(-dt / 0.03));
+      E.n++; if (E.root && len(sub(P.root, E.root)) > 0.6 * (ch.L || 1) + 40 * dt) E.n += 2; E.root = P.root;      // (put somewhere else: that is no movement)
+      for (q in P) o[q] = P[q];
+      var W = 20, shift = {};
+      function pt(key, x, floor, w, s) { return x ? part(E, key, x, dt, floor, w || W, s == null ? snap : s, k) : x; }
+      function dir(key, x, floor) { return way(E, key, x, dt, floor, W, snap, k); }
+      if (P.legs) o.legs = P.legs.map(function (l, i) {
+        var r = {}, n, st = l.planted && P.down == null, w = st ? 70 : W, f = st ? 2.2 : 0.16, s = st ? 0 : snap; for (n in l) r[n] = l[n];
+        for (n in r) if (n !== 'target' && Array.isArray(l[n]) && l[n].length === 3 && typeof l[n][0] === 'number') r[n] = /^(ankle|heel|toe|ball|foot|tip)$/.test(n) ? pt(n + i, l[n], f, w, s) : DIRS[n] ? dir(n + i, l[n], 0.15) : pt(n + i, l[n], n === 'hip' ? 0.06 : 0.10);      // (a foot that lands stops: that is as it should be)
+        return r;
+      });
+      // a body that is not a person's: every point of it by itself
+      if (P.kind !== 'biped') { for (q in P) if (q !== 'legs' && q !== 'size') o[q] = all(q, P[q], q); return o; }
+      function all(key, x, name) {
+        if (Array.isArray(x)) return x.length === 3 && typeof x[0] === 'number' ? DIRS[name] ? dir(key, x, 0.15) : pt(key, x, 0.06) : typeof x[0] === 'number' ? x : x.map(function (y, i) { return all(key + '.' + i, y, name); });
+        if (x && typeof x === 'object') { var r = {}, n; for (n in x) r[n] = n === 'size' || n === 'target' ? x[n] : all(key + '.' + n, x[n], n); return r; }
+        return x;
+      }
+      o.root = pt('root', P.root, 0.05); if (P.chest) o.chest = pt('chest', P.chest, 0.06); if (P.head) o.head = pt('head', P.head, 0.06);
+      ['u', 'hu', 'cu', 'side', 'f', 'gaze', 'look', 'hside', 'axis', 'up'].forEach(function (n) { if (Array.isArray(P[n]) && P[n].length === 3) o[n] = dir(n, P[n], n === 'look' ? 1.0 : 0.15); });
+      // what is held moves as one piece, and the hands that are on it go with it
+      var held = []; if (P.props) o.props = P.props.map(function (p, i) {
+        var g = pt('grip' + i + p.kind, p.grip, 0.10), d = dir('dir' + i + p.kind, p.dir, 0.3), u = way(E, 'up' + i + p.kind, p.up, dt, 0.3, W, snap, k), r = {}, n;
+        u = unit(sub(u, mul(d, dot(u, d)))); var s0 = cross(p.dir, p.up), s1 = cross(d, u), map = function (x) { var y = sub(x, p.grip); return add(g, add(add(mul(d, dot(y, p.dir)), mul(u, dot(y, p.up))), mul(s1, dot(y, s0)))); };
+        for (n in p) r[n] = p[n]; PTS.forEach(function (e) { if (p[e]) r[e] = map(p[e]); }); r.dir = d; r.up = u; held.push({ p: p, map: map }); return r;
+      });
+      if (P.carry && P.carry.c) { var c = P.carry, cf = dir('carryF', c.f, 0.3), cu = dir('carryU', c.u, 0.3), cc = pt('carry', c.c, 0.10); cu = unit(sub(cu, mul(cf, dot(cu, cf)))); var cs = cross(cf, cu); if (dot(cs, c.side) < 0) cs = mul(cs, -1); o.carry = {}; for (q in c) o.carry[q] = c[q]; o.carry.c = cc; o.carry.f = cf; o.carry.u = cu; o.carry.side = cs;
+        held.push({ box: c, map: function (x) { var y = sub(x, c.c); return add(cc, add(add(mul(cf, dot(y, c.f)), mul(cu, dot(y, c.u))), mul(cs, dot(y, c.side)))); } }); }
+      if (P.arms) o.arms = P.arms.map(function (a, i) {
+        var r = {}, n, h, on = 0, m = null; for (n in a) r[n] = a[n]; r.shoulder = pt('sh' + i, a.shoulder, 0.08); r.elbow = pt('el' + i, a.elbow, 0.12); h = pt('ha' + i, a.hand, 0.12);
+        held.forEach(function (q) { var d = 1e9; if (q.box) { var y = sub(a.hand, q.box.c); d = Math.abs(Math.abs(dot(y, q.box.side)) - q.box.size.w / 2) + Math.max(0, Math.abs(dot(y, q.box.f)) - q.box.size.d / 2) + Math.max(0, Math.abs(dot(y, q.box.u)) - q.box.size.h / 2); } else [q.p.grip, i ? q.p.fore : null].concat(i ? [q.p.magB] : []).forEach(function (g) { if (g) d = Math.min(d, len(sub(a.hand, g))); }); var w = 1 - clamp((d - 0.03) / 0.09, 0, 1); if (w > on) { on = w; m = q.map(a.hand); } });
+        if (on > 0) h = add(mul(h, 1 - on), mul(m, on)); r.hand = h; shift[i] = sub(h, a.hand); return r;
+      });
+      if (P.item && P.item.c && shift[P.item.hand]) { o.item = {}; for (q in P.item) o.item[q] = P.item[q]; o.item.c = add(P.item.c, shift[P.item.hand]); }
+      return o;
+    }
+    M.eased(step); M.easeTurn = turn; return { step: step, turn: turn };
+  };
+});
+
+// Copyright 2026 Daniel Sandner. Licensed under the Apache License, Version 2.0 (see LICENSE). SPDX-License-Identifier: Apache-2.0
+/* CLIo Motion and CLIo Rig - somebody else's gun in a character's hands
+   A model of a weapon says nothing about how it is held: it may be a metre long or two, lie along any axis, and point either way. This
+   looks at its outline from the side, as a person would: which way is thin, which way is up, at which end nothing hangs down
+   (there the shot comes out), where the grip sticks down behind the trigger, whether there is a stock behind that, a magazine
+   before it, and what the other hand can take hold of.
+
+     var Thing = ClioThing, t = Thing.read(pos, idx, o);        // corners (x y z ...) and faces of the model, in its own measure
+     o (all optional): like 'rifle' | 'shotgun' | 'pistol' | 'chaingun' | 'launcher'; len: metres from end to end; mass: kg; flip: the other
+        end is the muzzle; muzzle: [x, y, z] the way it points; up: [x, y, z] and thin: [x, y, z] where they are not to be guessed; grip, fore: [along, up] in shares of its length
+     t { like, len, scale, mass, com, grip, gripLow, fore, magA, magB, body, m: [16], sure, seen }
+        m: from the model's own coordinates to the core's for a thing (x along it from its rear end, y up, z to its right; metres)
+     ch.things[t.like] = Thing.numbers(t);                      // from then on the character holds it by its own grip, and feels its weight
+   Everything it finds can be said instead. How it goes about it is in the comments; tried on five guns out of image-to-3D services
+   and on the built-in ones (js/test/thing_test.js).                                                                             */
+(function (root, make) { if (typeof module === 'object' && module.exports) module.exports = make(); else root.ClioThing = make(); })(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+  // what each kind is by itself: its length, what a cubic metre of its outline weighs (hollow, as guns are), how far the hands are apart
+  var KINDS = { pistol: { len: 0.26, dense: 1500, least: 0.6, most: 3 }, rifle: { len: 0.80, dense: 900, least: 2.2, most: 11, reach: 0.30 }, shotgun: { len: 0.92, dense: 900, least: 2.5, most: 11, reach: 0.34 }, chaingun: { len: 1.05, dense: 900, least: 8, most: 40, reach: 0.32 }, launcher: { len: 0.98, dense: 500, least: 4, most: 20, reach: 0.20 } };
+  var NX = 240;
+  function clamp(x, a, b) { return x < a ? a : x > b ? b : x; }
+  function median(a) { a = a.slice().sort(function (x, y) { return x - y; }); return a.length ? a[a.length >> 1] : 0; }
+
+  function read(pos, idx, o) {
+    o = o || {}; var n = pos.length / 3, lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9], i, k; for (i = 0; i < pos.length; i++) { k = i % 3; if (pos[i] < lo[k]) lo[k] = pos[i]; if (pos[i] > hi[k]) hi[k] = pos[i]; }
+    var ext = [hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]], up, thin, along;
+    // glTF has y up, and so have the services. A gun is thinnest from side to side; lying flat, it is thinnest upwards
+    if (o.thin) thin = axis(o.thin); else { thin = ext[0] < ext[2] ? 0 : 2; if (!o.up && ext[1] < 0.6 * ext[thin]) thin = 1; }
+    if (o.up) up = axis(o.up); else up = thin !== 1 ? 1 : ext[0] < ext[2] ? 0 : 2; if (o.muzzle) { along = axis(o.muzzle); if (along === up) up = along === 1 ? 2 : 1; thin = 3 - along - up; } along = 3 - thin - up; var su = o.up && o.up[up] < 0 ? -1 : 1;
+
+    // its outline from the side, in squares, 240 along it
+    var L = ext[along], H = ext[up], cell = Math.max(L, H) / NX, W = Math.ceil(L / cell) + 1, V = Math.ceil(H / cell) + 1, map = new Uint8Array(W * V), near = new Float32Array(W * V).fill(1e9), far = new Float32Array(W * V).fill(-1e9);
+    for (i = 0; i < idx.length; i += 3) {
+      var a = 3 * idx[i], b = 3 * idx[i + 1], c = 3 * idx[i + 2], ax = (pos[a + along] - lo[along]) / cell, ay = (pos[a + up] - lo[up]) / cell, bx = (pos[b + along] - lo[along]) / cell, by = (pos[b + up] - lo[up]) / cell, cx = (pos[c + along] - lo[along]) / cell, cy = (pos[c + up] - lo[up]) / cell, z0 = Math.min(pos[a + thin], pos[b + thin], pos[c + thin]), z1 = Math.max(pos[a + thin], pos[b + thin], pos[c + thin]);
+      var x0 = Math.floor(Math.min(ax, bx, cx)), x1 = Math.floor(Math.max(ax, bx, cx)), y0 = Math.floor(Math.min(ay, by, cy)), y1 = Math.floor(Math.max(ay, by, cy)), d = (bx - ax) * (cy - ay) - (cx - ax) * (by - ay), e = d < 0 ? -1 : 1, x, y;
+      for (y = y0; y <= y1; y++) for (x = x0; x <= x1; x++) {
+        if ((x1 > x0 || y1 > y0) && Math.abs(d) > 1e-9) { var px = x + 0.5, py = y + 0.5; if (e * ((bx - ax) * (py - ay) - (by - ay) * (px - ax)) < -0.5 * (Math.abs(bx - ax) + Math.abs(by - ay)) || e * ((cx - bx) * (py - by) - (cy - by) * (px - bx)) < -0.5 * (Math.abs(cx - bx) + Math.abs(cy - by)) || e * ((ax - cx) * (py - cy) - (ay - cy) * (px - cx)) < -0.5 * (Math.abs(ax - cx) + Math.abs(ay - cy))) continue; }
+        k = y * W + x; map[k] = 1; if (z0 < near[k]) near[k] = z0; if (z1 > far[k]) far[k] = z1;
+      }
+    }
+    // seen with the muzzle to the right and the top up
+    function at(x, y) { return x >= 0 && y >= 0 && x < W && y < V && map[(su < 0 ? V - 1 - y : y) * W + x] === 1; }
+    function cols(front) {
+      var C = []; for (var x = 0; x < W; x++) { var xx = front > 0 ? x : W - 1 - x, t = -1, b = -1, m = 0, y; for (y = 0; y < V; y++) if (at(xx, y)) { if (b < 0) b = y; t = y; m++; } C.push({ top: t, bot: b, n: m }); } return C;
+    }
+    /* Which end is the muzzle? Where nothing hangs down: the grip and the stock are at the other. Each end's lowest point counts, and
+       on which side of the middle most of what lies low is. */
+    var A = cols(1), e1 = ends(A, 0.10), low = 0, ln = 0; A.forEach(function (q, x) { for (var y = 0; y < 0.42 * V; y++) if (at(x, y)) { low += x; ln++; } });
+    var front = (e1[1].bot - e1[0].bot) / V + 1.2 * (0.5 - (ln ? low / ln / W : 0.5)) >= 0 ? 1 : -1, sure = Math.abs((e1[1].bot - e1[0].bot) / V + 1.2 * (0.5 - (ln ? low / ln / W : 0.5))); if (o.muzzle) { front = o.muzzle[along] < 0 ? -1 : 1; sure = 1; } if (o.flip) front = -front;
+    var C = cols(front), has = function (x, y) { return at(front > 0 ? x : W - 1 - x, y); };
+    function ends(Q, share) { var w = Math.max(2, Math.round(share * W)), f = function (a) { a = a.filter(function (q) { return q.n; }); return { top: median(a.map(function (q) { return q.top; })), bot: median(a.map(function (q) { return q.bot; })) }; }; return [f(Q.slice(0, w)), f(Q.slice(W - w))]; }
+
+    // the bore: the middle of what is there at the muzzle. The underside: where the body ends below, over its front half
+    var mz = ends(C, 0.05)[1], bore = 0.5 * (mz.top + mz.bot), topLine = median(C.filter(function (q) { return q.n; }).map(function (q) { return q.top; })), under = median(C.slice(Math.round(0.45 * W)).filter(function (q) { return q.n; }).map(function (q) { return q.bot; }));
+    /* What hangs down: seen level by level from the top, each piece that comes loose from the body below it, as far down as it goes. A trigger
+       guard that joins two of them for a moment does not end them; something wide that is hung on below (a silencer on a chain) does. */
+    function runsAt(y) { var R = [], s0 = -1, x; for (x = 0; x <= W; x++) { var on = x < W && has(x, y); if (on && s0 < 0) s0 = x; if (!on && s0 >= 0) { if (x - s0 >= 0.012 * W) R.push([s0, x - 1]); s0 = -1; } } return R; }
+    function meet(p, r) { return Math.min(p[1], r[1]) - Math.max(p[0], r[0]) + 1; }
+    var many = 0.36 * W, hung = [], live = [], over = [], y0, all;
+    for (y0 = V - 1; y0 >= -1; y0--) {
+      all = y0 < 0 ? [] : runsAt(y0); var taken = [];
+      live = live.filter(function (h) {
+        var to = null, wide1 = null; all.forEach(function (r) { var m = meet(h.last, r); if (m <= 0 || taken.indexOf(r) >= 0) return; if (r[1] - r[0] < many) { if (!to || m > meet(h.last, to)) to = r; } else wide1 = r; });
+        if (to) { h.last = to; h.run.push([y0, to[0], to[1]]); h.lost = 0; taken.push(to); return true; } if (wide1 && ++h.lost < 0.07 * V) return true; hung.push(h); return false;
+      });
+      all.forEach(function (r) { if (r[1] - r[0] >= many || taken.indexOf(r) >= 0 || !over.some(function (q) { return meet(q, r) > 0; })) return; live.push({ last: r, run: [[y0, r[0], r[1]]], lost: 0 }); }); over = all;
+    }
+    // each begins where it is no longer much wider than it is for the most part: a stock may run straight into the grip
+    hung = hung.map(function (h) {
+      var R = h.run, k0 = 0, i; for (i = 1; i < R.length - 6; i++) if (R[i][1] - R[i - 1][1] > 0.08 * W && R[i - 1][1] < 0.08 * W) R = R.slice(i); var lower = R.slice(Math.floor(0.4 * R.length)), w0 = median(lower.map(function (r) { return r[2] - r[1] + 1; })); while (k0 < R.length - 1 && R[k0][2] - R[k0][1] + 1 > 1.5 * w0) k0++; R = R.slice(k0);
+      return { top: R[0][0], bot: R[R.length - 1][0], tall: R[0][0] - R[R.length - 1][0] + 1, wide: w0, from: Math.min.apply(null, R.map(function (r) { return r[1]; })), mid: function (y) { var b = R[0]; R.forEach(function (r) { if (Math.abs(r[0] - y) < Math.abs(b[0] - y)) b = r; }); return 0.5 * (b[1] + b[2]); }, run: R };
+    }).filter(function (h) { return h.tall > 0.04 * W && h.wide > 0.028 * W; }).sort(function (p, q) { return p.mid(p.top) - q.mid(q.top); });
+    // the grip is the one furthest back; what is at the very end, with something longer before it, is the toe of a stock
+    var grip = null; hung.some(function (h, i) { if (h.from < 0.08 * W && hung.slice(i + 1).some(function (q) { return q.tall > h.tall && q.mid(q.top) < 0.62 * W; })) return false; grip = h; return true; });
+    if (!grip) { var gx = 0.27 * W; grip = { top: under, bot: under - 0.15 * W, tall: 0.15 * W, wide: 0.06 * W, run: [[under, gx - 0.03 * W, gx + 0.03 * W]], mid: function () { return gx; } }; }
+    var tall = grip.tall, g1 = grip.top - 0.36 * tall, g2 = grip.top - 0.75 * tall, m1 = grip.mid(g1), m2 = grip.mid(g2);
+    // a stock: something behind the grip that has the body above it
+    var rear = 0; for (rear = 0; rear < W; rear++) if (C[rear].n && C[rear].top > 0.5 * V) break; var stock = (m1 - rear) / W, wide, solid = 0, across = 0, sx = 0, sy = 0, q;
+    for (q = 0; q < map.length; q++) if (map[q]) { var th = Math.max(0, far[q] - near[q]); solid++; across += th; var qx = q % W, qy = Math.floor(q / W); sx += th * ((front > 0 ? qx : W - 1 - qx) + 0.5); sy += th * ((su < 0 ? V - 1 - qy : qy) + 0.5); } wide = across / Math.max(solid, 1);
+    var like = o.like || (stock < 0.20 ? 'pistol' : 'rifle'), K = KINDS[like] || KINDS.rifle, len = o.len || K.len, long = like === 'pistol' ? W - rear : W, s = len / (long * cell), px1 = function (x) { return (x + 0.5 - (like === 'pistol' ? rear : 0)) * cell * s; }, py1 = function (y) { return (y + 0.5 - bore) * cell * s; };
+    // a hand is no broader than it is, however long the grip or whatever hangs on it
+    tall = Math.min(tall, 0.115 / (cell * s)); g1 = grip.top - 0.36 * tall; g2 = grip.top - 0.75 * tall; m1 = grip.mid(g1); m2 = grip.mid(g2);
+    var mass = o.mass || clamp(across * cell * cell * s * s * s * K.dense, K.least, K.most), com = across > 0 ? [px1(sx / across - 0.5), py1(sy / across - 0.5)] : [0.45 * len, 0];
+    // a magazine: the next thing that hangs down before the grip
+    var mg = like === 'pistol' ? null : hung.filter(function (h) { return h.mid(h.top) > m1 + 0.03 * W && h !== grip && h.tall > 0.35 * tall; })[0] || null, mx = mg ? mg.mid(mg.top) : m1 + (like === 'pistol' ? 0 : 0.14 * W), mt = mg ? mg.top : like === 'pistol' ? grip.top : under, mb = mg ? mg.bot : mt - 0.5 * tall, mx2 = mg ? mg.mid(mg.bot) : mx - 0.02 * W, mw = mg ? Math.max.apply(null, mg.run.map(function (r) { return r[2]; })) : 0;
+    /* The other hand: as far ahead of the first as is comfortable, but clear of the magazine and not past the end; it takes the thing from below. */
+    var fore = null; if (like !== 'pistol') { var fx = m1 + K.reach / (cell * s), lim = Math.round(0.90 * W), xg; if (mg && fx < mw + 0.05 / (cell * s)) fx = mw + 0.05 / (cell * s); fx = Math.min(fx, lim); var bs = [], fi; for (fi = Math.round(fx - 0.03 * W); fi <= fx + 0.03 * W; fi++) if (C[clamp(fi, 0, W - 1)].n) bs.push(C[clamp(fi, 0, W - 1)].bot); fore = [px1(fx), py1(median(bs)) + 0.012]; }
+    var t = { like: like, len: len, scale: s, mass: Math.round(100 * mass) / 100, com: com, grip: o.grip ? [o.grip[0] * len, o.grip[1] * len] : [px1(m1), py1(g1)], gripLow: [px1(m2), py1(g2)], fore: o.fore ? [o.fore[0] * len, o.fore[1] * len] : fore, magA: [px1(mx), py1(mt)], magB: [px1(mx2), py1(mb)], body: 0.6 * len, wide: wide * s, high: H * s, stock: stock, sure: sure, seen: { map: map, W: W, V: V, cell: cell * s } };
+    // from the model's own coordinates
+    var m = new Array(16).fill(0), ca = front > 0 ? 1 : -1; m[4 * along] = ca * s; m[4 * up + 1] = su * s; var hand = det(along, up, thin) * ca * su; m[4 * thin + 2] = hand * s; m[15] = 1;
+    m[12] = -ca * s * (front > 0 ? lo[along] : hi[along]) - (like === 'pistol' ? rear * cell * s : 0); m[13] = -su * s * (su > 0 ? lo[up] : hi[up]) - (bore) * cell * s; m[14] = -hand * s * (lo[thin] + hi[thin]) / 2; t.m = m; return t;
+  }
+  function axis(v) { var a = v.map(Math.abs); return a[0] >= a[1] && a[0] >= a[2] ? 0 : a[1] >= a[2] ? 1 : 2; }
+  // the third axis so that nothing comes out a mirror image: along, up, side as x, y, z (right-handed)
+  function det(a, b, c) { return (a - b) * (b - c) * (c - a) / 2 > 0 ? 1 : -1; }
+  // what the core wants to know of it (core.js, ch.things)
+  function numbers(t) { return { len: t.len, body: t.body, grip: t.grip, gripLow: t.gripLow, fore: t.fore, magA: t.magA, magB: t.magB, mass: t.mass, feed: 0, com: t.com }; }
+  return { read: read, numbers: numbers, KINDS: KINDS };
 });
 
 // Copyright 2026 Daniel Sandner. Licensed under the Apache License, Version 2.0 (see LICENSE). SPDX-License-Identifier: Apache-2.0
@@ -6808,10 +7158,16 @@ a { color: inherit; text-decoration-color: var(--accent); }
     var hold = holds(pose, { onLedge: !!(S && S.mode === 'ledge') }), act = S && S.act, run = S && S.stats ? S.stats.run || 0 : 0, v = S ? S.v || 0 : 0, out = [], k, i;
     var guard = S && S.guard ? clamp(S.guard.x, 0, 1) : 0, air = S ? S.airB || 0 : 0, hit = S && S.flinch ? clamp(2.2 * Math.abs(S.flinch.x), 0, 1) : 0, moving = clamp(v / 1.2, 0, 1); life = life || 0;
     for (k = 0; k < 2; k++) {
-      var q = hold[k], own = H.own[k], free = 1 - q.hold, want = SHAPES.ease, speed = 9, kind = '', I = H.idle[k];
+      var q = hold[k], own = H.own[k];
+      // taking hold and letting go take a moment: the palm comes to a thing as the hand gets there, and leaves it by degrees
+      if (act && act.name === 'take' && act.got == null && !(q.hold > 0) && (act.hand === k || act.hand < 0 && !k)) q = { kind: ITEM[act.kind] || 'pinch', hold: smooth(0.45, 1, act.hop ? act.r : act.t / act.tc), thumb: [0, 1, 0] };
+      var A = H.at || (H.at = [{ x: 0, v: 0, q: null }, { x: 0, v: 0, q: null }]), at = A[k]; if (first || !at.q) { at.x = q.hold; at.v = 0; } if (q.hold > 0 || !at.q) at.q = { kind: q.kind, hold: q.hold, thumb: q.thumb };
+      if (dt > 0) { var nh = Math.max(1, Math.ceil(dt * 120 - 0.01)), hh = dt / nh; while (nh-- > 0) { at.v += (900 * (q.hold - at.x) - 60 * at.v) * hh; at.x += at.v * hh; } at.x = clamp(at.x, 0, 1); } if (at.x < 1e-3 && !(q.hold > 0)) { at.x = 0; at.v = 0; }
+      q = { kind: q.hold > 0 ? q.kind : at.x > 0 ? at.q.kind : '', hold: at.x, thumb: q.hold > 0 ? q.thumb : at.q.thumb };
+      var free = 1 - q.hold, want = SHAPES.ease, speed = 9, kind = '', I = H.idle[k];
       // at ease: some people's hands are more closed than others'; a runner's half close, one more than another; a walker's lag behind the arm
       want = blend(want, SHAPES.loose, clamp(0.16 * H.close + run * (0.75 + 0.35 * H.runs), -0.3, 1.1));
-      want = blend(want, SHAPES.fist, clamp(run * (H.runs - 0.55), 0, 0.4));
+      want = blend(want, SHAPES.fist, clamp(run * (H.runs - 0.55), 0, 0.4)); if (S && S.manner) want = blend(want, SHAPES.fist, 0.8 * S.manner.fist * (1 - 0.4 * run));
       if (S && !pose.down) { var lag = 0.07 * moving * (1 - 0.5 * run) * Math.sin(2 * Math.PI * (S.phase + 0.5 * k) + 0.9); for (i = 0; i < 12; i++) want[i] += lag; }
       for (i = 0; i < 4; i++) { want[3 * i] += 0.05 * own[i]; want[3 * i + 1] += 0.07 * own[i]; }
       // restless hands: each finger drifts by itself; now and then a hand closes and opens, the thumb rubs the finger, the fingers drum, or the hand is stretched
@@ -7364,7 +7720,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
     }
 
     // ------------------------------------------------------------ a person in the air
-    function self(S) { function copy(o) { if (Array.isArray(o)) return o.map(copy); if (o && typeof o === 'object') { var r = {}, k; for (k in o) r[k] = copy(o[k]); return r; } return o; } var skip = { pose: 1, local: 1, events: 1, asked: 1, stats: 1, breath: 1, wear: 1, wings: 1, air: 1, soar: 1 }, w = {}, k; for (k in S) if (S.hasOwnProperty(k) && !skip[k]) w[k] = copy(S[k]); w.events = []; w.pose = w.local = w.stats = null; return w; }
+    function self(S) { function copy(o) { if (Array.isArray(o)) return o.map(copy); if (o && typeof o === 'object') { var r = {}, k; for (k in o) r[k] = copy(o[k]); return r; } return o; } var skip = { pose: 1, local: 1, events: 1, asked: 1, stats: 1, breath: 1, wear: 1, wings: 1, air: 1, soar: 1, eased: 1, raw: 1 }, w = {}, k; for (k in S) if (S.hasOwnProperty(k) && !skip[k]) w[k] = copy(S[k]); w.inner = true; w.events = []; w.pose = w.local = w.stats = null; return w; }
     // between two poses a bone is a little short: the knees and elbows are put where they belong
     function between(a, b, t, ch) {
       var o = M.blendPose(Object.assign({}, a, { props: null }), b, t); ['u', 'cu', 'hu', 'f', 'side', 'gaze', 'look', 'hside'].forEach(function (k) { if (o[k]) o[k] = unit(o[k]); }); o.legs.forEach(function (l, i) { var j = M.ik2(l.hip, l.ankle, ch.legs[i].upper, ch.legs[i].lower, sub(l.knee, mix(l.hip, l.ankle, 0.5))); l.knee = j.mid; }); o.arms.forEach(function (r) { r.elbow = M.ik2(r.shoulder, r.hand, ch.arms.upper, ch.arms.lower, sub(r.elbow, mix(r.shoulder, r.hand, 0.5))).mid; }); o.props = b.props; return o;
@@ -7789,7 +8145,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
      .pose(pose, S)    each node's move from the rest pose: { q: [quaternions x y z w], t: [places] }, in the character's axes and metres
      .matrices(moves)  each node's matrix in the file's own world, the body in place there (its forward is the file's)
      .matrices(moves, frame)      the same in the world of the pose: frame 'world' (the core's axes, the file's metres)
-     .bake(clips, o)   the .glb again with these clips in it: model.bake(model.record(GaitBake(...), { seed: 7 }))
+     .bake(clips, o)   the .glb again with these clips in it: model.bake(model.record(GaitBake(...), { seed: 7, manner: 'trained man', much: 1 }))
    Hands at rest are as restless as S.lifeNow says (1 if unsaid; give it st.life): js/hands.js */
 (function (root, factory) { if (typeof module === 'object' && module.exports) module.exports = factory(require('./hands.js'), require('./fingers.js'), require('./creature.js')); else root.ClioModel = factory(root.ClioHands, root.ClioFingers, root.ClioCreature); })(typeof self !== 'undefined' ? self : this, function (Hands, Fingers, Creature) {
   'use strict';
@@ -8046,7 +8402,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
       ch.L = base.L + fit.foot.ah - bl.foot.ah; ch.rootHeight = base.rootHeight + fit.foot.ah - bl.foot.ah; ch.thick = fit.thick; if (fit.hull) ch.hull = fit.hull;
       if (fit.deep) {      // how thick the chest and how broad the hips are, for what is held in front of them and beside them
         var band = function (a, lo, hi) { var m = 0; a.forEach(function (x, i) { var y = fit.wideFrom + (i + 0.5) / a.length * (fit.wideTo - fit.wideFrom); if (y > lo && y < hi) m = Math.max(m, x); }); return m; };
-        M.bulk(ch, { front: band(fit.deep.front, fit.torso - 0.32, fit.torso), wide: band(fit.wide, fit.torso - 0.32, fit.torso - 0.04), hip: band(fit.wide, -0.30, 0.10), arm: fit.armR, top: fit.shoulderTop });
+        M.bulk(ch, ch.broad = { front: band(fit.deep.front, fit.torso - 0.32, fit.torso), wide: band(fit.wide, fit.torso - 0.32, fit.torso - 0.04), hip: band(fit.wide, -0.30, 0.10), arm: fit.armR, top: fit.shoulderTop });
       }
 
       var model = {
@@ -8234,7 +8590,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
             if (dot(flat, kf) < 0) flat = mul(flat, -1); flat = fl > 0.02 ? unit(mix(kf, unit(flat), smooth(0.1, 0.4, fl)), kf) : kf;
             // lying down there is no level to go by: the foot lies across the hinge of the knee
             var fs = L.across && pose.down ? unit(mix(unit(off(L.across, fd)), [-flat[2], 0, flat[0]], calm)) : [-flat[2], 0, flat[0]], td = unit(sub(L.toe, L.ball)), qf = frame(fd, fs), qt = frame(td, fs);
-            set[l.foot] = qmul(qf, R0['f' + k]); if (l.toe != null) set[l.toe] = qmul(dot(td, fd) > 0.2 ? qt : qf, R0['f' + k]);
+            set[l.foot] = qmul(qf, R0['f' + k]); if (l.toe != null) { set[l.toe] = qmul(dot(td, fd) > 0.2 ? qt : qf, R0['f' + k]); if (S && S.eased && M.easeTurn) set[l.toe] = qmul(set[l.foot], M.easeTurn(S, 't' + k, qmul(qinv(set[l.foot]), set[l.toe]), 0.8)); }
           } else set[l.foot] = set[l.lower];
         }
         // what is not set follows what it hangs from; places are worked out from the hips down
@@ -8299,26 +8655,35 @@ a { color: inherit; text-decoration-color: var(--accent); }
             }
             return x;
           }
+          /* An arm all but straight has no hinge to go by, and what is worked out for it can turn over from one moment to the next. An
+             upper arm does not: it goes round its own length no faster than so many radians a second. */
+          var RL = S && S.eased && M.easeTurn && S.now != null ? S.eased.roll || (S.eased.roll = [null, null]) : null, was1 = RL && RL[k], gone = was1 ? S.now - was1.t : 1, roll = RL && gone < 0.1 && gone > -1e-9 && S.eased.k > 0 ? function (h, d) {
+            var p = unit(off(turn(top, was1.h), d), h), an = Math.atan2(dot(cross(p, h), d), dot(p, h)), mx = 16 * gone; if (Math.abs(an) <= mx) return h; return turn(about(d, an < 0 ? -mx : mx), p);
+          } : null;
           for (var pass = 0; pass < (reach0 ? 5 : 1); pass++) {
             var two = M.ik2(sh0, hand, lu, lw, sub(el, mix(sh0, hand, 0.5)));
             du = unit(sub(two.mid, sh0)); df = unit(sub(two.end, two.mid));
             // the hinge of the elbow: from the bend itself; for an arm nearly straight, from the way an arm in that direction bends
             var hx = cross(du, df), bent = len(hx), be = hang(du, ct, cf); hin = unit(cross(du, be));
             if (bent > 0.02) hin = unit(mix(hin, mul(hx, 1 / bent), smooth(0.08, 0.4, bent)), hin);
+            if (roll) hin = roll(hin, du);
             /* the forearm turns the palm. The more level it is, the more the thumb is on top; hanging, the palm is turned a little
                back; and round something held, the thumb lies along it. The skin shares the turn between the forearm and the hand */
             q2 = qmul(frame(df, hin), qinv(R0['al' + k])); var level = smooth(0.25, 0.8, len(off(df, ct))), thumb0 = cross(hin, df);
-            pro = towards(ct) * level - sg * 0.35 * (1 - level) * (1 - h);
+            pro = towards(ct) * level - sg * (0.35 + 0.40 * (S && S.manner ? S.manner.fist : 0)) * (1 - level) * (1 - h);
             if (hh.thumb && h > 0) pro = lerp(pro, towards(hh.thumb), h * smooth(0.15, 0.5, len(off(unit(hh.thumb), df))));
             qw = qmul(about(df, pro), q2);
             if (reach0 && pass < 4) hand = mix(hand, mix(loose, sub(held, turn(qmul(qw, about(across, F19[18])), add(mul(a.along, reach0[0] * a.palmLen), mul(a.palm, reach0[1] * a.palmLen)))), h), pass ? 0.65 : 1);
           }
+          if (RL && (!was1 || gone > 0 || !roll)) RL[k] = { t: S.now, h: turn(qinv(top), hin) };
           function towards(d) { var e = off(d, df), l = len(e); return l > 1e-6 ? clamp(Math.atan2(dot(cross(thumb0, e), df), dot(thumb0, e)), -1.5, 1.5) : 0; }
           set[a.upper] = qmul(frame(du, hin), qinv(R0['au' + k]));
           set[a.lower] = qmul(about(df, 0.5 * pro), q2);
           var wv = S && calm > 0 ? Math.sin(2 * PI * (S.phase + 0.5 * k) + 0.6) * 0.10 * (1 - h) * clamp((S.v || 0) / 1.2, 0, 1) * calm : 0;
           // the wrist: loose, it trails the swing of the arm
           set[a.hand] = qmul(qw, about(across, F19[18] + wv));
+          // where the elbow or the grip has changed its mind, that is taken gently (js/ease.js)
+          if (S && S.eased && M.easeTurn) { var tq = qinv(top); set[a.upper] = qmul(top, M.easeTurn(S, 'u' + k, qmul(tq, set[a.upper]), 0.5)); set[a.lower] = qmul(top, M.easeTurn(S, 'l' + k, qmul(tq, set[a.lower]), 0.6)); set[a.hand] = qmul(top, M.easeTurn(S, 'h' + k, qmul(tq, set[a.hand]), 0.8)); }
           // leant on: the palm on the ground, the fingers forward
           if (ap.press) set[a.hand] = slerp(set[a.hand], qmul(frame(unit(off(ap.press.way, ap.press.up)), mul(ap.press.up, -1)), qinv(frame(a.along, a.palm))), ap.press.on);
           a.fingers.forEach(function (f, fi) {
@@ -8795,6 +9160,9 @@ var StageFilm = function (a) {
     up: { set: { seed: 7, speed: 1.3, n: 1, kit: 'hands', slow: false, close: false, blow: { push: 240, from: 'front', at: 'chest', out: false, up: true, way: '', pace: 1 } }, cam: [0.95, 0.12], f: { shot: 'stage', turn: 'sway', secs: 9, act: 'knock', head: 'Down, and up again', sub: 'How he gets up follows from how he fell.' } },
     wings: { set: { seed: 7, speed: 2.4, n: 1, kit: 'hands', slow: false, close: false, wear: 'feathers', high: 0.7 }, cam: [0.62, 0.06], f: { shot: 'stage', turn: 'sway', secs: 12, act: 'soar', head: 'Wings, worked out live', sub: 'They fold on the back and open to leave the ground.' } },
     trip: { set: { seed: 8, speed: 2.4, n: 1, kit: 'hands', slow: false, close: false, way: 'things', heed: 0, blow: { push: 220, from: 'front', at: 'chest', out: false, up: true, way: '', pace: 1.1 } }, cam: [1.05, 0.12], f: { shot: 'stage', turn: 'sway', secs: 13, act: 'none', head: 'He never looks down', sub: 'What he trips over, and how, is worked out live.' } },
+    walks: { set: { seed: 7, speed: 1.4, n: 1, kit: 'hands', slow: false, close: false }, cam: [0.42, 0.05], f: { shot: 'walks', turn: 'still', secs: 8, act: 'none', head: 'Same bones, another walk', sub: 'Hips, shoulders and width of step: a few numbers.' } },
+    weight: { set: { seed: 7, speed: 1.3, n: 1, kit: 'heavy', slow: false, close: false }, cam: [0.58, 0.05], f: { shot: 'weight', turn: 'still', secs: 8, act: 'none', head: 'A heavy gun is heavy', sub: 'The body stands against what it carries.' } },
+    arms: { set: { seed: 7, speed: 0, n: 1, kit: 'arms', slow: false, close: false }, cam: [0.80, 0.06], f: { shot: 'stage', turn: 'sway', secs: 9, act: 'fire', head: 'Up, on, and down again', sub: 'A heavy gun swings past what it is aimed at.' } },
     slip: { set: { seed: 3, speed: 1.5, n: 1, kit: 'hands', slow: false, close: false, way: 'wet', heed: 0, blow: { push: 220, from: 'front', at: 'chest', out: false, up: true, way: '', pace: 1.1 } }, cam: [1.05, 0.12], f: { shot: 'stage', turn: 'sway', secs: 10, act: 'none', head: 'Mind the ice', sub: 'The floor holds less than the step asks of it.' } }
   };
   var f = { on: false, shot: 'stage', shape: '4:5', secs: 8, loop: true, turn: 'still', title: 'lab', ground: 'light', act: 'none', head: '', sub: '', source: true, sound: true }, over = $('over'), og = over.getContext('2d'), at = null, busy = null, made = null, idea = 'stage', spare = document.createElement('canvas').getContext('2d');
@@ -8819,7 +9187,7 @@ var StageFilm = function (a) {
     if (o.head || o.sub) { var c = rgb(p.air).map(function (x) { return Math.round(255 * x); }).join(','), y0 = o.top - 130, q = wide ? g.createRadialGradient(0, s.h, 0, 0, s.h, 0.62 * s.w) : g.createLinearGradient(0, y0, 0, o.top + 60); q.addColorStop(wide ? 1 : 0, 'rgba(' + c + ',0)'); q.addColorStop(wide ? 0 : 1, 'rgba(' + c + ',.86)'); if (wide) q.addColorStop(0.55, 'rgba(' + c + ',.7)'); g.fillStyle = q; if (wide) g.fillRect(0, 0, 0.62 * s.w, s.h); else g.fillRect(0, y0, s.w, s.h - y0); }
     if (a.set.close && f.title !== 'none') { var c1 = rgb(p.air).map(function (x) { return Math.round(255 * x); }).join(','), q1 = g.createLinearGradient(0, 0, 0, b[1] + 230); [[0, 0.98], [0.55, 0.88], [1, 0]].forEach(function (e) { q1.addColorStop(e[0], 'rgba(' + c1 + ',' + e[1] + ')'); }); g.fillStyle = q1; g.fillRect(0, 0, s.w, b[1] + 230); }
     var cols = panels();
-    if (f.shot === 'life') {
+    if (pair()) {
       var mid = (cols[0].x + cols[0].w) * s.w; g.fillStyle = ink; g.globalAlpha = 0.28; g.fillRect(mid - 1.5, wide ? 0 : o.fig[1] - 10, 3, wide ? s.h : o.fig[3] - o.fig[1] + 74); g.globalAlpha = 1; g.textAlign = 'center'; g.font = '700 46px ' + DISPLAY;
       cols.forEach(function (q, n) { g.fillStyle = n ? '#' + p.accent : ink; g.fillText(q.label, (q.x + q.w / 2) * s.w, wide ? b[3] : o.fig[3] + 48); });
     }
@@ -8838,9 +9206,15 @@ var StageFilm = function (a) {
   // ------------------------------------------------------------- the picture
   function sweep(u) { return 0.5 - 0.5 * Math.max(-1, Math.min(1, 1.22 * Math.cos(2 * Math.PI * u))); }
   function shot() { return f.shot === 'skin' && !a.model() ? 'stage' : f.shot; }
+  var NAMED = { man: 'A man', woman: 'A woman', 'trained man': 'A trained man', 'trained woman': 'A trained woman' };
+  // two of them side by side, that differ in one thing
+  function pair() { var q = shot(); return q === 'life' || q === 'walks' || q === 'weight'; }
   function panels() {
-    if (shot() !== 'life') return [{ x: 0, w: 1, life: null }];
-    var s = SHAPES[f.shape], x0 = s.w > s.h && (f.head.trim() || f.sub.trim()) ? 0.40 : 0, w = (1 - x0) / 2; return [{ x: x0, w: w, life: 0, label: 'Life off' }, { x: x0 + w, w: w, life: a.set.life || 1, label: 'Life on' }];
+    if (!pair()) return [{ x: 0, w: 1, life: null }];
+    var s = SHAPES[f.shape], x0 = s.w > s.h && (f.head.trim() || f.sub.trim()) ? 0.40 : 0, w = (1 - x0) / 2, q = shot(), who = a.set.manner; function one(n, o) { o.x = x0 + n * w; o.w = w; if (o.life === undefined) o.life = null; return o; }
+    if (q === 'walks') return [one(0, { who: who ? '' : 'woman', label: who ? 'Anybody' : NAMED.woman }), one(1, { who: who || 'man', label: NAMED[who || 'man'] })];
+    if (q === 'weight') return [one(0, { heavy: 0, label: 'Weighs nothing' }), one(1, { heavy: a.set.heavy || 1, label: 'Weighs what it weighs' })];
+    return [one(0, { life: 0, label: 'Life off' }), one(1, { life: a.set.life || 1, label: 'Life on' })];
   }
   // o: the layout; q: the panel; c: what the camera looks at
   function reach(who, c, yaw, pit, hw, hh) {
@@ -8849,7 +9223,7 @@ var StageFilm = function (a) {
   }
   function view(o, q, c, u, D) {
     var s = SHAPES[f.shape], set = a.set, n = set.n, sc = a.scale(), tl = a.tall(), pw = q.w * s.w, x0 = Math.max(o.fig[0], q.x * s.w), x1 = Math.min(o.fig[2], (q.x + q.w) * s.w), h = o.fig[3] - o.fig[1];
-    var tall = set.close ? 0.62 : 2.02 * tl, wide = set.close ? 0.5 : a.long() ? 1.12 * a.long() * (Math.abs(Math.sin(a.cam.yaw)) + 0.45 * Math.abs(Math.cos(a.cam.yaw))) : (1.24 + 0.11 * set.speed) * tl, span = f.act === 'soar' ? a.span() : 0, yaw = a.cam.yaw + (f.turn === 'sway' ? (n > 1 ? 0.2 : 0.32) * Math.sin(2 * Math.PI * u) : f.turn === 'round' ? 2 * Math.PI * u : 0), near = a.cam.dist / (n > 6 ? 9 : n > 1 ? 5.6 : 3.6); if (span) { tall = Math.max(tall, 0.62 * span); wide = Math.max(wide, 0.92 * span * Math.abs(Math.cos(yaw)) + 0.45 * span * Math.abs(Math.sin(yaw))); near = 1; }
+    var tall = set.close ? 0.62 : 2.02 * tl, wide = set.close ? 0.5 : a.long() ? 1.12 * a.long() * (Math.abs(Math.sin(a.cam.yaw)) + 0.45 * Math.abs(Math.cos(a.cam.yaw))) : (1.24 + 0.11 * set.speed + (a.armed() ? 0.5 * Math.abs(Math.sin(a.cam.yaw)) : 0)) * tl, span = f.act === 'soar' ? a.span() : 0, yaw = a.cam.yaw + (f.turn === 'sway' ? (n > 1 ? 0.2 : 0.32) * Math.sin(2 * Math.PI * u) : f.turn === 'round' ? 2 * Math.PI * u : 0), near = a.cam.dist / (n > 6 ? 9 : n > 1 ? 5.6 : 3.6); if (span) { tall = Math.max(tall, 0.62 * span); wide = Math.max(wide, 0.92 * span * Math.abs(Math.cos(yaw)) + 0.45 * span * Math.abs(Math.sin(yaw))); near = 1; }
     if (typeof D !== 'number') D = n > 1 && !set.close ? reach(D, c, yaw, a.cam.pit, (x1 - x0) / s.h, h / s.h) : sc * Math.max(tall / (h / s.h), wide / ((x1 - x0) / s.h)) / (2 * T);
     if (o.ask) return D; D *= near;
     return a.viewFrom(c, D, yaw, a.cam.pit, pw / s.h, (x0 + x1 - 2 * q.x * s.w) / pw - 1, 1 - (o.fig[1] + o.fig[3]) / s.h);
@@ -8867,9 +9241,10 @@ var StageFilm = function (a) {
 
   // ------------------------------------------------------------- on the page, before the film is made
   function place() { var st = a.cv.parentElement, s = SHAPES[f.shape], w = st.clientWidth, h = st.clientHeight, k = Math.min((w - 16) / s.w, (h - 16) / s.h), W = Math.round(s.w * k), H = Math.round(s.h * k); [a.cv, over].forEach(function (c) { c.style.width = W + 'px'; c.style.height = H + 'px'; c.style.left = Math.round((w - W) / 2) + 'px'; c.style.top = Math.round((h - H) / 2) + 'px'; }); return [W, H]; }
+  var paired = '';
   function live() {
-    var q = place(), dpr = Math.min(window.devicePixelRatio || 1, 2), W = Math.round(q[0] * dpr), H = Math.round(q[1] * dpr), u = performance.now() / 1000 / f.secs % 1, two = shot() === 'life'; if (W < 8) return;
-    if (two !== !!a.second()) a.second(two ? a.troupe(0) : null);
+    var q = place(), dpr = Math.min(window.devicePixelRatio || 1, 2), W = Math.round(q[0] * dpr), H = Math.round(q[1] * dpr), u = performance.now() / 1000 / f.secs % 1, two = pair(), ps = two && panels(), as = two ? shot() + ps[1].who : ''; if (W < 8) return;
+    if (as !== paired || two !== !!a.second()) { paired = as; if (two) { a.recast(); a.first().other = ps[1]; a.as(a.first()); a.second(a.troupe(ps[0].life, ps[0])); } else a.second(null); }
     var tr = a.second(), ws = two ? [a.grab(tr), a.grab(a.first())] : [a.grab(a.first())];
     if (!at || at.length !== ws.length) at = ws.map(middle); ws.forEach(function (w, i) { var m = middle(w); at[i] = at[i].map(function (x, e) { return Math.abs(m[e] - x) > 3 ? m[e] : e === 0 && !a.set.close ? m[e] : x + (m[e] - x) * 0.12; }); });
     picture(ws, at, ws.map(function () { return 1; }), u, W, H); if (over.width !== W || over.height !== H) { over.width = W; over.height = H; } og.setTransform(1, 0, 0, 1, 0, 0); og.clearRect(0, 0, W, H); write(og, W, H, u);
@@ -8895,9 +9270,9 @@ var StageFilm = function (a) {
     var ps = panels(), want = Math.round(f.secs * FPS), seam = Math.round((a.set.speed > 0 ? 1.0 : 0.8) * FPS), dt = (a.set.slow ? 0.25 : 1) / FPS, act = a.set.slow && f.act !== 'knock' ? 'none' : f.act, fades = f.loop && (act === 'knock' || act === 'soar' || a.set.way || !(a.flat() && a.set.steer === 0)), exact = f.loop && !fades, logs = [], step = dt / Math.sqrt(a.scale()), free = exact && act === 'none' ? Math.round(1.2 * FPS) : 0, all = [], N = 0, i, k, n;
     if (act === 'take' && a.set.speed > 0) act = 'none';
     var slack = Math.max(0.15 * want, 0.45 / dt); seam = Math.round(Math.min(seam * (a.set.slow ? 2 : 1), 0.4 * want)); var len = exact ? Math.ceil(want + slack) + seam + free + 4 : want + (fades ? 15 : 0) + 1, ev = {}; function on(sec, g) { ev[Math.round(sec * FPS)] = g; }
-    if (act === 'take') { on(1.1, function (t) { a.lay(t, 0); }); on(Math.max(3.4, 0.62 * f.secs - 0.3), a.putBack); } if (act === 'punch') on(1.1, a.box3); if (act === 'jump') on(1.1, function (t) { t.once.jump = true; }); if (act === 'hit') on(1.1, function (t) { t.once.hit = { impulse: [-1.0, 0, 1.3] }; }); if (act === 'soar') { on(1.0, function (t) { a.flight(t, false); }); if (f.secs > 7) on(f.secs - 3.4, function (t) { a.flight(t, true); }); } if (act === 'knock') on(a.set.slow ? 0.12 * f.secs : 1.2, function (t) { a.blow(t); });
+    if (act === 'take') { on(1.1, function (t) { a.lay(t, 0); }); on(Math.max(3.4, 0.62 * f.secs - 0.3), a.putBack); } if (act === 'punch') on(1.1, a.box3); if (act === 'jump') on(1.1, function (t) { t.once.jump = true; }); if (act === 'hit') on(1.1, function (t) { t.once.hit = { impulse: [-1.0, 0, 1.3] }; }); if (act === 'soar') { on(1.0, function (t) { a.flight(t, false); }); if (f.secs > 7) on(f.secs - 3.4, function (t) { a.flight(t, true); }); } if (act === 'fire') { on(1.0, function (t) { t.aimT = f.secs > 6 ? 4.4 : 2.6; }); on(2.0, function (t) { t.fireT = 0.9; }); if (f.secs > 6) on(4.0, function (t) { t.fireT = 0.7; }); } if (act === 'knock') on(a.set.slow ? 0.12 * f.secs : 1.2, function (t) { a.blow(t); });
     for (k = 0; k < ps.length; k++) {
-      var t = a.troupe(ps[k].life), fr = []; if (act === 'take') a.lay(t, 0, true);
+      var t = a.troupe(ps[k].life, ps[k]), fr = []; if (act === 'take') a.lay(t, 0, true);
       for (i = 0; i < (a.set.way ? 1 : 4) * FPS; i++) { a.run(t, 1 / FPS); if (i % 40 === 39) { await rest(); if (stop()) return null; } }
       t.log = []; t.clock = 0; t.cast.forEach(function (c) { c.up = null; }); logs.push(t.log);
       for (i = 0; i < len; i++) { if (ev[i]) ev[i](t); a.run(t, dt); fr.push(a.grab(t)); if (i % 12 === 0) { tell('Moving', (k + i / len) / ps.length); await rest(); if (stop()) return null; } }
@@ -8925,7 +9300,7 @@ var StageFilm = function (a) {
     var ps = panels(), o = layout(spare), s = SHAPES[f.shape], m = a.model(), list = []; S.panels.forEach(function (p, k) { p.cues.forEach(function (e) {
       var j = Math.min(S.N - 1, Math.round(e.t * FPS)), v = view(o, ps[k], p.eyes[j], j / S.N, p.far), q = e.at, M4 = v.vp, x = M4[0] * q[0] + M4[4] * q[1] + M4[8] * q[2] + M4[12], w = M4[3] * q[0] + M4[7] * q[1] + M4[11] * q[2] + M4[15]; e.x = +((2 * (ps[k].x + ps[k].w * (0.5 + 0.5 * x / w)) - 1)).toFixed(3); e.far = +w.toFixed(3); ['t', 'down', 'speed'].forEach(function (z) { if (e[z] != null) e[z] = +e[z].toFixed(4); }); e.at = q.map(function (z) { return +z.toFixed(3); }); list.push(e); }); });
     return { format: 'clio-cues', version: 1, film: { idea: idea, shape: f.shape, shot: shot(), head: f.head, slow: a.set.slow ? 4 : 1, speed: a.set.speed, seed: a.set.seed, land: a.heard().film.land, fps: FPS, frames: S.N, seconds: S.N / FPS, loops: S.exact }, model: a.heard().model,
-      panels: ps.map(function (q) { return { x: q.x, w: q.w, life: q.life }; }), cues: list.sort(function (p, q) { return p.t - q.t; }), sweep: shot() === 'skin' ? Array.from({ length: S.N }, function (_, i) { return +sweep(i / S.N).toFixed(4); }) : null };
+      panels: ps.map(function (q) { return { x: q.x, w: q.w, life: q.life, who: q.who, heavy: q.heavy }; }), cues: list.sort(function (p, q) { return p.t - q.t; }), sweep: shot() === 'skin' ? Array.from({ length: S.N }, function (_, i) { return +sweep(i / S.N).toFixed(4); }) : null };
   }
   async function make(o) {
     o = o || {}; var s = SHAPES[f.shape], quit = false, tell = function (what, k) { if (o.tell) o.tell(what, k); }, stop = function () { return quit; }, cfg, enc, frames = [], info = null, err = null, i;
@@ -8969,7 +9344,7 @@ var StageFilm = function (a) {
     run: { pace: 0.55, head: 'A wingbeat, four times slower', sub: 'Stretched on the way down, drawn in on the way up.', cam: [0.75, 0.10] }
   };
   function idea4(id) { var q = IDEAS[id], m = a.model(), w = m && m.creature && (m.flies ? FLIERS : BEASTS)[id], o = { set: {}, f: {}, cam: q.cam }, k; for (k in q.set) o.set[k] = q.set[k]; for (k in q.f) o.f[k] = q.f[k]; if (w) { o.set.speed = w.pace * m.character.vmax; o.set.seed = 7; o.f.head = w.head; o.f.sub = w.sub; o.cam = w.cam; } return o; }
-  function pick(id) { var q = idea4(id), k; idea = id; for (k in q.set) a.set[k] = k === 'blow' ? Object.assign({}, q.set.blow) : q.set[k]; for (k in q.f) f[k] = q.f[k]; a.cam.yaw = q.cam[0]; a.cam.pit = q.cam[1]; a.cam.dist = q.set.n > 1 ? 5.6 : 3.6; a.set.steer = 0; a.set.crouch = 0; a.set.guard = false; a.level(); a.recast(); at = null; if (f.on) a.colours(); else open(true); }
+  function pick(id) { var q = idea4(id), k; idea = id; for (k in q.set) if (k !== 'kit') a.set[k] = k === 'blow' ? Object.assign({}, q.set.blow) : q.set[k]; if (q.set.kit != null) a.take(q.set.kit); if (id === 'weight' || id === 'arms') a.set.wear = ''; for (k in q.f) f[k] = q.f[k]; a.cam.yaw = q.cam[0]; a.cam.pit = q.cam[1]; a.cam.dist = q.set.n > 1 ? 5.6 : 3.6; a.set.steer = 0; a.set.crouch = 0; a.set.guard = false; a.level(); a.recast(); at = null; if (f.on) a.colours(); else open(true); }
   function colours() { var p = pal(); return { fog: rgb(p.air), floor: linear(rgb(p.floor)), line: linear(rgb(p.lines)), accent: rgb(p.accent) }; }
   function own() { idea = 'stage'; }
   return { f: f, get on() { return f.on; }, live: live, colours: colours, make: make, stop: function () { if (busy) busy.stop(); }, get busy() { return !!busy; }, pick: pick, open: open, put: put, own: own, get idea() { return idea; }, IDEAS: IDEAS, SHAPES: SHAPES };
@@ -13565,6 +13940,11 @@ root.BFX = { qrCode: qrCode, qrSvg: qrSvg, packPlan: packPlan, unpackPlan: unpac
         var f = w.floor === 'wood' && i % 7 ? 'plank' : w.floor, p = { kind: 'footsteps', ftFoot: w.foot || (w.nature === 'person' ? SHOES[w.shoe] : NATURES[w.nature]).foot, ftSurface: f, ftMass: Math.max(0.5, w.mass * (w.legs > 2 ? 2 / w.legs : 1) / Math.pow(w.pitch, 3)), ftSteps: 1, ftGait: w.fast ? 'run' : 'walk', ftGear: 0, ftDist: 1, env: 'none', ground: 0 }, x = B.renderRaw(B.merge(B.DEFAULTS, p), w.seed * 1000 + i), e = x.events.filter(function (q) { return q.k === 'impact'; })[0], o = new Float32Array(x.L.length), k;
         for (k = 0; k < o.length; k++) o[k] = 0.5 * (x.L[k] + x.R[k]) * x.peakPa; if (NATURES[w.nature].dull) o = filter(filter(o, 'low', NATURES[w.nature].dull), 'low', 1.3 * NATURES[w.nature].dull); o = level2(o); o.hit = e ? e.t : 0; how.engine = 'ballistic'; how.params = p; how.seed = w.seed * 1000 + i; return o;
       },
+      // a gun as the one who holds it hears it: what leaves the muzzle, and no bullet passing by
+      shot: function (r, w, T, i, how) {
+        var G = GUNS[w.what] || GUNS.rifle, p = { D: 0, miss: 1.4, v0: G[0], cal: G[1], mass: G[2], lenRatio: G[3], target: 'none', env: 'none', ground: 0.3, trimWake: -24 }, x = B.renderRaw(B.merge(B.DEFAULTS, p), w.seed * 1000 + i), e = x.events.filter(function (q) { return q.k !== 'end'; })[0], a = Math.max(0, Math.round(((e ? e.t : 0) - 0.004) * SR)), n = Math.min(x.L.length - a, Math.round(G[4] * SR)), o = new Float32Array(n), k;
+        for (k = 0; k < n; k++) o[k] = 0.5 * (x.L[a + k] + x.R[a + k]) * x.peakPa * Math.min(1, (n - k) / (0.5 * n)); o = level2(o); o.hit = e ? Math.min(e.t, 0.004) : 0; how.engine = 'ballistic'; how.params = p; how.seed = w.seed * 1000 + i; return o;
+      },
       // the heel's edge on a hard floor, and the ball of the foot after it
       heel: function (r, w) { var o = new Float32Array(0.3 * SR), f = w.floor === 'wood' ? ['wood', 2.1] : w.floor === 'metal' ? ['steel', 1.1] : ['concrete', 0.8], t = w.floor === 'metal' ? 0.05 : 1, q = { maxModes: 5, noGrains: true, t60Scale: t }, h = w.heel || 1, sc = f[1] * (0.92 + 0.16 * r()) / h * w.pitch, roll = (w.fast ? 0.035 : 0.078) * w.roll; into(o, filter(hit(f[0], sc, r, q), 'low', 2900 / h), 0, 1); into(o, filter(hit(f[0], 0.85 * sc, r, q), 'low', 1700 / h), roll + 0.02 * r(), 0.30 + 0.22 * r()); o.hit = 0; return o; },
       // a bare sole on a hard floor: flat and soft, the air pressed out from under it, and then the toes
@@ -13638,6 +14018,9 @@ root.BFX = { qrCode: qrCode, qrSvg: qrSvg, packPlan: packPlan, unpackPlan: unpac
     function bubble(o, at, a, g, r) { var f = 3.26 / a, d = 0.13 / a + 0.0072 * Math.pow(a, -1.5), n = Math.min(Math.round(5 / d * SR), o.length), s = Math.round(at * SR), ph = 0, up = 0.1 * r() * d, i; for (i = 0; i < n && s + i < o.length; i++) { var t = i / SR; ph += f * (1 + up * t) / SR; o[s + i] += g * Math.min(1, i / 40) * Math.sin(TAU * ph) * Math.exp(-d * t); } }
     // what the core's other events sound like: [sound, dB against a step]
     var DEEDS = { impact: ['blow', 5], hit: ['blow', 5], strike: ['blow', 3], fall: ['flop', 6], drop: ['blow', 3], punch: ['whoosh', -9], throw: ['whoosh', -10], knock: ['blow', 5], jump: ['swing', -12], grab: ['pat', -12], take: ['pat', -12], grip: ['pat', -14], fetched: ['clatter', -13], slip: ['whoosh', -13], place: ['knock', -8], putdown: ['knock', -8], splash: ['splash', 2] };
+    // guns: m/s, mm, kg, how many times as long as it is thick, seconds that are heard; and how loud against a step (far less than in life, or no step could be heard)
+    var GUNS = { rifle: [900, 5.7, 0.004, 4, 0.5], pistol: [300, 11.4, 0.0149, 1.5, 0.4], shotgun: [400, 18.5, 0.032, 1.2, 0.7], chaingun: [840, 7.8, 0.0095, 4, 0.35], launcher: [120, 60, 1.6, 4, 0.9] };
+    var SHOTS = { rifle: ['rifle', 8], pistols: ['pistol', 7], shotgun: ['shotgun', 11], chaingun: ['chaingun', 6], chainguns: ['chaingun', 6], rpg: ['launcher', 12] };
     var MANY = 6, TIMES = [0.1, 0.14, 0.2, 0.28, 0.4, 0.56, 0.8, 1.1, 1.6, 2.2, 3.1];
 
     function make(o) {
@@ -13649,7 +14032,7 @@ root.BFX = { qrCode: qrCode, qrSvg: qrSvg, packPlan: packPlan, unpackPlan: unpac
       var VOICES = Math.min(w.legs, 6), takes = w.legs > 2 ? 4 : MANY, vr = B.rng(w.seed * 131 + 7), voice = [], vi; for (vi = 0; vi < VOICES; vi++) { var wide = w.legs > 2 ? 1 : 0.5; voice.push({ pitch: 1 + wide * 0.11 * ((vi * 2 % VOICES) / Math.max(VOICES - 1, 1) * 2 - 1) + wide * 0.03 * (vr() - 0.5), dB: wide * 2.6 * (vr() - 0.5), roll: 0.72 + 0.56 * vr(), late: 0.005 * vr() }); }
       function many(key) { return key.indexOf('~') > 0 ? takes : MANY; }
       function want(a) { return a <= 0 ? 0 : db((a - 0.5) * 24); }      // 0: off, 0.5: as meant, 1: 12 dB more
-      function place(key) { var u = key.split('~'), p = u[0].split('/'), q = {}, k; for (k in w) q[k] = w[k]; if (u[1]) { var V = voice[+u[1]]; q.pitch = V.pitch; q.roll = V.roll; q.high = w.high * V.pitch; q.low = w.low * V.pitch; } if (p[1] && p[1] in FLOORS) q.floor = p[1]; if (p[2] === 'fast') q.fast = true; return q; }
+      function place(key) { var u = key.split('~'), p = u[0].split('/'), q = {}, k; for (k in w) q[k] = w[k]; if (u[1]) { var V = voice[+u[1]]; q.pitch = V.pitch; q.roll = V.roll; q.high = w.high * V.pitch; q.low = w.low * V.pitch; } if (p[1] && p[1] in FLOORS) q.floor = p[1]; q.what = p[1]; if (p[2] === 'fast') q.fast = true; return q; }
       // a sound of the pool, as strong as every other of its key on average: 1 is the strength of a step
       F.sound = function (key, i) {
         i = i % many(key); var s = pool[key] || (pool[key] = []); if (s[i]) return s[i]; var p = key.split('~')[0].split('/'), how = { sound: p[0] }, T = +p[1] || 0, n = 0; for (var c = 0; c < key.length; c++) n = (n * 31 + key.charCodeAt(c)) % 65521;
@@ -13726,6 +14109,10 @@ root.BFX = { qrCode: qrCode, qrSvg: qrSvg, packPlan: packPlan, unpackPlan: unpac
           if (S1) { var k9 = S1[0] === 'floor' ? keyOf('floor', fl, false, 0) : S1[0]; out.push(event(m, k9, S1[1] + (m.part === 'foot' ? FLOORS[fl] : 0.5 * FLOORS[fl]) + 20 * Math.log(clamp((m.hard || 0.4) / 0.4, 0.4, 2)) / Math.LN10, 'steps', g)); if (m.part !== 'hand' && !hardFloor.test(fl)) out.push(event(m, keyOf('floor', fl, false, 0), -14 + FLOORS[fl], 'steps', g)); }
           if (bw && m.type !== 'up' && swing) { var ru = event(m, swing[0] + '/0.56', swing[1] + 11, 'body', g * bw); ru.t += 0.04; ru.x *= 0.7; out.push(ru); }
           if (b9 && man && (m.type === 'rise' || m.type === 'up' || me.sets === 3)) { var ef = event(m, 'breath/' + (m.type === 'rise' ? '1.1' : '0.8'), m.type === 'up' ? -24 : -26, 'breath', g * b9); ef.t += m.type === 'rise' ? 0.10 : 0.02; ef.x *= 0.5; out.push(ef); }
+        } else if (m.type === 'fire') {
+          var b1 = lead > 0.5 ? want(w.body) : 0, gn = SHOTS[w.kit]; if (gn) { out.push(event(m, 'shot/' + gn[0], gn[1], 'deeds', g)); if (w.kit === 'shotgun') [0.24, 0.42].forEach(function (t, e) { var q = event(m, 'clank', e ? -9 : -12, 'body', g * b1); q.t += t * (w.slow ? 4 : 1); out.push(q); }); }
+        } else if (m.type === 'reload' || m.type === 'loaded') {
+          out.push(event(m, m.type === 'reload' ? 'sling' : 'clank', m.type === 'reload' ? -9 : -8, 'deeds', g));
         } else if (DEEDS[m.type]) { var d = DEEDS[m.type], key2 = d[0] === 'swing' ? swing ? swing[0] + '/0.4' : 'whoosh' : d[0]; if (key2 === 'splash') key2 = 'splash/water'; out.push(event(m, key2, d[1], 'deeds', g)); }
         return out;
       };
@@ -13774,7 +14161,7 @@ root.BFX = { qrCode: qrCode, qrSvg: qrSvg, packPlan: packPlan, unpackPlan: unpac
      o { nature, floor, space, mass, body, breath, room, seed, lufs, focus: 'all' or 'lead', file, date, author }              */
 (function (root, factory) { if (typeof module === 'object' && module.exports) module.exports = factory(); else root.ClioSoundSheet = factory(); })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
-  var FLOOR = { flat: 'concrete', rough: 'dirt', stairs: 'wood', hills: 'grass' }, VERSION = '0.39.0';
+  var FLOOR = { flat: 'concrete', rough: 'dirt', stairs: 'wood', hills: 'grass' }, VERSION = '0.40.0';
   return function (Foley) {
     // what a model is likely to be made of, by its name and kind
     function guess(m) { if (!m || m.kind === 'person') return 'person'; if (m.kind === 'machine') return (m.legs || []).length > 4 || m.height > 1.4 ? 'hydraulic' : 'servo'; return (m.legs || []).length > 4 ? 'insect' : 'beast'; }
@@ -13869,7 +14256,7 @@ var StageSound = function (a) {
 /* Model Stage: a model from elsewhere (.glb, with a skeleton) moved live by the motion core. */
 (function () {
   'use strict';
-  var M = MotionCore, R = GaitRig, G = ClioGlb, B = GaitBake(M, R), Models = ClioModel(M, G), Fall = ClioFall(M), Rise = ClioRise(M), Stumble = ClioStumble(M), Props = ClioProps(M), Wings = ClioWings(M), Winged = ClioWinged(M, Wings);
+  var M = MotionCore, R = GaitRig, G = ClioGlb, B = GaitBake(M, R), Models = ClioModel(M, G), Fall = ClioFall(M), Rise = ClioRise(M), Stumble = ClioStumble(M), Ease = ClioEase(M), Props = ClioProps(M), Wings = ClioWings(M), Winged = ClioWinged(M, Wings);
   function $(id) { return document.getElementById(id); }
   function clamp(x, a, b) { return x < a ? a : x > b ? b : x; }
   function note(t, bad) { $('note').textContent = t; $('note').classList.toggle('bad', !!bad); }
@@ -13992,7 +14379,7 @@ var StageSound = function (a) {
   }
 
   // ------------------------------------------------------------- who is on the stage
-  var set = { speed: 1.4, steer: 0, life: 1, crouch: 0, high: 0.6, wear: '', n: 1, show: 'model', kit: 'hands', seed: 7, watch: true, slow: false, paused: false, down: false, bones: false, blow: { push: 220, from: 'front', at: 'chest', out: false, up: true, way: '', pace: 1 }, way: '', heed: 0.3 }, env = { terrain: height }, tr = null, tr2 = null, cast = [], STYLE = { bounce: 1, stride: 1, arm: 1, lean: 1, step: 1, snap: 0.3, life: 1 };
+  var set = { speed: 1.4, steer: 0, life: 1, crouch: 0, high: 0.6, wear: '', n: 1, show: 'model', kit: 'hands', seed: 7, watch: true, slow: false, paused: false, down: false, bones: false, blow: { push: 220, from: 'front', at: 'chest', out: false, up: true, way: '', pace: 1 }, way: '', heed: 0.3, manner: '', much: 1, chosen: false, heavy: 1, ease: 1, aim: false, gun: false }, env = { terrain: height }, tr = null, tr2 = null, cast = [], STYLE = { bounce: 1, stride: 1, arm: 1, lean: 1, step: 1, snap: 0.3, life: 1, ease: 1 };
   var cam = { yaw: 0.75, pit: 0.12, dist: 3.6, at: [0, 0.9, 0], dt: 0 };
   /* What lies in his way: things to fall over and places to slip on, one after another, laid a few steps ahead of him as he
      goes. Whether he sees them is his affair (heed). */
@@ -14010,15 +14397,33 @@ var StageSound = function (a) {
     field.seen.push({ kind: kind, x: x, z: z, yaw: yaw }); if (field.seen.length > 9) field.seen.shift(); field.next = field.went + ahead + 2.2 + 2.0 * r2;
   }
   function scenery() { return field.seen.map(function (o) { var c = Math.cos(o.yaw), s = Math.sin(o.yaw); return { kind: o.kind, part: 'scene', m: [c, 0, s, 0, 0, 1, 0, 0, -s, 0, c, 0, o.x, height(o.x, o.z), o.z, 1] }; }); }
+  /* A weapon somebody brought: its shapes, what was found out about it, and what he says otherwise (o). While it is in use it takes
+     the place of the built-in one of its kind, in the character's hands (ch.things) and in the picture. */
+  var gun = null, KITOF = { pistol: 'pistols', rifle: 'rifle', shotgun: 'shotgun', launcher: 'rpg', chaingun: 'chaingun' };
+  function measureGun() { gun.t = ClioThing.read(gun.pos, gun.idx, gun.o); }
+  function arm(ch) { ch.things = gun && set.gun ? {} : null; if (ch.things) ch.things[gun.t.like] = ClioThing.numbers(gun.t); if (ch.broad) M.bulk(ch, ch.broad); return ch; }
+  function openGun(g, name) {
+    var world = [], pos = [], idx = []; g.order.forEach(function (i) { var n = g.nodes[i], m = G.mat(n.t, n.r, n.s); world[i] = n.parent < 0 ? m : G.mul(world[n.parent], m); });
+    g.nodes.forEach(function (n, i) { if (n.mesh == null) return; g.json.meshes[n.mesh].primitives.forEach(function (p) { if (p.mode != null && p.mode !== 4) return; var P = g.array(p.attributes.POSITION), I = p.indices != null ? g.array(p.indices) : null, at = pos.length / 3, w = world[i], e, c = I ? I.length : P.length / 3; for (e = 0; e < P.length; e += 3) pos.push(w[0] * P[e] + w[4] * P[e + 1] + w[8] * P[e + 2] + w[12], w[1] * P[e] + w[5] * P[e + 1] + w[9] * P[e + 2] + w[13], w[2] * P[e] + w[6] * P[e + 1] + w[10] * P[e + 2] + w[14]); for (e = 0; e < c; e++) idx.push(at + (I ? I[e] : e)); }); });
+    if (!idx.length) throw new Error('There is no shape in this file.');
+    return build({ glb: g, nodes: g.nodes }).then(function (r) {
+      gun = { name: name.replace(/\.glb$/i, ''), pos: pos, idx: idx, shapes: r.shapes, faces: r.faces, world: world, o: Object.assign({}, (g.json.asset && g.json.asset.extras && g.json.asset.extras.clio || {}).thing) }; measureGun(); set.gun = true; useGun();
+      note('It is held as ' + { pistol: 'a pistol, one in each hand', rifle: 'a rifle', shotgun: 'a shotgun', launcher: 'a launcher', chaingun: 'a chaingun' }[gun.t.like] + ', ' + gun.t.len.toFixed(2) + ' m long and ' + gun.t.mass.toFixed(1) + ' kg.' + (gun.t.sure < 0.12 ? ' Which end is the muzzle was hard to tell: turn it round if it is wrong.' : '') + (r.faces > 60000 ? ' With ' + r.faces.toLocaleString('en') + ' faces it is heavy for a game: CLIo Rig makes it light.' : '')); window.StageReady = (window.StageReady || 0) + 1;
+    });
+  }
+  function useGun() { if (beast()) return; if (set.wear) set.wear = ''; hold(KITOF[gun.t.like]); }
+  function hold(v) { set.kit = v; var civil = !!M.KITS[v].civil || v === 'hands', want = civil ? 'person' : 'soldier'; if (model && model.base !== want) { model = Models.open(model.glb, { base: want }); } recast(); }
   function person(k) {
-    var ch = model ? model.character : M.CHARACTERS[M.KITS[set.kit].civil || set.kit === 'hands' ? 'person' : 'soldier'], S = M.createState(ch, env); M.setSeed(S, set.seed + 31 * k);
+    var ch = model ? model.character : M.CHARACTERS[M.KITS[set.kit].civil || set.kit === 'hands' ? 'person' : 'soldier'], S; arm(ch); S = M.createState(ch, env); M.setSeed(S, set.seed + 31 * k); if (set.manner) M.manner(S, set.manner, set.much);
     var side = k ? Math.ceil(k / 2) * (k % 2 ? 1 : -1) : 0, apart = beast() ? 1.1 * tallNow() * 1.3 : 1, at = set.n === 5 ? GROUP[k] : [k ? -0.35 * Math.abs(side) - 0.4 * (k % 3) : 0, side * 0.95]; at = [at[0] * apart, at[1] * apart]; M.place(S, ch, env, at[0], at[1], 0);
     if (set.wear && !beast()) Winged.wear(S, ch, { kind: set.wear });
     return { S: S, ch: ch, pose: null, wings: null, pace: k ? 0.95 + 0.1 * ((k * 37) % 10) / 10 : 1, home: at[1], back: set.n === 5 ? at[0] : -0.35 * Math.abs(at[1]) };
   }
   var GROUP = [[0, 0], [-0.45, 0.98], [-0.2, -0.95], [-1.55, 0.46], [-1.35, -0.52]];
   // a troupe: the people, what is asked of them next, and what lies ready to be taken. A film may need two of them
-  function troupe(life) { clearField(); var t = { cast: [], once: {}, guardT: 0, punches: [], table: null, life: life, acc: 0 }, k; for (k = 0; k < set.n; k++) t.cast.push(person(k)); return t; }
+  // (other: what is different about them, for two side by side: who they walk like, or whether they feel a weight)
+  function troupe(life, other) { clearField(); var t = { cast: [], once: {}, guardT: 0, punches: [], table: null, life: life, acc: 0, other: other || null }, k; for (k = 0; k < set.n; k++) t.cast.push(person(k)); manners(t); return t; }
+  function manners(t) { var o = t.other, w = o && o.who != null ? o.who : set.manner; t.cast.forEach(function (c) { M.manner(c.S, w || null, set.much); }); }
   function recast() { tr = troupe(null); cast = tr.cast; tr2 = null; set.down = false; land.at = null; sync(); }
   // what a foley artist would mark: every foot as it lifts and lands, and whatever else the core reports, at the moment it happens
   function hear(t, k, S, dt) {
@@ -14034,18 +14439,23 @@ var StageSound = function (a) {
     });
   }
   function step(t, dt) {
-    var life = t.life == null ? set.life : t.life, once = t.once; STYLE.life = life; if (t === tr || !tr || filming) strew(t.cast[0].S); if (set.way) t.cast.forEach(function (c) { if (c.S.path || !c.S.minds) Stumble.mind(c.S, { heed: set.heed, up: set.blow.up ? 0.7 : false, rise: again() }); });
+    var life = t.life == null ? set.life : t.life, once = t.once; STYLE.life = life; STYLE.ease = set.ease; STYLE.weight = t.other && t.other.heavy != null ? t.other.heavy : set.heavy; if (t === tr || !tr || filming) strew(t.cast[0].S); if (set.way) t.cast.forEach(function (c) { if (c.S.path || !c.S.minds) Stumble.mind(c.S, { heed: set.heed, up: set.blow.up ? 0.7 : false, rise: again() }); });
     t.cast.forEach(function (c, k) {
       var S = c.S, lead = t.cast[0].S, inp = { speed: set.speed * c.pace, steer: k ? 0 : set.steer, crouch: set.crouch, kit: M.kitFits(c.ch, set.kit) ? set.kit : 'hands', armed: c.ch.id === 'soldier' }, e;
       if (k) { var hc = Math.cos(lead.h), hs = Math.sin(lead.h), lat = -(S.px - lead.px) * hs + (S.pz - lead.pz) * hc, ahead = (S.px - lead.px) * hc + (S.pz - lead.pz) * hs; inp.heading = lead.h + clamp((c.home - lat) * 0.35, -0.5, 0.5); if (set.speed > 0.05) inp.speed *= clamp(1 - 0.12 * (ahead - c.back), 0.85, 1.15); }
       for (e in once) if (e !== 'pickup' || !k) inp[e] = once[e];
       if (t.guardT > 0 || set.guard) inp.guard = true;
+      // what he aims at: now here, now there, some way off
+      if ((set.aim || t.fireT > 0 || t.aimT > 0) && inp.armed) { var tq = (t.clock || 0) + 0.7 * k, side = [0, 0.55, 0.2, -0.6, -0.1, 0.35][Math.floor(tq / 1.9) % 6], aw = S.h + (set.aim ? side : 0); inp.aim = [S.px + 9 * Math.cos(aw), 1.25 * c.ch.L / 0.92 + (set.aim ? 0.35 * Math.sin(2.1 * Math.floor(tq / 1.9)) : 0) + height(S.px, S.pz), S.pz + 9 * Math.sin(aw)]; }
+      if (t.fireT > 0) inp.fire = true; if (!inp.aim) inp.low = 1 - 0.35 * clamp((S.v - 1.8) / 1.5, 0, 1);      // with nothing to aim at the muzzle points down
       if (!filming && set.watch && set.n === 1 && lookNow()) inp[beast() ? 'aim' : 'look'] = lookNow();
       if (S.wear || S.mode === 'wings') inp.height = set.high; c.pose = M.step(S, c.ch, inp, STYLE, env, dt); c.pose = S.pose; if (S.wear) { S.lifeNow = life; c.wings = Winged.dress(S, c.ch, env, dt); } if (t.log || Sound && Sound.on && !filming) hear(t, k, S, dt); if (!k && t === tr) S.events.forEach(function (e) { if (e.type === 'rise' && set.down) { set.down = false; sync(); } if (e.type === 'alight' || e.type === 'jump') sync(); }); S.events.length = 0; S.lifeNow = life;
     });
-    t.clock = (t.clock || 0) + dt; t.once = {}; t.guardT = Math.max(0, t.guardT - dt); if (t.punches.length && t.guardT < 2.0 - 0.35 * (3 - t.punches.length)) t.once.punch = t.punches.shift();
+    t.clock = (t.clock || 0) + dt; t.once = {}; t.guardT = Math.max(0, t.guardT - dt); t.fireT = Math.max(0, (t.fireT || 0) - dt); t.aimT = Math.max(0, (t.aimT || 0) - dt); if (t.punches.length && t.guardT < 2.0 - 0.35 * (3 - t.punches.length)) t.once.punch = t.punches.shift();
   }
-  function run(t, dt) { t.acc += dt / Math.sqrt(model ? model.scale : 1); while (t.acc >= DT - 1e-9) { step(t, DT); t.acc -= DT; } if (t.cast.length && !t.cast[0].pose) step(t, DT); }
+  /* As many steps as there is time for, and all of the same length. (Steps of a fixed length do not fit: a body of another size runs
+     on another clock, and then every fifth or sixth picture is a step ahead of the others, which is seen as a jerk.) */
+  function run(t, dt) { var T = dt / Math.sqrt(model ? model.scale : 1), n = Math.max(1, Math.round(T / DT)), i; if (T > 1e-9) for (i = 0; i < n; i++) step(t, T / n); if (t.cast.length && !t.cast[0].pose) step(t, DT); }
   var filming = false, Sound = null;
   function lookNow() { if (!ptr.on || set.down) return null; return ptr.at; }
 
@@ -14071,8 +14481,18 @@ var StageSound = function (a) {
   function drawThings(p, dep, who, show) {
     var side = show === 'both' && model ? [0, model.scale] : [0];
     var any = who.some(function (w) { return w.things && w.things.length; }); if (!any) return; gl.useProgram(p.p); gl.vertexAttribI4ui(4, 0, 0, 0, 0); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, jTex); gl.uniform1i(p.u.uJ, 2); gl.uniform1i(p.u.uSkinned, 0); if (!dep) { gl.uniform4fv(p.u.uCol, [1, 1, 1, 1]); gl.uniform1f(p.u.uCut, 0); gl.uniform1f(p.u.uRough, 0.42); gl.uniform3fv(p.u.uGlow, [0, 0, 0]); gl.uniform1i(p.u.uHasTex, 0); gl.uniform1i(p.u.uHasBump, 0); gl.uniform1i(p.u.uTex, 3); gl.uniform1i(p.u.uBump, 4); } gl.disable(gl.CULL_FACE);
-    who.forEach(function (w) { (w.things || []).forEach(function (t) { var q = thing(t.kind, t.part), s = w.scale, m = t.m; gl.bindVertexArray(q.vao); side.forEach(function (dz) { gl.uniformMatrix4fv(p.u.uM, false, [m[0] * s, m[1] * s, m[2] * s, 0, m[4] * s, m[5] * s, m[6] * s, 0, m[8] * s, m[9] * s, m[10] * s, 0, m[12] * s, m[13] * s, m[14] * s + dz, 1]); gl.drawElements(gl.TRIANGLES, q.n, gl.UNSIGNED_SHORT, 0); }); }); });
+    who.forEach(function (w) { (w.things || []).forEach(function (t) { if (t.kind === 'own') return; var q = thing(t.kind, t.part), s = w.scale, m = t.m; gl.bindVertexArray(q.vao); side.forEach(function (dz) { gl.uniformMatrix4fv(p.u.uM, false, [m[0] * s, m[1] * s, m[2] * s, 0, m[4] * s, m[5] * s, m[6] * s, 0, m[8] * s, m[9] * s, m[10] * s, 0, m[12] * s, m[13] * s, m[14] * s + dz, 1]); gl.drawElements(gl.TRIANGLES, q.n, gl.UNSIGNED_SHORT, 0); }); }); });
   }
+  function drawGun(p, dep, who, show) {
+    if (!gun) return; var side = show === 'both' && model ? [0, model.scale] : [0], T = gun.t.m; gl.useProgram(p.p); gl.vertexAttribI4ui(4, 0, 0, 0, 0); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, jTex); gl.uniform1i(p.u.uJ, 2); gl.uniform1i(p.u.uSkinned, 0); gl.disable(gl.CULL_FACE);
+    gun.shapes.forEach(function (s) {
+      gl.bindVertexArray(s.vao); if (!s.color) gl.vertexAttrib4f(3, 1, 1, 1, 1);
+      if (!dep) { gl.uniform4fv(p.u.uCol, s.col); gl.uniform1f(p.u.uCut, s.cut); gl.uniform1f(p.u.uRough, clamp(s.rough, 0.25, 1) * 0.6); gl.uniform3fv(p.u.uGlow, s.glow); [[s.tex, 'uTex', 'uHasTex', 3], [s.bump, 'uBump', 'uHasBump', 4]].forEach(function (t) { var on = !!(t[0] && t[0].t); gl.uniform1i(p.u[t[2]], on ? 1 : 0); gl.uniform1i(p.u[t[1]], t[3]); if (on) { gl.activeTexture(gl.TEXTURE0 + t[3]); gl.bindTexture(gl.TEXTURE_2D, t[0].t); } }); }
+      who.forEach(function (w) { (w.things || []).forEach(function (t) { if (t.kind !== 'own') return; var g = w.scale, m = t.m, q = mm(m.map(function (v, i) { return i % 4 === 3 ? (i === 15 ? 1 : 0) : v * g; }), mm(T, gun.world[s.node])); side.forEach(function (dz) { var r = q.slice(); r[14] += dz; gl.uniformMatrix4fv(p.u.uM, false, r); gl.drawElements(gl.TRIANGLES, s.n, s.type, 0); }); }); });
+    });
+  }
+  // the things in their hands, his own weapon in place of ours of that kind
+  function carried(props) { var L = Props.places(props); if (!gun || !set.gun) return L; var like = gun.t.like; return L.filter(function (t) { return t.kind !== like || t.part === 'main'; }).map(function (t) { return t.kind === like ? { kind: 'own', part: 'main', m: t.m } : t; }); }
   // wings: what stays the same is sent to the card once for each kind, the corners anew in every picture
   var sails = {}; function sail(kind) {
     if (sails[kind]) return sails[kind]; var F = Winged.form(kind), vao = gl.createVertexArray(), D = new Float32Array(F.count * 4), i; for (i = 0; i < F.count; i++) { D[4 * i] = F.color[3 * i]; D[4 * i + 1] = F.color[3 * i + 1]; D[4 * i + 2] = F.color[3 * i + 2]; D[4 * i + 3] = 1; }
@@ -14093,7 +14513,7 @@ var StageSound = function (a) {
       // a creature's plain body: a rod for each of its bones
       var mv = model ? model.pose(c.pose, S) : null; if (beast()) model.animated.forEach(function (i) { var ends = model.nodes[i].children, a = mv.t[i]; ends.forEach(function (e) { if (/^Model$/.test(model.nodes[e].name)) return; var leg = /^Leg/.test(model.nodes[i].name); capsule(bod, { a: a, b: mv.t[e], r: (leg ? 0.055 : /^(Hips|Spine|Chest|Body)/.test(model.nodes[i].name) && !/^Leg/.test(model.nodes[e].name) ? 0.13 : 0.045) * model.character.L, col: leg ? '#d8602a' : '#8d9a93' }, s); }); });
       else R.buildPrims(c.pose, c.ch, { flash: false }).forEach(function (q) { if (!q.fx && !(/^prop\d/.test(q.g) && c.pose.props)) capsule(/prop|gun|case|carry|item|kit|weapon|grenade/.test((q.part || '') + ' ' + (q.of || '') + ' ' + q.g) ? held : bod, q, s); });
-      return { scale: s, x: (S.px + ahead * Math.cos(S.h)) * s, y: (S.mode === 'wings' && S.air ? S.air.y - 0.86 * tallNow() : Math.max(height(S.px, S.pz), S.mode === 'soar' ? c.pose.root[1] - 1.02 * c.ch.L : -1e9) - (S.mode === 'fall' || S.mode === 'rise' ? 0.34 * clamp(1 - (c.pose.root[1] - height(S.px, S.pz)) / (0.95 * c.ch.L), 0, 1) : 0)) * s, z: (S.pz + ahead * Math.sin(S.h)) * s, body: new Float32Array(bod), held: new Float32Array(held), m: mv, things: Props.places(c.pose.props).concat(k ? [] : scenery()), wings: S.wear && c.wings ? c.wings.map(function (w) { return { kind: w.form.kind, p: w.p, n: w.n }; }) : null, hand: hq ? [hq[0] * s, hq[1] * s, hq[2] * s] : null };
+      return { scale: s, x: (S.px + ahead * Math.cos(S.h)) * s, y: (S.mode === 'wings' && S.air ? S.air.y - 0.86 * tallNow() : Math.max(height(S.px, S.pz), S.mode === 'soar' ? c.pose.root[1] - 1.02 * c.ch.L : -1e9) - (S.mode === 'fall' || S.mode === 'rise' ? 0.34 * clamp(1 - (c.pose.root[1] - height(S.px, S.pz)) / (0.95 * c.ch.L), 0, 1) : 0)) * s, z: (S.pz + ahead * Math.sin(S.h)) * s, body: new Float32Array(bod), held: new Float32Array(held), m: mv, things: carried(c.pose.props).concat(k ? [] : scenery()), wings: S.wear && c.wings ? c.wings.map(function (w) { return { kind: w.form.kind, p: w.p, n: w.n }; }) : null, hand: hq ? [hq[0] * s, hq[1] * s, hq[2] * s] : null };
     });
   }
   function capsuleData(who, show) {
@@ -14137,12 +14557,12 @@ var StageSound = function (a) {
     layLand(at[0] / s, at[2] / s); skins(who, show); var d = capsuleData(who, show);
     gl.disable(gl.SCISSOR_TEST); gl.enable(gl.DEPTH_TEST); gl.bindFramebuffer(gl.FRAMEBUFFER, shFb); gl.viewport(0, 0, SH, SH); gl.clear(gl.DEPTH_BUFFER_BIT); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 2);
     if (d.length) { gl.useProgram(capsDark.p); gl.uniformMatrix4fv(capsDark.u.uVP, false, svp); drawCaps(capsDark, d); }
-    gl.useProgram(dark.p); gl.uniformMatrix4fv(dark.u.uVP, false, svp); drawModel(dark, true); drawThings(dark, true, who, show); drawWings(dark, true, who, show); gl.disable(gl.POLYGON_OFFSET_FILL);
+    gl.useProgram(dark.p); gl.uniformMatrix4fv(dark.u.uVP, false, svp); drawModel(dark, true); drawThings(dark, true, who, show); drawGun(dark, true, who, show); drawWings(dark, true, who, show); gl.disable(gl.POLYGON_OFFSET_FILL);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(rect[0], rect[1], rect[2], rect[3]); var cut = o.cut || rect; gl.enable(gl.SCISSOR_TEST); gl.scissor(cut[0], cut[1], cut[2], cut[3]);
     gl.clearColor(pal.fog[0], pal.fog[1], pal.fog[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, shTex);
     gl.useProgram(floor.p); lights(floor, svp); gl.uniform1f(floor.u.uCell, o.cell || 1); gl.uniformMatrix4fv(floor.u.uVP, false, mm(vp, S3)); gl.uniformMatrix4fv(floor.u.uSVP, false, mm(svp, S3)); gl.uniform3fv(floor.u.uEye, eye.map(function (x) { return x / s; })); gl.uniform3fv(floor.u.uCol, pal.floor); gl.uniform3fv(floor.u.uLine, pal.line); gl.bindVertexArray(land.vao); gl.drawElements(gl.TRIANGLES, land.count, gl.UNSIGNED_INT, 0);
     if (d.length) { gl.useProgram(caps.p); lights(caps, svp); gl.uniform1f(caps.u.uFar, 34 * s); gl.uniformMatrix4fv(caps.u.uVP, false, vp); drawCaps(caps, d); }
-    gl.useProgram(body.p); lights(body, svp); gl.uniform1f(body.u.uFar, 34 * s); gl.uniformMatrix4fv(body.u.uVP, false, vp); drawModel(body); drawThings(body, false, who, show); drawWings(body, false, who, show);
+    gl.useProgram(body.p); lights(body, svp); gl.uniform1f(body.u.uFar, 34 * s); gl.uniformMatrix4fv(body.u.uVP, false, vp); drawModel(body); drawThings(body, false, who, show); drawGun(body, false, who, show); drawWings(body, false, who, show);
     if (set.bones && worlds.length) bones(); gl.disable(gl.SCISSOR_TEST);
   }
   // the camera: at what it looks, from how far, and (sx, sy: -1 to 1) where in the picture that comes to lie
@@ -14167,9 +14587,11 @@ var StageSound = function (a) {
     worlds.forEach(function (w) { model.nodes.forEach(function (n, i) { if (all[i] && n.parent >= 0 && all[n.parent]) v.push(w[i][12], w[i][13], w[i][14], w[n.parent][12], w[n.parent][13], w[n.parent][14]); }); });
     gl.disable(gl.DEPTH_TEST); gl.useProgram(line.p); gl.uniformMatrix4fv(line.u.uVP, false, vp); gl.uniform4f(line.u.uCol, pal.accent[0], pal.accent[1], pal.accent[2], 1); gl.bindVertexArray(lineVao); gl.bindBuffer(gl.ARRAY_BUFFER, lineBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.DYNAMIC_DRAW); gl.drawArrays(gl.LINES, 0, v.length / 3); gl.drawArrays(gl.POINTS, 0, v.length / 3); gl.enable(gl.DEPTH_TEST);
   }
-  var last = 0, held = false, DT = 1 / 120;
+  var last = 0, held = false, DT = 1 / 120, pace = 1 / 60, late = 0;
   function tick(now) {
-    requestAnimationFrame(tick); if (held) return; var dt = Math.min((now - last) / 1000, 0.05); last = now; advance(set.paused ? 0 : dt * (set.slow ? 0.25 : 1));
+    requestAnimationFrame(tick); if (held) return; var was = Math.min((now - last) / 1000, 0.05), dt; last = now;
+    // the screen shows its pictures at an even pace, though the browser may tell us of them a little early or late
+    pace = Math.abs(was - pace) > 0.4 * pace ? was : pace + 0.08 * (was - pace); late += was - pace; dt = Math.max(pace + 0.1 * late, 0); late -= dt - pace; if (Math.abs(late) > 0.03) late = 0; advance(set.paused ? 0 : dt * (set.slow ? 0.25 : 1));
     frame();
   }
   function advance(dt) { cam.dt += dt || 1 / 60; run(tr, dt); if (tr2) run(tr2, dt); readings(); }
@@ -14206,7 +14628,17 @@ var StageSound = function (a) {
   seg('many', function () { return set.n; }, function (v) { set.n = +v; cam.dist = set.n > 6 ? 9 : set.n > 1 ? 5.6 : 3.6; recast(); });
   seg('show', function () { return set.show; }, function (v) { set.show = v; });
   // a soldier's weapons need a soldier: the same model made into a character once more, from the other body
-  seg('kit', function () { return set.kit; }, function (v) { set.kit = v; var civil = !!M.KITS[v].civil || v === 'hands', want = civil ? 'person' : 'soldier'; if (model && model.base !== want) { model = Models.open(model.glb, { base: want }); recast(); } });
+  seg('kit', function () { return set.kit; }, function (v) { hold(v); });
+  act('aim', function () { set.aim = !set.aim; }); act('fire', function () { [tr, tr2].forEach(function (t) { if (t) t.fireT = 1.3; }); }); act('reload', function () { tell('reload', true); });
+  $('gunFile').addEventListener('change', function () { take(this.files[0]); this.value = ''; }); act('gunAway', function () { set.gun = false; hold('hands'); });
+  seg('gunLike', function () { return gun ? gun.t.like : ''; }, function (v) { gun.o.like = v; delete gun.o.len; delete gun.o.mass; measureGun(); useGun(); }); act('gunFlip', function () { gun.o.flip = !gun.o.flip; measureGun(); useGun(); });
+  $('gunLen').addEventListener('input', function () { gun.o.len = +this.value; delete gun.o.mass; measureGun(); refit(); }); $('gunMass').addEventListener('input', function () { gun.o.mass = +this.value; measureGun(); refit(); });
+  function refit() { [tr, tr2].forEach(function (t) { if (t) t.cast.forEach(function (c) { arm(c.ch); }); }); sync(); }
+  segs.push(function () { var on = !!gun && set.gun; $('gunMore').hidden = !on; $('gunAway').hidden = !on; $('gunName').textContent = on ? gun.name : ''; if (on) { $('gunLen').value = gun.t.len; $('gunLenOut').textContent = gun.t.len.toFixed(2) + ' m'; $('gunMass').value = gun.t.mass; $('gunMassOut').textContent = gun.t.mass.toFixed(1) + ' kg'; press($('gunFlip'), !!gun.o.flip); } $('armsRow').hidden = !!M.KITS[set.kit].civil || set.kit === 'hands' || set.kit === 'sword'; press($('aim'), set.aim); });
+  function mind() { [tr, tr2].forEach(function (t) { if (t) manners(t); }); }
+  seg('manner', function () { return set.manner; }, function (v) { set.manner = v; set.chosen = true; mind(); });
+  range('much', 'much', function (v) { return Math.round(100 * v) + '%'; }); $('much').addEventListener('input', mind); segs.push(function () { $('muchRow').hidden = !set.manner || beast(); });
+  range('heavy', 'heavy', function (v) { return v < 0.03 ? 'not at all' : Math.round(100 * v) + '%'; }); range('ease', 'ease', function (v) { return v < 0.03 ? 'off' : Math.round(100 * v) + '%'; });
   function range(id, key, fmt) { $(id).addEventListener('input', function () { set[key] = +this.value; if (key === 'speed' && set.down) up(); sync(); }); segs.push(function () { $(id).value = set[key]; $(id + 'Out').textContent = fmt(set[key]); }); }
   range('speed', 'speed', function (v) { return v.toFixed(2) + ' m/s'; }); segs.unshift(function () { var most = beast() ? Math.floor(model.character.vmax * 20) / 20 : 6.5; $('speed').max = most; if (set.speed > most) set.speed = most; [].forEach.call(document.querySelectorAll('.people'), function (e) { e.hidden = beast(); }); $('nature').hidden = !beast(); }); range('steer', 'steer', function (v) { return v === 0 ? 'straight' : v > 0 ? 'right' : 'left'; }); range('life', 'life', function (v) { return v.toFixed(2); }); range('crouch', 'crouch', function (v) { return Math.round(100 * v) + '%'; });
   var made = null; window.StageFigure = window.StageFigure || function () { return made || (made = ClioFigure(G)({ fine: 1.2 })); };
@@ -14254,11 +14686,14 @@ var StageSound = function (a) {
   }
   function show(bytes, name) {
     try {
+      var g0 = G.read(bytes); if (!(g0.json.skins || []).length && (g0.json.meshes || []).length) return openGun(g0, String(name)).catch(function (e) { note(e.message, true); });
       var m = Models.open(bytes, {}); return build(m).then(function (r) {
-        model = m; shapes = r.shapes; jData = null; if (bytes === made) dress(); fileName = String(name).replace(/\.[^.]*$/, ''); set.show = 'model'; if (m.creature) { set.speed = 0.35 * m.character.vmax; set.guard = set.close = false; set.kit = 'hands'; cam.hand = null; } recast(); report(name, m, r); window.StageReady = (window.StageReady || 0) + 1;
+        model = m; shapes = r.shapes; jData = null; if (!set.chosen) set.manner = armoured(m) ? 'trained man' : ''; if (bytes === made) dress(); fileName = String(name).replace(/\.[^.]*$/, ''); set.show = 'model'; if (m.creature) { set.speed = 0.35 * m.character.vmax; set.guard = set.close = false; set.kit = 'hands'; cam.hand = null; } recast(); report(name, m, r); window.StageReady = (window.StageReady || 0) + 1;
       });
     } catch (e) { note(e.message, true); return Promise.resolve(); }
   }
+  // whoever is that broad in the chest wears armour, and walks like one who is used to it
+  function armoured(m) { var b = m.character && m.character.broad; return !m.creature && !!b && b.wide > 0.21; }
   function report(name, m, r) {
     if (m.creature) return tellBeast(name, m, r);
     var F = m.measures, s = m.scale, f = m.bones.arm[0].fingers.length + m.bones.arm[1].fingers.length;
@@ -14278,7 +14713,7 @@ var StageSound = function (a) {
   $('save').addEventListener('click', function () {
     var bt = this; bt.disabled = true; note('Recording the clips ...'); setTimeout(function () {
       try {
-        var clips = model.record(B, { frames: 24, fps: 24, kit: M.kitFits(model.character, set.kit) ? set.kit : 'hands', seed: set.seed }), out = new Blob([model.bake(clips)], { type: 'model/gltf-binary' }), nm = fileName.replace(/[^A-Za-z0-9 ._-]/g, '') + '_clio.glb';
+        var clips = model.record(B, { frames: 24, fps: 24, kit: M.kitFits(model.character, set.kit) ? set.kit : 'hands', seed: set.seed, manner: set.manner || null, much: set.much, style: Object.assign({}, STYLE, { weight: set.heavy, ease: 0 }) }), out = new Blob([model.bake(clips)], { type: 'model/gltf-binary' }), nm = fileName.replace(/[^A-Za-z0-9 ._-]/g, '') + '_clio.glb';
         if (saver) out.arrayBuffer().then(function (ab) {
           return saver.save({ filename: nm, data: out }).catch(function (e) {      // a host that does not hand over .glb files gets it packed
             if (!/type|extension|format|support/i.test((e && e.code || '') + ' ' + (e && e.message || ''))) throw e; return saver.save({ filename: nm + '.zip', data: new Blob([B.zip([{ name: nm, data: new Uint8Array(ab) }])]) });
@@ -14302,7 +14737,7 @@ var StageSound = function (a) {
   segs.push(function () { var w = Sound.where(), n = Sound.Foley.NATURES[w.nature].name + (model && model.flies ? ' on the wing.' : ' on ' + w.floor + '.'); press($('sound'), Sound.on); $('sound').textContent = Sound.on ? 'Sound is on' : 'Sound on'; $('mass').value = Math.log(w.mass) / Math.LN10; $('massOut').textContent = w.mass + ' kg'; $('heardAs').textContent = n; $('breathRow').hidden = !(Sound.Foley.NATURES[w.nature].breath || w.nature === 'person'); $('shoeRow').hidden = w.nature !== 'person'; Sound.refresh(); });
   // for tests and films: the clock in someone else's hands
   window.Stage = { set: set, cam: cam, show: show, hold: function (h) { held = h; }, advance: function (s) { while (s > 0) { advance(Math.min(s, 0.05)); s -= 0.05; } cam.hand = null; frame(); }, draw: frame, sync: sync, recast: recast, land: land, cast: function () { return cast; }, model: function () { return model; }, once: tell, sound: Sound };
-  Film = StageFilm({ set: set, cam: cam, cv: cv, fit: fit, grab: grab, paint: paint, viewFrom: viewFrom, troupe: troupe, run: run, lay: lay, putBack: putBack, box3: box3, blow: blow, flight: flight, span: function () { return cast[0] && cast[0].S.wear ? cast[0].S.wear.span : 0; }, recast: recast, colours: colours, sync: sync, tall: tallNow,
+  Film = StageFilm({ set: set, cam: cam, cv: cv, fit: fit, grab: grab, paint: paint, viewFrom: viewFrom, troupe: troupe, as: manners, armed: function () { return !beast() && /rifle|shotgun|rpg|chaingun|flamer/.test(set.kit); }, take: function (k) { var own = gun && set.gun && !beast(); if (k === 'arms' || k === 'heavy') k = own ? KITOF[gun.t.like] : k === 'heavy' ? 'chaingun' : M.KITS[set.kit].civil || set.kit === 'hands' || set.kit === 'sword' ? 'rifle' : set.kit; if (beast()) { set.kit = 'hands'; recast(); } else hold(k); }, run: run, lay: lay, putBack: putBack, box3: box3, blow: blow, flight: flight, span: function () { return cast[0] && cast[0].S.wear ? cast[0].S.wear.span : 0; }, recast: recast, colours: colours, sync: sync, tall: tallNow,
     scale: function () { return model ? model.scale : 1; }, long: function () { return beast() ? longNow() : 0; }, model: function () { return model; }, first: function () { return tr; }, second: function (t) { if (t !== undefined) tr2 = t; return tr2; }, sound: function () { return Sound; }, heard: heardNow, flat: function () { return land.kind === 'flat'; }, level: function () { land.kind = 'flat'; }, hold: function (h) { held = filming = h; } });
   window.Stage.film = Film; $('mark').setAttribute('viewBox', '0 0 ' + EigensoundLogo.w + ' ' + EigensoundLogo.h); $('mark').firstElementChild.setAttribute('d', EigensoundLogo.d);
   seg('ideas', function () { return Film.on ? Film.idea : ''; }, function (v) { Film.pick(v); note(''); });
