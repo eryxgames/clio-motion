@@ -62,6 +62,10 @@ made elsewhere (Meshy, Mixamo ...) dropped on the page walks at once.
   differ from one another, eyes and head that go to things, and a number that makes each one somebody else.
 - People on stairs: a whole foot on each tread, the front of it first going down, and the speed gained on the way
   carried on where the stairs end.
+- Things that weigh something: the body leans against what it carries, steps shorter, aims later and swings past the target the
+  heavier the gun is. Your own gun (a `.glb`) is read and held by its grips.
+- People who walk like a man, a woman, a trained man or a trained woman, as much or as little of it as you like.
+- A motion filter that takes the breaks out of a movement and lets nothing come late.
 - Models from elsewhere (Meshy, Mixamo, VRoid, Unreal ...) on their own skeletons: the model is measured, and the
   motion is worked out for that body. Hands that come without finger bones are given them. Try one: [Model Stage](https://eryxgames.github.io/clio-motion/stage.html), which
   also records videos of it for posts and stories that repeat without a jump.
@@ -97,7 +101,7 @@ made elsewhere (Meshy, Mixamo ...) dropped on the page walks at once.
 ## What is ported
 
 The JavaScript version does everything above. Creatures and machines from CLIo Rig, their wings, fingers, the things in the
-hands as meshes and the sound are in JavaScript only so far. The C and Python versions are being built up from
+hands as meshes, reading a gun off its model and the sound are in JavaScript only so far. The C and Python versions are being built up from
 the bottom, each stage checked against the reference before the next one starts.
 
 | Stage | JavaScript | C | Python |
@@ -109,6 +113,7 @@ the bottom, each stage checked against the reference before the next one starts.
 | 4a. Swimming, flight, the ladder, the ledge grab | yes | yes | yes |
 | 4b. The ragdoll, riding | yes | yes | yes |
 | 4c. People knocked down by a force, up again, tripping and slipping; wings of skin or feathers, and flying on them; thick bodies | yes | yes | through the C library |
+| 4d. Weight and momentum of what is carried, ways of walking, a gun of one's own by its numbers, the motion filter | yes | yes | yes |
 | 5a. The skeleton, live: every joint of a pose, the move that takes a model's bone from its template to where it is now, the parts the joints carry and their draw order, where a part's picture goes | yes | yes | yes |
 | 5b. Clips recorded from the core at run time; a stand-in model in triangles that follows the skeleton | yes | | yes |
 | 5c. In an engine: CLIo (models moved by the library, carried in CLIo as `engine/motion`: clips for a game by beats, bodies run live, fliers and swimmers, a model of your own on the skeleton, lines) | | | yes |
@@ -118,10 +123,10 @@ the bottom, each stage checked against the reference before the next one starts.
 Stage 1 agrees with the reference to the last bit or two on 1,935 recorded cases, in both languages
 (some of them are stage 5a's rule for placing a part's picture).
 Stage 2 reproduces 40 recorded runs (1,446 sampled poses of every character) to the ten digits they are
-recorded with. Stages 3 and 4 reproduce 165 whole-body runs (7,908 poses of all
+recorded with. Stages 3 and 4 reproduce 176 whole-body runs (8,604 poses of all
 twenty-five characters: every number of the pose, the count of each event, what the events carry, and
 the mode the body is in); thirteen of them are in water or of the bodies with no legs. Stage 5a
-reproduces the skeleton of every third of those poses (2,636:
+reproduces the skeleton of every third of those poses (2,868:
 the joints, the parts they carry, the draw order and shading, the moves). Stage 5b, in Python,
 records every clip of every character as the reference's baker does (732 clips, 10,084 poses),
 and dresses people from the wardrobe as the reference does (45 looks).

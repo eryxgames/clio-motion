@@ -164,6 +164,15 @@ SKELETON` and is moved by `rig.joint_move`; a level drawn in lines shows the bod
 them). See "3D models" in CLIo's authoring guide. `python tools/clio/carry.py PATH/TO/CLIo` puts this version
 there; `--check` says whether CLIo's copy is this one.
 
+## Weight, manners, smoothness
+
+    cm.manner(S, "trained man", 1.0)                       # or "man", "woman", "trained woman", a dict of numbers, None
+    style = dict(cm.STYLE, weight=1.0, ease=1.0)           # what is carried is felt; the breaks are taken out of the movement
+    ch = dict(ch, mass=90, burden={"back": 18, "body": 25}, things={"rifle": {"len": 0.72, "mass": 4.9}})
+    cm.step(S, ch, {"speed": 1.4, "armed": True, "low": 1}, style, ground, dt)       # S.pose, and S.raw as it was worked out
+
+`native.Body` has the same as `manner`, `weight`, `ease`, `low`, `parcel` and `thing`.
+
 ## The C core under Python
 
 `clio_motion.native` loads the C library, when there is one, and runs bodies in it: thirty to

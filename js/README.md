@@ -481,6 +481,7 @@ A person made and rigged in Meshy, Mixamo, Ready Player Me, VRoid, Unreal or Ble
 names one by hand. `model.bake(clips)` writes clips into the file; from the command line:
 
     node tools/gaitbake.js person --fit my.glb --seed 7 --out out     # out/my_clio.glb
+    node tools/gaitbake.js soldier --fit my.glb --kit rifle --manner "trained man" --weight 1 --out out     # and how it goes about it
     node tools/gaitbake.js --figure --out out                         # the library's own detailed person
 
 If the model has fingers they are used (`js/hands.js`): loose, restless, half closed in a run, fists on guard, open before
@@ -603,6 +604,48 @@ and walks with care where it is slippery. Without `mind` he sees nothing.
 `js/model.js` measures both on a model and sets them; `js/bake.js`'s `hull(ch)` gives the surface of the library's own bodies.
 Without them a body is held to be as slim as the stand-in, and lies on balls at its joints.
 
+## What it weighs
+
+    const style = { ..., weight: 1 };                     // how much of what is carried is felt: 0 none, 1 all
+    ch.mass = 90; ch.burden = { back: 18, body: 25 };     // kg: himself (75 if left out), a pack, armour
+    ch.things = { rifle: { len: 0.72, mass: 4.9, com: [0.30, -0.03], grip: [0.20, -0.07], fore: [0.45, -0.04] } };     // a gun of his own
+    M.step(S, ch, { speed: 1.4, armed: true, low: 1 }, style, env, dt);          // low: the muzzle down while there is nothing to aim at
+    M.step(S, ch, { pickup: { mass: 25 } }, style, env, dt);                     // what the crate weighs
+
+Every thing in `M.PROPS` has a `mass` in kg, a balance `com` (along it and up, in metres, as `grip` and `fore` are) and, for a gun,
+`feed`: how much of the mass is what it is loaded with. Numbers left out of `ch.things` stay the built-in ones.
+
+## Walks like
+
+    M.manner(S, 'trained man', 1);                        // 'man', 'woman', 'trained man', 'trained woman', null; how much of it, to 1.5
+    M.manner(S, { width: 1.4, out: 0.15, fist: 0.5 });    // or numbers over the average person's, see core.js
+
+## A gun of your own
+
+    const Thing = require('./js/thing.js');
+    const t = Thing.read(pos, idx, { len: 0.72 });        // the model's corners (x y z ...) and faces, in any place, turned any way; or like: 'shotgun', mass, flip: true, muzzle, up, grip, fore
+    ch.things = { [t.like]: Thing.numbers(t) };           // t.like: pistol, rifle, shotgun, launcher or chaingun
+    // t.m puts the model where the thing is: a corner of the model times t.m is a point in the thing's own measure
+
+What it goes by: the longest way through it is the barrel, the thin end the muzzle, what hangs from it the grip, the magazine and the
+stock's toe. How heavy it is follows from its size, as a guess. Whether something is a rifle or a shotgun cannot be seen from its
+outline: say so with `like`. [CLIo Rig](https://github.com/eryxgames/clio-rig)'s command `thing` does the same to a file, makes it light,
+and writes what it found into it.
+
+## The motion filter
+
+    require('./js/ease.js')(M);
+    const style = { ..., ease: 1 };                       // 0: the pose as it is worked out
+    M.step(S, ch, input, style, env, dt);                 // S.pose is the smooth one, S.raw the other
+
+Where a part breaks into another movement than it was in, the filter takes the break as an offset and lets it wear off,
+critically damped, over about a tenth of a second. Nothing is averaged, so nothing comes late. What is meant to be sharp is told from what is
+not by the events of the same step: a shot, a blow, a landing. Planted feet and hands on something are left alone. It works on a
+pose, and for a model's own bones on their turns (`M.easeTurn`).
+
+What to look at first when a movement jerks: whether every picture gets the same share of time. A fixed step that does not fit
+into the time between two pictures shows as a jerk that no filter in the motion can mend.
+
 ## Wings for a body that has none
 
     const Wings = require('./js/wings.js')(M), Winged = require('./js/winged.js')(M, Wings);
@@ -628,7 +671,7 @@ flies (`ch.fly`) `dress` follows the core's flight and leaves its pose alone.
     }
 
 `e.send` is how much of it the space hears against how much is heard directly, `e.cut` a low-pass in Hz (0: none). A person's
-`shoe` is `bare`, `soft`, `hard`, `boot` or `armour`. `floor` in a mark is what is under that foot, so that a body can walk from wood onto gravel. `foley.echo()` is the space as an
+`shoe` is `bare`, `soft`, `hard`, `boot` or `armour`. A `fire` sounds as the `kit` does (`rifle`, `pistols`, `shotgun` ...). `floor` in a mark is what is under that foot, so that a body can walk from wood onto gravel. `foley.echo()` is the space as an
 impulse response. `foley.score(marks, seconds)` and `foley.mix(events, seconds)` make a loop of it. A film's sound from its
 cue sheet:
 

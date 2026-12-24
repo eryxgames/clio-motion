@@ -1,5 +1,41 @@
 # Changelog
 
+## 0.40.0
+
+What is carried has a weight and a momentum. People walk like a man, a woman, a trained man or a trained woman. A gun of your own
+is read and held. And the small jerks are gone, most of them at their source and what is left by a motion filter.
+
+- **Weight** (`style.weight`, 0 to 1): every thing has a mass and a balance (`M.PROPS`). Standing and walking, the body leans against
+  it: with a rifle it stands upright instead of 3 degrees forward, with a chaingun and its belts (22 kg) it leans 5 degrees back
+  and 4.6 to the side, a case of 6 kg pulls 3.8 to the side. Steps get shorter and longer on the ground, the arms stop swinging, the
+  top speed falls (with the chaingun from 2.55 to 2.11 m/s). A pack on the back or armour on the body (`ch.burden`), one's own weight
+  (`ch.mass`), and what a crate weighs (`pickup.mass`) count too.
+- **Momentum**: a gun is swung, not pointed. 90 % of the way to a target at the side takes 0.25 s with pistols, 0.32 with a rifle,
+  0.48 with a chaingun, and the heavy one swings past it. A light gun kicks harder than a heavy one.
+- **Walks like** (`M.manner(S, 'trained man', much)`): sixteen numbers over the average person's: stride, hips, shoulders, chest,
+  width of the step, toes, how far the elbows are out, fists. `'man'`, `'woman'`, `'trained man'`, `'trained woman'` or numbers of
+  your own; `much` from 0 to 1.5. On Model Stage armoured models start as a trained man.
+- **A gun of your own** (`js/thing.js`): a `.glb` without a skeleton. Its muzzle, its grip, where the other hand goes, what kind of
+  thing it is and about what it weighs are read off its outline; length, weight and kind can be set. The hands go where its grips
+  are, and it is seen in them. With nothing to aim at the muzzle points down (`input.low`).
+- **Smoother, at the source**: a foot that stops, lands or leaves the ground, the toes, the heel, the knee at full stretch, a foot
+  on its way round the other and over a stair's edge no longer change from one step to the next (toes 159 to under 10 radians a second
+  per step, a stopping foot 47 to 3 m/s). An arm that is all but straight does not turn over. A planted foot its leg cannot quite
+  reach lifts its heel; its ball stays where it stands. The pages step the same share of time in every picture: on a model of
+  another size every fifth or sixth picture used to be a step ahead.
+- **A motion filter** for the rest (`js/ease.js`, `style.ease`, 0 to 1): where a part breaks into another movement than it was in, the
+  break is taken out and put back over the next tenth of a second or so. An offset that wears off and no low-pass, so nothing comes
+  late; planted feet, hands that hold something and blows are left alone. `S.pose` is the smooth one, `S.raw` the other.
+- **C, Python and the engines** have all of it: `cm_body_weight`, `_manner`, `_ease`, `_low`, `_parcel`, `_thing`; `WalkLike`, `Weight`,
+  `Ease`, `Hold` in C# and as fields of the Unity component; `manner`, `weight`, `ease`, `hold` in Godot; `manner=`, `things=` in
+  Blender. All runs are recorded again, eleven new ones with weights, manners, guns and easing among them; every language
+  gives the same to nine digits.
+- **Sound**: shots, made by Ballistic Foley Lab from the bullet and its speed; a shotgun that is worked; reloading.
+- Three more films ready to be made on Model Stage: "Two walks", "A weight", "Aims and fires". Launcher, shotgun and chaingun can be
+  chosen there.
+- Mended: a person's planted foot no longer comes off the shin by up to 1.2 cm where the ground falls away faster than the hips follow.
+- Not yet: one pistol held with both hands (there are always two); a sling; a gun's reading knows five kinds and no blades.
+
 ## 0.39.0
 
 People trip over what lies about and slip on what is wet; armour counts, in the hands and on the ground; and falls, getting up

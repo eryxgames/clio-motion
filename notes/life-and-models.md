@@ -334,6 +334,63 @@ birds and bats do. What is ours: the shapes of the wings, how they fold on a bac
 the rearing up at the end. A feather points between two fingers of the wing, so that a closing hand stacks them. The skin is
 laid from finger to finger in each step and bellied by the load; it cannot tear, for it has no weights.
 
+## 12. What it weighs
+
+What is known (abstracts, all found through PubMed): soldiers under a load on the back lean the trunk forward [54], and so do people with a
+pack; with the same load in front they stand more upright [55]. A load on one side is answered by the trunk and hips on the
+other [56]. The forces under the feet grow with the load [51], and where on the body it sits changes them [53]. Loads make strides shorter, keep both feet on the ground for longer and let the pelvis turn less [52]. Carrying a
+rifle of 4.4 kg raises the shock of the foot and the forces to the side, and the reason given is not its weight but that the arms
+cannot swing [50].
+
+Here every thing has a mass and a point where it balances. The upper body with what it holds is one scale: the trunk leans until the
+common middle is over the feet again. It does 60 % of that by leaning, up to 14 degrees back and 10 to the side; hips and ankles do the
+rest. Strides, the share of a step with both feet down, the swing of the arms and the turn of the hips follow the sum of the load
+against the body's own weight, as in [52]. All of the amounts are ours; the sources give the direction.
+
+A gun is turned by a spring that knows its moment of inertia about the hands: a heavy one starts late, swings past and comes back.
+The kick of a shot is divided by the mass, so a light gun jumps more.
+
+## 13. Manners
+
+What differs between how men and women walk is small against what differs from one to another, and part of it is build. Measured on
+walkers (found through PubMed, abstracts but for [47]): women tip the pelvis more from side to side (9.4 against 7.4 degrees in one study
+[44]), turn hips and trunk more and swing the arms more, with a steadier trunk and head [43]; thorax against pelvis turned 7.7
+degrees in women and 5.6 in men [48]. Men sway the shoulders more, women the hips [46]; men take longer steps at a lower
+cadence and hold the elbows further out [47]. Which of these people read as man or woman was taken apart in [45]; from the front,
+build says more than movement [47]. People used to carrying loads walk with the same mean and less variation [49].
+
+From that: sixteen numbers over the average person's. `man` and `woman` keep to what was measured. `trained man` is a character and
+no measurement: feet 15 cm apart instead of 10, toes out, the chest rolling 8.7 cm where the average is 1.8, elbows 6 cm out,
+hands half closed, 105 steps a minute instead of 120, and half the variation. `much` scales all of it, up to one and a half times.
+
+## 14. Where the jerks were
+
+Three kinds. **Time.** The pages stepped 120 times a second whatever the model's size; time on a small model runs faster (as the
+root of its size), so every fifth or sixth picture held one step more than the others and moved half as far again. Now the
+time between two pictures is divided evenly. This looked like jerky physics and was none.
+
+**Rules that switch.** A rule such as "if the leg is out of reach, lift the foot" is right on both sides and wrong in between: the pose is
+the same and its speed is not. Found by looking for the largest change of speed from one step to the next at every joint
+(`tools/jerk.js`), and mended one at a time by letting each rule come on by degrees.
+
+**What is left.** Blows, stumbles and changes of mind cannot be smooth inside and need not be. The motion filter takes the change of
+speed at the moment it happens, makes the pose go on as it was, and lets the difference wear off, critically damped, in about a
+tenth of a second. This is the idea of inertialization, known from David Bollo's talk on Gears of War at GDC 2018 (named from memory, the
+talk was not looked up). A low-pass filter would have been simpler and makes every step late by as much as it smooths.
+
+Largest change of speed in one step of a 60th of a second, before and after: toes 159 to under 10 radians a second; a foot that stops 47
+to 3 m/s; the hands in a jump 87 to 5 m/s; the walking knee 1.9 to under 0.9 m/s. Still there: the knee as it lands from a
+jump, and running hard down stairs.
+
+## 15. A gun read off its outline
+
+Seen from the side on a grid of 240 cells. The longest way through it is the barrel's direction. The muzzle is the end
+where less hangs down: the lowest point of each end counts, and on which side of the middle most of what lies low is. What hangs below the body is followed downwards level by level: the rearmost piece is the grip, the next one the magazine; a short
+piece at the very end, with a longer one before it, is the stock's toe and is passed over. The other hand goes under the body, further on, where there is
+something to hold and an arm reaches. Tried on five models of 296,000 to two million faces, on their light versions of 6,000 faces, and on
+the library's own guns turned eight ways: all are held right way round. What it cannot see: how long the thing is meant to be, and
+whether a long gun is a rifle or a shotgun. So length, weight and kind can be set.
+
 ## Sources
 
 1. Fukuchi RK, Fukuchi CA, Duarte M (2017). A public dataset of running biomechanics and the effects of running
@@ -439,5 +496,39 @@ laid from finger to finger in each step and bellied by the load; it cannot tear,
     through PubMed; not read in full)
 42. Cham R, Redfern MS (2002). Changes in gait when anticipating slippery floors. Gait & Posture 15(2), 159-171.
     [10.1016/s0966-6362(01)00150-3](https://doi.org/10.1016/s0966-6362%2801%2900150-3) (found through PubMed; not read in full)
+
+43. Bruening DA, Frimenko RE, Goodyear CD, Bowden DR, Fullenkamp AM (2015). Sex differences in whole body gait kinematics at
+    preferred speeds. Gait & Posture. [10.1016/j.gaitpost.2014.12.011](https://doi.org/10.1016/j.gaitpost.2014.12.011) (found through
+    PubMed; not read in full)
+44. Smith LK, Lelas JL, Kerrigan DC (2002). Gender differences in pelvic motions and center of mass displacement during walking:
+    stereotypes quantified. Journal of Women's Health & Gender-Based Medicine.
+    [10.1089/15246090260137626](https://doi.org/10.1089/15246090260137626) (found through PubMed; not read in full)
+45. Troje NF (2002). Decomposing biological motion: a framework for analysis and synthesis of human gait patterns. Journal of
+    Vision 2(5). [10.1167/2.5.2](https://doi.org/10.1167/2.5.2) (found through PubMed; not read in full)
+46. Mather G, Murdoch L (1994). Gender discrimination in biological motion displays based on dynamic cues. Proceedings of the
+    Royal Society B. [10.1098/rspb.1994.0173](https://doi.org/10.1098/rspb.1994.0173) (as told in [47]; not read in full)
+47. Bobbert MF, Lemmens MV, Groeneveld MJ (2023). Motion information plays only a secondary role in sex identification of walking
+    persons in frontal view. Journal of Vision 23(2). [10.1167/jov.23.2.11](https://doi.org/10.1167/jov.23.2.11) (read as an automatic
+    summary of its full text)
+48. Satchell L et al. (2017). Evidence of Big Five and aggressive personalities in gait biomechanics. Journal of Nonverbal Behavior.
+    [10.1007/s10919-016-0240-1](https://doi.org/10.1007/s10919-016-0240-1) (found through PubMed; its results read)
+49. Ulman SM, Srinivasan D, Nussbaum MA (2022). Task demand and load carriage experience affect gait variability among military
+    cadets. Scientific Reports. [10.1038/s41598-022-22881-y](https://doi.org/10.1038/s41598-022-22881-y) (found through PubMed; not
+    read in full)
+50. Birrell SA, Haslam RA (2008). The influence of rifle carriage on the kinetics of human gait. Ergonomics.
+    [10.1080/00140130701811859](https://doi.org/10.1080/00140130701811859) (found through PubMed; not read in full)
+51. Birrell SA, Hooper RH, Haslam RA (2007). The effect of military load carriage on ground reaction forces. Gait & Posture.
+    [10.1016/j.gaitpost.2006.12.008](https://doi.org/10.1016/j.gaitpost.2006.12.008) (found through PubMed; not read in full)
+52. Birrell SA, Haslam RA (2009). The effect of military load carriage on 3-D lower limb kinematics and spatiotemporal parameters.
+    Ergonomics. [10.1080/00140130903003115](https://doi.org/10.1080/00140130903003115) (found through PubMed; not read in full)
+53. Birrell SA, Haslam RA (2010). The effect of load distribution within military load carriage systems on the kinetics of human
+    gait. Applied Ergonomics. [10.1016/j.apergo.2009.12.004](https://doi.org/10.1016/j.apergo.2009.12.004) (found through PubMed; not
+    read in full)
+54. Attwells RL, Birrell SA, Hooper RH, Mansfield NJ (2006). Influence of carrying heavy loads on soldiers' posture, movements and
+    gait. Ergonomics. [10.1080/00140130600757237](https://doi.org/10.1080/00140130600757237) (found through PubMed; not read in full)
+55. Fiolkowski P, Horodyski M, Bishop M, Williams M, Stylianou L (2006). Changes in gait kinematics and posture with the use of a
+    front pack. Ergonomics. [10.1080/00140130600667444](https://doi.org/10.1080/00140130600667444) (found through PubMed; not read in full)
+56. DeVita P, Hong D, Hamill J (1991). Effects of asymmetric load carrying on the biomechanics of walking. Journal of Biomechanics.
+    [10.1016/0021-9290(91)90004-7](https://doi.org/10.1016/0021-9290%2891%2990004-7) (found through PubMed; not read in full)
 
 Tools and models named: [Meshy's rigging page](https://docs.meshy.ai/), [UniRig](https://github.com/VAST-AI-Research/UniRig).
