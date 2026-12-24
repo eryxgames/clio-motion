@@ -31,8 +31,10 @@ made elsewhere (Meshy, Mixamo ...) dropped on the page walks at once.
   taken a step or two at a time. Jumps of the same height at any step length.
 - Weapons that change hands: a rifle, one pistol in both hands or one in each, a sword and shield, a chaingun fired from the
   hip (its barrels come up to speed before the first round) and a pair of them, a shotgun pumped
-  between shots, a rocket launcher steadied, fired and loaded again, a flamethrower with its
+  between shots and loaded shell by shell, a rocket launcher steadied, fired and loaded again, a flamethrower with its
   tanks on the back - any of which any of the three bodies that bear arms puts away and takes up.
+- Long guns with the butt in the hollow of the shoulder and the eye behind the sights, also uphill, to the side, and with a gun
+  of your own.
 - People for a crowd: the soldier's body in plain clothes, an overall and hard hat, a lab coat or
   a hazmat suit, with nothing in the hands, a case in one (a briefcase, a tool box), or a case on
   wheels pulled behind with its axle on the ground wherever the ground is.

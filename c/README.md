@@ -165,6 +165,11 @@ Through the flat interface: `cm_body_weight(b, felt, mass, back, armour)`, `cm_b
 with `cm_body_thing_now` for a thing's twenty-six numbers. `cm_input_from_numbers_n` reads 100 numbers. There is one more file to
 compile: `clio_motion_ease.c`.
 
+Since 0.42 a rifle or a shotgun is held in the hollow of the shoulder and looked along. `cm_held` has `butt`, `eye`, `near_` and `each` for it;
+through the flat interface `cm_body_thing_hold(b, kind, v4)` after `cm_body_thing`, and `cm_body_head(b, v7)` for a model of your own. What is in the
+hands, how far back the pump is and whether the other hand has a round: `cm_body_props(b, out, n)`, fourteen numbers each. The event
+`CM_EV_PUMP` is the 42nd; an array for counts needs `CM_NEV` places.
+
 Since 0.39 people fall, get up, trip and slip, and wear wings (`clio_motion_falls.c`, `clio_motion_wings.c`). It takes room beside
 the state, which you give and which stays where it is; a body without it is as it was.
 

@@ -627,6 +627,19 @@ forward when it stops; what is more than he can stand sends him a step back.
 
     M.step(S, ch, { kit: 'pistol', armed: true, aim, fire }, style, env, dt);     // one pistol in both hands; 'pistols': one in each
 
+## Along the sights
+
+Who aims a rifle or a shotgun has its butt in the hollow of the shoulder and his eye behind the sights. Five numbers of the gun say where:
+
+    ch.things = { shotgun: { butt: -0.092, eye: 0.024, near: 0.53, pump: 0.105, each: 1.0 } };
+    // butt: how high on its rear end the middle of the butt plate is; eye: how high above the bore the line of sight runs; near: the nearest place
+    // along it for the other hand (fore: the furthest); pump: how far the fore-end goes back (m); each: seconds to load one round
+
+`shoulderHold` in `core.js` tries where the hand can hold and how far the trunk has to turn, and takes what leaves the elbows most room. A model's own
+measures come with it (`pocket`, `nape`, `face` from `js/model.js`). In the pose: `S.pose.cheek` (0 to 1, how far the head is down at the gun),
+`props[0].work` (how far back the pump is, in metres), `props[0].load` (the other hand has a round). Events: `pump` with `way` 0 (back; `spent`: a case
+comes out) and 1 (home), and `loaded` after every single round. `fire` breaks the loading off.
+
 ## Walks like
 
     M.manner(S, 'trained man', 1);                        // 'man', 'woman', 'trained man', 'trained woman', null; how much of it, to 1.5
@@ -640,7 +653,7 @@ forward when it stops; what is more than he can stand sends him a step back.
     // t.m puts the model where the thing is: a corner of the model times t.m is a point in the thing's own measure
 
 What it goes by: the longest way through it is the barrel, the thin end the muzzle, what hangs from it the grip, the magazine and the
-stock's toe. How heavy it is follows from its size, as a guess. Whether something is a rifle or a shotgun cannot be seen from its
+stock's toe. The rear end is the butt plate, what stands highest over the grip the sight. How heavy it is follows from its size, as a guess. Whether something is a rifle or a shotgun cannot be seen from its
 outline: say so with `like`. [CLIo Rig](https://github.com/eryxgames/clio-rig)'s command `thing` does the same to a file, makes it light,
 and writes what it found into it.
 

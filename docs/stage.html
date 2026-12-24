@@ -70,7 +70,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
   <button class="btn" id="bones" aria-pressed="false">Show the bones</button>
   <h2 id="filmPart">Video</h2>
   <div class="pair"><button class="btn" id="film" aria-pressed="false">Make a video</button></div>
-  <div class="seg" id="ideas" role="group" aria-label="Ready-made videos"><button data-v="life">Life off, life on</button><button data-v="skin">Under the skin</button><button data-v="five">Five of them</button><button class="people" data-v="hands">A hand</button><button data-v="run">Slow run</button><button class="people" data-v="fall">Knocked down</button><button class="people" data-v="up">Up again</button><button class="people" data-v="wings">On wings</button><button class="people" data-v="trip">Trips</button><button class="people" data-v="slip">Slips</button><button class="people" data-v="walks">Two walks</button><button class="people" data-v="weight">A weight</button><button class="people" data-v="arms">Aims and fires</button><button class="people" data-v="shot">A shot</button></div>
+  <div class="seg" id="ideas" role="group" aria-label="Ready-made videos"><button data-v="life">Life off, life on</button><button data-v="skin">Under the skin</button><button data-v="five">Five of them</button><button class="people" data-v="hands">A hand</button><button data-v="run">Slow run</button><button class="people" data-v="fall">Knocked down</button><button class="people" data-v="up">Up again</button><button class="people" data-v="wings">On wings</button><button class="people" data-v="trip">Trips</button><button class="people" data-v="slip">Slips</button><button class="people" data-v="walks">Two walks</button><button class="people" data-v="weight">A weight</button><button class="people" data-v="arms">Aims and fires</button><button class="people" data-v="shot">A shot</button><button class="people" data-v="sights">Takes aim</button><button class="people" data-v="load">Round by round</button></div>
   <div id="filmMore" hidden>
     <div class="seg" id="shape" role="group" aria-label="Shape"><button data-v="4:5">Feed 4:5</button><button data-v="9:16">Story 9:16</button><button data-v="16:9">Wide 16:9</button></div>
     <label class="field"><span>Headline</span><input type="text" id="head" maxlength="60"></label>
@@ -79,7 +79,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
     <div class="seg" id="shot" role="group" aria-label="Picture"><button data-v="stage">As on the stage</button><button data-v="life">Life off and on</button><button class="people" data-v="walks">Two walks</button><button class="people" data-v="weight">Weight off and on</button><button data-v="skin">Model over rules</button></div>
     <p class="what">Camera</p>
     <div class="seg" id="swing" role="group" aria-label="Camera"><button data-v="still">Still</button><button data-v="sway">Sways</button><button data-v="round">All round</button></div>
-    <div class="seg" id="deed" role="group" aria-label="What happens"><button data-v="none">Just moves</button><button class="people" data-v="take">Takes an apple</button><button class="people" data-v="punch">Punches</button><button class="people" data-v="fire">Aims and fires</button><button class="people" data-v="shot">Fires</button><button data-v="jump">Jumps</button><button data-v="hit">Is shoved</button><button class="people" data-v="knock">Is knocked down</button><button class="people" data-v="soar">Takes off</button></div>
+    <div class="seg" id="deed" role="group" aria-label="What happens"><button data-v="none">Just moves</button><button class="people" data-v="take">Takes an apple</button><button class="people" data-v="punch">Punches</button><button class="people" data-v="fire">Aims and fires</button><button class="people" data-v="shot">Fires</button><button class="people" data-v="load">Fires and loads</button><button data-v="jump">Jumps</button><button data-v="hit">Is shoved</button><button class="people" data-v="knock">Is knocked down</button><button class="people" data-v="soar">Takes off</button></div>
     <p class="what">Name and background</p>
     <div class="seg" id="title" role="group" aria-label="Name"><button data-v="lab">eigensound lab</button><button data-v="page">Model Stage</button><button data-v="none">None</button></div>
     <div class="seg" id="back" role="group" aria-label="Background"><button data-v="light">Light</button><button data-v="dark">Dark</button></div>
@@ -194,12 +194,15 @@ a { color: inherit; text-decoration-color: var(--accent); }
   function mul(a, s) { return [a[0] * s, a[1] * s, a[2] * s]; }
   function dot(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
   function len(a) { return Math.sqrt(dot(a, a)); }
+  function cross(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
+  function towards(a, b, t) { var c = lerp3(a, b, t); return mul(c, 1 / (len(c) || 1)); }
   function lerp3(a, b, t) { return [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)]; }
   function decay(rate, dt) { return 1 - Math.exp(-rate * dt); }
 
   // A damped spring: the one piece of real-time physics used everywhere
   // (ground following, lean, aim, recoil, backpack and tail).
   function spring(s, target, omega, zeta, dt) {
+    if (omega * dt > 0.8) { var n = Math.ceil(2 * omega * dt), k; for (k = 0; k < n; k++) spring(s, target, omega, zeta, dt / n); return; }      // a stiff one and a long step: it would swing ever wider
     var a = -2 * zeta * omega * s.v - omega * omega * (s.x - target);
     s.v += a * dt; s.x += s.v * dt;
   }
@@ -642,7 +645,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
       jaw: sp(0), gal: 0, galWant: false, chains: {}, vl: null, tv: [1, 0],
       guard: sp(0), block: sp(0), stance: sp(0), carry: null, mv: [0, 0], actCrouch: 0, actBack: 0, acTw: 0, hoRel: [null, null],
       item: null, actRise: 0, hopWant: 0, brace: sp(0), braceH: 0, stun: 0, faced: false, wade: 0, swim: null,
-      tread: { edges: [], deep: 0, rise: 0, many: 1, way: 0, slope: 0, on: 0, push: 0, off: 0 }, seed: 0, rng: 0, habit: {}, vary: [], varyNow: [], look: null, rest: null, strideK: 1, aimK: 0, tall: 0
+      tread: { edges: [], deep: 0, rise: 0, many: 1, way: 0, slope: 0, on: 0, push: 0, off: 0 }, seed: 0, rng: 0, habit: {}, vary: [], varyNow: [], look: null, rest: null, strideK: 1, aimK: 0, aimUp: 0, back: sp(0), hold: null, tall: 0
     };
     S.crouchV = 0; S.manner = null; S.load = null; S.recoil = null; S.had = null; setSeed(S, 0); if (ch.manner) manner(S, ch.manner);
     S.legs = ch.legs.map(function (l) {
@@ -1279,11 +1282,14 @@ a { color: inherit; text-decoration-color: var(--accent); }
      prop's own plane. A kit is the set of props a character carries. Every prop has a place when held
      ready and a place when stowed: the rifle across the back, pistols in hip holsters.
      mass: what it weighs (kg), feed: and what it is loaded with when full; com: where on it that weight is.
+     A gun for the shoulder also has butt: how high on its rear end the middle of the butt plate is, eye: how high above the bore whoever
+     aims looks along it, and near: the nearest place on it for the other hand (fore: the place it likes best).
+     pump: how far its fore-end goes back between shots; each: seconds to load one round, for a gun loaded one at a time.
      ch.things = { rifle: { ... } } says how a character's own rifle differs: any of these numbers, and rate (rounds a second). */
   var PROPS = {
-    rifle: { mass: 3.6, feed: 0.5, com: [0.40, -0.03], len: 0.91, body: 0.57, grip: [0.24, -0.06], gripLow: [0.225, -0.115], fore: [0.53, -0.035], magA: [0.35, -0.035], magB: [0.35, -0.15],
+    rifle: { mass: 3.6, feed: 0.5, com: [0.40, -0.03], len: 0.91, body: 0.57, grip: [0.24, -0.06], gripLow: [0.225, -0.115], fore: [0.53, -0.035], magA: [0.35, -0.035], magB: [0.35, -0.15], butt: -0.045, eye: 0.068, near: 0.39,
       kick: 1.5, rise: 5, rounds: 30, reload: 1.7, seat: 0.80 },
-    pistol: { mass: 0.8, feed: 0.2, com: [0.07, -0.03], len: 0.20, body: 0.12, grip: [0.025, -0.03], gripLow: [0.0, -0.11], fore: null, magA: [0.012, -0.045], magB: [0.012, -0.12],
+    pistol: { mass: 0.8, feed: 0.2, com: [0.07, -0.03], len: 0.20, body: 0.12, grip: [0.025, -0.03], gripLow: [0.0, -0.11], fore: null, magA: [0.012, -0.045], magB: [0.012, -0.12], eye: 0.034,
       kick: 1.6, rise: 3, rounds: 12, reload: 1.1, seat: 0.60 },
     // a sword: 'muzzle' is its point, 'body' where the blade starts. A shield: a board held by a grip behind its middle; it faces the way its 'up' points away from
     sword: { mass: 1.2, com: [0.27, 0], len: 0.95, body: 0.15, grip: [0.07, 0], gripLow: [0.13, -0.09], fore: null, magA: [0.13, 0.09], magB: [0.13, -0.09], kick: 0, rise: 0, rounds: 0, reload: 0, seat: 0 },
@@ -1300,7 +1306,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
     // a shotgun: shouldered as a rifle is, its fore-end worked back and forward after every shot; 'magA' to 'magB' is a shell at the port
     // a launcher: a tube on the right shoulder; 'magA' to 'magB' is the rocket in its mouth (inside the tube when there is none: 'back')
     // a flamethrower: a lance at the hip, fed from the tanks on the back; 'magA' to 'magB' is the canister under it
-    shotgun: { mass: 3.3, feed: 0.4, com: [0.42, -0.03], len: 0.95, body: 0.50, grip: [0.26, -0.06], gripLow: [0.245, -0.115], fore: [0.58, -0.045], magA: [0.42, -0.035], magB: [0.42, -0.08], kick: 3.4, rise: 10, rounds: 8, reload: 2.2, seat: 0.80, pump: 0.10 },
+    shotgun: { mass: 3.3, feed: 0.4, com: [0.42, -0.03], len: 0.95, body: 0.50, grip: [0.26, -0.06], gripLow: [0.245, -0.115], fore: [0.58, -0.045], magA: [0.42, -0.035], magB: [0.42, -0.08], butt: -0.092, eye: 0.024, near: 0.53, kick: 3.4, rise: 10, rounds: 8, reload: 2.2, seat: 0.80, pump: 0.105, each: 1.0 },
     launcher: { mass: 6.4, feed: 2.6, com: [0.55, 0], len: 0.95, body: 0.30, grip: [0.50, -0.07], gripLow: [0.49, -0.16], fore: [0.68, -0.06], magA: [0.92, 0], magB: [1.14, 0], kick: 2.2, rise: 3, rounds: 1, reload: 2.8, seat: 0.78, back: 0.62 },
     flamer: { mass: 7, feed: 2, com: [0.35, -0.04], len: 0.90, body: 0.42, grip: [0.10, -0.07], gripLow: [0.08, -0.16], fore: [0.40, -0.06], magA: [0.22, -0.06], magB: [0.22, -0.20], kick: 0.04, rise: 0, rounds: 120, reload: 3.0, seat: 0.80 }
   };
@@ -1325,18 +1331,19 @@ a { color: inherit; text-decoration-color: var(--accent); }
   var SWINGS = { slash: { dur: 0.62 }, chop: { dur: 0.70 }, thrust: { dur: 0.55 } };
   function thing(ch, kind) {
     var D = PROPS[kind], T = ch && ch.things && ch.things[kind], o, k; if (!T || !D) return D; if (T.full) return T.full;
-    o = {}; for (k in D) o[k] = D[k]; for (k in T) if (T[k] != null) o[k] = T[k]; o.was = D.mass + (D.feed || 0); T.full = o; return o;
+    o = {}; for (k in D) o[k] = D[k]; for (k in T) if (T[k] != null) o[k] = T[k]; if (D.butt == null) { delete o.butt; delete o.near; } else if ((T.fore || T.grip) && T.near == null) o.near = Math.min(o.fore[0], Math.max(o.grip[0] + 0.18, o.fore[0] - 0.14)); o.was = D.mass + (D.feed || 0); T.full = o; return o;
   }
   function fullAmmo(kitName, ch) { return KITS[kitName].props.map(function (k) { return thing(ch, k).rounds; }); }
   function heldKit(S, ch) { return ch.mount.type === 'held' && S.kit ? KITS[S.kit] : null; }
 
   // A prop at a place: o is its rear end, th its angle in the body's forward-up plane, z how far to the side.
-  function propAt(kind, o, th, z, yaw, fore, ch) {      // yaw: turned about its rear end to the left, for a body too thick to hold it straight ahead; fore: where along it the other hand is
+  function propAt(kind, o, th, z, yaw, fore, ch, roll) {      // yaw: turned about its rear end to the left; fore: where along it the other hand is; roll: turned about its own length, its top to the right
     var D = thing(ch, kind), d = [Math.cos(th), Math.sin(th), 0], n = [-Math.sin(th), Math.cos(th), 0];
     if (yaw) { var cy = Math.cos(yaw), sy = Math.sin(yaw); d = [d[0] * cy, d[1], -d[0] * sy]; n = [n[0] * cy, n[1], -n[0] * sy]; }
-    function pt(a) { return [o[0] + d[0] * a[0] + n[0] * a[1], o[1] + d[1] * a[0] + n[1] * a[1], yaw ? z + d[2] * a[0] + n[2] * a[1] : z]; }
+    if (roll) n = add(mul(n, Math.cos(roll)), mul(cross(d, n), Math.sin(roll)));
+    function pt(a) { return [o[0] + d[0] * a[0] + n[0] * a[1], o[1] + d[1] * a[0] + n[1] * a[1], yaw || roll ? z + d[2] * a[0] + n[2] * a[1] : z]; }
     return { kind: kind, o: [o[0], o[1], z], muzzle: pt([D.len, 0]), body: pt([D.body, 0]), grip: pt(D.grip), gripLow: pt(D.gripLow), fore: D.fore ? pt(fore ? [fore, D.fore[1]] : D.fore) : null,
-      magA: pt(D.magA), magB: pt(D.magB), dir: d, up: n, flash: 0, stow: 0 };
+      magA: pt(D.magA), magB: pt(D.magB), dir: d, up: n, flash: 0, stow: 0, work: 0, load: 0 };
   }
   function stowPlace(kind, k, root, u, f, zc) {
     var down = Math.atan2(-u[1], -u[0]);
@@ -1349,10 +1356,42 @@ a { color: inherit; text-decoration-color: var(--accent); }
     if (kind === 'trolley') return { o: [root[0] - 0.80 * u[0] - 0.34 * f[0], root[1] - 0.80 * u[1] - 0.34 * f[1]], th: down + Math.PI, z: zc + 0.22 };            // let go of: standing behind
     return { o: [root[0] + 0.05 * u[0] + 0.03 * f[0], root[1] + 0.05 * u[1] + 0.03 * f[1]], th: down + 0.2, z: root[2] + (k === 0 ? 0.15 : -0.15) };  // hip holsters
   }
+  /* A gun for the shoulder. The middle of its butt is in the hollow of the right shoulder, and it turns about that place. When it is aimed
+     the eye is on its line of sight: the head goes forward and down to it (AIM.nod: how far the neck is bent, of a neck that is then a
+     little shorter, AIM.neck) and tilts towards the stock (AIM.tilt), and the shoulder comes up, forward and in to meet the butt (AIM.up, on,
+     inw). So the head says how high the gun is, and the left arm how far the gun points to the left of the chest: as little as lets the
+     hand reach a good place on it. Whoever aims turns his trunk by as much to the right. When he does not aim the butt is a little lower.
+     ch.nape { x, y, r }: where the neck begins, from the chest point, and how long it is to the base of the skull; ch.face [ahead, up,
+     right]: where a line of sight passes a head, from there: before the right eye, or beside a helmet too wide for that.
+     o { front, wide: the chest (m), room: what a forearm needs before it, pocket: how far in front the hollow of the shoulder is } */
+  var AIM = { skull: 0.08, face: [0.085, 0.092, 0.032], tilt: 0.26, nod: 1.15, neck: 0.95, up: 0.065, on: 0.03, inw: 0.035, low: -0.055 };
+  function napeOf(ch) { return ch.nape || { x: 0, y: 0, r: ch.torso.neck + 0.7 * ch.torso.headR - AIM.skull }; }
+  function shoulderHold(ch, kind, o) {
+    var D = thing(ch, kind), A = ch.arms, reach = 0.95 * (A.upper + A.lower), sw = ch.torso.shoulderW, F = o.front, w = o.wide, room = o.room, E = ch.face || AIM.face, N = napeOf(ch), R = AIM.neck * N.r;
+    var c = Math.cos(AIM.tilt), s = Math.sin(AIM.tilt), eu = E[1] * c - E[2] * s, er = E[1] * s + E[2] * c, y = clamp(N.y + R * Math.cos(AIM.nod) + eu - D.eye + D.butt, -0.09, 0.07) - D.butt, x = o.pocket, least = Math.min(D.near, D.fore[0]), z1 = 0.76 * sw - AIM.inw, z0 = Math.min(0.10, z1), best = null, z, yaw, f, i;
+    function face(q) { return Math.abs(q) >= w ? 0 : F * Math.sqrt(1 - q * q / (w * w)); }
+    for (z = z1; z >= z0 - 1e-9; z -= 0.02) for (yaw = 0; yaw <= 1 + 1e-9; yaw += 0.03) for (f = D.fore[0]; f >= least - 1e-9; f -= 0.02) {
+      var cy = Math.cos(yaw), sy = Math.sin(yaw), l = [x + f * cy, y + D.fore[1], z - f * sy], g = [x + D.grip[0] * cy, y + D.grip[1], z - D.grip[0] * sy];
+      var dl = len([l[0] - AIM.on, l[1] + 0.04, l[2] + sw - 0.02]), dg = len([g[0] - AIM.on, g[1] + 0.04 - AIM.up, g[2] - sw + AIM.inw]);
+      // how near the base of the skull comes to its place behind the sights
+      var p = [x - er * sy - N.x, y + D.eye - eu - N.y, z - er * cy], b = p[0] * cy - p[2] * sy, far = Math.sqrt(Math.max(0, dot(p, p) - b * b));
+      var cost = yaw + 1.6 * (D.fore[0] - f) + 1.5 * (z1 - z) + 12 * (Math.max(0, dl - reach) + Math.max(0, dg - reach) + Math.max(0, face(l[2]) + room - l[0]) + Math.max(0, face(g[2]) + room - g[0]) + Math.max(0, far - 0.98 * R));
+      for (i = 1; i < 4; i++) cost += 4 * Math.max(0, face(lerp(-sw, l[2], 0.25 * i)) + 0.5 * room - 0.25 * i * l[0]);      // (and the arm has to come round the chest to it)
+      if (!best || cost < best.cost) best = { cost: cost, z: z, yaw: yaw, fore: f };
+    }
+    return { x: x, y: y + D.butt, z: best.z, yaw: best.yaw, fore: best.fore, butt: D.butt, low: Math.min(y + D.butt, AIM.low) };
+  }
+  // how this body holds this thing, where that is worked out: for a measured body (bulk) once for all, for the others when they take it up
+  function holdOf(S, ch, kind) {
+    if (ch.bulk && ch.bulk[kind]) return ch.bulk[kind]; var D = thing(ch, kind); if (D.butt == null || !D.fore) return null;
+    if (!S.hold || S.hold.D !== D) S.hold = { D: D, H: shoulderHold(ch, kind, { front: 0.148, wide: 0.17, room: 0.05, pocket: 0.09 }) };
+    return S.hold.H;
+  }
   /* How a body holds what it holds when its chest is thick: armour, or a broad build. o { front, wide: how far the chest reaches
      to the front and to the sides (m), hip: how far the hips do, arm: how thick a forearm is, top: how high the shoulders stand }.
-     A gun for two hands has its butt against the chest at the right shoulder; it points as far to the left as it takes for the left hand to
-     reach it, and when it is aimed the body turns by as much to the right, as a shooter does. What it gives goes into ch.bulk. */
+     pocket: how far in front the hollow of the right shoulder is, where that was measured (else it is taken from the chest).
+     A gun for two hands points as far to the left as it takes for the left hand to reach it, and when it is aimed the body turns by as
+     much to the right, as a shooter does. What it gives goes into ch.bulk. */
   function bulk(ch, o) {
     var H = {}, A = ch.arms, reach = 0.94 * (A.upper + A.lower), sw = ch.torso.shoulderW, F = o.front, w = Math.max(o.wide, 0.12), room = 0.02 + (o.arm || 0.05);
     function face(z) { return Math.abs(z) >= w ? 0 : F * Math.sqrt(1 - z * z / (w * w)); }
@@ -1364,18 +1403,18 @@ a { color: inherit; text-decoration-color: var(--accent); }
       }
       H[kind] = { x: best.x, y: best.y, z: best.z, yaw: best.yaw, fore: best.fore };
     }
-    var zb = clamp(0.55 * sw, 0.09, 0.17); two('rifle', zb, -0.11, face(zb) + 0.02, 0.37, 1.0); two('shotgun', zb, -0.11, face(zb) + 0.02, 0.44, 1.0);
+    var P = { front: F, wide: w, room: room, pocket: 0.02 + (o.pocket != null ? o.pocket : 0.75 * face(0.7 * sw)) }; H.rifle = shoulderHold(ch, 'rifle', P); H.shotgun = shoulderHold(ch, 'shotgun', P);
     // fired from the hip: beside the body, where it is not too broad for the left hand to come round
     two('chaingun', 0.6 * sw, -0.30, face(0.6 * sw) + 0.03, 0.30, 1.1); two('flamer', 0.6 * sw, -0.30, face(0.6 * sw) + 0.03, 0.30, 1.1); two('launcher', 0.85 * sw, Math.max(0.06, (o.top || 0) + 0.03), F + 0.04 - 0.50, 0.55, 0.9);
     H.sidegun = { x: 0.06, y: -0.34, z: Math.max(0.25, (o.hip || w) + 0.08), yaw: 0, fore: 0 }; H.sword = { x: Math.max(0.20, F + 0.05), y: -0.24, z: Math.max(0.21, 0.8 * sw), yaw: 0, fore: 0 }; H.shield = { x: Math.max(0.30, F + 2 * (o.arm || 0.05) + 0.03), y: -0.36, z: -0.20, yaw: 0, fore: 0 };
     H.front = F; H.side = (o.hip || w) + (o.arm || 0.05) + 0.02; return ch.bulk = H;
   }
-  function readyPlace(kind, k, chest, u, f, W, kick, ch, both) {            // kick: how far recoil has driven the prop back (negative)
-    var Hb = ch.bulk && ch.bulk[kind]; if (Hb) return { o: [chest[0] + Hb.y * u[0] + Hb.x * f[0] + Math.cos(W) * kick, chest[1] + Hb.y * u[1] + Hb.x * f[1] + Math.sin(W) * kick], th: kind === 'sword' ? 0.95 + 0.3 * W : kind === 'shield' ? Math.atan2(u[1], u[0]) - 0.12 : W, z: chest[2] + (k ? -Hb.z : Hb.z) * (kind === 'shield' ? -1 : 1), yaw: Hb.yaw };
-    if (kind === 'rifle' || kind === 'shotgun') {
-      var a = kick - 0.15;                                         // the butt sits in the shoulder pocket
-      return { o: [chest[0] - 0.11 * u[0] + 0.10 * f[0] + Math.cos(W) * a, chest[1] - 0.11 * u[1] + 0.10 * f[1] + Math.sin(W) * a], th: W, z: chest[2] + 0.04 };
+  function readyPlace(kind, k, chest, u, f, W, kick, ch, both, Hb, up, roll) {            // kick: how far recoil has driven the prop back (negative); up: how far it is raised to the eye
+    if (Hb && Hb.butt != null) {
+      var y = lerp(Hb.low, Hb.y, up), c = Math.cos(W), s = Math.sin(W), cy = Math.cos(Hb.yaw), sy = Math.sin(Hb.yaw), n = [-s * cy, c, s * sy]; if (roll) n = add(mul(n, Math.cos(roll)), mul(cross([c * cy, s, -c * sy], n), Math.sin(roll)));
+      return { o: [chest[0] + y * u[0] + Hb.x * f[0] + c * kick - n[0] * Hb.butt, chest[1] + y * u[1] + Hb.x * f[1] + s * kick - n[1] * Hb.butt], th: W, z: chest[2] + Hb.z - n[2] * Hb.butt, yaw: Hb.yaw, roll: roll };
     }
+    if (Hb) return { o: [chest[0] + Hb.y * u[0] + Hb.x * f[0] + Math.cos(W) * kick, chest[1] + Hb.y * u[1] + Hb.x * f[1] + Math.sin(W) * kick], th: kind === 'sword' ? 0.95 + 0.3 * W : kind === 'shield' ? Math.atan2(u[1], u[0]) - 0.12 : W, z: chest[2] + (k ? -Hb.z : Hb.z) * (kind === 'shield' ? -1 : 1), yaw: Hb.yaw };
     // a chaingun is fired from the hip: it turns about a point in front of the right hip, and recoil drives it straight back.
     // One of a pair is out at its own side
     if (kind === 'chaingun' || kind === 'flamer') return { o: [chest[0] - 0.36 * u[0] + 0.10 * f[0] + Math.cos(W) * (kick - 0.30), chest[1] - 0.36 * u[1] + 0.10 * f[1] + Math.sin(W) * (kick - 0.30)], th: W, z: chest[2] + 0.13 };
@@ -1388,8 +1427,14 @@ a { color: inherit; text-decoration-color: var(--accent); }
     // a case hangs level from the right hand at the end of a straight arm; a case on wheels leans from its axle up to the hand held low behind
     if (kind === 'case') return { o: [chest[0] - 0.04 * u[0] - 0.19, chest[1] - 0.04 * u[1] - 0.565 - (ch.arms.upper + ch.arms.lower - 0.56)], th: 0, z: chest[2] + 0.25 };
     if (kind === 'trolley') return { o: [chest[0] - 0.04 * u[0] - 0.20 - 0.98 * Math.cos(0.85), chest[1] - 0.04 * u[1] - 0.50 - (ch.arms.upper + ch.arms.lower - 0.56) - 0.98 * Math.sin(0.85)], th: 0.85, z: chest[2] + 0.22 };
-    // one pistol in both hands: in front of the middle of him, up before the eyes to aim, nearer when the muzzle is down
-    if (both) { var up = smooth(-0.45, -0.05, W), rb = lerp(0.37, 0.44, up) * (ch.arms.upper + ch.arms.lower) / 0.56 + kick, hb = lerp(-0.02, 0.12, up); return { o: [chest[0] + hb * u[0] + Math.cos(W) * rb, chest[1] + hb * u[1] + Math.sin(W) * rb], th: W - 6 * kick, z: chest[2] }; }
+    // one pistol in both hands: in front of the middle of him, nearer when the muzzle is down; aimed, it is at arm's length before the right eye
+    if (both) {
+      var lv = smooth(-0.45, -0.05, W), al = (ch.arms.upper + ch.arms.lower) / 0.56, rb = lerp(0.37, 0.44, lv) * al + kick, wh = 0.97 * (ch.arms.upper + ch.arms.lower), sw = ch.torso.shoulderW, hb = lerp(-0.02, 0.12, lv), E = ch.face || AIM.face, N = napeOf(ch), D = thing(ch, kind), a = [chest[0] + hb * u[0] + Math.cos(W) * rb, chest[1] + hb * u[1] + Math.sin(W) * rb], ey = N.y + 0.98 * N.r + E[1] - 0.012, re = 0.42 * al;
+      // (the line from the eye to the sights; the gun hangs under it, as far out as the arms reach)
+      var b = [chest[0] + ey * u[0] + (N.x + 0.2 * N.r) * f[0] + Math.sin(W) * D.eye, chest[1] + ey * u[1] + (N.x + 0.2 * N.r) * f[1] - Math.cos(W) * D.eye], h = [b[0] - chest[0] + 0.04 * u[0] - Math.sin(W) * D.gripLow[1], b[1] - chest[1] + 0.04 * u[1] + Math.cos(W) * D.gripLow[1]], hd = h[0] * Math.cos(W) + h[1] * Math.sin(W);
+      re = Math.min(re, Math.sqrt(Math.max(0.01, hd * hd - h[0] * h[0] - h[1] * h[1] - (sw + 0.03) * (sw + 0.03) + wh * wh)) - hd - D.grip[0]) + kick; b = [b[0] + Math.cos(W) * re, b[1] + Math.sin(W) * re];
+      return { o: [lerp(a[0], b[0], up), lerp(a[1], b[1], up)], th: W - 6 * kick, z: chest[2] + Math.min(E[2], 0.032) * up };
+    }
     var r = 0.50 + kick;                                           // arm's length; recoil also flips the muzzle up
     return { o: [chest[0] + 0.03 * u[0] + Math.cos(W) * r, chest[1] + 0.03 * u[1] + Math.sin(W) * r], th: W - 8 * kick, z: chest[2] + (k === 0 ? 0.08 : -0.08) };
   }
@@ -1402,20 +1447,33 @@ a { color: inherit; text-decoration-color: var(--accent); }
   function beltPlace(k, root, u, f) {                               // a pistol brought down to the magazine holder on the belt
     return { o: [root[0] + 0.20 * u[0] + 0.16 * f[0], root[1] + 0.20 * u[1] + 0.16 * f[1]], th: 0.1, z: root[2] + (k === 0 ? 0.12 : -0.12) };
   }
-  function mixPlace(a, b, t) { return { o: [lerp(a.o[0], b.o[0], t), lerp(a.o[1], b.o[1], t)], th: a.th + wrapPi(b.th - a.th) * t, z: lerp(a.z, b.z, t), yaw: a.yaw || b.yaw ? lerp(a.yaw || 0, b.yaw || 0, t) : 0 }; }
+  function mixPlace(a, b, t) { return { o: [lerp(a.o[0], b.o[0], t), lerp(a.o[1], b.o[1], t)], th: a.th + wrapPi(b.th - a.th) * t, z: lerp(a.z, b.z, t), yaw: a.yaw || b.yaw ? lerp(a.yaw || 0, b.yaw || 0, t) : 0, roll: b.roll ? b.roll * t : 0 }; }
 
   // Actions are timed sequences that take over part of the upper body while the legs carry on. Reload is the first.
   // asked: the player asked for it, so full weapons are reloaded too; otherwise only those that are short
   function startReload(S, ch, asked) {
     var kit = heldKit(S, ch), q = [], i;
     if (!kit || kit.melee || S.act || S.armed.x < 0.8 || (S.mode !== 'ground' && S.mode !== 'ride')) return false;
+    var D = thing(ch, kit.props[0]), k = Math.sqrt(ch.L / 0.92);
     for (i = 0; i < kit.props.length; i++) if (S.ammo[i] < thing(ch, kit.props[i]).rounds) q.push(i);
-    if (!q.length && asked) for (i = 0; i < kit.props.length; i++) q.push(i);
+    if (!q.length && asked && !D.each) for (i = 0; i < kit.props.length; i++) q.push(i);
     if (!q.length) return false;
-    S.act = { name: 'reload', queue: q, gun: q[0], t: 0, done: false, dur: thing(ch, kit.props[q[0]]).reload * Math.sqrt(ch.L / 0.92) };
+    S.act = { name: 'reload', queue: q, gun: q[0], t: 0, done: false, dur: thing(ch, kit.props[q[0]]).reload * k };
+    if (D.each && kit.props.length === 1) {      // round by round: n of them, k already in; end: when the hand goes back to the fore-end; worked: the first one has to be brought up by hand
+      S.act.n = D.rounds - S.ammo[0]; S.act.k = 0; S.act.empty = !(S.ammo[0] > 0); S.act.end = (LOAD.go + (S.act.n - 1 + LOAD.in) * D.each) * k; S.act.dur = S.act.end + LOAD.back * k;
+    }
     S.events.push({ type: 'reload', gun: q[0] });
     return true;
   }
+  /* Loading a gun round by round. The other hand goes to the pouch (go: seconds), and then for each: it takes one (till take, a share of the
+     time for one), brings it under the port (till at) and pushes it in (till in); and then for the next. After the last, or as soon as
+     whoever holds it wants to fire, it goes back to the fore-end (back: seconds). */
+  var LOAD = { go: 0.40, take: 0.12, at: 0.60, in: 0.78, back: 0.32, tilt: 0.70 };
+  /* A pump: how far back the fore-end is, t seconds after the shot, for a gun that can fire again after T. The hand begins as the gun
+     comes back at him, throws the fore-end to the rear against its stop, and without a pause to the front again. */
+  var PUMP = { from: 0.05, back: 0.23, home: 0.42 };
+  function pumped(t, T) { var k = Math.min(1, T / 0.50), a = PUMP.from * k, b = PUMP.back * k, c = PUMP.home * k; return t <= a || t >= c ? 0 : t < b ? stroke((t - a) / (b - a)) : 1 - stroke((t - b) / (c - b)); }
+  function stroke(x) { return 0.5 * (x * x * (3 - 2 * x) + 1 - Math.cos(0.5 * Math.PI * x)); }      // it does not slow down before its stop
 
   function fireControl(S, ch, inp, dt, st) {
     var m = ch.mount, kit = heldKit(S, ch), n = kit ? kit.props.length : (m.n || 1), i, g = -1;
@@ -1429,6 +1487,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
       if (S.armed.x < 0.8) return;
       // the next gun in turn that has rounds and is not being reloaded; with none left, fire starts a reload
       for (i = 1; i <= n && g < 0; i++) { var c = (S.gun + i) % n; if (S.ammo[c] > 0 && !(S.act && S.act.gun === c)) g = c; }
+      if (g < 0 && S.act && S.act.n && S.ammo[S.act.gun] > 0) { if (S.act.end > S.act.t) { S.act.cut = true; S.act.end = S.act.t; S.act.dur = S.act.t + LOAD.back * Math.sqrt(ch.L / 0.92); } return; }      // enough of loading: he wants to fire
       if (g < 0) { startReload(S, ch); return; }
       S.ammo[g]--;
     } else g = n === 2 ? 1 - S.gun : 0;
@@ -1437,7 +1496,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
     S.cool = 1 / (kit ? D.rate || kit.rate : m.rate); S.flash[g] = 1; S.kick[g].v -= D.kick * lighter(D, st); S.rise.v += D.rise * lighter(D, st);
     if (S.recoil && kit) shoved(S, ch, st, g, D);
     S.lean.v -= ((kit && kit.bodyKick) || m.bodyKick || 0.5) * (S.recoil && kit ? 1 - st.weight : st && st.weight > 0 ? lerp(1, 75 / (ch.mass || 75), st.weight) : 1);
-    S.events.push({ type: 'fire', gun: g });
+    S.spent = true; S.events.push({ type: 'fire', gun: g });
     if (kit && kit.auto && S.ammo[g] === 0) startReload(S, ch);      // a launcher is loaded again as soon as it has fired
   }
 
@@ -1855,7 +1914,9 @@ a { color: inherit; text-decoration-color: var(--accent); }
     var LW = S.load && st.weight > 0 && S.kit && KITS[S.kit].props.length ? st.weight : 0, hv = LW ? lerp(1, Math.sqrt((0.6 + swinging(ch, S, 0, KITS[S.kit].props[0])) / 1.1), LW) : 1;      // (1: a rifle)
     spring(S.armed, ready ? 1 : 0, 14 / clamp(hv, 0.8, 1.8), 1, dt);
     spring(S.flinch, 0, 27 / B.Tn, 0.5, dt);
-    var RC = S.recoil, lean = S.lean.x + 0.55 * br + (RC ? RC.l.x : 0), FL = clamp(S.flinch.x, -0.3, 1.2), bank = B.bank || 0, sway0 = B.sway0 || 0;       // a hard landing folds the body forward over the knees
+    var RC = S.recoil, SK = S.kit && ch.kind === 'biped' && KITS[S.kit].props.length ? holdOf(S, ch, KITS[S.kit].props[0]) : null; if (SK && SK.butt == null) SK = null;      // (how a gun for the shoulder is held)
+    spring(S.back, SK || S.kit && KITS[S.kit].both ? -0.4 * S.aimUp * S.armed.x : 0, 24 / B.Tn, 1, dt);      // (the back takes a part of aiming high or low, so that the neck does not have to)
+    var lean = S.lean.x + 0.55 * br + (RC ? RC.l.x : 0) + S.back.x, FL = clamp(S.flinch.x, -0.3, 1.2), bank = B.bank || 0, sway0 = B.sway0 || 0;       // a hard landing folds the body forward over the knees
     var u = [Math.sin(lean), Math.cos(lean), 0], f = [Math.cos(lean), -Math.sin(lean), 0];
     pose.lean = lean; pose.pack = clamp(S.pack.x, -0.06 * ch.L, 0.06 * ch.L);
     // turn a direction round the body's own long axis (u); a positive angle turns forward towards the right
@@ -1878,6 +1939,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
         else { reach = 1 - smooth(lim + 0.25, lim + 0.8, Math.abs(y)); yw = clamp(y, -lim, lim) * reach * share; }
         want = reach * Math.atan2(B.aim[1] - pivot[1], Math.max(Math.sqrt(dx * dx + dz * dz), 0.05 * ch.L));
       }
+      S.aimUp = B.aim ? clamp(want, m.min, m.max) : 0;
       spring(S.aim, clamp(want, m.min, m.max), m.aimOmega / hv, 0.9 / clamp(Math.sqrt(hv), 1, 1.5), dt);
       spring(S.twist, yw, m.aimOmega * 0.7 / hv, 1 / clamp(Math.sqrt(hv), 1, 1.45), dt);
       return S.aim.x + S.rise.x;
@@ -1889,13 +1951,15 @@ a { color: inherit; text-decoration-color: var(--accent); }
       var chest = [root[0] + u[0] * T.len, root[1] + u[1] * T.len + breath, root[2] - W0.chest * sway0 + bank * T.len + roll * T.len];
       var hl = lean * 0.35 + 0.5 * FL * S.flinchDir + (RC ? RC.n.x - 0.35 * RC.l.x : 0);
       var head = [chest[0] + Math.sin(hl) * (T.neck + T.headR * 0.7), chest[1] + Math.cos(hl) * (T.neck + T.headR * 0.7), chest[2] + bank * (T.neck + T.headR * 0.7) + 0.3 * roll * (T.neck + T.headR * 0.7)];
-      var W = aimFrom(add(chest, add(mul(u, -0.11), mul(f, 0.10))), lerp(0.5, 1, e)) + st.bounce * 0.012 * gp.moving * Math.sin(2 * TAU * S.phase) + 0.25 * FL;
+      // (from where the line of fire starts: in the shoulder, before the eye, or at the breast)
+      var hy = -0.11, up = smooth(0, 0.9, S.aimK); if (SK) hy = lerp(SK.low, SK.y, up) - SK.butt; else if (kit && kit.both) hy = lerp(0.12, napeOf(ch).y + 0.98 * napeOf(ch).r + (ch.face || AIM.face)[1] - 0.012 - thing(ch, 'pistol').eye, up);
+      var W = aimFrom(add(chest, add(mul(u, hy), mul(f, 0.10))), lerp(0.5, 1, e)) + st.bounce * 0.012 * gp.moving * Math.sin(2 * TAU * S.phase) + 0.25 * FL;
       // the turn of everything above the hips: sideways aim plus whatever the action adds
       var tws = S.twist.x + AC.tw + (RC ? RC.t.x : 0);
       /* A person on the move: the shoulders turn against the hips, with the arms (tg: positive, to the right). A weapon
          being aimed, or anything held in both hands, keeps them still. cr: the right arm's place in its swing (1: forward). */
       var hu = B.human, hb = S.habit, vn = S.varyNow, tg = 0, cr = 0, eh = kit && kit.props.length ? (kit.civil ? 0.3 : 1) * e : 0;
-      S.aimK += ((B.aim ? 1 : 0) - S.aimK) * decay(12, dt);
+      S.aimK += ((B.aim || inp.fire && kit && !kit.melee ? 1 : 0) - S.aimK) * decay(12, dt);
       if (hu) {
         cr = Math.cos(TAU * (hu.psi - lerp(0.50, 0.38, gp.run))) * hu.dx;
         tg = -lerp(0.085, 0.26, gp.run) * W0.twist * (LD ? 1 - 0.25 * Math.min(LD.q, 1) : 1) * gp.moving * (1 + 0.2 * hb.turn + 0.2 * vn[5]) * (1 - eh * lerp(0.7, 1, S.aimK)) * (1 - 0.8 * (S.carry ? 1 : 0)) * (1 - S.guard.x) * cr;
@@ -1903,13 +1967,20 @@ a { color: inherit; text-decoration-color: var(--accent); }
         tws += tg;
       }
       // a gun held across a thick chest points ahead when the body is turned the other way (bulk, above); and as it is held to the right, a little less than that
-      var bt = 0; if (ch.bulk && kit && kit.props.length && ch.bulk[kit.props[0]] && S.aimK > 0.001) {
-        var bh = ch.bulk[kit.props[0]], sideways = bh.x * Math.sin(bh.yaw) + bh.z * Math.cos(bh.yaw), far = B.aim ? Math.sqrt(Math.pow(B.aim[0] - chest[0], 2) + Math.pow((B.aim[2] || 0) - chest[2], 2)) : 20; bt = (bh.yaw - Math.atan2(sideways, Math.max(far, 0.6))) * S.aimK * e; tws += bt;
+      var bh = kit && kit.props.length ? holdOf(S, ch, kit.props[0]) : null, bt = 0, wq = 0; if (kit && kit.props.length && !kit.melee && (SK || S.aimK > 0.001)) {
+        var by = bh ? bh.yaw : 0, tt = S.twist.x, sideways = bh ? bh.x * Math.sin(by) + bh.z * Math.cos(by) : 0, far = B.aim ? Math.sqrt(Math.pow(B.aim[0] - chest[0], 2) + Math.pow((B.aim[2] || 0) - chest[2], 2)) : 20, off = Math.atan2(sideways, Math.max(far, 0.6)); bt = by - off;
+        for (i = 0; i < 3; i++) { var dv = twd([Math.cos(W + wq) * Math.cos(by), Math.sin(W + wq), -Math.cos(W + wq) * Math.sin(by)], tt + bt); bt -= wrapPi(Math.atan2(dv[2], dv[0]) + off - tt); wq += W - Math.asin(clamp(dv[1], -1, 1)); }      // (the back is not upright: turned about it, the muzzle also goes a little up or down and round)
+        bt *= (SK ? lerp(0.4, 1, S.aimK) : S.aimK) * e; wq *= S.aimK * e; tws += bt;
       }
 
       // the action in progress: rs is how far through the reload of gun act.gun we are, q how far through any other
-      var act = S.act, rs = -1;
-      if (act && act.name === 'reload' && kit) {
+      var act = S.act, rs = -1, away = 0;      // away: how far the reload has taken the gun out of the aim
+      if (act && act.name === 'reload' && act.n && kit) {
+        var L1 = Math.sqrt(ch.L / 0.92), LD1 = thing(ch, kit.props[0]), lq; act.t += dt; rs = Math.min(act.t / act.dur, 1);
+        lq = (act.t / L1 - LOAD.go) / LD1.each; if (act.k < act.n && !act.cut && lq >= act.k + LOAD.in) { act.k++; S.ammo[0]++; S.kick[0].v += 0.35; S.events.push({ type: 'loaded', gun: 0 }); }
+        away = smooth(0, LOAD.go * L1, act.t) * (1 - smooth(act.end, act.dur, act.t));
+        if (act.t >= act.dur) { if (act.empty && act.k > 0) S.cool = 1 / (LD1.rate || kit.rate); S.act = act = null; rs = -1; away = 0; }      // (the first round has to be brought up out of the tube)
+      } else if (act && act.name === 'reload' && kit) {
         act.t += dt; rs = act.t / act.dur;
         var AD = thing(ch, kit.props[act.gun]);
         if (!act.done && rs >= AD.seat) { act.done = true; S.ammo[act.gun] = AD.rounds; S.kick[act.gun].v += 0.6; S.events.push({ type: 'loaded', gun: act.gun }); }
@@ -1918,25 +1989,34 @@ a { color: inherit; text-decoration-color: var(--accent); }
           if (act.queue.length) { act.gun = act.queue[0]; act.t = 0; act.done = false; act.dur = thing(ch, kit.props[act.gun]).reload * Math.sqrt(ch.L / 0.92); rs = 0; }
           else { S.act = act = null; rs = -1; }
         }
+        if (rs >= 0) away = smooth(0, 0.12, rs) * (1 - smooth(0.84, 1, rs));
       }
       var an = act ? act.name : null, q = act ? Math.min(act.t / act.dur, 1) : 0;
 
       // eP: how far each prop is out of its holster; eH: how much each hand is on its weapon.
       // A throw takes the right hand away: the rifle is left to the other hand, a pistol goes back in its holster.
-      var eP = [e, e], eH = [e, e], tk = 0;
+      var eP = [e, e], eH = [e, e], tk = 0, tk0;
       if (an === 'throw') { tk = smooth(0, 0.16, q) * (1 - smooth(0.82, 1, q)); eH[0] = e * (1 - tk); if (kit && kit.props[0] === 'pistol') eP[0] = eH[0]; }
-      if (kit && kit.both) eH[1] = smooth(0.45, 1, eP[0]);      // the other hand meets it on its way up
+      tk0 = tk; if (kit && kit.both) eH[1] = smooth(0.45, 1, eP[0]);      // the other hand meets it on its way up
 
       var props = [], hold = [null, null];
+      // a fore-end is worked between shots: back, which throws the empty case out, and forward again
+      var P0 = kit && kit.props.length ? thing(ch, kit.props[0]) : null, wk = 0;
+      if (P0 && P0.pump && S.cool > 0 && an !== 'reload' && e > 0.5) {
+        var pT = 1 / (P0.rate || kit.rate), pt = pT - S.cool, pk = Math.min(1, pT / 0.50); wk = pumped(pt, pT);
+        if (pt >= PUMP.back * pk && pt - dt < PUMP.back * pk) { S.events.push({ type: 'pump', gun: 0, way: 0, spent: !!S.spent }); S.spent = false; } if (pt >= PUMP.home * pk && pt - dt < PUMP.home * pk) S.events.push({ type: 'pump', gun: 0, way: 1 });
+      }
+      up *= 1 - (SK && act && act.n ? 0.75 * away : 0.35 * away);
       // what is in the hands is behind when they move off, and goes on when they stop
       if (LD && kit && kit.props.length && S.mode === 'ground') HD = holdOn(S, ch, st, dt, B.toW(chest), S.h + S.twist.x, heft(ch, S, 0, kit.props[0]), kit.civil ? 0 : S.aimK);
       if (kit) for (i = 0; i < kit.props.length; i++) {
-        var kind = kit.props[i], rel = an === 'reload' && act.gun === i ? rs : -1, Wi = W, place, slide = 0;
-        if ((kind === 'rifle' || kind === 'shotgun' || kind === 'launcher') && rel >= 0) Wi -= 0.32 * smooth(0, 0.12, rel) * (1 - smooth(0.84, 1, rel));          // muzzle dips while the hand is away
+        var kind = kit.props[i], rel = an === 'reload' && act.gun === i ? rs : -1, Wi = W + wq, place, slide = 0;
+        if ((kind === 'rifle' || kind === 'shotgun' || kind === 'launcher') && rel >= 0) Wi = act.n ? lerp(Wi, -0.12, 0.85 * away) : Wi - 0.32 * away;          // muzzle dips while the hand is away
+        if (wk) Wi -= 0.02 * wk;
         if (kind === 'rifle' || kind === 'shotgun' || kind === 'launcher') Wi -= 0.45 * tk;
         if ((kind === 'chaingun' || kind === 'sidegun' || kind === 'flamer') && rel >= 0) Wi -= 0.5 * smooth(0, 0.15, rel) * (1 - smooth(0.8, 1, rel));          // a new belt: the muzzle goes down while it is fed in
         if (HD && kind !== 'trolley' && kind !== 'case') Wi += within(HD.r[0], 0.12);
-        place = readyPlace(kind, i, chest, u, f, Wi, S.kick[i].x, ch, kit.both);
+        place = readyPlace(kind, i, chest, u, f, Wi, S.kick[i].x, ch, kit.both, i ? holdOf(S, ch, kind) : bh, up, act && act.n ? LOAD.tilt * away : 0);
         if (HD && kind !== 'trolley') { place.o = [place.o[0] + Math.max(within(HD.o[0], 0.07), ch.bulk ? -0.01 : -0.05), place.o[1] + within(HD.o[1], 0.09)]; place.z += within(HD.o[2], 0.07); if (kind !== 'case') place.yaw = (place.yaw || 0) - within(HD.r[1], 0.12); }
         if (RC && RC.t.x) place.yaw = (place.yaw || 0) + 0.75 * RC.t.x * e;      // (the shoulders are turned; what he aims stays on what he aims at, or nearly)
         if (kind === 'case' || kind === 'trolley') place.z = Math.max(place.z, legs[0].hip[2] + 2 * ch.thick + 0.05, ch.bulk ? chest[2] + ch.bulk.side : -1);      // what hangs from the hand hangs outside the hip, however the body leans
@@ -1976,7 +2056,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
           place.z = lerp(place.z, chest[2] - 0.04, bk2) - 0.08 * opn;
         }
         place = mixPlace(stowPlace(kind, i, root, u, f, chest[2]), place, eP[i]);
-        var w = propAt(kind, place.o, place.th, place.z, place.yaw, ch.bulk && ch.bulk[kind] ? ch.bulk[kind].fore : 0, ch);
+        var w = propAt(kind, place.o, place.th, place.z, place.yaw, bh && i === 0 ? bh.fore : 0, ch, place.roll);
         w.flash = S.flash[i]; w.stow = 1 - eP[i];
         if (kit.both) w.fore = add(lerp3(w.grip, w.gripLow, 0.35), mul(w.dir, 0.02));      // where the other hand lies round the first
         if (slide) { w.magA = [w.magA[0] - w.up[0] * slide, w.magA[1] - w.up[1] * slide, w.magA[2]]; w.magB = [w.magB[0] - w.up[0] * slide, w.magB[1] - w.up[1] * slide, w.magB[2]]; }
@@ -1985,17 +2065,27 @@ a { color: inherit; text-decoration-color: var(--accent); }
       }
       // hands: the right hand holds prop 0; the left holds prop 1, or the foregrip of a two-handed prop
       if (props.length) { hold[0] = props[0].grip; hold[1] = props.length > 1 ? props[1].grip : props[0].fore; }
+      // the right shoulder comes up and round the butt, the left one goes with its hand, and up with it
+      var su = SK ? up * e * (1 - tk0) : 0, sf = SK ? lerp(0.4, 1, up) * e * (1 - tk0) : 0, give = [add(mul(f, AIM.on * sf), mul(u, AIM.up * su)), add(mul(f, AIM.on * sf), mul(u, 0.13 * Math.max(0, Math.sin(W + lean)) * su))]; give[0][2] = -AIM.inw * sf; give[1][2] = 0.02 * sf;
       // a gun longer in the front than his arms are: the other hand takes it nearer, as far out as it reaches
       if (props.length === 1 && hold[1]) {
-        var s1 = [chest[0] - 0.04 * u[0], chest[1] - 0.04 * u[1], chest[2] - T.shoulderW], hr1 = sub(hold[1], s1), hf = props[0].dir, hb0 = dot(hr1, hf), hc = dot(hr1, hr1) - Math.pow(0.985 * (A.upper + A.lower), 2), hd2 = hb0 * hb0 - hc;
+        var s1 = [chest[0] - 0.04 * u[0] + give[1][0], chest[1] - 0.04 * u[1] + give[1][1], chest[2] - T.shoulderW + give[1][2]], hr1 = sub(hold[1], s1), hf = props[0].dir, hb0 = dot(hr1, hf), hc = dot(hr1, hr1) - Math.pow(0.985 * (A.upper + A.lower), 2), hd2 = hb0 * hb0 - hc;
         if (hc > 0 && hb0 > 0) { var hs = hb0 - Math.sqrt(Math.max(hd2, 0)); hold[1] = sub(hold[1], mul(hf, Math.min(hs, 0.6 * Math.max(dot(sub(hold[1], hold[0]), hf), 0)))); }
       }
-      // a shotgun's fore-end is worked back and forward between shots
-      if (props.length && props[0].kind === 'shotgun' && hold[1] && S.cool > 0 && an !== 'reload') {
-        var pm = thing(ch, 'shotgun').pump * Math.sin(Math.PI * smooth(0.12, 0.70, 1 - S.cool * (thing(ch, 'shotgun').rate || kit.rate)));
-        hold[1] = [hold[1][0] - props[0].dir[0] * pm, hold[1][1] - props[0].dir[1] * pm, hold[1][2] - props[0].dir[2] * pm];
-      }
-      if (an === 'reload' && act.gun === 0 && props.length && (props[0].kind === 'rifle' || props[0].kind === 'shotgun' || props[0].kind === 'launcher' || kit.both)) {
+      // the fore-end goes back and forward, and the hand with it
+      if (wk && hold[1]) { props[0].work = P0.pump * wk; hold[1] = sub(hold[1], mul(props[0].dir, props[0].work)); props[0].fore = hold[1]; }
+      if (an === 'reload' && act.n && props.length) {
+        /* Round by round. The way of the hand is from live points, so it works on the move; wherever it is when it is wanted back, it goes from there. */
+        var wl = props[0], fo = hold[1], pch = [root[0] + 0.10 * u[0] + 0.13 * f[0], root[1] + 0.10 * u[1] + 0.13 * f[1], root[2] - 0.17], prt = add(lerp3(wl.magA, wl.magB, 0.5), mul(wl.up, -0.02)), blw = add(prt, add(mul(wl.up, -0.055), mul(wl.dir, -0.02))), lt = act.t / L1 - LOAD.go, lp, lx, inh = false;
+        if (act.t >= act.end) lp = act.last ? lerp3(fromC(act.last), fo, smooth(act.end, act.dur, act.t)) : fo;
+        else if (lt < 0) lp = lerp3(fo, pch, smooth(-LOAD.go, 0, lt));
+        else {
+          lx = lt / P0.each - Math.floor(lt / P0.each); inh = lx > LOAD.take && lx < LOAD.in;
+          lp = lx < LOAD.take ? add(pch, [0, -0.03 * Math.sin(Math.PI * lx / LOAD.take), 0]) : lx < LOAD.at ? lerp3(pch, blw, smooth(LOAD.take, LOAD.at, lx)) : lx < LOAD.in ? lerp3(blw, prt, smooth(LOAD.at, LOAD.in, lx)) : lerp3(prt, pch, smooth(LOAD.in, 1, lx));
+        }
+        if (act.t < act.end) act.last = toC(lp); hold[1] = lp;
+        if (inh) { var lk = smooth(LOAD.take, 0.8 * LOAD.at, lx), ld = lerp3(mul(f, 1), wl.dir, lk), ll = len(ld) || 1; ld = mul(ld, 1 / ll); wl.load = 1; wl.magB = add(lp, mul(wl.up, 0.022)); wl.magA = add(wl.magB, mul(ld, 0.055)); }
+      } else if (an === 'reload' && act.gun === 0 && props.length && (props[0].kind === 'rifle' || props[0].kind === 'shotgun' || props[0].kind === 'launcher' || kit.both)) {
         // reloading the rifle: the off hand leaves the foregrip, takes the magazine to the pouch on the hip, comes back
         // with a fresh one, seats it and returns. Every waypoint is a live point, so it works on the move.
         var w0 = props[0], nn = w0.up, seat = w0.magB, mlen = kit.both ? 0.075 : 0.115, kq = 0, magHeld = true, hp;
@@ -2019,6 +2109,8 @@ a { color: inherit; text-decoration-color: var(--accent); }
       /* Hands taken over by an action. Each entry is a target for that hand, how firmly it applies (k) and
          which way the elbow points. Targets are worked out before the torso's turn is applied; a point that
          must stay put in the world or on the hips is turned back first (unturn), so that it ends up there. */
+      function toC(p) { var x = p[0] - chest[0], y = p[1] - chest[1]; return [x * f[0] + y * f[1], x * u[0] + y * u[1], p[2] - chest[2]]; }
+      function fromC(q) { return [chest[0] + f[0] * q[0] + u[0] * q[1], chest[1] + f[1] * q[0] + u[1] * q[1], chest[2] + q[2]]; }
       var HO = [null, null], gA = clamp(S.guard.x, 0, 1), crate = S.carry, sd2;
       var unturn = function (p) { return twp(p, chest, -tws); };
       var fromChest = function (fw, up2, right) { return [chest[0] + f[0] * fw + u[0] * up2, chest[1] + f[1] * fw + u[1] * up2, chest[2] + right]; };
@@ -2101,6 +2193,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
       for (var s = 0; s < 2; s++) {
         var side = s === 0 ? 1 : -1;
         var sh = add(chest, mul(u, -0.04)); sh[0] -= side * swing * T.shoulderW; sh[2] = chest[2] + side * T.shoulderW;
+        if (SK) sh = add(sh, give[s]);
         if (RC && kit && !kit.melee) { var gv = props.length > 1 ? 0.25 * S.kick[s].x : (s ? 0.15 : kit.both ? 0.25 : 0.6) * S.kick[0].x; sh[0] += gv * f[0]; sh[1] += gv * f[1]; }      // (and the shoulder goes back with the butt)
         // nothing in the hand: the arm swings against the leg on its own side
         var th = -st.arm * (0.42 + 0.45 * gp.run) * gp.moving * S.legs[s].fwd + lean * 0.3 + 0.9 * S.airB - 0.6 * B.prep - 0.6 * FL * S.flinchDir;
@@ -2151,7 +2244,18 @@ a { color: inherit; text-decoration-color: var(--accent); }
         }
       }
       pose.item = S.item ? { c: arms[S.item.hand].hand.slice(), hand: S.item.hand, kind: S.item.kind } : null;
-      var gz = W * 0.6 * (ch.human ? eh : e) * (1 - gA) + 0.3 * B.idle * idleNoise(S.t, B.P, 5.0);
+      /* Behind the sights. ck: how much the head is there; the base of the skull is on a sphere round the root of the neck, and on it where the eye is on
+         the line. A shot throws the gun up under the eye; the face goes up a quarter of the way with it. */
+      var ck = props.length && (SK || kit.both && !SK) && e > 0.01 ? smooth(0.3, 0.97, S.aimK) * smooth(0.6, 1, e) * (1 - gA) * (1 - tk0) * (1 - away) : 0, CG = null;
+      if (ck > 0.001) {
+        var gw0 = props[0], ra = -0.75 * S.rise.x + (kit.both ? 4.5 * S.kick[0].x : 0), gd = add(mul(gw0.dir, Math.cos(ra)), mul(gw0.up, Math.sin(ra))), gn = add(mul(gw0.up, Math.cos(ra)), mul(gw0.dir, -Math.sin(ra))), gr = cross(gd, gn), Dg = thing(ch, gw0.kind), Fc = ch.face || AIM.face, Np = napeOf(ch), tl = kit.both ? 0.25 * AIM.tilt : AIM.tilt;
+        var hu1 = add(mul(gn, Math.cos(tl)), mul(gr, Math.sin(tl))), hr1 = add(mul(gr, Math.cos(tl)), mul(gn, -Math.sin(tl))), u1 = u, f1 = twd(f, tws), nr = add(chest, add(mul(u1, Np.y), mul(f1, Np.x))), Rn = (kit.both ? 0.985 : AIM.neck) * Np.r;
+        var p1 = sub(add(gw0.o, mul(gn, Dg.eye)), add(add(mul(hu1, Fc[1]), mul(hr1, Math.min(Fc[2], kit.both ? 0.032 : 1))), add(mul(gd, Fc[0]), nr))), b1 = dot(p1, gd), dc = b1 * b1 - dot(p1, p1) + Rn * Rn, sk = add(p1, mul(gd, dc > 0 ? Math.sqrt(dc) - b1 : -b1)), sl = len(sk) || 1;
+        if (sl > 1.04 * Rn) sk = mul(sk, 1.04 * Rn / sl);      // (out of reach of the neck: as near as it comes)
+        var na = dot(sk, u1), qh = sub(sk, mul(u1, na)), ql = len(qh) || 1, nl = len(sk); if (na < nl * Math.cos(1.25)) sk = add(mul(u1, nl * Math.cos(1.25)), mul(qh, nl * Math.sin(1.25) / ql));
+        CG = { d: gd, r: hr1 }; head = lerp3(head, add(add(nr, sk), mul(hu1, AIM.skull)), ck);
+      }
+      var gz = W * 0.6 * (ch.human ? eh : e) * (1 - gA) + 0.3 * B.idle * idleNoise(S.t, B.P, 5.0) - (act && act.n ? 0.30 * away : 0);
       /* The head: it goes round with the aim, not with the shoulders' swing (a sixth of that is left in it), and looks
          where the person looks. pose.gaze is the way the face points, pose.look where the eyes do. */
       var LK = null, ty = tws - bt - (RC ? 0.85 * RC.t.x : 0), hyw = ty, hpt = gz, eyw = ty, ept = gz;
@@ -2160,7 +2264,8 @@ a { color: inherit; text-decoration-color: var(--accent); }
         hyw = ty - 0.84 * tg + LK.head[0].x; hpt = gz + LK.head[1].x + 0.05 * hb.chin + W0.chin; eyw = ty - tg + LK.eye[0]; ept = gz + LK.eye[1];
       }
       pose.chest = chest; pose.head = head; pose.gaze = twd([Math.cos(hpt), Math.sin(hpt), 0], hyw); pose.look = twd([Math.cos(ept), Math.sin(ept), 0], eyw); pose.hside = twd([0, 0, 1], hyw);
-      pose.arms = arms; pose.props = props; pose.u = u; pose.f = twd(f, tws); pose.side = twd([0, 0, 1], tws);
+      if (CG) { pose.gaze = towards(pose.gaze, CG.d, ck); pose.look = towards(pose.look, CG.d, ck); pose.hside = towards(pose.hside, CG.r, ck); }
+      pose.cheek = ck; pose.arms = arms; pose.props = props; pose.u = u; pose.f = twd(f, tws); pose.side = twd([0, 0, 1], tws);
 
       // the grenade: on the belt until the hand has it, and let go at the top of the swing
       var inHand = an === 'throw' && q >= 0.20 && !act.done, fa = sub(arms[0].hand, arms[0].elbow), fal = len(fa) || 1;
@@ -2779,8 +2884,8 @@ a { color: inherit; text-decoration-color: var(--accent); }
     // the weapons go to their stowed places: the rifle across the back, pistols in their holsters
     var kit = heldKit(S, ch), props = [];
     if (kit) for (i = 0; i < kit.props.length; i++) {
-      var pl = mixPlace(stowPlace(kit.props[i], i, root, u, f, chest[2]), readyPlace(kit.props[i], i, chest, u, f, 0, 0, ch), S.armed.x);
-      var w = propAt(kit.props[i], pl.o, pl.th, pl.z, pl.yaw, ch.bulk && ch.bulk[kit.props[i]] ? ch.bulk[kit.props[i]].fore : 0, ch); w.stow = 1 - S.armed.x; if (!(S.ammo[i] > 0)) unload(w, ch); props.push(w);
+      var Hh = holdOf(S, ch, kit.props[i]), pl = mixPlace(stowPlace(kit.props[i], i, root, u, f, chest[2]), readyPlace(kit.props[i], i, chest, u, f, 0, 0, ch, 0, Hh, 0), S.armed.x);
+      var w = propAt(kit.props[i], pl.o, pl.th, pl.z, pl.yaw, Hh ? Hh.fore : 0, ch); w.stow = 1 - S.armed.x; if (!(S.ammo[i] > 0)) unload(w, ch); props.push(w);
     }
     S.local = {
       kind: 'biped', heading: S.h, root: root, pitch: 0, lean: lean, legs: legs, crouch: 0, pack: 0, chest: chest, head: head,
@@ -2854,8 +2959,8 @@ a { color: inherit; text-decoration-color: var(--accent); }
     spring(S.lean, lean, 12, 1, dt); spring(S.armed, 0, 14, 1, dt); spring(S.pack, 0, 30, 0.4, dt);
     var kit = heldKit(S, ch), props = [];
     if (kit) for (i = 0; i < kit.props.length; i++) {
-      var pl = mixPlace(stowPlace(kit.props[i], i, root, u, f, 0), readyPlace(kit.props[i], i, chest, u, f, 0, 0, ch), S.armed.x);
-      var w = propAt(kit.props[i], pl.o, pl.th, pl.z, pl.yaw, ch.bulk && ch.bulk[kit.props[i]] ? ch.bulk[kit.props[i]].fore : 0, ch); w.stow = 1 - S.armed.x; if (!(S.ammo[i] > 0)) unload(w, ch); props.push(w);
+      var Hh = holdOf(S, ch, kit.props[i]), pl = mixPlace(stowPlace(kit.props[i], i, root, u, f, 0), readyPlace(kit.props[i], i, chest, u, f, 0, 0, ch, 0, Hh, 0), S.armed.x);
+      var w = propAt(kit.props[i], pl.o, pl.th, pl.z, pl.yaw, Hh ? Hh.fore : 0, ch); w.stow = 1 - S.armed.x; if (!(S.ammo[i] > 0)) unload(w, ch); props.push(w);
     }
     S.x = root[0]; S.y = root[1]; S.lastY = S.y;
     var wr = l2w(S.ladFrame, [root[0], 0, 0]); S.px = wr[0]; S.pz = wr[2];
@@ -2956,8 +3061,8 @@ a { color: inherit; text-decoration-color: var(--accent); }
     }
     var kit = heldKit(S, ch), props = [];
     if (kit) for (i = 0; i < kit.props.length; i++) {
-      var pl = mixPlace(stowPlace(kit.props[i], i, root, u, f, 0), readyPlace(kit.props[i], i, chest, u, f, 0, 0, ch), S.armed.x);
-      var w = propAt(kit.props[i], pl.o, pl.th, pl.z, pl.yaw, ch.bulk && ch.bulk[kit.props[i]] ? ch.bulk[kit.props[i]].fore : 0, ch); w.stow = 1 - S.armed.x; if (!(S.ammo[i] > 0)) unload(w, ch); props.push(w);
+      var Hh = holdOf(S, ch, kit.props[i]), pl = mixPlace(stowPlace(kit.props[i], i, root, u, f, 0), readyPlace(kit.props[i], i, chest, u, f, 0, 0, ch, 0, Hh, 0), S.armed.x);
+      var w = propAt(kit.props[i], pl.o, pl.th, pl.z, pl.yaw, Hh ? Hh.fore : 0, ch); w.stow = 1 - S.armed.x; if (!(S.ammo[i] > 0)) unload(w, ch); props.push(w);
     }
     S.local = { kind: 'biped', heading: S.h, root: root, pitch: 0, lean: pit, legs: legs, crouch: 0, pack: 0, chest: chest, head: head,
       gaze: [Math.cos(0.25 * tread), Math.sin(0.25 * tread), 0], arms: arms, u: u, f: f, props: props, swim: true };
@@ -4046,10 +4151,10 @@ a { color: inherit; text-decoration-color: var(--accent); }
           cap(w.grip, w.gripLow, 0.025, C.dark, { of: 'weapon' });
         } else if (w.kind === 'shotgun') {
           // a shotgun: the body and the butt, the barrel with the tube under it, the fore-end the hand works
-          cap(w.o, w.body, 0.036, C.metal, { part: 'weapon', end: w.muzzle });
+          cap(add(w.o, mul(w.up, -0.080)), add(w.o, add(mul(w.dir, 0.24), mul(w.up, -0.020))), 0.034, C.metal, { of: 'weapon' });
+          cap(add(w.o, mul(w.dir, 0.24)), w.body, 0.034, C.metal, { part: 'weapon', end: w.muzzle });
           cap(w.body, w.muzzle, 0.020, C.metal, { of: 'weapon' });
           cap(add(w.body, mul(w.up, -0.036)), add(add(w.muzzle, mul(w.dir, -0.10)), mul(w.up, -0.036)), 0.016, C.dark, { of: 'weapon' });
-          cap(add(w.body, add(mul(w.dir, 0.02), mul(w.up, -0.040))), add(w.body, add(mul(w.dir, 0.15), mul(w.up, -0.040))), 0.027, C.dark, { of: 'weapon' });
           cap(w.grip, w.gripLow, 0.024, C.dark, { of: 'weapon' });
         } else if (w.kind === 'launcher') {
           // a launcher: the tube, flared behind, a sight on top, two grips under it
@@ -4081,6 +4186,9 @@ a { color: inherit; text-decoration-color: var(--accent); }
         else if (w.kind === 'flamer') cap(w.magA, w.magB, 0.046, C.armor, { of: 'weapon' });        // the canister
         else if (w.kind === 'shotgun') cap(w.magA, w.magB, 0.012, C.glow, { of: 'weapon' });        // a shell at the port
         else cap(w.magA, w.magB, pistol ? 0.017 : 0.026, C.dark, { of: 'weapon' });
+        if (w.kind === 'shotgun') {      // the fore-end goes back and forward by itself
+          var fe = add(w.body, add(mul(w.dir, 0.02 - (w.work || 0)), mul(w.up, -0.040))), fd = add(fe, mul(w.dir, 0.13)); J('ForeEnd', nm, fe, fd, sv); cap(fe, fd, 0.027, C.dark, { of: 'weapon' });
+        }
         if (!stowed && w.kind === 'flamer') { flash({ tip: w.muzzle, dir: w.dir, flash: w.flash }, 0.15); flash({ tip: add(w.muzzle, mul(w.dir, 0.30)), dir: w.dir, flash: w.flash }, 0.26); flash({ tip: add(w.muzzle, mul(w.dir, 0.70)), dir: w.dir, flash: w.flash }, 0.34); }
         else if (!stowed && w.kind === 'launcher') { flash({ tip: w.muzzle, dir: w.dir, flash: w.flash }, 0.16); flash({ tip: w.o, dir: mul(w.dir, -1), flash: w.flash }, 0.24); }      // and the blast behind
         else if (!stowed) flash({ tip: w.muzzle, dir: w.dir, flash: w.flash }, chain || w.kind === 'shotgun' ? 0.13 : pistol ? 0.06 : 0.09);
@@ -4679,7 +4787,8 @@ a { color: inherit; text-decoration-color: var(--accent); }
         // with empty magazines, so every weapon of the kit is reloaded in turn
         if (!S.ammo || (S.kit && M.KITS[S.kit].melee)) return null;
         inp.aim = [1e4, 0]; run(2); inp.aim = [1e4, S.y + 0.3 * ch.L]; run(1);                 // weapons up and level, as when firing
-        S.ammo = S.ammo.map(function () { return 0; }); inp.reload = true; step(DT); inp.reload = false;
+        S.ammo = S.ammo.map(function (a, i) { var D = M.thing(ch, M.KITS[S.kit].props[i]); return D.each ? D.rounds - 2 : 0; }); inp.reload = true;      // (a gun loaded round by round: two of them)
+        step(DT); inp.reload = false;
         var fpsR = o.fps || 12, perR = Math.round(1 / fpsR / DT), endR = 0, jr; frames = [];
         while (frames.length < 60 && endR < 2) { frames.push(grab()); for (jr = 0; jr < perR; jr++) step(DT); if (!S.act) endR++; }
         dur = frames.length / fpsR; loop = false;
@@ -5276,7 +5385,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
         format: 'clio-motion-rig', version: 1, id: ch.id, name: kit ? ch.id + '_' + kit : ch.id, kit: kit || (ch.mount.type === 'held' ? ch.mount.kit : null), kind: ch.kind,
         units: 'metres', axes: { up: '+Y', forward: '+Z', right: '-X' }, height: Math.round(top * 1e4) / 1e4, leg: ch.L, pose: 'template',
         // carried: a joint for something the body carries (a weapon, its magazine, a pack, a load), not part of the body
-        joints: prims.joints.map(function (j) { var o2 = { name: j.name, parent: j.parent, head: r6(conv(j.o)), tail: r6(tailOf(j)) }; if (ch.kind === 'biped' && /^(Weapon|Magazine|Shield|Case|Grenade|Carry|Pack)/.test(j.name)) o2.carried = true; return o2; }),
+        joints: prims.joints.map(function (j) { var o2 = { name: j.name, parent: j.parent, head: r6(conv(j.o)), tail: r6(tailOf(j)) }; if (ch.kind === 'biped' && /^(Weapon|Magazine|ForeEnd|Shield|Case|Grenade|Carry|Pack)/.test(j.name)) o2.carried = true; return o2; }),
         parts: prims.map(function (q) { return { joint: q.j, group: q.g, slot: q.part || q.of || null, a: r6(conv(q.a)), b: q.b ? r6(conv(q.b)) : null, r: q.r, color: q.col }; }),
         slots: slotsOf(ch, prims).map(function (sl) { return { id: sl[0], label: sl[1], axis: sl[2] }; }),
         clips: clipNames(ch)
@@ -5556,7 +5665,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
       var node = J.map(function (j) { return byName[j.name] === undefined ? -1 : byName[j.name]; }), missing = J.filter(function (j, k) { return node[k] < 0; }).map(function (j) { return j.name; });
       if (missing.length) {
         rep.errors.push('Missing joint' + (missing.length > 1 ? 's' : '') + ': ' + missing.join(', ') + '. Bone names must be exactly those of the template'
-          + (missing.length === J.length ? ' (none was found: is this the right character?)' : missing.length > J.length / 2 ? ' (most are missing: is this a model of the ' + (ch.label || ch.id).toLowerCase() + '?)' : ch.mount.type === 'held' && missing.every(function (m) { return /^(Weapon|Magazine|Shield)/.test(m); }) ? ' (the model looks built for another kit: name it with --kit, or choose it in the bench)' : '') + '.');
+          + (missing.length === J.length ? ' (none was found: is this the right character?)' : missing.length > J.length / 2 ? ' (most are missing: is this a model of the ' + (ch.label || ch.id).toLowerCase() + '?)' : ch.mount.type === 'held' && missing.every(function (m) { return /^(Weapon|Magazine|ForeEnd|Shield)/.test(m); }) ? ' (the model looks built for another kit: name it with --kit, or choose it in the bench)' : '') + '.');
         return rep;
       }
       var gw = glbWorlds(doc), jointOf = {}, L = ch.L;
@@ -6743,7 +6852,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
      var Thing = ClioThing, t = Thing.read(pos, idx, o);        // corners (x y z ...) and faces of the model, in its own measure
      o (all optional): like 'rifle' | 'shotgun' | 'pistol' | 'chaingun' | 'launcher'; len: metres from end to end; mass: kg; flip: the other
         end is the muzzle; muzzle: [x, y, z] the way it points; up: [x, y, z] and thin: [x, y, z] where they are not to be guessed; grip, fore: [along, up] in shares of its length
-     t { like, len, scale, mass, com, grip, gripLow, fore, magA, magB, body, m: [16], sure, seen }
+     t { like, len, scale, mass, com, grip, gripLow, fore, near, magA, magB, body, butt, eye, m: [16], sure, seen }
         m: from the model's own coordinates to the core's for a thing (x along it from its rear end, y up, z to its right; metres)
      ch.things[t.like] = Thing.numbers(t);                      // from then on the character holds it by its own grip, and feels its weight
    Everything it finds can be said instead. How it goes about it is in the comments; tried on five guns out of image-to-3D services
@@ -6769,7 +6878,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
       var a = 3 * idx[i], b = 3 * idx[i + 1], c = 3 * idx[i + 2], ax = (pos[a + along] - lo[along]) / cell, ay = (pos[a + up] - lo[up]) / cell, bx = (pos[b + along] - lo[along]) / cell, by = (pos[b + up] - lo[up]) / cell, cx = (pos[c + along] - lo[along]) / cell, cy = (pos[c + up] - lo[up]) / cell, z0 = Math.min(pos[a + thin], pos[b + thin], pos[c + thin]), z1 = Math.max(pos[a + thin], pos[b + thin], pos[c + thin]);
       var x0 = Math.floor(Math.min(ax, bx, cx)), x1 = Math.floor(Math.max(ax, bx, cx)), y0 = Math.floor(Math.min(ay, by, cy)), y1 = Math.floor(Math.max(ay, by, cy)), d = (bx - ax) * (cy - ay) - (cx - ax) * (by - ay), e = d < 0 ? -1 : 1, x, y;
       for (y = y0; y <= y1; y++) for (x = x0; x <= x1; x++) {
-        if ((x1 > x0 || y1 > y0) && Math.abs(d) > 1e-9) { var px = x + 0.5, py = y + 0.5; if (e * ((bx - ax) * (py - ay) - (by - ay) * (px - ax)) < -0.5 * (Math.abs(bx - ax) + Math.abs(by - ay)) || e * ((cx - bx) * (py - by) - (cy - by) * (px - bx)) < -0.5 * (Math.abs(cx - bx) + Math.abs(cy - by)) || e * ((ax - cx) * (py - cy) - (ay - cy) * (px - cx)) < -0.5 * (Math.abs(ax - cx) + Math.abs(ay - cy))) continue; }
+        if (x1 > x0 || y1 > y0) { var px = x + 0.5, py = y + 0.5; if (e * ((bx - ax) * (py - ay) - (by - ay) * (px - ax)) < -0.5 * (Math.abs(bx - ax) + Math.abs(by - ay)) || e * ((cx - bx) * (py - by) - (cy - by) * (px - bx)) < -0.5 * (Math.abs(cx - bx) + Math.abs(cy - by)) || e * ((ax - cx) * (py - cy) - (ay - cy) * (px - cx)) < -0.5 * (Math.abs(ax - cx) + Math.abs(ay - cy))) continue; }
         k = y * W + x; map[k] = 1; if (z0 < near[k]) near[k] = z0; if (z1 > far[k]) far[k] = z1;
       }
     }
@@ -6802,11 +6911,13 @@ a { color: inherit; text-decoration-color: var(--accent); }
     }
     // each begins where it is no longer much wider than it is for the most part: a stock may run straight into the grip
     hung = hung.map(function (h) {
-      var R = h.run, k0 = 0, i; for (i = 1; i < R.length - 6; i++) if (R[i][1] - R[i - 1][1] > 0.08 * W && R[i - 1][1] < 0.08 * W) R = R.slice(i); var lower = R.slice(Math.floor(0.4 * R.length)), w0 = median(lower.map(function (r) { return r[2] - r[1] + 1; })); while (k0 < R.length - 1 && R[k0][2] - R[k0][1] + 1 > 1.5 * w0) k0++; R = R.slice(k0);
-      return { top: R[0][0], bot: R[R.length - 1][0], tall: R[0][0] - R[R.length - 1][0] + 1, wide: w0, from: Math.min.apply(null, R.map(function (r) { return r[1]; })), mid: function (y) { var b = R[0]; R.forEach(function (r) { if (Math.abs(r[0] - y) < Math.abs(b[0] - y)) b = r; }); return 0.5 * (b[1] + b[2]); }, run: R };
+      var R = h.run, k0 = 0, i, wd = function (a, b) { return median(R.slice(Math.floor(a * R.length), Math.max(Math.floor(a * R.length) + 1, Math.floor(b * R.length))).map(function (r) { return r[2] - r[1] + 1; })); }, grow = wd(0.1, 0.4) / Math.max(wd(0.7, 1), 1); for (i = 1; i < R.length - 6; i++) if (R[i][1] - R[i - 1][1] > 0.08 * W && R[i - 1][1] < 0.08 * W) R = R.slice(i); var lower = R.slice(Math.floor(0.4 * R.length)), w0 = median(lower.map(function (r) { return r[2] - r[1] + 1; })); while (k0 < R.length - 1 && R[k0][2] - R[k0][1] + 1 > 1.5 * w0) k0++; R = R.slice(k0);
+      // and where a trigger guard has led from one to the other for a moment, it is the one it follows for longer
+      var part = [[]]; R.forEach(function (r) { var p = part[part.length - 1], l = p[p.length - 1], m = 0.5 * (r[1] + r[2]); if (r[2] - r[1] + 1 > 1.7 * w0) return; if (l && Math.abs(m - 0.5 * (l[1] + l[2])) > 0.05 * W) part.push([r]); else p.push(r); }); part.sort(function (p, q) { return q.length - p.length; }); if (part.length > 1) R = part[0];
+      return { top: R[0][0], bot: R[R.length - 1][0], tall: R[0][0] - R[R.length - 1][0] + 1, wide: w0, grow: grow, from: Math.min.apply(null, R.map(function (r) { return r[1]; })), mid: function (y) { var b = R[0]; R.forEach(function (r) { if (Math.abs(r[0] - y) < Math.abs(b[0] - y)) b = r; }); return 0.5 * (b[1] + b[2]); }, run: R };
     }).filter(function (h) { return h.tall > 0.04 * W && h.wide > 0.028 * W; }).sort(function (p, q) { return p.mid(p.top) - q.mid(q.top); });
     // the grip is the one furthest back; what is at the very end, with something longer before it, is the toe of a stock
-    var grip = null; hung.some(function (h, i) { if (h.from < 0.08 * W && hung.slice(i + 1).some(function (q) { return q.tall > h.tall && q.mid(q.top) < 0.62 * W; })) return false; grip = h; return true; });
+    var grip = null; hung.some(function (h, i) { if (h.from < 0.08 * W && hung.slice(i + 1).some(function (q) { return q.tall > (h.grow > 1.8 ? 0.5 : 1) * h.tall && q.mid(q.top) < 0.62 * W; })) return false; grip = h; return true; });
     if (!grip) { var gx = 0.27 * W; grip = { top: under, bot: under - 0.15 * W, tall: 0.15 * W, wide: 0.06 * W, run: [[under, gx - 0.03 * W, gx + 0.03 * W]], mid: function () { return gx; } }; }
     var tall = grip.tall, g1 = grip.top - 0.36 * tall, g2 = grip.top - 0.75 * tall, m1 = grip.mid(g1), m2 = grip.mid(g2);
     // a stock: something behind the grip that has the body above it
@@ -6817,10 +6928,16 @@ a { color: inherit; text-decoration-color: var(--accent); }
     tall = Math.min(tall, 0.115 / (cell * s)); g1 = grip.top - 0.36 * tall; g2 = grip.top - 0.75 * tall; m1 = grip.mid(g1); m2 = grip.mid(g2);
     var mass = o.mass || clamp(across * cell * cell * s * s * s * K.dense, K.least, K.most), com = across > 0 ? [px1(sx / across - 0.5), py1(sy / across - 0.5)] : [0.45 * len, 0];
     // a magazine: the next thing that hangs down before the grip
-    var mg = like === 'pistol' ? null : hung.filter(function (h) { return h.mid(h.top) > m1 + 0.03 * W && h !== grip && h.tall > 0.35 * tall; })[0] || null, mx = mg ? mg.mid(mg.top) : m1 + (like === 'pistol' ? 0 : 0.14 * W), mt = mg ? mg.top : like === 'pistol' ? grip.top : under, mb = mg ? mg.bot : mt - 0.5 * tall, mx2 = mg ? mg.mid(mg.bot) : mx - 0.02 * W, mw = mg ? Math.max.apply(null, mg.run.map(function (r) { return r[2]; })) : 0;
+    var mg = like === 'pistol' ? null : hung.filter(function (h) { return h.mid(h.top) > m1 + 0.03 * W && h !== grip && h.top <= bore && h.tall > 0.35 * tall; })[0] || null, mx = mg ? mg.mid(mg.top) : m1 + (like === 'pistol' ? 0 : 0.14 * W), mt = mg ? mg.top : like === 'pistol' ? grip.top : under, mb = mg ? mg.bot : mt - 0.5 * tall, mx2 = mg ? mg.mid(mg.bot) : mx - 0.02 * W, mw = mg ? Math.max.apply(null, mg.run.map(function (r) { return r[2]; })) : 0;
     /* The other hand: as far ahead of the first as is comfortable, but clear of the magazine and not past the end; it takes the thing from below. */
     var fore = null; if (like !== 'pistol') { var fx = m1 + K.reach / (cell * s), lim = Math.round(0.90 * W), xg; if (mg && fx < mw + 0.05 / (cell * s)) fx = mw + 0.05 / (cell * s); fx = Math.min(fx, lim); var bs = [], fi; for (fi = Math.round(fx - 0.03 * W); fi <= fx + 0.03 * W; fi++) if (C[clamp(fi, 0, W - 1)].n) bs.push(C[clamp(fi, 0, W - 1)].bot); fore = [px1(fx), py1(median(bs)) + 0.012]; }
-    var t = { like: like, len: len, scale: s, mass: Math.round(100 * mass) / 100, com: com, grip: o.grip ? [o.grip[0] * len, o.grip[1] * len] : [px1(m1), py1(g1)], gripLow: [px1(m2), py1(g2)], fore: o.fore ? [o.fore[0] * len, o.fore[1] * len] : fore, magA: [px1(mx), py1(mt)], magB: [px1(mx2), py1(mb)], body: 0.6 * len, wide: wide * s, high: H * s, stock: stock, sure: sure, seen: { map: map, W: W, V: V, cell: cell * s } };
+    /* For the shoulder and the eye: the middle of the butt plate, and the line one looks along: over the top of it, or, where something stands up there
+       that is longer than a sight and shorter than the gun, through that: a scope. */
+    var rr = C.slice(rear, rear + Math.max(2, Math.round(0.03 * W))).filter(function (q) { return q.n; }), butt = py1(0.5 * (median(rr.map(function (q) { return q.top; })) + median(rr.map(function (q) { return q.bot; })))), over1 = C.slice(Math.round(m1), Math.round(0.85 * W)).filter(function (q) { return q.n; }).map(function (q) { return q.top; }).sort(function (x, y) { return x - y; }), line1 = over1.length ? over1[over1.length >> 1] : topLine, eye = py1(over1.length ? over1[Math.floor(0.6 * over1.length)] : topLine) + 0.006, cm = 0.01 / (cell * s), hi0 = -1, x2;
+    if (like !== 'pistol') for (x2 = Math.round(0.5 * m1); x2 <= W; x2++) { var up2 = x2 < W && C[x2].n && C[x2].top > line1 + 2.0 * cm; if (up2 && hi0 < 0) hi0 = x2; if (!up2 && hi0 >= 0) { if (x2 - hi0 > 5 * cm && x2 - hi0 < 36 * cm) eye = py1(median(C.slice(hi0, x2).map(function (q) { return q.top; }))) - 0.018; hi0 = -1; } }
+    eye = clamp(eye, 0.012, 0.13); butt = clamp(butt, -0.16, 0.05);
+    var near1 = fore ? Math.max(px1(m1) + 0.17, fore[0] - 0.14, mg ? Math.min(px1(mw) + 0.05, fore[0]) : 0) : 0;
+    var held = like === 'rifle' || like === 'shotgun', t = { butt: held ? butt : null, eye: eye, near: held ? near1 : null, like: like, len: len, scale: s, mass: Math.round(100 * mass) / 100, com: com, grip: o.grip ? [o.grip[0] * len, o.grip[1] * len] : [px1(m1), py1(g1)], gripLow: [px1(m2), py1(g2)], fore: o.fore ? [o.fore[0] * len, o.fore[1] * len] : fore, magA: [px1(mx), py1(mt)], magB: [px1(mx2), py1(mb)], body: 0.6 * len, wide: wide * s, high: H * s, stock: stock, sure: sure, seen: { map: map, W: W, V: V, cell: cell * s } };
     // from the model's own coordinates
     var m = new Array(16).fill(0), ca = front > 0 ? 1 : -1; m[4 * along] = ca * s; m[4 * up + 1] = su * s; var hand = det(along, up, thin) * ca * su; m[4 * thin + 2] = hand * s; m[15] = 1;
     m[12] = -ca * s * (front > 0 ? lo[along] : hi[along]) - (like === 'pistol' ? rear * cell * s : 0); m[13] = -su * s * (su > 0 ? lo[up] : hi[up]) - (bore) * cell * s; m[14] = -hand * s * (lo[thin] + hi[thin]) / 2; t.m = m; return t;
@@ -6830,7 +6947,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
   function det(a, b, c) { return (a - b) * (b - c) * (c - a) / 2 > 0 ? 1 : -1; }
   // what the core wants to know of it (core.js, ch.things)
   // (a gun that is heavier than ours of its kind is taken to fire something heavier, too: how hard it kicks follows, unless it is said)
-  function numbers(t) { var K = KINDS[t.like] || {}, x = K.was && t.mass > K.was ? Math.pow(t.mass / K.was, 0.9) : 1; return { kick: t.kick || (K.kick || 1.5) * x, rise: t.rise || (K.rise || 5) * Math.sqrt(x), len: t.len, body: t.body, grip: t.grip, gripLow: t.gripLow, fore: t.fore, magA: t.magA, magB: t.magB, mass: t.mass, feed: 0, com: t.com }; }
+  function numbers(t) { var K = KINDS[t.like] || {}, x = K.was && t.mass > K.was ? Math.pow(t.mass / K.was, 0.9) : 1; return { kick: t.kick || (K.kick || 1.5) * x, rise: t.rise || (K.rise || 5) * Math.sqrt(x), len: t.len, body: t.body, grip: t.grip, gripLow: t.gripLow, fore: t.fore, near: t.near, butt: t.butt, eye: t.eye, magA: t.magA, magB: t.magB, mass: t.mass, feed: 0, com: t.com }; }
   return { read: read, numbers: numbers, KINDS: KINDS };
 });
 
@@ -6841,10 +6958,10 @@ a { color: inherit; text-decoration-color: var(--accent); }
    hand that closes on 'grip' closes on a grip. Plain shapes of nobody's make.
 
      var Props = ClioProps(ClioMotion)
-     Props.mesh(kind)        -> { main: mesh, mag: mesh or null }     mesh: { p, n, c (xyz, normals, rgb 0..1 linear), i, faces }
+     Props.mesh(kind)        -> { main: mesh, mag: mesh or null, fore: mesh or null (a fore-end that is worked) }     mesh: { p, n, c (xyz, normals, rgb 0..1 linear), i, faces }
      Props.scene(kind)       -> mesh of a thing that lies about (Props.LIES: log, kerb, crate, stone; with its size as env.things wants it)
                                 or of a slippery place (Props.WET: ice, puddle; with its radius and its friction)
-     Props.places(pose.props) -> [{ kind, part: 'main' or 'mag', m: 4 x 4, column by column }]        where each stands now
+     Props.places(pose.props) -> [{ kind, part: 'main', 'mag' or 'fore', m: 4 x 4, column by column }]        where each stands now
    In a prop's own space x runs along it, y up from it, z to its right; metres. */
 (function (root, make) { if (typeof module === 'object' && module.exports) module.exports = make(); else root.ClioProps = make(); })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
@@ -6921,10 +7038,12 @@ a { color: inherit; text-decoration-color: var(--accent); }
       grip(s, [0.10, -0.050], [0.078, -0.175], 0.040, 0.030, POLY); guard(s, 0.115, 0.175, -0.086, -0.056, DARK); for (k = 0; k < 5; k++) box(s, [0.06 + 0.05 * k, 0.010, -0.0535], [0.085 + 0.05 * k, 0.030, 0.0535], 0.001, BLACK); if (!one) { box(s, [0.33, 0.045, -0.009], [0.35, 0.118, 0.009], 0.003, DARK); box(s, [0.495, 0.045, -0.009], [0.515, 0.118, 0.009], 0.003, DARK); tube(s, [0.325, 0.112, 0], [0.52, 0.112, 0], 0.014, BLACK, 12); }
     },
     sidegun: function (s, D) { MAKE.chaingun(s, D, true); },
-    shotgun: function (s) {
-      box(s, [0.0, -0.095, -0.020], [0.24, 0.006, 0.020], 0.009, WOOD, function (q) { var u = clamp(q[0] / 0.24); return [q[0], q[1] < -0.04 ? q[1] + 0.045 * u : q[1], q[2]]; }); box(s, [-0.012, -0.098, -0.019], [0.006, 0.009, 0.019], 0.005, BLACK); box(s, [0.235, -0.046, -0.020], [0.50, 0.022, 0.020], 0.007, STEEL); box(s, [0.36, -0.012, 0.0195], [0.44, 0.012, 0.0215], 0.001, BLACK);
+    shotgun: function (s, D, m) {
+      // a stock with a drop: the comb goes down to the heel, so that the eye comes to the bead
+      function drop(q) { var u = clamp(q[0] / 0.24), top = -0.042 + 0.042 * u, low = -0.145 + 0.092 * u, y = (q[1] + 0.145) / 0.145; return [q[0], low + (top - low) * y, q[2]]; }
+      box(s, [0.0, -0.145, -0.020], [0.24, 0, 0.020], 0.009, WOOD, drop); box(s, [-0.012, -0.149, -0.019], [0.006, 0.004, 0.019], 0.005, BLACK, drop); box(s, [0.235, -0.046, -0.020], [0.50, 0.022, 0.020], 0.007, STEEL); box(s, [0.36, -0.012, 0.0195], [0.44, 0.012, 0.0215], 0.001, BLACK);
       tube(s, [0.49, 0.003, 0], [0.95, 0.003, 0], 0.0125, STEEL, 14); tube(s, [0.49, -0.027, 0], [0.87, -0.027, 0], 0.0125, DARK, 14); box(s, [0.85, -0.034, -0.014], [0.866, 0.012, 0.014], 0.003, DARK); ball(s, [0.935, 0.019, 0], 0.004, BRASS); grip(s, [0.272, -0.038], [0.238, -0.13], 0.038, 0.029, WOOD); guard(s, 0.285, 0.35, -0.074, -0.044, DARK);
-      round(s, [0.515, -0.027, 0], [0.655, -0.027, 0], [[0, 0.020], [0.08, 0.025], [0.92, 0.025], [1, 0.020]], WOOD, 14); for (var k = 0; k < 7; k++) round(s, [0.535 + 0.015 * k, -0.027, 0], [0.541 + 0.015 * k, -0.027, 0], [[0, 0.0262], [1, 0.0262]], BLACK, 14);
+      round(m, [0.515, -0.027, 0], [0.655, -0.027, 0], [[0, 0.020], [0.08, 0.025], [0.92, 0.025], [1, 0.020]], WOOD, 14); for (var k = 0; k < 7; k++) round(m, [0.535 + 0.015 * k, -0.027, 0], [0.541 + 0.015 * k, -0.027, 0], [[0, 0.0262], [1, 0.0262]], BLACK, 14);
     },
     launcher: function (s) {
       round(s, [0, 0, 0], [0.95, 0, 0], [[0, 0.076], [0.03, 0.076], [0.11, 0.054], [0.88, 0.054], [0.9, 0.060], [1, 0.060]], OLIVE, 22); tube(s, [-0.002, 0, 0], [0.004, 0, 0], 0.062, BLACK, 20); tube(s, [0.947, 0, 0], [0.953, 0, 0], 0.049, BLACK, 20); [0.24, 0.62, 0.80].forEach(function (x) { round(s, [x, 0, 0], [x + 0.03, 0, 0], [[0, 0.0575], [1, 0.0575]], DARK, 22); }); box(s, [0.14, -0.082, -0.030], [0.32, -0.046, 0.030], 0.010, BLACK);
@@ -6962,14 +7081,15 @@ a { color: inherit; text-decoration-color: var(--accent); }
     var made = {};
     function done(s) { return { p: new Float32Array(s.p), n: new Float32Array(s.n), c: new Float32Array(s.c), i: new Uint16Array(s.i), faces: s.i.length / 3 }; }
     function mesh(kind) {
-      if (made[kind]) return made[kind]; var D = M.PROPS[kind], s = shape(), g = null; if (!D || !MAKE[kind]) return null; MAKE[kind](s, D); if (UP[kind]) for (var k = 1; k < s.p.length; k += 3) s.p[k] += UP[kind];
-      if (MAG[kind]) { g = shape(); MAG[kind](g, Math.sqrt(Math.pow(D.magB[0] - D.magA[0], 2) + Math.pow(D.magB[1] - D.magA[1], 2))); } return made[kind] = { main: done(s), mag: g && done(g) };
+      if (made[kind]) return made[kind]; var D = M.PROPS[kind], s = shape(), g = null, mv = shape(); if (!D || !MAKE[kind]) return null; MAKE[kind](s, D, mv); if (UP[kind]) for (var k = 1; k < s.p.length; k += 3) s.p[k] += UP[kind];
+      if (MAG[kind]) { g = shape(); MAG[kind](g, Math.sqrt(Math.pow(D.magB[0] - D.magA[0], 2) + Math.pow(D.magB[1] - D.magA[1], 2))); } return made[kind] = { main: done(s), mag: g && done(g), fore: mv.i.length ? done(mv) : null };
     }
     function at(o, x, y) { var l = Math.sqrt(x[0] * x[0] + x[1] * x[1] + x[2] * x[2]) || 1, z; x = [x[0] / l, x[1] / l, x[2] / l]; l = x[0] * y[0] + x[1] * y[1] + x[2] * y[2]; y = [y[0] - x[0] * l, y[1] - x[1] * l, y[2] - x[2] * l]; l = Math.sqrt(y[0] * y[0] + y[1] * y[1] + y[2] * y[2]) || 1; y = [y[0] / l, y[1] / l, y[2] / l]; z = [x[1] * y[2] - x[2] * y[1], x[2] * y[0] - x[0] * y[2], x[0] * y[1] - x[1] * y[0]]; return [x[0], x[1], x[2], 0, y[0], y[1], y[2], 0, z[0], z[1], z[2], 0, o[0], o[1], o[2], 1]; }
     function places(props) {
       var out = []; (props || []).forEach(function (w) {
         var q = mesh(w.kind); if (!q) return; out.push({ kind: w.kind, part: 'main', m: at(w.o, w.dir, w.up) });
-        if (q.mag && w.magA && w.magB) { var d = [0, 1, 2].map(function (k) { return w.magB[k] - w.magA[k]; }); if (d[0] * d[0] + d[1] * d[1] + d[2] * d[2] > 1e-6 && (w.kind !== 'shotgun' || w.flash > 0.02)) out.push({ kind: w.kind, part: 'mag', m: at(w.magA, d, Math.abs(d[0] * w.dir[0] + d[1] * w.dir[1] + d[2] * w.dir[2]) > 0.9 * Math.sqrt(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]) ? w.up : w.dir) }); }
+        if (q.fore) out.push({ kind: w.kind, part: 'fore', m: at([0, 1, 2].map(function (k) { return w.o[k] - w.dir[k] * (w.work || 0); }), w.dir, w.up) });
+        if (q.mag && w.magA && w.magB) { var d = [0, 1, 2].map(function (k) { return w.magB[k] - w.magA[k]; }); if (d[0] * d[0] + d[1] * d[1] + d[2] * d[2] > 1e-6 && (w.kind !== 'shotgun' || w.load > 0)) out.push({ kind: w.kind, part: 'mag', m: at(w.magA, d, Math.abs(d[0] * w.dir[0] + d[1] * w.dir[1] + d[2] * w.dir[2]) > 0.9 * Math.sqrt(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]) ? w.up : w.dir) }); }
       }); return out;
     }
     function scene(kind) { if (made['.' + kind]) return made['.' + kind]; var s = shape(); SCENE[kind](s); return made['.' + kind] = done(s); }
@@ -7143,6 +7263,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
     grip:     [56, 72, 42,   62, 76, 44,   66, 78, 44,   66, 74, 42,   0.4,  0.70, 0.20, 0.68,  24, 30,  -14],      // a bar in the fist
     trigger:  [30, 26, 12,   62, 78, 44,   66, 80, 44,   66, 76, 42,   0.5,  0.78, 0.18, 0.60,  16, 18,  -8],
     cradle:   [30, 38, 20,   34, 40, 22,   36, 42, 22,   36, 42, 22,   0.9,  0.62, 0.66, 0.42,  10, 14,  -12],      // something thick lying in the hand
+    pump:     [44, 58, 30,   48, 62, 32,   50, 62, 32,   50, 60, 30,   0.6,  0.76, 0.28, 0.60,  28, 34,  -14],      // round a fore-end that is worked
     support:  [50, 60, 30,   54, 64, 32,   56, 64, 32,   56, 62, 30,   0.3,  0.84, 0.44, 0.30,  8, 6,    -14],      // round the other hand on a pistol
     cup:      [46, 74, 40,   52, 76, 40,   58, 80, 42,   54, 72, 36,   0.5,  0.74, 0.20, 0.64,  18, 34,  -10],      // a cup by its ear
     pinch:    [52, 42, 18,   56, 48, 20,   52, 50, 22,   46, 46, 20,   0.6,  0.70, 0.20, 0.68,  20, 14,  -14],      // something small between the fingertips
@@ -7150,7 +7271,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
     book:     [46, 18, 8,    48, 18, 8,    48, 20, 8,    48, 22, 8,    0.5,  0.72, 0.30, 0.62,  16, 10,  -10]
   };
   // where the middle of what is held lies: this far along the hand and this far out of the palm, in lengths of the palm
-  var GRASP = { hook: [1.12, 0.30], ledge: [1.30, 0.16], grip: [0.88, 0.32], trigger: [0.88, 0.32], cradle: [0.72, 0.42], support: [0.80, 0.62], cup: [1.15, 0.50], pinch: [1.36, 0.62], ball: [1.02, 0.60], book: [1.15, 0.34] };
+  var GRASP = { hook: [1.12, 0.30], ledge: [1.30, 0.16], grip: [0.88, 0.32], trigger: [0.88, 0.32], cradle: [0.72, 0.42], pump: [0.78, 0.36], support: [0.80, 0.62], cup: [1.15, 0.50], pinch: [1.36, 0.62], ball: [1.02, 0.60], book: [1.15, 0.34] };
   var ITEM = { 0: 'pinch', 1: 'pinch', 2: 'cup', 3: 'book', 4: 'ball' }, LONG = { rifle: 1, shotgun: 1, launcher: 1, chaingun: 1, sidegun: 1, flamer: 1, pistol: 1 };
   Object.keys(SHAPES).forEach(function (k) { SHAPES[k] = SHAPES[k].map(function (v, i) { return i === 12 || i > 12 && i < 16 ? v : v * RAD; }); });
 
@@ -7192,7 +7313,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
       else if (w.kind === 'shield') near(w.grip, 0.05, 'grip', w.up);
       else if (w.kind === 'pistol' && w.fore) { near(w.grip, 0.04, 'trigger', w.up, 0); near(w.fore, 0.04, 'support', w.up, 1); }
       else if (w.kind === 'chaingun') { near(w.grip, 0.04, 'trigger', w.up, 0); near(w.fore, 0.04, 'grip', [-w.dir[0], -w.dir[1], -w.dir[2]], 1); }      // the bar over its barrels, from above
-      else if (LONG[w.kind]) { near(w.grip, 0.04, 'trigger', w.up); near(w.fore && along(w, pose.arms[1].hand), 0.04, 'cradle', outward); }
+      else if (LONG[w.kind]) { near(w.grip, 0.04, 'trigger', w.up); near(w.fore && along(w, pose.arms[1].hand), 0.04, w.kind === 'shotgun' ? 'pump' : 'cradle', outward); if (w.load > 0) near(w.magB, 0.05, 'pinch', w.up, 1); }
     });
     var c = pose.carry;
     if (c && c.held !== false && c.size) [0, 1].forEach(function (k) {
@@ -7258,7 +7379,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
         if (q.kind === 'trigger') (pose.props || []).forEach(function (p) { if (p.flash > 0.05 && p.grip && far(pose.arms[k].hand, p.grip) < 0.1) { tr = sh.slice(); tr[0] += 0.10; tr[1] += 0.42; tr[2] += 0.22; } });
         want = blend(want, tr, q.hold); speed = Math.max(speed, 16);
         // now and then a long hold is shifted: the fingers let go a little and close again
-        if (life > 0 && S && dt > 0 && q.hold > 0.9 && (q.kind === 'hook' || q.kind === 'grip' || q.kind === 'cradle') && !pose.climbing) {
+        if (life > 0 && S && dt > 0 && q.hold > 0.9 && (q.kind === 'hook' || q.kind === 'grip' || q.kind === 'cradle' || q.kind === 'pump') && !pose.climbing) {
           if (I.what !== 'regrip' && I.t > I.wait) { I.what = 'regrip'; I.t = 0; I.dur = 0.55 + 0.3 * rnd(H); }
           if (I.what === 'regrip') for (i = 0; i < 12; i++) want[i] *= 1 - 0.30 * life * Math.pow(Math.sin(Math.PI * clamp(I.t / I.dur - 0.09 * Math.floor(i / 3), 0, 1)), 2);
         }
@@ -8451,11 +8572,12 @@ a { color: inherit; text-decoration-color: var(--accent); }
       var ch = {}, key; for (key in base) ch[key] = base[key];
       ch.id = base.id; ch.label = 'Model'; ch.legs = [0, 1].map(function (k) { var l = {}, q; for (q in base.legs[k]) l[q] = base.legs[k][q]; l.upper = fit.legUpper; l.lower = fit.legLower; l.attach = [0, 0, (k ? -1 : 1) * fit.hipW]; l.rest = [bl.rest[0], (k ? -1 : 1) * Math.max(fit.hipW, 0.075)]; l.foot = fit.foot; return l; });
       ch.torso = { len: fit.torso, neck: fit.neck, headR: base.torso.headR, shoulderW: fit.shoulderW };
+      ch.nape = fit.nape; if (fit.face) ch.face = fit.face;
       ch.arms = { upper: fit.armUpper, lower: fit.armLower + 0.9 * fit.palm };      // the core's hand is where things are held: in the palm, past the wrist
       ch.L = base.L + fit.foot.ah - bl.foot.ah; ch.rootHeight = base.rootHeight + fit.foot.ah - bl.foot.ah; ch.thick = fit.thick; if (fit.hull) ch.hull = fit.hull;
       if (fit.deep) {      // how thick the chest and how broad the hips are, for what is held in front of them and beside them
         var band = function (a, lo, hi) { var m = 0; a.forEach(function (x, i) { var y = fit.wideFrom + (i + 0.5) / a.length * (fit.wideTo - fit.wideFrom); if (y > lo && y < hi) m = Math.max(m, x); }); return m; };
-        M.bulk(ch, ch.broad = { front: band(fit.deep.front, fit.torso - 0.32, fit.torso), wide: band(fit.wide, fit.torso - 0.32, fit.torso - 0.04), hip: band(fit.wide, -0.30, 0.10), arm: fit.armR, top: fit.shoulderTop });
+        M.bulk(ch, ch.broad = { front: band(fit.deep.front, fit.torso - 0.32, fit.torso), wide: band(fit.wide, fit.torso - 0.32, fit.torso - 0.04), hip: band(fit.wide, -0.30, 0.10), arm: fit.armR, top: fit.shoulderTop, pocket: fit.pocket });
       }
 
       var model = {
@@ -8521,6 +8643,8 @@ a { color: inherit; text-decoration-color: var(--accent); }
       var out = { hipY: hipY, hipW: hipW, legUpper: two(function (k) { return d(b.leg[k].lower, b.leg[k].upper); }), legLower: two(function (k) { return d(b.leg[k].foot, b.leg[k].lower); }), foot: foot,
         torso: torso, neck: clamp(headY - hipY - torso - 0.7 * B.headR, 0.03, 0.3), shoulderW: hasArms ? clamp(two(function (k) { return Math.abs(p0[b.arm[k].upper][2]); }), 0.08, 0.4) : B.shoulderW,
         armUpper: hasArms ? two(function (k) { return d(b.arm[k].lower, b.arm[k].upper); }) : base0.upper, armLower: hasArms ? two(function (k) { return d(b.arm[k].hand, b.arm[k].lower); }) : base0.lower };
+      // where the neck begins, from the point between the shoulders, and how long it is up to the head
+      var n0 = b.neck.length ? p0[b.neck[0]] : null; out.nape = n0 && b.head != null && d(b.head, b.neck[0]) > 0.03 ? { x: n0[0], y: n0[1] - hipY - torso, r: d(b.head, b.neck[0]) } : { x: 0, y: 0, r: out.neck + 0.7 * B.headR - 0.08 };
       /* how far out the body reaches at each height (sixteen steps from the knees to the shoulders), and how thick the
          legs and the arms are: so that the arms hang outside the hips and the legs do not go through each other */
       var N = 16, y0 = 0.5 * hipY, y1 = shY, wide = [], fat = { fore: [], shank: [] };
@@ -8540,7 +8664,9 @@ a { color: inherit; text-decoration-color: var(--accent); }
     /* The surface itself, for what it has to keep out of: a body that lies on the ground lies on its armour and its pack, and
        hands that hold something stay in front of the chest. .hull: points of the surface, furthest out in every direction, each
        with the part it goes with (js/fall.js, PARTS) and where it is from there. .deep: how far the body reaches to the front
-       and to the back of the line from the hips to the shoulders, in the same sixteen steps as .wide. */
+       and to the back of the line from the hips to the shoulders, in the same sixteen steps as .wide. .pocket: how far in front the
+       hollow of the shoulder is, where the butt of a gun goes. .face: where a line of sight passes the head, from the joint it turns
+       on: before the right eye; beside a helmet that is too wide for a stock to be under the eye. */
     function surfaceOf(out, V, b, p0) {
       function mid(f) { return mul(add(p0[f(0)], p0[f(1)]), 0.5); }
       var hip = mid(function (k) { return b.leg[k].upper; }), sho = mid(function (k) { return b.arm[k].upper; }), head = add(p0[b.head], [0, 0.08, 0]), split = lerp(hip[1], sho[1], 0.45), sets = [], hull = [], N = out.wide.length, front = [], back = [], i, k, top = [];
@@ -8566,6 +8692,12 @@ a { color: inherit; text-decoration-color: var(--accent); }
         var got = {}, x, y, z; for (x = -1; x <= 1; x++) for (y = -1; y <= 1; y++) for (z = -1; z <= 1; z++) { if (!x && !y && !z) continue; var best = -1, bd = -1e9; for (i = 0; i < S.length; i++) { var d = x * S[i][0] + y * S[i][1] + z * S[i][2]; if (d > bd) { bd = d; best = i; } } if (!got[best]) { got[best] = 1; hull.push([part, S[best][0], S[best][1], S[best][2], 0]); } }
       });
       out.hull = hull; out.deep = { front: front.map(function (a) { return most(a, 0.97); }), back: back.map(function (a) { return most(a, 0.98); }) }; out.shoulderTop = most(top, 0.97);
+      var zp = 0.76 * out.shoulderW - 0.035, hollow = [], hw = [], hf = [], wd; V.forEach(function (v) {
+        if ((v.g === 'body' || /^arm/.test(v.g)) && Math.abs(Math.abs(v.p[2]) - zp) < 0.035 && Math.abs(v.p[1] - sho[1] - 0.04) < 0.05) hollow.push(v.p[0] - hip[0]);
+        if (v.g === 'head') { var y = v.p[1] - p0[b.head][1]; if (y > 0 && y < 0.12) { hw.push(Math.abs(v.p[2] - p0[b.head][2])); hf.push(v.p[0] - p0[b.head][0]); } }
+      });
+      if (hollow.length > 5) out.pocket = clamp(most(hollow, 0.95), 0, 0.30);
+      if (hw.length > 20) { wd = most(hw, 0.97); out.face = [clamp(most(hf, 0.97) - 0.025, 0.06, 0.26), lerp(0.092, 0.080, smooth(0.09, 0.115, wd)), lerp(0.032, wd - 0.015, smooth(0.09, 0.115, wd))]; }
       function most(a, f) { if (!a.length) return 0; a = a.slice().sort(function (x, y) { return x - y; }); return a[Math.min(a.length - 1, Math.floor(f * a.length))]; }
     }
 
@@ -8647,11 +8779,18 @@ a { color: inherit; text-decoration-color: var(--accent); }
           } else set[l.foot] = set[l.lower];
         }
         // what is not set follows what it hangs from; places are worked out from the hips down
+        var ck = pose.cheek > 0 && pose.hside && b.head != null && calm === 1 ? pose.cheek : 0, seat = ck ? sub(pose.head, mul(cross(pose.hside, pose.gaze), 0.08)) : null;
         function run1(i) {
           var par = nodes[i].parent;
+          // behind the sights of a gun: the neck takes the head to where the pose has it, all of it from its root
+          if (ck && i === b.neck[0]) {
+            var n0 = par >= 0 && t[par] ? add(t[par], turn(q[par], sub(p0[i], p0[par]))) : p0[i], hn = n0, e; for (e = 0; e < nn; e++) hn = add(hn, turn(set[b.neck[e]], sub(p0[e + 1 < nn ? b.neck[e + 1] : b.head], p0[b.neck[e]])));
+            var qn = slerp([0, 0, 0, 1], between(unit(sub(hn, n0)), unit(sub(seat, n0))), ck); for (e = 0; e < nn; e++) set[b.neck[e]] = qmul(qn, set[b.neck[e]]);
+          }
           q[i] = set[i] || (par >= 0 && q[par] ? q[par] : [0, 0, 0, 1]);
           t[i] = place[i] || (par >= 0 && t[par] ? add(t[par], turn(q[par], sub(p0[i], p0[par]))) : p0[i]);
           if (slide && b.spine.indexOf(i) >= 0) t[i] = add(t[i], slide);
+          if (ck && i === b.head) { var hd3 = sub(seat, t[i]), h3 = len(hd3); t[i] = add(t[i], mul(hd3, ck * Math.min(1, 0.03 / Math.max(h3, 1e-6)))); }
           if (i === b.head && calm < 1 && pose.head) { var hd2 = sub(sub(pose.head, turn(qd, [0, 0.08, 0])), t[i]), hl = len(hd2); t[i] = add(t[i], mul(hd2, (1 - calm) * Math.min(1, 0.12 / Math.max(hl, 1e-6)))); }      // (lying down, the head is where it lies)
         }
         // nodes above the hips (an armature, a root) stay where the hips would have them
@@ -8667,11 +8806,14 @@ a { color: inherit; text-decoration-color: var(--accent); }
         });
         function arm(k, first) {
           var a = b.arm[k], ap = pose.arms && pose.arms[k]; if (!ap) return;
+          // how far the shoulder is from its place: up and round the butt of a gun, or driven back by it
+          var give = calm === 1 && grounded && pose.side ? sub(ap.shoulder, add(add(pose.chest, mul(u, -0.04)), mul(pose.side, (k ? -1 : 1) * model.character.torso.shoulderW))) : null; if (give && len(give) > 0.12) give = null;
           var sg = k ? -1 : 1, par = nodes[first].parent, sh0, du = unit(sub(ap.elbow, ap.shoulder), [0, -1, 0]), df = unit(sub(ap.hand, ap.elbow), du), ql;
           if (a.collar != null) {
             // the collar bone: up with a raised arm, forward with one that reaches, a little with each breath
             var rise = 0.33 * smooth(0, 1.2, Math.acos(clamp(dot(du, mul(ct, -1)), -1, 1)) - 0.5) * 0.9 * lerp(0.4, 1, calm) + 1.2 * Math.max(breath, 0), reach = 0.16 * clamp(dot(du, cf), -1, 1);
             ql = qmul(about(ct, sg * reach), about(cf, -sg * rise)); set[a.collar] = qmul(ql, top);
+            if (give) { var c0 = turn(set[a.collar], sub(p0[a.upper], p0[a.collar])); set[a.collar] = qmul(between(unit(c0), unit(add(c0, give))), set[a.collar]); }
             var qp = q[par] || top, cp = add(t[par], turn(qp, sub(p0[a.collar], p0[par])));
             sh0 = add(cp, turn(set[a.collar], sub(p0[a.upper], p0[a.collar])));
           } else sh0 = add(t[par], turn(q[par] || top, sub(p0[a.upper], p0[par])));
@@ -9219,6 +9361,8 @@ var StageFilm = function (a) {
     weight: { set: { seed: 7, speed: 1.3, n: 1, kit: 'heavy', slow: false, close: false }, cam: [0.58, 0.05], f: { shot: 'weight', turn: 'still', secs: 8, act: 'none', head: 'A heavy gun is heavy', sub: 'The body stands against what it carries.' } },
     arms: { set: { seed: 7, speed: 0, n: 1, kit: 'arms', slow: false, close: false }, cam: [0.80, 0.06], f: { shot: 'stage', turn: 'sway', secs: 9, act: 'fire', head: 'Up, on, and down again', sub: 'A heavy gun swings past what it is aimed at.' } },
     shot: { set: { seed: 7, speed: 0, n: 1, kit: 'arms', slow: true, close: false }, cam: [1.10, 0.05], f: { shot: 'stage', turn: 'sway', secs: 9, act: 'shot', head: 'A shot, four times slower', sub: 'The push goes through him: shoulder, trunk, hips, head.' } },
+    load: { set: { seed: 7, speed: 0, n: 1, kit: 'shotgun', slow: false, close: false }, cam: [0.62, 0.07, 2.35], f: { shot: 'stage', turn: 'sway', secs: 9, act: 'load', head: 'Round by round', sub: 'The hand works the pump, then fetches every shell itself.' } },
+    sights: { set: { seed: 7, speed: 0, n: 1, kit: 'arms', slow: false, close: false }, cam: [0.85, 0.05, 2.15], f: { shot: 'stage', turn: 'sway', secs: 9, act: 'fire', head: 'Cheek to the stock', sub: 'The gun goes up to the eye, the head down to the gun.' } },
     slip: { set: { seed: 3, speed: 1.5, n: 1, kit: 'hands', slow: false, close: false, way: 'wet', heed: 0, blow: { push: 220, from: 'front', at: 'chest', out: false, up: true, way: '', pace: 1.1 } }, cam: [1.05, 0.12], f: { shot: 'stage', turn: 'sway', secs: 10, act: 'none', head: 'Mind the ice', sub: 'The floor holds less than the step asks of it.' } }
   };
   var f = { on: false, shot: 'stage', shape: '4:5', secs: 8, loop: true, turn: 'still', title: 'lab', ground: 'light', act: 'none', head: '', sub: '', source: true, sound: true }, over = $('over'), og = over.getContext('2d'), at = null, busy = null, made = null, idea = 'stage', spare = document.createElement('canvas').getContext('2d');
@@ -9293,7 +9437,7 @@ var StageFilm = function (a) {
       else a.paint(who[i], a.set.show, v, r, { cell: cell[i] });
     });
   }
-  function middle(who) { var s = a.scale(), x = 0, y = 0, z = 0, n = who.length; if (a.set.close && who[0].hand) return who[0].hand.slice(); who.forEach(function (p) { x += p.x / n; y += p.y / n; z += p.z / n; }); return [x, y + (0.89 - 0.32 * a.set.crouch) * a.tall() * s, z]; }
+  function middle(who) { var s = a.scale(), x = 0, y = 0, z = 0, n = who.length; if (a.set.close && who[0].hand) return who[0].hand.slice(); who.forEach(function (p) { x += p.x / n; y += p.y / n; z += p.z / n; }); return [x, y + (0.89 - 0.32 * a.set.crouch + (n === 1 ? 0.95 * Math.max(0, 1 - a.cam.dist / 3.6) : 0)) * a.tall() * s, z]; }      // (nearer: the upper half of him)
 
   // ------------------------------------------------------------- on the page, before the film is made
   function place() { var st = a.cv.parentElement, s = SHAPES[f.shape], w = st.clientWidth, h = st.clientHeight, k = Math.min((w - 16) / s.w, (h - 16) / s.h), W = Math.round(s.w * k), H = Math.round(s.h * k); [a.cv, over].forEach(function (c) { c.style.width = W + 'px'; c.style.height = H + 'px'; c.style.left = Math.round((w - W) / 2) + 'px'; c.style.top = Math.round((h - H) / 2) + 'px'; }); return [W, H]; }
@@ -9329,11 +9473,13 @@ var StageFilm = function (a) {
     if (act === 'take') { on(1.1, function (t) { a.lay(t, 0); }); on(Math.max(3.4, 0.62 * f.secs - 0.3), a.putBack); } if (act === 'punch') on(1.1, a.box3); if (act === 'jump') on(1.1, function (t) { t.once.jump = true; }); if (act === 'hit') on(1.1, function (t) { t.once.hit = { impulse: [-1.0, 0, 1.3] }; }); if (act === 'soar') { on(1.0, function (t) { a.flight(t, false); }); if (f.secs > 7) on(f.secs - 3.4, function (t) { a.flight(t, true); }); } if (act === 'fire') { on(1.0, function (t) { t.aimT = f.secs > 6 ? 4.4 : 2.6; }); on(2.0, function (t) { t.fireT = 0.9; }); if (f.secs > 6) on(4.0, function (t) { t.fireT = 0.7; }); } 
     // one shot by itself, then as many as come; he has been aiming since before the film begins
     if (act === 'shot') { var sl = a.set.slow ? 0.25 : 1, sp = a.spin(); on(0.8, function (t) { t.fireT = sp + 0.03; }); on(Math.max(0.42 * f.secs, 0.8 + (sp + 0.75) / sl), function (t) { t.fireT = sp + (a.set.slow ? 0.45 : 1.1); }); }
+    // a shot, two rounds to make up for it, and another shot: at the end there is as much in it as at the beginning
+    if (act === 'load') { on(0.7, function (t) { t.fireT = 0.03; }); on(1.7, function (t) { t.once.reload = true; }); on(Math.max(0.62 * f.secs, 5.2), function (t) { t.fireT = 0.03; }); }
     if (act === 'knock') on(a.set.slow ? 0.12 * f.secs : 1.2, function (t) { a.blow(t); });
     for (k = 0; k < ps.length; k++) {
-      var t = a.troupe(ps[k].life, ps[k]), fr = []; if (act === 'take') a.lay(t, 0, true); if (act === 'shot') t.aimT = 1e6;
+      var t = a.troupe(ps[k].life, ps[k]), fr = []; if (act === 'take') a.lay(t, 0, true); if (act === 'shot' || act === 'load') t.aimT = 1e6;
       for (i = 0; i < (a.set.way ? 1 : 4) * FPS; i++) { a.run(t, 1 / FPS); if (i % 40 === 39) { await rest(); if (stop()) return null; } }
-      t.log = []; t.clock = 0; t.cast.forEach(function (c) { c.up = null; }); logs.push(t.log);
+      if (act === 'load') a.short(t); t.log = []; t.clock = 0; t.cast.forEach(function (c) { c.up = null; }); logs.push(t.log);
       for (i = 0; i < len; i++) { if (ev[i]) ev[i](t); a.run(t, dt); fr.push(a.grab(t)); if (i % 12 === 0) { tell('Moving', (k + i / len) / ps.length); await rest(); if (stop()) return null; } }
       all.push(fr);
     }
@@ -9403,7 +9549,7 @@ var StageFilm = function (a) {
     run: { pace: 0.55, head: 'A wingbeat, four times slower', sub: 'Stretched on the way down, drawn in on the way up.', cam: [0.75, 0.10] }
   };
   function idea4(id) { var q = IDEAS[id], m = a.model(), w = m && m.creature && (m.flies ? FLIERS : BEASTS)[id], o = { set: {}, f: {}, cam: q.cam }, k; for (k in q.set) o.set[k] = q.set[k]; for (k in q.f) o.f[k] = q.f[k]; if (w) { o.set.speed = w.pace * m.character.vmax; o.set.seed = 7; o.f.head = w.head; o.f.sub = w.sub; o.cam = w.cam; } return o; }
-  function pick(id) { var q = idea4(id), k; idea = id; for (k in q.set) if (k !== 'kit') a.set[k] = k === 'blow' ? Object.assign({}, q.set.blow) : q.set[k]; if (q.set.kit != null) a.take(q.set.kit); if (id === 'weight' || id === 'arms' || id === 'shot') a.set.wear = ''; for (k in q.f) f[k] = q.f[k]; a.cam.yaw = q.cam[0]; a.cam.pit = q.cam[1]; a.cam.dist = q.set.n > 1 ? 5.6 : 3.6; a.set.steer = 0; a.set.crouch = 0; a.set.guard = false; a.level(); a.recast(); at = null; if (f.on) a.colours(); else open(true); }
+  function pick(id) { var q = idea4(id), k; idea = id; for (k in q.set) if (k !== 'kit') a.set[k] = k === 'blow' ? Object.assign({}, q.set.blow) : q.set[k]; if (q.set.kit != null) a.take(q.set.kit); if (id === 'weight' || id === 'arms' || id === 'shot' || id === 'load' || id === 'sights') a.set.wear = ''; for (k in q.f) f[k] = q.f[k]; a.cam.yaw = q.cam[0]; a.cam.pit = q.cam[1]; a.cam.dist = q.cam[2] || (q.set.n > 1 ? 5.6 : 3.6); a.set.steer = 0; a.set.crouch = 0; a.set.guard = false; a.level(); a.recast(); at = null; if (f.on) a.colours(); else open(true); }
   function colours() { var p = pal(); return { fog: rgb(p.air), floor: linear(rgb(p.floor)), line: linear(rgb(p.lines)), accent: rgb(p.accent) }; }
   function own() { idea = 'stage'; }
   return { f: f, get on() { return f.on; }, live: live, colours: colours, make: make, stop: function () { if (busy) busy.stop(); }, get busy() { return !!busy; }, pick: pick, open: open, put: put, own: own, get idea() { return idea; }, IDEAS: IDEAS, SHAPES: SHAPES };
@@ -14169,9 +14315,11 @@ root.BFX = { qrCode: qrCode, qrSvg: qrSvg, packPlan: packPlan, unpackPlan: unpac
           if (bw && m.type !== 'up' && swing) { var ru = event(m, swing[0] + '/0.56', swing[1] + 11, 'body', g * bw); ru.t += 0.04; ru.x *= 0.7; out.push(ru); }
           if (b9 && man && (m.type === 'rise' || m.type === 'up' || me.sets === 3)) { var ef = event(m, 'breath/' + (m.type === 'rise' ? '1.1' : '0.8'), m.type === 'up' ? -24 : -26, 'breath', g * b9); ef.t += m.type === 'rise' ? 0.10 : 0.02; ef.x *= 0.5; out.push(ef); }
         } else if (m.type === 'fire') {
-          var b1 = lead > 0.5 ? want(w.body) : 0, gn = SHOTS[w.kit]; if (gn) { out.push(event(m, 'shot/' + gn[0], gn[1], 'deeds', g)); if (w.kit === 'shotgun') [0.24, 0.42].forEach(function (t, e) { var q = event(m, 'clank', e ? -9 : -12, 'body', g * b1); q.t += t * (w.slow ? 4 : 1); out.push(q); }); }
+          var b1 = lead > 0.5 ? want(w.body) : 0, gn = SHOTS[w.kit]; if (gn) { out.push(event(m, 'shot/' + gn[0], gn[1], 'deeds', g)); }
+        } else if (m.type === 'pump') {      // the fore-end against its stop behind, and home again
+          var b2 = lead > 0.5 ? want(w.body) : 0; out.push(event(m, 'clank', m.way ? -9 : -11, 'body', g * b2));
         } else if (m.type === 'reload' || m.type === 'loaded') {
-          out.push(event(m, m.type === 'reload' ? 'sling' : 'clank', m.type === 'reload' ? -9 : -8, 'deeds', g));
+          out.push(event(m, m.type === 'reload' ? 'sling' : 'clank', m.type === 'reload' ? -9 : w.kit === 'shotgun' ? -14 : -8, 'deeds', g));
         } else if (DEEDS[m.type]) { var d = DEEDS[m.type], key2 = d[0] === 'swing' ? swing ? swing[0] + '/0.4' : 'whoosh' : d[0]; if (key2 === 'splash') key2 = 'splash/water'; out.push(event(m, key2, d[1], 'deeds', g)); }
         return out;
       };
@@ -14220,7 +14368,7 @@ root.BFX = { qrCode: qrCode, qrSvg: qrSvg, packPlan: packPlan, unpackPlan: unpac
      o { nature, floor, space, mass, body, breath, room, seed, lufs, focus: 'all' or 'lead', file, date, author }              */
 (function (root, factory) { if (typeof module === 'object' && module.exports) module.exports = factory(); else root.ClioSoundSheet = factory(); })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
-  var FLOOR = { flat: 'concrete', rough: 'dirt', stairs: 'wood', hills: 'grass' }, VERSION = '0.41.0';
+  var FLOOR = { flat: 'concrete', rough: 'dirt', stairs: 'wood', hills: 'grass' }, VERSION = '0.42.0';
   return function (Foley) {
     // what a model is likely to be made of, by its name and kind
     function guess(m) { if (!m || m.kind === 'person') return 'person'; if (m.kind === 'machine') return (m.legs || []).length > 4 || m.height > 1.4 ? 'hydraulic' : 'servo'; return (m.legs || []).length > 4 ? 'insect' : 'beast'; }
@@ -14518,7 +14666,7 @@ var StageSound = function (a) {
       if ((set.aim || t.fireT > 0 || t.aimT > 0) && inp.armed) { var tq = (t.clock || 0) + 0.7 * k, side = [0, 0.55, 0.2, -0.6, -0.1, 0.35][Math.floor(tq / 1.9) % 6], aw = S.h + (set.aim ? side : 0); inp.aim = [S.px + 9 * Math.cos(aw), 1.25 * c.ch.L / 0.92 + (set.aim ? 0.35 * Math.sin(2.1 * Math.floor(tq / 1.9)) : 0) + height(S.px, S.pz), S.pz + 9 * Math.sin(aw)]; }
       if (t.fireT > 0) inp.fire = true; if (!inp.aim) inp.low = 1 - 0.35 * clamp((S.v - 1.8) / 1.5, 0, 1);      // with nothing to aim at the muzzle points down
       if (!filming && set.watch && set.n === 1 && lookNow()) inp[beast() ? 'aim' : 'look'] = lookNow();
-      if (S.wear || S.mode === 'wings') inp.height = set.high; c.pose = M.step(S, c.ch, inp, STYLE, env, dt); c.pose = S.pose; if (S.wear) { S.lifeNow = life; c.wings = Winged.dress(S, c.ch, env, dt); } if (t.log || Sound && Sound.on && !filming) hear(t, k, S, dt); if (!k && t === tr) S.events.forEach(function (e) { if (e.type === 'rise' && set.down) { set.down = false; sync(); } if (e.type === 'alight' || e.type === 'jump') sync(); }); S.events.forEach(function (e) { if (e.type === 'fire') fired(t, c, e.gun); }); S.events.length = 0; S.lifeNow = life;
+      if (S.wear || S.mode === 'wings') inp.height = set.high; c.pose = M.step(S, c.ch, inp, STYLE, env, dt); c.pose = S.pose; if (S.wear) { S.lifeNow = life; c.wings = Winged.dress(S, c.ch, env, dt); } if (t.log || Sound && Sound.on && !filming) hear(t, k, S, dt); if (!k && t === tr) S.events.forEach(function (e) { if (e.type === 'rise' && set.down) { set.down = false; sync(); } if (e.type === 'alight' || e.type === 'jump') sync(); }); S.events.forEach(function (e) { if (e.type === 'fire') fired(t, c, e.gun); else if (e.type === 'pump' && !e.way && e.spent) pumped(t, c, e.gun); }); S.events.length = 0; S.lifeNow = life;
     });
     fly(t, dt); t.clock = (t.clock || 0) + dt; t.once = {}; t.guardT = Math.max(0, t.guardT - dt); t.fireT = Math.max(0, (t.fireT || 0) - dt); t.aimT = Math.max(0, (t.aimT || 0) - dt); if (t.punches.length && t.guardT < 2.0 - 0.35 * (3 - t.punches.length)) t.once.punch = t.punches.shift();
   }
@@ -14562,7 +14710,7 @@ var StageSound = function (a) {
     });
   }
   // the things in their hands, his own weapon in place of ours of that kind
-  function carried(props) { var L = Props.places(props); if (!gun || !set.gun) return L; var like = gun.t.like; return L.filter(function (t) { return t.kind !== like || t.part === 'main'; }).map(function (t) { return t.kind === like ? { kind: 'own', part: 'main', m: t.m } : t; }); }
+  function carried(props) { var L = Props.places(props); if (!gun || !set.gun) return L; var like = gun.t.like; return L.filter(function (t) { return t.kind !== like || t.part === 'main' || t.part === 'mag' && like === 'shotgun'; }).map(function (t) { return t.kind === like && t.part === 'main' ? { kind: 'own', part: 'main', m: t.m } : t; }); }
   // wings: what stays the same is sent to the card once for each kind, the corners anew in every picture
   var sails = {}; function sail(kind) {
     if (sails[kind]) return sails[kind]; var F = Winged.form(kind), vao = gl.createVertexArray(), D = new Float32Array(F.count * 4), i; for (i = 0; i < F.count; i++) { D[4 * i] = F.color[3 * i]; D[4 * i + 1] = F.color[3 * i + 1]; D[4 * i + 2] = F.color[3 * i + 2]; D[4 * i + 3] = 1; }
@@ -14602,12 +14750,17 @@ var StageSound = function (a) {
   }
   /* A shot as it is seen: a flash for a twentieth of a second, a breath of smoke, and the empty case, which is thrown out to the right,
      falls, and lies there for a moment. star, tongue: metres; light: how much; smoke: puffs; shell: length, radius, colour (none: caseless) */
-  var SHOT = { rifle: { star: 0.10, tongue: 0.24, light: 0.9, smoke: 1, shell: [0.045, 0.0052, 0xc9a24a] }, pistol: { star: 0.075, tongue: 0.14, light: 0.6, smoke: 1, shell: [0.022, 0.0052, 0xc9a24a] }, shotgun: { star: 0.17, tongue: 0.36, light: 1.7, smoke: 4, shell: [0.062, 0.0100, 0xa03226], late: 0.26 }, chaingun: { star: 0.13, tongue: 0.30, light: 1.0, smoke: 1, shell: [0.050, 0.0060, 0xc9a24a] }, sidegun: { star: 0.12, tongue: 0.26, light: 0.9, smoke: 1, shell: [0.050, 0.0060, 0xc9a24a] }, launcher: { star: 0.26, tongue: 0.55, light: 3, smoke: 6, back: 0.9 }, flamer: { star: 0.16, tongue: 1.3, light: 1.2, smoke: 1 } };
+  var SHOT = { rifle: { star: 0.10, tongue: 0.24, light: 0.9, smoke: 1, shell: [0.045, 0.0052, 0xc9a24a] }, pistol: { star: 0.075, tongue: 0.14, light: 0.6, smoke: 1, shell: [0.022, 0.0052, 0xc9a24a] }, shotgun: { star: 0.17, tongue: 0.36, light: 1.7, smoke: 4, shell: [0.062, 0.0100, 0xa03226], pumped: true, far: 0.17 }, chaingun: { star: 0.13, tongue: 0.30, light: 1.0, smoke: 1, shell: [0.050, 0.0060, 0xc9a24a] }, sidegun: { star: 0.12, tongue: 0.26, light: 0.9, smoke: 1, shell: [0.050, 0.0060, 0xc9a24a] }, launcher: { star: 0.26, tongue: 0.55, light: 3, smoke: 6, back: 0.9 }, flamer: { star: 0.16, tongue: 1.3, light: 1.2, smoke: 1 } };
   function chance(n) { n = Math.sin(n * 127.1 + 3.7) * 43758.5453; return n - Math.floor(n); }
   function fired(t, c, g) {
     var w = c.pose.props && c.pose.props[g || 0], K = w && SHOT[w.kind], F, n, i; if (!K) return; F = t.fx || (t.fx = { shots: [], cases: [], n: 0 }); n = F.n++; var side = [w.dir[1] * w.up[2] - w.dir[2] * w.up[1], w.dir[2] * w.up[0] - w.dir[0] * w.up[2], w.dir[0] * w.up[1] - w.dir[1] * w.up[0]], vx = [c.S.v * Math.cos(c.S.h), 0, c.S.v * Math.sin(c.S.h)];
     F.shots.push({ at: t.clock, n: n, c: c, g: g || 0, k: w.kind, p: w.muzzle.slice(), d: w.dir.slice(), o: w.o.slice(), v: vx }); if (F.shots.length > 60) F.shots.shift();
-    if (K.shell) { var port = [0, 1, 2].map(function (e) { return w.grip[e] + w.dir[e] * 0.07 + w.up[e] * 0.055 + side[e] * 0.03; }), out = 1.7 + 0.7 * chance(n), hi = 1.0 + 0.7 * chance(n + 0.3), bk = -0.5 * chance(n + 0.6); F.cases.push({ at: t.clock + (K.late || 0), p: port, v: [0, 1, 2].map(function (e) { return side[e] * out + w.up[e] * hi + w.dir[e] * bk + vx[e]; }), a: 6.28 * chance(n + 0.1), w: 14 + 10 * chance(n + 0.2), yaw: 6.28 * chance(n + 0.4), s: K.shell, y: 0 }); if (F.cases.length > 70) F.cases.shift(); }
+    if (!K.pumped) cast1(t, c, w, K, n, side, vx);
+  }
+  // the empty case: thrown out as the gun fires, or by the hand that works the fore-end
+  function pumped(t, c, g) { var w = c.pose.props && c.pose.props[g || 0], K = w && SHOT[w.kind], F = t.fx || (t.fx = { shots: [], cases: [], n: 0 }); if (!K) return; cast1(t, c, w, K, F.n++, [w.dir[1] * w.up[2] - w.dir[2] * w.up[1], w.dir[2] * w.up[0] - w.dir[0] * w.up[2], w.dir[0] * w.up[1] - w.dir[1] * w.up[0]], [c.S.v * Math.cos(c.S.h), 0, c.S.v * Math.sin(c.S.h)]); }
+  function cast1(t, c, w, K, n, side, vx) {
+    var F = t.fx; if (K.shell) { var port = [0, 1, 2].map(function (e) { return w.grip[e] + w.dir[e] * (K.far || 0.07) + w.up[e] * 0.055 + side[e] * 0.03; }), out = 1.7 + 0.7 * chance(n), hi = 1.0 + 0.7 * chance(n + 0.3), bk = -0.5 * chance(n + 0.6); F.cases.push({ at: t.clock, p: port, v: [0, 1, 2].map(function (e) { return side[e] * out + w.up[e] * hi + w.dir[e] * bk + vx[e]; }), a: 6.28 * chance(n + 0.1), w: 14 + 10 * chance(n + 0.2), yaw: 6.28 * chance(n + 0.4), s: K.shell, y: 0 }); if (F.cases.length > 70) F.cases.shift(); }
   }
   function fly(t, dt) {
     var F = t.fx; if (!F) return; F.shots = F.shots.filter(function (q) { return t.clock - q.at < 1.1; }); F.cases = F.cases.filter(function (q) { return t.clock - q.at < 2.2; });
@@ -14848,7 +15001,7 @@ var StageSound = function (a) {
   segs.push(function () { var w = Sound.where(), n = Sound.Foley.NATURES[w.nature].name + (model && model.flies ? ' on the wing.' : ' on ' + w.floor + '.'); press($('sound'), Sound.on); $('sound').textContent = Sound.on ? 'Sound is on' : 'Sound on'; $('mass').value = Math.log(w.mass) / Math.LN10; $('massOut').textContent = w.mass + ' kg'; $('heardAs').textContent = n; $('breathRow').hidden = !(Sound.Foley.NATURES[w.nature].breath || w.nature === 'person'); $('shoeRow').hidden = w.nature !== 'person'; Sound.refresh(); });
   // for tests and films: the clock in someone else's hands
   window.Stage = { set: set, cam: cam, show: show, hold: function (h) { held = h; }, advance: function (s) { while (s > 0) { advance(Math.min(s, 0.05)); s -= 0.05; } cam.hand = null; frame(); }, draw: frame, sync: sync, recast: recast, land: land, cast: function () { return cast; }, model: function () { return model; }, once: tell, sound: Sound, aimFor: function (s) { tr.aimT = s; }, fireFor: function (s) { tr.fireT = s; } };
-  Film = StageFilm({ set: set, cam: cam, cv: cv, fit: fit, grab: grab, paint: paint, viewFrom: viewFrom, troupe: troupe, as: manners, armed: function () { return !beast() && /rifle|shotgun|rpg|chaingun|flamer|pistol/.test(set.kit); }, spin: function () { return M.KITS[set.kit].spin || 0; }, take: function (k) { var own = gun && set.gun && !beast(); if (k === 'arms' || k === 'heavy') k = own ? KITOF[gun.t.like] : k === 'heavy' ? 'chaingun' : M.KITS[set.kit].civil || set.kit === 'hands' || set.kit === 'sword' ? 'rifle' : set.kit; if (beast()) { set.kit = 'hands'; recast(); } else hold(k); }, run: run, lay: lay, putBack: putBack, box3: box3, blow: blow, flight: flight, span: function () { return cast[0] && cast[0].S.wear ? cast[0].S.wear.span : 0; }, recast: recast, colours: colours, sync: sync, tall: tallNow,
+  Film = StageFilm({ set: set, cam: cam, cv: cv, fit: fit, grab: grab, paint: paint, viewFrom: viewFrom, troupe: troupe, as: manners, armed: function () { return !beast() && /rifle|shotgun|rpg|chaingun|flamer|pistol/.test(set.kit); }, spin: function () { return M.KITS[set.kit].spin || 0; }, take: function (k) { var own = gun && set.gun && !beast(); if (k === 'arms' || k === 'heavy') k = own ? KITOF[gun.t.like] : k === 'heavy' ? 'chaingun' : M.KITS[set.kit].civil || set.kit === 'hands' || set.kit === 'sword' ? 'rifle' : set.kit; if (beast()) { set.kit = 'hands'; recast(); } else hold(k); }, run: run, short: function (t) { t.cast.forEach(function (c) { if (c.S.ammo && !M.KITS[c.S.kit].melee) c.S.ammo[0] = Math.max(1, M.thing(c.ch, M.KITS[c.S.kit].props[0]).rounds - 1); }); }, lay: lay, putBack: putBack, box3: box3, blow: blow, flight: flight, span: function () { return cast[0] && cast[0].S.wear ? cast[0].S.wear.span : 0; }, recast: recast, colours: colours, sync: sync, tall: tallNow,
     scale: function () { return model ? model.scale : 1; }, long: function () { return beast() ? longNow() : 0; }, model: function () { return model; }, first: function () { return tr; }, second: function (t) { if (t !== undefined) tr2 = t; return tr2; }, sound: function () { return Sound; }, heard: heardNow, flat: function () { return land.kind === 'flat'; }, level: function () { land.kind = 'flat'; }, hold: function (h) { held = filming = h; } });
   window.Stage.film = Film; $('mark').setAttribute('viewBox', '0 0 ' + EigensoundLogo.w + ' ' + EigensoundLogo.h); $('mark').firstElementChild.setAttribute('d', EigensoundLogo.d);
   seg('ideas', function () { return Film.on ? Film.idea : ''; }, function (v) { Film.pick(v); note(''); });

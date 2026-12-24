@@ -171,6 +171,9 @@ there; `--check` says whether CLIo's copy is this one.
     ch = dict(ch, mass=90, burden={"back": 18, "body": 25}, things={"rifle": {"len": 0.72, "mass": 4.9}})
     cm.step(S, ch, {"speed": 1.4, "armed": True, "low": 1}, style, ground, dt)       # S.pose, and S.raw as it was worked out
 
+A rifle or a shotgun is held in the hollow of the shoulder and looked along; `things` may give a gun's `butt`, `eye`, `near` and `each` (see
+js/README.md, "Along the sights"). A shotgun gives `pump` events and one `loaded` for each round.
+
 With weight a shot pushes back and he stands to it (`S.recoil`); the kit `"pistol"` is one pistol in both hands, `"pistols"` one in each.
 `native.Body` has the same as `manner`, `weight`, `ease`, `low`, `parcel` and `thing`.
 

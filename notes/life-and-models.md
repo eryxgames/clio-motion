@@ -417,6 +417,34 @@ comes forward before he stands. More than a stance can hold, from about a quarte
 Taken from the sources: how hard a shot pushes, about how far gun, trunk and head go, and that they go in that order. Ours: the
 stance, how soon he leans in, where a step begins. How he stands is as games and drill have it, and was not looked up.
 
+## 17. The butt, the eye and the pump
+
+**Where the butt belongs.** In the hollow between the front of the shoulder muscle and the chest, the top of the butt at the collarbone or just under it [63]. How far
+from the middle nobody seems to have measured; we take about 15 cm on a man 38 cm wide at the shoulder joints. Up to 0.41 the butt stood 8 cm inside the
+chest, 15 cm inwards of the shoulder joint, and the eye 34 cm above the bore. Only moving the butt does not work: the other hand does not reach the wood any more. So
+three things are found together, by trying (a grid of 3 cm steps in height, turn and hold): how far the trunk is turned, where the hand holds, and where the gun
+lies, with both elbows bent and the gun outside the body. The rifle needs 4 degrees of turn, the shotgun with its wood further out 30.
+
+**Which comes to which.** The army teaches to bring the rifle up to the head [64]. That alone is not enough here: 29 cm would be left. So the shoulder lifts
+the gun as far as it goes, and the neck does the rest: forward, down and over to the side, until the eye is on the line of sight. The gun is there after
+0.2 s; the head follows it down. From muzzle low, the butt stays where it is and the gun turns about it [64].
+
+**Compared.** Ten trainers with an M16 held the right upper arm 52 ± 7 degrees forward and the left 32 ± 9, with the left elbow at 103 ± 10 [65]; nine riflemen had the
+hands 16 to 34 cm apart, 25 on the average [58]. Here it is 41 and 81 degrees, the left elbow at 144, and 17 cm with the rifle, 28 with the shotgun. So our man has his
+left arm longer and higher than people of that school. That goes with a gun held at the height of the eye and an upright trunk.
+
+**What moves the aim.** The turn of the trunk, the breath, the step and the kick all move the shoulder, and the gun with it. The trunk and the barrel are
+therefore worked out three times over in each step, each time with what is still missing at the target. Left over are a few centimetres at ten metres.
+
+**The pump.** Its way, 10.5 cm, was measured by an owner on two guns [66]. The times are ours: 0.18 s back, 0.19 home, beginning 0.05 s after the shot. A teacher of it has
+it pulled inside the recoil, all the way, and pushed home at once; beginners pause twice [67]. The hand would pull the gun off the shoulder; the
+right hand holds it there, and the left elbow bends.
+
+**Loading.** One shell at a time, the gun turned over in the shoulder so that its gate can be seen [68]; one second for each, which is a guess for somebody trained.
+The hand's way is eased in and out, down to the belt, up to the gate under the gun, and in with a push. Whoever has to shoot stops loading and shoots.
+
+**Not yet.** The bolt, the lever, barrels that hinge; the magazine's change in its phases; a launcher's eye at its sight; the left-handed.
+
 ## Sources
 
 1. Fukuchi RK, Fukuchi CA, Duarte M (2017). A public dataset of running biomechanics and the effects of running
@@ -571,5 +599,13 @@ stance, how soon he leans in, where a step begins. How he stands is as games and
     [10.1115/1.4071976](https://doi.org/10.1115/1.4071976) (found through PubMed; not read in full)
 62. Harper WH, Ellis PH, Hanlon WE, Merkey RP (1996). The effects of recoil on shooter performance. ARL-TR-382.
     [ADA309794](https://apps.dtic.mil/sti/tr/pdf/ADA309794.pdf) (not read in full)
+63. Currie (2019). Ask the instructor: stock contact. National Skeet Shooting Association. [web page](https://nssa-nsca.org/blog/2019/11/13/ask-the-instructor-stock-contact)
+    (teaching, not measured)
+64. US Army (2016 and later). Rifle and carbine. Training Circular 3-22.9. [pdf](https://irp.fas.org/doddir/army/tc3-22-9.pdf) (teaching; read in part)
+65. Wan Din WR, Rambely AS (2012). A shooter's posture in handling a rifle. Proceedings of the 30th conference of the International Society of
+    Biomechanics in Sports. [web page](https://ojs.ub.uni-konstanz.de/cpa/article/view/5344/4915) (read as an automatic account of its full text)
+66. The Firing Line, a forum: [short shucking](https://orange.thefiringline.com/threads/short-shucking-is-it-the-guns-fault.384020) (one owner, two guns: a weak source)
+67. Baker C (2020). How to use a pump-action shotgun. Lucky Gunner. [web page](https://www.luckygunner.com/lounge/how-to-use-a-pump-action-shotgun/?noamp=mobile) (teaching)
+68. Baker C (2022). The shotgun violin reload. Lucky Gunner. [web page](https://www.luckygunner.com/lounge/the-shotgun-violin-reload/amp/) (teaching)
 
 Tools and models named: [Meshy's rigging page](https://docs.meshy.ai/), [UniRig](https://github.com/VAST-AI-Research/UniRig).

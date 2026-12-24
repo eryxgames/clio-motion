@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.42.0
+
+The butt stands in the shoulder, the eye behind the sights, and the pump is a pump.
+
+- **Rifle and shotgun in the hollow of the shoulder**: the trunk turns side-on as far as the gun asks for (4 degrees with the rifle, 30 with the shotgun),
+  the shoulder comes up to it, the other hand takes hold where it reaches (a gun has a nearest and a furthest place for it), the elbows
+  follow. From the muzzle low to the target the gun turns about its butt. Before, the butt stood inside the chest of the stand-in and under
+  the breast of a model.
+- **He looks along it**: the head comes forward, down and over until the eye is in line with the sights, on a stand-in and on a model whose
+  head and neck are measured (`nape`, `face`). The gun is there first, the head follows. One pistol comes up before the right eye. What he aims at he hits,
+  to the side and uphill too: within 4 cm at ten metres, where it was up to 1.3 m.
+- **The pump**: the wood moves, 10.5 cm back and home again in 0.4 s, by the hand on it, and the butt stays where it is. The empty case flies out
+  when it is pulled, not when it fires. A new event `pump` (`way` 0 back, 1 home; `spent`), a new joint `ForeEnd` in the rigs of all who carry a shotgun.
+- **Round by round**: a shotgun is loaded one shell at a time, one second each: down to the belt, up to the gate, in. One `loaded` for each. Firing breaks it
+  off with as many as are in; into an empty gun he brings up the first with the pump.
+- **A gun of your own** is read for this, too: the middle of its butt plate (`butt`), its line of sight over a scope or the top (`eye`), the nearest place for the other hand
+  (`near`); `each` is how long one round takes. Stocks with a drop, trigger guards and magazines are read better.
+- **Mended: springs at 30 steps a second.** A stiff one (a gun's kick, a claw's or a tail's strike) swung ever wider with so long a step, and guns flew out of
+  the hands. It takes shorter steps by itself now.
+- **Model Stage**: two films, "Takes aim" and "Round by round", and "Fires and loads" among what can happen in one. Cases leave the shotgun when it is pumped.
+- C: `cm_body_thing_hold`, `cm_body_props` (what is in the hands, for games that draw their own guns), `cm_body_head`; events are 42 numbers now (`CM_NEV`).
+  C# and Unity `Shoulder`, `Props`, `Head`; Godot `shoulder`, `props`, `head`; Python `thing(..., butt=, eye=, near=, each=)`, `props`, `head`.
+- 185 recorded runs, three of them new. Everyone with a gun is recorded again. Of the others only what a stiff spring did in a long step has changed.
+
 ## 0.41.0
 
 A shot goes through whoever fires it, people stand to a heavy gun, and one pistol is held in both hands.

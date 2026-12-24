@@ -206,6 +206,18 @@ The library moves a skeleton by rule; cloth, hair and loose things are the engin
 - **Contacts out.** Planted feet with their place and the moment they land are in the pose and the events:
   footstep sounds, dust, prints, and pinning a foot in the engine's own IK.
 
+## What is in the hands
+
+Since 0.42 a rifle and a shotgun stand in the hollow of the shoulder, and he looks along them. The stand-in's rigs do it by themselves, and so do models on them. What a
+game needs for guns of its own:
+
+- **where it is**: Unity and C# `body.Props(numbers)`, Godot `body.props()`, Python `b.props()`: rear end, direction, up, how far back the pump is, whether the other
+  hand has a round. Put your gun's model there, and slide its fore-end back by that much. In a rig the joint `ForeEnd` does it.
+- **what it is like**: `Shoulder(Thing.Shotgun, butt, eye, near, each)`, Godot `shoulder(...)`, after `Hold` / `hold` with its other numbers. `js/thing.js` or CLIo Rig
+  read them off a model.
+- **when it happens**: the event `pump` (`over` 0: back, and with `kind` 1 a spent case flies out; 1: home), and `loaded` after every single shell.
+- **whose head it is**: `Head(pocket, nape, face)` / `head(...)` for a model with a longer neck or a wide helmet. Without it the stand-in's measures hold.
+
 ## Weight, manners and smoothness
 
 Since 0.40, for people. In **Unity** as fields of the component: `walksLike`, `howMuch`, `weightFelt`, `bodyMass`, `pack`, `armour`,
