@@ -8,7 +8,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
-from clio_motion import model, step                                                       # noqa: E402
+from clio_motion import manner, model, step                                                     # noqa: E402
 
 J = json.load(open(os.path.join(HERE, "..", "..", "spec", "model.json"), encoding="utf-8"))
 bad = 0
@@ -43,10 +43,12 @@ ok(len(numbers(m.measures)) == len(numbers(J["measures"])) and d < 1e-9 and abs(
 n = worst = 0
 for r in J["runs"]:
     S, inp, changes = m.state(flat, r["seed"]), None, dict((e[0], e[1]) for e in r["inputs"])
+    if r.get("manner"):
+        manner(S, r["manner"])
     m.air, m.last_t = 0.0, None
     for i in range(1 + max(int(k) for k in r["steps"])):
         inp = changes.get(i, inp)
-        q, t = m.pose(step(S, m.character, inp, J["style"], flat, 1 / r["hz"]), S)
+        q, t = m.pose(step(S, m.character, inp, dict(J["style"], **(r.get("style") or {})), flat, 1 / r["hz"]), S)
         want = r["steps"].get(str(i))
         if want:
             n += 1

@@ -18,7 +18,7 @@ from __future__ import annotations
 
 import math
 
-from . import people
+from . import people, weight
 from .ground import step_ground
 from .kernel import G, TAU, clamp, decay, idle_noise, ik2, lerp, lob, reach_chain, smooth, wrap_pi
 
@@ -57,6 +57,10 @@ PROPS = {
 }
 # civil: a kit for people who are not soldiers (and only for them); it is in the hand whether or not weapons are asked for.
 # pace: the fastest it can be taken along, as a Froude number's root (1 is a hurried jog)
+for _k, (_m, _f, _c) in weight.WEIGHTS.items():               # mass (kg), what it is loaded with when full, and where on it that weight is
+    PROPS[_k].update(mass=_m, com=_c)
+    if _f:
+        PROPS[_k]["feed"] = _f
 KITS = {"rifle": {"props": ["rifle"], "rate": 9}, "pistols": {"props": ["pistol", "pistol"], "rate": 7},
         "sword": {"props": ["sword", "shield"], "rate": 0, "melee": True},
         "hands": {"props": [], "rate": 0, "melee": True, "civil": True}, "case": {"props": ["case"], "rate": 0, "melee": True, "civil": True},
@@ -72,9 +76,9 @@ KITS = {"rifle": {"props": ["rifle"], "rate": 9}, "pistols": {"props": ["pistol"
         "flamer": {"props": ["flamer"], "rate": 14, "pace": 0.80, "bodyKick": 0.02, "stream": True}}
 
 
-def unload(w):
+def unload(w, ch=None):
     """An empty launcher has no rocket in its mouth: the one it is drawn with is drawn back inside the tube, out of sight."""
-    bk = PROPS[w["kind"]].get("back")
+    bk = weight.thing(ch or {}, w["kind"]).get("back")
     if bk:
         for k in range(3):
             w["magA"][k] -= w["dir"][k] * bk
@@ -119,8 +123,8 @@ def _lerp3(a, b, t):
     return [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)]
 
 
-def full_ammo(kit_name):
-    return [PROPS[k]["rounds"] for k in KITS[kit_name]["props"]]
+def full_ammo(kit_name, ch=None):
+    return [weight.thing(ch or {}, k)["rounds"] for k in KITS[kit_name]["props"]]
 
 
 def mantle_clear(pose, O):
@@ -149,14 +153,18 @@ def held_kit(S, ch):
     return KITS[S.kit] if ch["mount"]["type"] == "held" and S.kit else None
 
 
-def prop_at(kind, o, th, z):
+def prop_at(kind, o, th, z, yaw=0, ch=None):
     """A prop at a place: o is its rear end, th its angle in the body's forward-up plane, z how far to the side."""
-    D = PROPS[kind]
+    D = weight.thing(ch or {}, kind)
     d = [math.cos(th), math.sin(th), 0]
     n = [-math.sin(th), math.cos(th), 0]
+    if yaw:                                                  # turned about its rear end to the left
+        cy, sy = math.cos(yaw), math.sin(yaw)
+        d = [d[0] * cy, d[1], -d[0] * sy]
+        n = [n[0] * cy, n[1], -n[0] * sy]
 
     def pt(a):
-        return [o[0] + d[0] * a[0] + n[0] * a[1], o[1] + d[1] * a[0] + n[1] * a[1], z]
+        return [o[0] + d[0] * a[0] + n[0] * a[1], o[1] + d[1] * a[0] + n[1] * a[1], z + d[2] * a[0] + n[2] * a[1] if yaw else z]
 
     return {"kind": kind, "o": [o[0], o[1], z], "muzzle": pt([D["len"], 0]), "body": pt([D["body"], 0]), "grip": pt(D["grip"]),
             "gripLow": pt(D["gripLow"]), "fore": pt(D["fore"]) if D["fore"] else None, "magA": pt(D["magA"]), "magB": pt(D["magB"]),
@@ -221,7 +229,7 @@ def _belt_place(k, root, u, f):                              # a pistol brought 
 
 def _mix_place(a, b, t):
     return {"o": [lerp(a["o"][0], b["o"][0], t), lerp(a["o"][1], b["o"][1], t)], "th": a["th"] + wrap_pi(b["th"] - a["th"]) * t,
-            "z": lerp(a["z"], b["z"], t)}
+            "z": lerp(a["z"], b["z"], t), "yaw": lerp(a.get("yaw") or 0, b.get("yaw") or 0, t)}
 
 
 def start_reload(S, ch, asked=False):
@@ -229,17 +237,17 @@ def start_reload(S, ch, asked=False):
     kit = held_kit(S, ch)
     if not kit or kit.get("melee") or S.act or S.armed.x < 0.8 or S.mode not in ("ground", "ride"):
         return False
-    q = [i for i in range(len(kit["props"])) if S.ammo[i] < PROPS[kit["props"][i]]["rounds"]]
+    q = [i for i in range(len(kit["props"])) if S.ammo[i] < weight.thing(ch, kit["props"][i])["rounds"]]
     if not q and asked:
         q = list(range(len(kit["props"])))
     if not q:
         return False
-    S.act = {"name": "reload", "queue": q, "gun": q[0], "t": 0.0, "done": False, "dur": PROPS[kit["props"][q[0]]]["reload"] * math.sqrt(ch["L"] / 0.92)}
+    S.act = {"name": "reload", "queue": q, "gun": q[0], "t": 0.0, "done": False, "dur": weight.thing(ch, kit["props"][q[0]])["reload"] * math.sqrt(ch["L"] / 0.92)}
     S.events.append({"type": "reload", "gun": q[0]})
     return True
 
 
-def _fire_control(S, ch, inp, dt):
+def _fire_control(S, ch, inp, dt, st=None):
     m = ch["mount"]
     kit = held_kit(S, ch)
     n = len(kit["props"]) if kit else (m.get("n") or 1)
@@ -272,12 +280,14 @@ def _fire_control(S, ch, inp, dt):
     else:
         g = 1 - S.gun if n == 2 else 0
     S.gun = g
-    D = PROPS[kit["props"][g]] if kit else m
-    S.cool = 1 / (kit["rate"] if kit else m["rate"])
+    D = weight.thing(ch, kit["props"][g]) if kit else m
+    felt = (st or {}).get("weight") or 0
+    li = weight.lighter(D, st or {})
+    S.cool = 1 / ((D.get("rate") or kit["rate"]) if kit else m["rate"])
     S.flash[g] = 1
-    S.kick[g].v -= D["kick"]
-    S.rise.v += D["rise"]
-    S.lean.v -= (kit and kit.get("bodyKick")) or m.get("bodyKick") or 0.5
+    S.kick[g].v -= D["kick"] * li
+    S.rise.v += D["rise"] * li
+    S.lean.v -= ((kit and kit.get("bodyKick")) or m.get("bodyKick") or 0.5) * (lerp(1, 75 / (ch.get("mass") or 75), felt) if felt > 0 else 1)
     S.events.append({"type": "fire", "gun": g})
     if kit and kit.get("auto") and S.ammo[g] == 0:           # a launcher is loaded again as soon as it has fired
         start_reload(S, ch)
@@ -376,8 +386,9 @@ def _act_tick(S, ch, inp, dt, B):
         else:
             lx = S.x + 0.20 * k + sz["d"] / 2
             at = B["to_w"]([lx, B["terrain"](lx, 0) + sz["h"] / 2, 0])
-        S.carry = {"at": at, "size": sz, "yaw": _fold_half(pk["heading"] - S.h) if pk.get("heading") is not None else 0, "ca": 0, "hk": 0, "held": False}
-        a = S.act = {"name": "pickup", "t": 0.0, "dur": 1.7 * k, "done": False}
+        S.carry = {"at": at, "size": sz, "yaw": _fold_half(pk["heading"] - S.h) if pk.get("heading") is not None else 0, "ca": 0, "hk": 0, "held": False,
+                   "mass": pk.get("mass") or 150 * sz["w"] * sz["h"] * sz["d"]}      # (packed as a parcel is)
+        a = S.act = {"name": "pickup", "t": 0.0, "dur": 1.7 * k * (1 + 0.35 * clamp((S.carry["mass"] - 10) / 20, 0, 1.5) if S.load else 1), "done": False}
     if inp.get("putdown") and idle and S.carry and S.carry["held"] and S.standing:
         c = S.carry
         c["yaw"] = 0
@@ -495,7 +506,7 @@ def upper_body(S, ch, inp, st, dt, legs, B):
     root, m = B["root"], ch["mount"]
     pose = {"kind": kind_ch, "root": root, "pitch": B["pitch"], "legs": legs, "crouch": S.crouch}
     if S.ammo is None and m.get("kit"):
-        S.ammo = full_ammo(m["kit"])
+        S.ammo = full_ammo(m["kit"], ch)
     # kits: the weapons are put away before changing to another set, then the new ones come up
     kit_want = (inp.get("kit") if inp.get("kit") and kit_fits(ch, inp.get("kit")) else S.kit) if m["type"] == "held" else None
     if kind_ch == "biped":
@@ -513,17 +524,20 @@ def upper_body(S, ch, inp, st, dt, legs, B):
     ready = (bool(inp.get("armed")) or bool(m.get("civil"))) and kit_want == S.kit and not busy
     if kit_want != S.kit and S.armed.x < 0.04:
         S.kit = kit_want
-        S.ammo = full_ammo(S.kit)
+        S.ammo = full_ammo(S.kit, ch)
         S.gun = 0
     if not ready and S.act and S.act["name"] == "reload":
         S.act = None
     if inp.get("reload"):
         start_reload(S, ch, True)
-    _fire_control(S, ch, inp, dt)
+    _fire_control(S, ch, inp, dt, st)
     S.brace.step(S.brace_h if S.stun > 0 else 0, 60 / B["Tn"], 1, dt)
     br = clamp(S.brace.x, 0, 1)
     S.lean.step((B["leanBase"] + AC["lean"]) * (1 if kind_ch == "biped" else 0.45), 38 / B["Tn"], 0.8, dt)
-    S.armed.step(1 if ready else 0, 14, 1, dt)
+    felt = st.get("weight") or 0
+    LW = felt if S.load and felt > 0 and S.kit and KITS[S.kit]["props"] else 0
+    hv = lerp(1, math.sqrt((0.6 + weight.swinging(ch, S, 0, KITS[S.kit]["props"][0])) / 1.1), LW) if LW else 1      # (1: a rifle)
+    S.armed.step(1 if ready else 0, 14 / clamp(hv, 0.8, 1.8), 1, dt)
     S.flinch.step(0, 27 / B["Tn"], 0.5, dt)
     lean = S.lean.x + 0.55 * br                             # a hard landing folds the body forward over the knees
     FL = clamp(S.flinch.x, -0.3, 1.2)
@@ -548,7 +562,7 @@ def upper_body(S, ch, inp, st, dt, legs, B):
         the upper body turns towards the point, as far as its limit allows; a point behind the body is let go."""
         lim = m["yaw"] if m.get("yaw") is not None else 1
         round_ = lim >= math.pi
-        want = -0.5 * smooth(0.8, 2.2, S.idle_t) if m["type"] == "held" else 0.12 * (B["idle"] or 0) * idle_noise(S.t, B["P"] or 4, 6.0)
+        want = -0.5 * max(smooth(0.8, 2.2, S.idle_t), clamp(inp.get("low") or 0, 0, 1)) if m["type"] == "held" else 0.12 * (B["idle"] or 0) * idle_noise(S.t, B["P"] or 4, 6.0)
         yw = S.twist.x - wrap_pi(S.twist.x) if round_ else 0
         aim = B["aim"]
         if aim:
@@ -561,8 +575,8 @@ def upper_body(S, ch, inp, st, dt, legs, B):
                 reach = 1 - smooth(lim + 0.25, lim + 0.8, abs(y))
                 yw = clamp(y, -lim, lim) * reach * share
             want = reach * math.atan2(aim[1] - pivot[1], max(math.sqrt(dx * dx + dz * dz), 0.05 * ch["L"]))
-        S.aim.step(clamp(want, m["min"], m["max"]), m["aimOmega"], 0.9, dt)
-        S.twist.step(yw, m["aimOmega"] * 0.7, 1, dt)
+        S.aim.step(clamp(want, m["min"], m["max"]), m["aimOmega"] / hv, 0.9 / clamp(math.sqrt(hv), 1, 1.5), dt)
+        S.twist.step(yw, m["aimOmega"] * 0.7 / hv, 1 / clamp(math.sqrt(hv), 1, 1.45), dt)
         return S.aim.x + S.rise.x
 
     if kind_ch == "mech":
@@ -589,11 +603,13 @@ def upper_body(S, ch, inp, st, dt, legs, B):
         return _horizontal(S, ch, inp, dt, legs, B, pose, AC, lean, FL, aim_from)
 
     T, A, gp, kit, e = ch["torso"], ch["arms"], B["gp"], held_kit(S, ch), S.armed.x
+    W0, LD, HD = S.manner or weight.PLAIN, S.load if felt > 0 else None, None
+    roll = LD.side if LD else 0
     breath = 0.007 * ch["L"] * B["idle"] * math.sin(TAU * S.t / B["P"])
-    chest = [root[0] + u[0] * T["len"], root[1] + u[1] * T["len"] + breath, root[2] - 0.5 * sway0 + bank * T["len"]]
+    chest = [root[0] + u[0] * T["len"], root[1] + u[1] * T["len"] + breath, root[2] - W0["chest"] * sway0 + bank * T["len"] + roll * T["len"]]
     hl = lean * 0.35 + 0.5 * FL * S.flinch_dir
     hr_ = T["neck"] + T["headR"] * 0.7
-    head = [chest[0] + math.sin(hl) * hr_, chest[1] + math.cos(hl) * hr_, chest[2] + bank * hr_]
+    head = [chest[0] + math.sin(hl) * hr_, chest[1] + math.cos(hl) * hr_, chest[2] + bank * hr_ + 0.3 * roll * hr_]
     W = aim_from(_add(chest, _add(_mul(u, -0.11), _mul(f, 0.10))), lerp(0.5, 1, e)) + st["bounce"] * 0.012 * gp["moving"] * math.sin(2 * TAU * S.phase) + 0.25 * FL
     # the turn of everything above the hips: sideways aim plus whatever the action adds
     tws = S.twist.x + AC["tw"]
@@ -603,7 +619,7 @@ def upper_body(S, ch, inp, st, dt, legs, B):
     S.aim_k += ((1 if B["aim"] else 0) - S.aim_k) * decay(12, dt)
     if hu:
         cr = math.cos(TAU * (hu["psi"] - lerp(0.50, 0.38, gp["run"]))) * hu["dx"]
-        tg = -lerp(0.085, 0.26, gp["run"]) * gp["moving"] * (1 + 0.2 * hb[people.TURN] + 0.2 * vn[5]) * (1 - eh * lerp(0.7, 1, S.aim_k)) * (1 - 0.8 * (1 if S.carry else 0)) * (1 - S.guard.x) * cr
+        tg = -lerp(0.085, 0.26, gp["run"]) * W0["twist"] * (1 - 0.25 * min(LD.q, 1) if LD else 1) * gp["moving"] * (1 + 0.2 * hb[people.TURN] + 0.2 * vn[5]) * (1 - eh * lerp(0.7, 1, S.aim_k)) * (1 - 0.8 * (1 if S.carry else 0)) * (1 - S.guard.x) * cr
         if kit and kit["props"] and kit["props"][0] == "trolley":
             tg = 0.0                                         # its wheels are on the ground
         tws += tg
@@ -613,7 +629,7 @@ def upper_body(S, ch, inp, st, dt, legs, B):
     if act and act["name"] == "reload" and kit:
         act["t"] += dt
         rs = act["t"] / act["dur"]
-        AD = PROPS[kit["props"][act["gun"]]]
+        AD = weight.thing(ch, kit["props"][act["gun"]])
         if not act["done"] and rs >= AD["seat"]:
             act["done"] = True
             S.ammo[act["gun"]] = AD["rounds"]
@@ -625,7 +641,7 @@ def upper_body(S, ch, inp, st, dt, legs, B):
                 act["gun"] = act["queue"][0]
                 act["t"] = 0.0
                 act["done"] = False
-                act["dur"] = PROPS[kit["props"][act["gun"]]]["reload"] * math.sqrt(ch["L"] / 0.92)
+                act["dur"] = weight.thing(ch, kit["props"][act["gun"]])["reload"] * math.sqrt(ch["L"] / 0.92)
                 rs = 0
             else:
                 S.act = act = None
@@ -643,6 +659,9 @@ def upper_body(S, ch, inp, st, dt, legs, B):
             eP[0] = eH[0]
 
     props, hold = [], [None, None]
+    # what is in the hands is behind when they move off, and goes on when they stop
+    if LD and kit and kit["props"] and S.mode == "ground":
+        HD = weight.hold_on(S, ch, st, dt, B["to_w"](chest), S.h + S.twist.x, weight.heft(ch, S, 0, kit["props"][0]), 0 if kit.get("civil") else S.aim_k)
     if kit:
         for i, kind in enumerate(kit["props"]):
             rel = rs if an == "reload" and act["gun"] == i else -1
@@ -653,7 +672,14 @@ def upper_body(S, ch, inp, st, dt, legs, B):
                 Wi -= 0.45 * tk
             if kind in ("chaingun", "sidegun", "flamer") and rel >= 0:     # a new belt: the muzzle goes down while it is fed in
                 Wi -= 0.5 * smooth(0, 0.15, rel) * (1 - smooth(0.8, 1, rel))
+            if HD and kind not in ("trolley", "case"):
+                Wi += weight.within(HD["r"][0], 0.12)
             place = _ready_place(kind, i, chest, u, f, Wi, S.kick[i].x, ch)
+            if HD and kind != "trolley":
+                place["o"] = [place["o"][0] + max(weight.within(HD["o"][0], 0.07), -0.05), place["o"][1] + weight.within(HD["o"][1], 0.09)]
+                place["z"] += weight.within(HD["o"][2], 0.07)
+                if kind != "case":
+                    place["yaw"] = (place.get("yaw") or 0) - weight.within(HD["r"][1], 0.12)
             if kind in ("case", "trolley"):                 # what hangs from the hand hangs outside the hip, however the body leans
                 place["z"] = max(place["z"], legs[0]["hip"][2] + 2 * ch["thick"] + 0.05)
             if kind == "pistol" and rel >= 0:
@@ -680,7 +706,7 @@ def upper_body(S, ch, inp, st, dt, legs, B):
                 place["th"] = 0.5 * cs
             if kind == "trolley":
                 # the hand stays where it is; the axle is put on the ground behind, wherever the ground is there
-                PT = PROPS["trolley"]
+                PT = weight.thing(ch, "trolley")
                 hx = place["o"][0] + PT["len"] * math.cos(place["th"])
                 hy = place["o"][1] + PT["len"] * math.sin(place["th"])
                 for _pass in range(2):                  # twice: where the axle comes to rest depends on how high the ground is there
@@ -696,22 +722,32 @@ def upper_body(S, ch, inp, st, dt, legs, B):
                               place["o"][1] + f[1] * (0.08 * bk2 - 0.06 * opn) + u[1] * 0.20 * bk2]
                 place["z"] = lerp(place["z"], chest[2] - 0.04, bk2) - 0.08 * opn
             place = _mix_place(_stow_place(kind, i, root, u, f, chest[2]), place, eP[i])
-            w = prop_at(kind, place["o"], place["th"], place["z"])
+            w = prop_at(kind, place["o"], place["th"], place["z"], place.get("yaw") or 0, ch)
             w["flash"] = S.flash[i]
             w["stow"] = 1 - eP[i]
             if slide:
                 w["magA"] = [w["magA"][0] - w["up"][0] * slide, w["magA"][1] - w["up"][1] * slide, w["magA"][2]]
                 w["magB"] = [w["magB"][0] - w["up"][0] * slide, w["magB"][1] - w["up"][1] * slide, w["magB"][2]]
             if not S.ammo[i] > 0:
-                unload(w)
+                unload(w, ch)
             props.append(w)
     # hands: the right hand holds prop 0; the left holds prop 1, or the foregrip of a two-handed prop
     if props:
         hold[0] = props[0]["grip"]
         hold[1] = props[1]["grip"] if len(props) > 1 else props[0]["fore"]
+    # a gun longer in the front than his arms are: the other hand takes it nearer, as far out as it reaches
+    if len(props) == 1 and hold[1]:
+        s1 = [chest[0] - 0.04 * u[0], chest[1] - 0.04 * u[1], chest[2] - T["shoulderW"]]
+        hr1, hf = _sub(hold[1], s1), props[0]["dir"]
+        hb0 = _dot(hr1, hf)
+        hc = _dot(hr1, hr1) - math.pow(0.985 * (A["upper"] + A["lower"]), 2)
+        if hc > 0 and hb0 > 0:
+            hs = hb0 - math.sqrt(max(hb0 * hb0 - hc, 0))
+            hold[1] = _sub(hold[1], _mul(hf, min(hs, 0.6 * max(_dot(_sub(hold[1], hold[0]), hf), 0))))
     # a shotgun's fore-end is worked back and forward between shots
     if props and props[0]["kind"] == "shotgun" and hold[1] and S.cool > 0 and an != "reload":
-        pm = PROPS["shotgun"]["pump"] * math.sin(math.pi * smooth(0.12, 0.70, 1 - S.cool * kit["rate"]))
+        SG = weight.thing(ch, "shotgun")
+        pm = SG["pump"] * math.sin(math.pi * smooth(0.12, 0.70, 1 - S.cool * (SG.get("rate") or kit["rate"])))
         d0 = props[0]["dir"]
         hold[1] = [hold[1][0] - d0[0] * pm, hold[1][1] - d0[1] * pm, hold[1][2] - d0[2] * pm]
     if an == "reload" and act["gun"] == 0 and props and props[0]["kind"] in ("rifle", "shotgun", "launcher"):
@@ -719,7 +755,7 @@ def upper_body(S, ch, inp, st, dt, legs, B):
         # with a fresh one, seats it and returns.  Every waypoint is a live point, so it works on the move.
         w0 = props[0]
         nn, seat, mlen, kq, mag_held = w0["up"], w0["magB"], 0.115, 0, True
-        bk = PROPS[w0["kind"]].get("back")
+        bk = weight.thing(ch, w0["kind"]).get("back")
         if bk and not S.ammo[0] > 0:                           # an empty launcher is loaded at its mouth
             seat = [seat[0] + w0["dir"][0] * bk, seat[1] + w0["dir"][1] * bk, seat[2] + w0["dir"][2] * bk]
         pouch = [root[0] + 0.10 * u[0] + 0.12 * f[0], root[1] + 0.10 * u[1] + 0.12 * f[1], root[2] - 0.16]
@@ -895,12 +931,12 @@ def upper_body(S, ch, inp, st, dt, legs, B):
         if hu:
             # a person's arms: further back than forward, the elbow more bent behind; forward, the hand comes in; back, the elbow goes out
             ca2, w1 = (cr if side > 0 else -cr), gp["moving"]
-            amp = st["arm"] * (1 + 0.18 * hb[people.ARM] + 0.12 * side * hb[people.ARM_SIDE] + 0.16 * vn[s + 2])
+            amp = st["arm"] * W0["arm"] * (1 + 0.18 * hb[people.ARM] + 0.12 * side * hb[people.ARM_SIDE] + 0.16 * vn[s + 2])
             th = (w1 * (amp * lerp(0.40, 0.86, gp["run"]) * ca2 - lerp(0.06, 0.17, gp["run"])) + lean * lerp(0.3, 1, gp["run"]) + 0.9 * S.air_b - 0.6 * B["prep"] - 0.6 * FL * S.flinch_dir
                   + 0.035 * B["idle"] * idle_noise(S.t, B["P"], 7 + 2 * s))
             el = (lerp(0.24 + w1 * (0.12 + 0.13 * ca2), 1.62 - 0.33 * ca2, gp["run"]) + (0.14 * hb[people.ELBOW] + 0.10 * side * hb[people.ELBOW_SIDE] + 0.12 * vn[4]) * (0.4 + 0.6 * gp["run"])
-                  + 0.3 * S.crouch + 0.4 * S.air_b + 0.6 * abs(FL) + 0.04 * B["idle"] * idle_noise(S.t, B["P"], 8 + 2 * s))
-            ao = lerp(0.13 + 0.04 * ca2 * w1, 0.31 - 0.12 * ca2, gp["run"]) + 0.06 * hb[people.OUT]
+                  + 0.3 * S.crouch + 0.4 * S.air_b + 0.6 * abs(FL) + 0.04 * B["idle"] * idle_noise(S.t, B["P"], 8 + 2 * s) + W0["elbow"])
+            ao = lerp(0.13 + 0.04 * ca2 * w1, 0.31 - 0.12 * ca2, gp["run"]) + 0.06 * hb[people.OUT] + W0["out"]
             ai = lerp(0.02 + 0.10 * ca2 * w1, 0.44 + 0.36 * ca2, gp["run"])
         eb = [sh[0] + math.sin(th) * math.cos(ao) * A["upper"], sh[1] - math.cos(th) * math.cos(ao) * A["upper"], sh[2] + side * (math.sin(ao) * A["upper"] if hu else 0.03)]
         free = [eb[0] + math.sin(th + el) * math.cos(ai) * A["lower"], eb[1] - math.cos(th + el) * math.cos(ai) * A["lower"], eb[2] - side * math.sin(ai) * A["lower"]]
@@ -960,7 +996,7 @@ def upper_body(S, ch, inp, st, dt, legs, B):
         LK = people.look_tick(S, st, dt, {"run": gp["run"], "moving": gp["moving"], "om": S.om, "free": (1 - eh * S.aim_k) * (1 - gA) * (0.3 if an else 1), "from": head,
                                           "target": B["to_l"](lk) if lk else None})
         hyw = tws - 0.84 * tg + LK.head[0].x
-        hpt = gz + LK.head[1].x + 0.05 * hb[people.CHIN]
+        hpt = gz + LK.head[1].x + 0.05 * hb[people.CHIN] + W0["chin"]
         eyw = tws - tg + LK.eye[0]
         ept = gz + LK.eye[1]
     pose["gaze"] = twd([math.cos(hpt), math.sin(hpt), 0], hyw)

@@ -18,19 +18,19 @@ from __future__ import annotations
 
 import math
 
-from . import people
+from . import people, weight
 from .kernel import G, TAU, Spring, clamp, decay, ease, frac, gait_params, idle_noise, idle_period, ik2, lerp, smooth, wrap_pi
 
 FALL = 0.5        # a drop deeper than this part of a leg is fallen down, not stepped
 CLEAR = 0.15      # a face higher than this part of a leg is not cleared
 TIPTOE = 0.6
 
-STYLE = {"bounce": 1.0, "stride": 1.0, "arm": 1.0, "lean": 1.0, "step": 1.0, "snap": 0.3, "still": 0.0, "life": 0.0, "stairs": 1.0}
+STYLE = {"bounce": 1.0, "stride": 1.0, "arm": 1.0, "lean": 1.0, "step": 1.0, "snap": 0.3, "still": 0.0, "life": 0.0, "stairs": 1.0, "weight": 0.0, "ease": 0.0}
 
 
 class Swing:
     """A foot in the air on its way to its next place."""
-    __slots__ = ("air", "s", "manual", "rate", "start", "alpha0", "tx", "ty", "tz", "psi0", "early", "start_w", "t_rem", "z0", "roll0", "on", "tread", "hold")
+    __slots__ = ("air", "s", "manual", "rate", "start", "alpha0", "tx", "ty", "tz", "psi0", "early", "start_w", "t_rem", "z0", "roll0", "on", "tread", "hold", "from_", "off", "off_a")
 
     def __init__(self, start, alpha0, manual=False, rate=0.0, psi0=0.0, air=False, early=False, tx=None, ty=None, tz=None, roll0=0.0, on=0.0):
         self.roll0 = roll0
@@ -48,19 +48,22 @@ class Swing:
         self.tread = None
         self.hold = (0.0, 0.0)
         self.psi0 = psi0
+        self.from_ = self.off = None                        # where the foot was when the step changed its mind; what that is beside the new way
+        self.off_a = 0.0
         self.early = early
         self.start_w = None
         self.t_rem = 0.0
 
 
 class Leg:
-    __slots__ = ("ball", "swing", "alpha", "strike", "slope", "fwd", "drop", "ref_y", "w", "hd", "psi", "over", "behind", "roll", "turn")
+    __slots__ = ("ball", "swing", "alpha", "strike", "join", "slope", "fwd", "drop", "ref_y", "w", "hd", "psi", "over", "behind", "roll", "turn")
 
     def __init__(self, ball, ref_y):
         self.ball = ball
         self.swing = None
         self.alpha = 0.0
-        self.strike = 0.0
+        self.strike = Spring()
+        self.join = None
         self.slope = 0.0
         self.fwd = 0.0
         self.drop = 0.0
@@ -111,6 +114,13 @@ class State:
         self.gal_want = False
         self.standing = True
         self.crouch = 0.0
+        self.crouch_v = 0.0
+        self.manner = None                                  # how somebody goes about walking (weight.manner)
+        self.load = None                                    # what he carries, as it is felt; where it was at the last step
+        self.had = None
+        self.now = 0.0                                      # how long it has been stepped
+        self.eased = None                                   # easing (eased.py), and the pose as the rules have it
+        self.raw = None
         self.g_ref = Spring(g0)
         self.pitch = Spring()
         self.reach_drop = 0.0
@@ -306,8 +316,46 @@ def pose_to_world(o, fr, key=None):
 
 def _slope_at(terrain, x, w):
     """The slope under a foot; across the edge of a step there is none: the foot is flat on one side of it."""
-    d = terrain(x + w) - terrain(x - w)
-    return 0.0 if abs(d) > 2 * w else clamp(math.atan2(d, 2 * w), -0.45, 0.45)
+    a, b = terrain(x + w), terrain(x - w)
+    d = a - b
+    return 0.0 if abs(d) > 2 * w or (abs(d) > 0.25 * w and abs(terrain(x) - 0.5 * (a + b)) > 0.45 * abs(d)) else clamp(math.atan2(d, 2 * w), -0.45, 0.45)
+
+
+def _tilt(lg):
+    """A foot that leaves the ground is tilted as it stood there: with the ground."""
+    lg.alpha -= lg.slope
+    lg.slope = 0.0
+    return lg.alpha
+
+
+def _heel_give(an, heel, b, hip, r):
+    """A foot on the ground that its leg cannot quite reach: the heel comes up round the ball, until the ankle is r from the hip or as far
+    as it goes (0.5 radians).  The ball and the toes stay where they stand."""
+    fx, fz = b[0] - an[0], b[2] - an[2]
+    fl = math.sqrt(fx * fx + fz * fz)
+    if fl < 1e-6:
+        return an, heel
+    fx, fz = fx / fl, fz / fl
+    gx, gy, gz, ax, ay = hip[0] - b[0], hip[1] - b[1], hip[2] - b[2], -fl, an[1] - b[1]
+    hx = gx * fx + gz * fz
+    ra, rh, phi = math.sqrt(ax * ax + ay * ay), math.sqrt(hx * hx + gy * gy), math.atan2(ay * hx - ax * gy, ax * hx + ay * gy)
+    if phi <= 0 or rh < 1e-6:
+        return an, heel
+    t = min(phi - math.acos(clamp((ra * ra + gx * gx + gy * gy + gz * gz - r * r) / (2 * ra * rh), -1, 1)), 0.5)
+    if t <= 0:
+        return an, heel
+    c, s = math.cos(t), math.sin(t)
+
+    def up(p):
+        u, v = (p[0] - b[0]) * fx + (p[2] - b[2]) * fz, p[1] - b[1]
+        w = u * c + v * s
+        return [p[0] + (w - u) * fx, b[1] + v * c - u * s, p[2] + (w - u) * fz]
+    return up(an), up(heel)
+
+
+def heel_down(a, w):
+    """How far the toes are up (radians; 0 if they are not), and in the air (w) coming on by degrees, so that the foot is not jerked up by the heel."""
+    return max(a, 0) if a >= w else 0 if a <= -w else (a + w) * (a + w) / (4 * w)
 
 
 def step_ground(S, ch, inp, st, terrain_w, dt, upper=None):
@@ -326,6 +374,8 @@ def step_ground(S, ch, inp, st, terrain_w, dt, upper=None):
         om_spot = min(om_spot, room_t["travel"] / (room_t["far"] * room_t["sets"] * 0.17 * Tn0))
     om_max = max(om_spot, min(0.35 * G / S.v, S.v / (1.1 * L)) if S.v > 0.01 else 0) * clamp(1 - S.reach_drop / (0.05 * L), 0.1, 1)
     om_t = clamp(he * 6, -om_max, om_max) if heading is not None else clamp(inp.get("steer") or 0, -1, 1) * om_max
+    if S.load:
+        om_t /= 1 + 0.8 * S.load.q
     if S.jump and S.jump.stage == "air":
         om_t = S.om
     S.om += (om_t - S.om) * decay(16 / Tn0, dt)
@@ -375,8 +425,15 @@ def step_ground(S, ch, inp, st, terrain_w, dt, upper=None):
         S.flinch.v += 16 * hm
         S.flinch_dir = -1 if hf < 0 else 1
         S.events.append({"type": "hit"})
-    S.crouch += (max(clamp(inp.get("crouch") or 0, 0, 1), S.act_crouch or 0) - S.crouch) * decay(14 / Tn0, dt)
-    vT = clamp(inp.get("speed") or 0, 0, ch["vmax"] * (1 - 0.65 * min(S.crouch, 1)))
+    cr_t, cr_w = max(clamp(inp.get("crouch") or 0, 0, 1), S.act_crouch or 0), 28 / Tn0
+    S.crouch_v += (cr_w * cr_w * (cr_t - S.crouch) - 2 * cr_w * S.crouch_v) * dt
+    S.crouch = max(S.crouch + S.crouch_v * dt, 0)
+    W = S.manner or weight.PLAIN
+    LD = weight.feel_load(S, ch, st, dt) if (st.get("weight") or 0) > 0 and ch.get("human") else None
+    if LD is None:
+        S.load = None
+    LQ = LD.q if LD else 0
+    vT = clamp(inp.get("speed") or 0, 0, ch["vmax"] * (1 - 0.65 * min(S.crouch, 1)) * (1 - 0.45 * min(LQ, 1)))
     if S.stun > 0:                                          # getting up out of a hard landing
         S.stun -= dt
         vT = 0.0
@@ -388,6 +445,8 @@ def step_ground(S, ch, inp, st, terrain_w, dt, upper=None):
     kit_now = held_kit(S, ch)
     if kit_now and kit_now.get("pace") and S.armed.x > 0.5:    # nor is a case on wheels run with
         vT = min(vT, kit_now["pace"] * math.sqrt(G * L))
+    if LD and LD.hands > 9:                                 # (nor with a heavy gun)
+        vT = min(vT, lerp(ch["vmax"], math.sqrt(9 / LD.hands) * 1.1 * math.sqrt(G * L), st["weight"]))
     if heading is not None:
         vT *= clamp(1.5 - abs(he) / 0.8, 0, 1)             # brake for a sharp turn, pivot, then go
     Tr, going_down = S.tread, 0.0
@@ -413,6 +472,7 @@ def step_ground(S, ch, inp, st, terrain_w, dt, upper=None):
         a_max = 1.3 * G                                     # dig in after a pounce
     if S.stun > 0:
         a_max = (0.65 + 0.9 * S.brace_h) * G                # and after coming down hard
+    a_max /= 1 + LQ
     if wade > 0:                                            # water holds a body back, and stops it sooner
         a_max *= 1 - 0.55 * wade if vT > S.v else 1 + 1.5 * wade
     dv = clamp(vT - S.v, -a_max * dt, a_max * dt)
@@ -448,7 +508,9 @@ def step_ground(S, ch, inp, st, terrain_w, dt, upper=None):
     S.v += dv
     gp = gait_params(ch, S, S.v, S.crouch, st["stride"], dt)
     gait_room(ch, S, gp, abs(dz))
-    people.beat(ch, S, gp, st.get("life") or 0, dt)
+    people.beat(ch, S, gp, (st.get("life") or 0) * W["own"], dt)
+    if LQ > 0:
+        gp["duty"] = min(gp["duty"] + 0.06 * min(LQ, 1) * (1 - gp["run"]), 0.8)
     if Tr.on > 0.01 and Tr.deep > 0:
         gp["stride"] = lerp(gp["stride"], 2 * Tr.many * Tr.deep, Tr.on * stairs)
         gp["period"] = max(gp["stride"] / max(S.v, 1e-4), 0.25 * gp["Tn"])
@@ -494,7 +556,7 @@ def step_ground(S, ch, inp, st, terrain_w, dt, upper=None):
                 S.a = 0.0
             J.phi = frac(0.02 - phases[0] + 1)             # the stride phase to land in
             for lg in S.legs:
-                lg.swing = Swing(list(lg.ball), lg.alpha, manual=True, air=True, tx=lg.ball[0], ty=lg.ball[1])
+                lg.swing = Swing(list(lg.ball), _tilt(lg), manual=True, air=True, tx=lg.ball[0], ty=lg.ball[1])
             S.events.append({"type": "jump"})
     # the ground under the body: the mean of what is under its feet's places - or, where an edge runs under the
     # body, the highest of them: it stands on what holds it up
@@ -541,7 +603,7 @@ def step_ground(S, ch, inp, st, terrain_w, dt, upper=None):
         S.reach_drop = 0.0
         S.hop.x = S.hop.v = 0.0
         for lg in S.legs:
-            lg.swing = Swing(list(lg.ball), lg.alpha, manual=True, air=True, tx=lg.ball[0], ty=lg.ball[1])
+            lg.swing = Swing(list(lg.ball), _tilt(lg), manual=True, air=True, tx=lg.ball[0], ty=lg.ball[1])
         S.events.append({"type": "fall"})
     air = bool(J) and J.stage == "air"
     if air:
@@ -593,18 +655,21 @@ def step_ground(S, ch, inp, st, terrain_w, dt, upper=None):
                 if abs(ly - gl) > CLEAR * L:               # not on another level than the body comes down on
                     lx = S.x + cl[i]["rest"][0]
                     ly = terrain(lx)
+                lg.drop = clamp(lg.ball[1] - ly, 0, 0.1 * L)
                 lg.ball = [lx, ly, lg.ball[2]]
                 lg.swing = None
                 lg.w = None
                 lg.hd = S.h
-                lg.strike = 0.0
-                lg.alpha = 0.0
                 lg.ref_y = ly
-                lg.drop = 0.0
                 foot = cl[i].get("foot")
                 lg.slope = _slope_at(terrain, lx, 0.5 * foot["fb"]) if foot else 0.0
+                lg.join = lg.alpha + lg.slope
                 wj = to_w(lg.ball)
                 S.events.append({"type": "land", "leg": i, "x": wj[0], "y": ly, "z": wj[2], "hd": S.h, "side": cl[i]["side"]})
+    if air:                                                 # the arms and the hips go on, to the place in the stride that it lands in
+        dph = frac(J.phi - S.phase + 1)
+        tlb = (J.vy + math.sqrt(J.vy * J.vy + 2 * G * max(0, J.y - (S.g_ref.x + ch["rootHeight"])))) / G
+        S.phase = frac(S.phase + (dph - 1 if dph > 0.65 else dph) * min(dt / max(tlb, dt), 1) + 1)
     S.air_b += ((1 if air else 0) - S.air_b) * decay(24 / Tn0, dt)
     standing = vT <= 1e-4 and S.v < 0.05 * math.sqrt(G * L)
     if standing and not S.standing:
@@ -615,6 +680,7 @@ def step_ground(S, ch, inp, st, terrain_w, dt, upper=None):
                 tr = clamp((1 - sw0.s) * (1 - duty) * period, 0.06 * gp["Tn"], 0.2 * gp["Tn"])
                 sw0.manual = True
                 sw0.rate = max(1 - sw0.s, 0.05) / tr
+                sw0.from_ = [lg.ball[0], lg.ball[1], lg.ball[2], lg.alpha]
     if not standing and S.standing:
         if not any(lg.swing for lg in S.legs):
             S.phase = frac(duty - phases[0] + 1)           # first leg is about to lift
@@ -670,8 +736,8 @@ def step_ground(S, ch, inp, st, terrain_w, dt, upper=None):
     life = (st.get("life") or 0) if human else 0
     if human:
         for i in range(8):
-            vn[i] += (life * S.vary[i] - vn[i]) * decay(8 / Tn0, dt)
-        S.stride_k = (1 + 0.05 * hb[people.STRIDE]) * (1 + 0.045 * vn[0])
+            vn[i] += (life * W["own"] * S.vary[i] - vn[i]) * decay(8 / Tn0, dt)
+        S.stride_k = (1 + 0.05 * hb[people.STRIDE]) * (1 + 0.045 * vn[0]) * W["stride"] * (1 - 0.16 * min(LQ, 1))
     # two legs on a side, one behind the other: once the steps are long enough for the hind foot to come forward past
     # where the fore foot goes back, the hind feet go down outside the fore feet, and the fore feet a little inside
     lane = [0.0] * n
@@ -707,11 +773,12 @@ def step_ground(S, ch, inp, st, terrain_w, dt, upper=None):
             if terrain(txa) - gl > CLEAR * L and terrain(txa) - (J.y - h_stand) > CLEAR * L:
                 txa = S.x + ld["rest"][0]                   # a face ahead: the foot stays this side of it
             tya = max(J.y + ld["attach"][1] - h_stand * ext * (1 - tuck), terrain(txa) + 0.01 * L)
-            kA = decay(34 / Tn0, dt)
-            lg.ball = [lerp(lg.ball[0] + S.v * dt, txa, kA), lerp(lg.ball[1], tya, kA), ld["rest"][1]]
-            lg.ball[1] = max(lg.ball[1], terrain(lg.ball[0]) + 0.004 * L)
-            lg.alpha = 0.12 + 0.6 * max(0, J.vy / J.v0) if foot else 0.0
+            # (they are where they land by the time they land)
             t_land = (J.vy + math.sqrt(J.vy * J.vy + 2 * G * max(0, J.y - (S.g_ref.x + ch["rootHeight"])))) / G
+            kA = max(decay(34 / Tn0, dt), min(dt / max(t_land, dt), 1))
+            lg.ball = [lerp(lg.ball[0] + S.v * dt, txa, kA), lerp(lg.ball[1], tya, kA), lerp(lg.ball[2], ld["rest"][1], kA)]
+            lg.ball[1] = max(lg.ball[1], terrain(lg.ball[0]) + 0.004 * L)
+            lg.alpha = lerp(lg.alpha, 0.12 + 0.6 * max(0, J.vy / J.v0), kA) if foot else 0.0
             lg.swing.tx = txa + S.v * t_land
             lg.swing.ty = terrain(lg.swing.tx)
             lg.ref_y = terrain(S.x + ld["rest"][0])
@@ -722,7 +789,7 @@ def step_ground(S, ch, inp, st, terrain_w, dt, upper=None):
         lg.psi = psi
         lg.drop *= math.exp(-dt / 0.03)
         if not lg.swing and not standing and psi >= duty:
-            lg.swing = Swing(list(lg.ball), lg.alpha, psi0=min(psi, 0.97) - (dt / period if human else 0), ty=lg.ball[1],
+            lg.swing = Swing(list(lg.ball), _tilt(lg), psi0=min(psi, 0.97) - (dt / period if human else 0), ty=lg.ball[1],
                              roll0=lg.roll, on=lg.turn * (1 - duty) * period / gp["Tn"])
             if stairs > 0:
                 people.feel(S, terrain, L, FALL)
@@ -762,7 +829,7 @@ def step_ground(S, ch, inp, st, terrain_w, dt, upper=None):
                 rz += 0.006 * L * own2 * S.beat.at[i][1]
             ch2, sh2 = math.cos(ang / 2), math.sin(ang / 2)
             if human:                                       # a person's feet come down nearer the middle line on the move; no two steps quite alike
-                rz = lerp(rz, (1 if ld["side"] > 0 else -1) * max(lerp(0.66, 0.56, gp["run"]) * abs(rr[1]) + 0.012 * hb[people.WIDTH] + 0.017 * vn[1], 0.95 * ch["thick"]),
+                rz = lerp(rz, (1 if ld["side"] > 0 else -1) * max(lerp(0.66, 0.56, gp["run"]) * abs(rr[1]) * W["width"] + 0.012 * hb[people.WIDTH] + 0.017 * vn[1], 0.95 * ch["thick"]),
                           gp["moving"] * dx * dx * (1 - 0.7 * clamp(abs(S.om) / 1.5, 0, 1)))
             if dz:
                 # going sideways, a foot closes up to the other but does not cross it, nor come nearer than the legs
@@ -863,12 +930,8 @@ def step_ground(S, ch, inp, st, terrain_w, dt, upper=None):
                     if jp == i or S.legs[jp].swing or cl[jp]["side"] == ld["side"]:
                         continue
                     px2 = bx - S.legs[jp].ball[0]
-                    pr = Rp * Rp - px2 * px2
-                    if pr <= 0:
-                        continue
-                    zl = S.legs[jp].ball[2] + sgp * math.sqrt(pr)
-                    if sgp * (zl - bz) > 0:
-                        bz = zl
+                    zl = S.legs[jp].ball[2] + sgp * (Rp - 0.5 * px2 * px2 / Rp)
+                    bz += sgp * heel_down(sgp * (zl - bz), 0.02 * L)      # (in a bow, not in a zigzag)
             dist = math.sqrt(math.pow(tx - sw.start[0], 2) + math.pow(tz - sw.start[2], 2))
             lift = L * lerp(ch["liftWalk"], ch["liftRun"], S.run) * st["step"] * clamp(dist / (0.3 * L), 0.2, 1) * (0.7 if sw.manual else 1) * (1 + 0.12 * own2 * S.beat.high[i])
             up = ty > sw.start[1]
@@ -883,6 +946,14 @@ def step_ground(S, ch, inp, st, terrain_w, dt, upper=None):
                 if clr > by:
                     by = lerp(by, clr, stairs * smooth(0, 0.12, sw.s) * (1 - smooth(0.92, 1, sw.s)))
             by = max(by, terrain(bx, bz) + 0.004 * L)
+            # a step that has changed its mind (the body stops): it goes on from where the foot is, and what that differs from the new way wears off on the way down
+            if sw.from_:
+                sw.off = [sw.from_[0] - bx, sw.from_[1] - by, sw.from_[2] - bz, min(sw.s, 0.95)]
+            if sw.off:
+                ko = 1 - smooth(sw.off[3], 1, sw.s)
+                bx += sw.off[0] * ko
+                by = max(by + sw.off[1] * ko, terrain(bx, bz) + 0.004 * L)
+                bz += sw.off[2] * ko
             if foot:
                 land_a = -foot["strike"] * (1 - 0.8 * S.run) * clamp(dist / (0.3 * L), 0, 1) * (0.3 if sw.manual else 1)
                 if stairs > 0 and not over:                 # down a step the front of the foot lands first
@@ -893,6 +964,11 @@ def step_ground(S, ch, inp, st, terrain_w, dt, upper=None):
                     lg.alpha = sw.alpha0 * (1 - smooth(0, 0.55, sw.s)) + land_a * smooth(0.5, 0.95, sw.s)
                 if stairs > 0 and up and lg.alpha > 0.15:   # up a step the toes are held up
                     lg.alpha = lerp(lg.alpha, 0.15, 0.8 * stairs * clamp((ty - sw.start[1]) / (0.13 * L), 0, 1) * smooth(0, 0.22, sw.s))
+                if sw.from_:
+                    sw.off_a = sw.from_[3] - lg.alpha
+                if sw.off:
+                    lg.alpha += sw.off_a * (1 - smooth(sw.off[3], 1, sw.s))
+            sw.from_ = None
             if done and over:
                 done = False
                 sw.s = 1.0
@@ -903,8 +979,8 @@ def step_ground(S, ch, inp, st, terrain_w, dt, upper=None):
                 lg.swing = None
                 lg.w = None
                 lg.hd = S.h
-                lg.strike = lg.alpha
                 lg.slope = _slope_at(terrain, bx, 0.5 * foot["fb"]) if foot else 0.0
+                lg.join = lg.alpha + lg.slope
                 lg.ref_y = gy
                 if life > 0:
                     people.new_step(S)
@@ -946,7 +1022,7 @@ def step_ground(S, ch, inp, st, terrain_w, dt, upper=None):
                 if i != worst and (offs[i] < 0.045 * L or abs(wrap_pi(TAU * (grp[i] - grp[worst]))) > 0.1):
                     continue
                 lg = S.legs[i]
-                lg.swing = Swing(list(lg.ball), lg.alpha, manual=True, rate=1 / ((0.17 - 0.05 * clamp(mvs / (0.5 * mv_max), 0, 1)) * gp["Tn"]),
+                lg.swing = Swing(list(lg.ball), _tilt(lg), manual=True, rate=1 / ((0.17 - 0.05 * clamp(mvs / (0.5 * mv_max), 0, 1)) * gp["Tn"]),
                                  tx=lg.ball[0], ty=lg.ball[1], tz=lg.ball[2])
 
     # body height follows the feet, softened by a spring
@@ -980,19 +1056,19 @@ def step_ground(S, ch, inp, st, terrain_w, dt, upper=None):
         up_there = (cl[0]["foot"]["ah"] + 0.97 * (cl[0]["upper"] + cl[0]["lower"]) - cl[0]["attach"][1] - ch["rootHeight"]
                     - 0.5 * Tr.rise * Tr.many - (0.11 * Tn0 * Tr.rise * Tr.many / period if Tr.way < 0 else 0))
         S.tall += ((0 if busy else lerp(lerp(ch["tall"], hip_y - ch["rootHeight"], gp["moving"] * (1 - gp["run"])), up_there, Tr.on * stairs) * (1 - S.crouch) * (1 - 0.4 * gp["run"]) * (1 - S.wade) * dx * dx) - S.tall) * decay(12 / Tn0, dt)
-    h = ch["rootHeight"] * (1 - ch["crouchDrop"] * S.crouch) * (1 - ch["runDrop"] * gp["run"]) + S.tall
+    h = ch["rootHeight"] * (1 - ch["crouchDrop"] * S.crouch) * (1 - ch["runDrop"] * gp["run"]) + S.tall - 0.035 * L * min(LQ, 1)
     phi_mid = duty / 2 - phases[0]
 
     def rise(ph):
         c0 = math.cos(2 * TAU * (ph - phi_mid))
         return (-1 if c0 < 0 else 1) * math.pow(abs(c0), 1 - 0.6 * st["snap"])
     bob_w = lerp(gp["Aw"], hip_a, dx * dx * (1 - S.crouch)) if human else gp["Aw"]
-    bob_a = st["bounce"] * (1 + 0.15 * hb[people.BOUNCE]) * ch["bob"] * gp["moving"] * ((1 - gp["run"]) * bob_w - gp["run"] * gp["Ar"]) * (1 - 0.6 * S.wade) * (1 - 0.85 * Tr.on * stairs)
+    bob_a = st["bounce"] * (1 + 0.15 * hb[people.BOUNCE]) * W["bounce"] * (1 - 0.3 * min(LQ, 1)) * ch["bob"] * gp["moving"] * ((1 - gp["run"]) * bob_w - gp["run"] * gp["Ar"]) * (1 - 0.6 * S.wade) * (1 - 0.85 * Tr.on * stairs)
     bob = bob_a * rise(S.phase)
     bob_l = (bob_a * rise(-phases[0]) - bob) * (1 - gp["run"]) if human else 0      # how much lower a walker's hips will be when a foot comes down
     if gp["gal"] > 1e-3:                                   # one rise and fall a stride, highest in flight
         bob = lerp(bob, st["bounce"] * ch["bob"] * 0.075 * L * math.cos(TAU * (S.phase - 0.95)), gp["gal"])
-    sway = 0.02 * L * ch["sway"] * (1 - gp["run"]) * gp["moving"] * math.cos(TAU * (S.phase - phi_mid)) * cl[0]["side"]
+    sway = 0.02 * L * ch["sway"] * W["sway"] * (1 - gp["run"]) * gp["moving"] * math.cos(TAU * (S.phase - phi_mid)) * cl[0]["side"]
     # idle: slow weight shifts; the planted feet stay put, so the knees and hips do the work
     idle = (1 - gp["moving"]) * (0 if J else 1) * (1 - (st.get("still") or 0))      # still: no life in a standing body
     P = idle_period(L)
@@ -1045,8 +1121,8 @@ def step_ground(S, ch, inp, st, terrain_w, dt, upper=None):
     if human:
         ps_r = frac(S.phase + phases[0])
         hk = gp["moving"] * (1 + 0.2 * hb[people.HIPS]) * (1 - 0.5 * S.wade)
-        hy = lerp(0.080, 0.125, gp["run"]) * hk * dx * math.cos(TAU * (ps_r - lerp(1, 0.6, gp["run"])))
-        hr = lerp(0.055, 0.080, gp["run"]) * ch["sway"] * hk * math.cos(TAU * (ps_r - lerp(0.22, 0.13, gp["run"]))) + 0.055 * S.rest.x.x
+        hy = lerp(0.080, 0.125, gp["run"]) * W["turn"] * (1 - 0.35 * min(LQ, 1)) * hk * dx * math.cos(TAU * (ps_r - lerp(1, 0.6, gp["run"])))
+        hr = lerp(0.055, 0.080, gp["run"]) * W["hips"] * ch["sway"] * hk * math.cos(TAU * (ps_r - lerp(0.22, 0.13, gp["run"]))) + 0.055 * S.rest.x.x
     hips, ankles, foot_yaw, need = [], [], [], 0.0
     for i in range(n):
         lg = S.legs[i]
@@ -1066,14 +1142,20 @@ def step_ground(S, ch, inp, st, terrain_w, dt, upper=None):
         F = ld.get("foot")
         if F:
             if not lg.swing:
-                lg.strike *= math.exp(-dt / ((0.026 if human else 0.035) * gp["Tn"]))
                 behind, was = (hip[0] - ball[0]) / L, lg.alpha
                 if human:
                     most = max(lerp(0.42, (0.5 * duty - 0.013) * gp["stride"] / L, 0.8), 0.2)
                     hl = lerp(people.heel_up(behind, most, gp["moving"]), F["heelLift"] * (smooth(0.06, 0.46, behind) + 0.25 * smooth(0.44, 0.60, behind)), gp["run"])
                 else:
                     hl = F["heelLift"] * smooth(0.2, 0.62, behind)
-                lg.alpha = lg.strike + hl * (0.4 + 0.6 * gp["moving"])
+                heel_a = hl * (0.4 + 0.6 * gp["moving"])
+                # it lands as it was held in the air, and from there is let down on to the ground: not with a jolt, and quickly
+                if lg.join is not None:
+                    lg.strike = Spring(lg.join - heel_a)
+                    lg.join = None
+                else:
+                    lg.strike.settle(2 / ((0.026 if human else 0.035) * gp["Tn"]), dt)
+                lg.alpha = lg.strike.x + heel_a
                 if human:                                   # how fast it tips, for the swing to go on with, and how far it is over its toes
                     lg.turn = clamp((lg.alpha - was) / dt * gp["Tn"], 0, 15)
                     lg.roll = F["toe"] * people.toe_roll(behind, most) * gp["moving"] * (1 - gp["run"])
@@ -1081,11 +1163,11 @@ def step_ground(S, ch, inp, st, terrain_w, dt, upper=None):
             rot = al - (0 if lg.swing else lg.slope)
             ca, sa = math.cos(rot), math.sin(rot)
             up2 = 0 if lg.swing else lg.roll
-            b2 = [ball[0] + (F["toe"] - math.sqrt(F["toe"] * F["toe"] - up2 * up2) if up2 else 0), ball[1] + max(0, (F["fb"] + F["hb"]) * math.sin(-al)) + up2, ball[2]]   # toes up: pivot on the heel
+            b2 = [ball[0] + (F["toe"] - math.sqrt(F["toe"] * F["toe"] - up2 * up2) if up2 else 0), ball[1] + (F["fb"] + F["hb"]) * math.sin(heel_down(-al, 0.25 * smooth(0, 0.2, lg.swing.s) * (1 - smooth(0.85, 1, lg.swing.s)) if lg.swing and not lg.swing.air else 0)) + up2, ball[2]]   # toes up: pivot on the heel
             ankle = [b2[0] - F["fb"] * ca + F["ah"] * sa, b2[1] + F["fb"] * sa + F["ah"] * ca, b2[2]]
             heel = [b2[0] - (F["fb"] + F["hb"]) * ca, b2[1] + (F["fb"] + F["hb"]) * sa, b2[2]]
             # the toes: flat on the ground while the heel comes up; in the air, in line with the foot
-            ta = (rot * smooth(0, 0.25, lg.swing.s) if human and lg.swing and not lg.swing.air else 0) if rot > 0 else rot
+            ta = (lerp(math.asin(clamp((lg.swing.roll0 or 0) / F["toe"], 0, 1)), rot, smooth(0, 0.25, lg.swing.s)) if human and lg.swing and not lg.swing.air else 0) if rot > 0 else rot
             toe = [ball[0] + F["toe"], ball[1], ball[2]] if up2 else [b2[0] + F["toe"], b2[1], b2[2]] if ta == 0 else [b2[0] + F["toe"] * math.cos(ta), b2[1] - F["toe"] * math.sin(ta), b2[2]]
             ball = b2
             if human:
@@ -1093,7 +1175,7 @@ def step_ground(S, ch, inp, st, terrain_w, dt, upper=None):
                 # and swings round to the body's new way in the air; people's toes point a little out
                 fy = clamp(wrap_pi(lg.hd - S.h), -0.9, 0.9) * lerp(0.5, 1, gp["moving"]) * (
                     (1 - S.air_b if lg.swing.air else 1 - smooth(0, 0.7, lg.swing.s)) if lg.swing else 1)
-                fo = fy + (1 if ld["side"] > 0 else -1) * lerp(0.12, 0.04, gp["run"]) * abs(dx)
+                fo = fy + (1 if ld["side"] > 0 else -1) * lerp(0.12, 0.04, gp["run"]) * W["toes"] * abs(dx)
                 cf, sf = math.cos(fo), math.sin(fo)
                 ankle, heel, toe = ([b2[0] + (q[0] - b2[0]) * cf, q[1], b2[2] + (q[0] - b2[0]) * sf] for q in (ankle, heel, toe))
         foot_yaw.append(fy)
@@ -1105,7 +1187,7 @@ def step_ground(S, ch, inp, st, terrain_w, dt, upper=None):
             top = ankle[1] + math.sqrt(max(l_max * l_max - dh2, 0))
             lg.over = hip[1] - top
             lg.behind = hip[0] - ankle[0]
-            need = max(need, lg.over)
+            need = max(need, heel_down(lg.over, 0.006 * L) if human else lg.over)      # (the last of the reach is given up by degrees, or the knee would lock with a snap)
             # a planted foot that the body has been carried across in a side step has run out of room as surely as one out of reach
             if dz and (1 if ld["side"] > 0 else -1) * lg.ball[2] < 0.25 * foot_clear(ch):
                 lg.over = max(lg.over, 0.04 * L)
@@ -1134,11 +1216,11 @@ def step_ground(S, ch, inp, st, terrain_w, dt, upper=None):
                     # close to its normal lift-off: simply start the real step a little early
                     if stairs > 0:
                         people.feel(S, terrain, L, FALL)
-                    lg.swing = Swing(list(lg.ball), lg.alpha, psi0=lg.psi, early=True, tx=lg.ball[0], ty=lg.ball[1], tz=lg.ball[2],
+                    lg.swing = Swing(list(lg.ball), _tilt(lg), psi0=lg.psi, early=True, tx=lg.ball[0], ty=lg.ball[1], tz=lg.ball[2],
                                      roll0=lg.roll, on=lg.turn * (1 - duty) * period / gp["Tn"])
                 else:
                     # far out of step (a gait change): one quick corrective step
-                    lg.swing = Swing(list(lg.ball), lg.alpha, manual=True, rate=1 / max(0.7 * (1 - duty) * period, 0.08 * gp["Tn"]),
+                    lg.swing = Swing(list(lg.ball), _tilt(lg), manual=True, rate=1 / max(0.7 * (1 - duty) * period, 0.08 * gp["Tn"]),
                                      tx=lg.ball[0], ty=lg.ball[1], tz=lg.ball[2])
                 down -= 1
     # if a planted leg still cannot reach, the body sinks instead of the foot sliding
@@ -1158,11 +1240,21 @@ def step_ground(S, ch, inp, st, terrain_w, dt, upper=None):
         ld = cl[i]
         hips[i][1] -= S.reach_drop
         ankle, heel, toe, ball = ankles[i]
-        if human and lg.swing:                              # a leg in the air comes gently to its full length, and not with a snap
+        if human:                                           # a leg comes gently to its full length, and not with a snap
             d0 = [hips[i][k] - ankle[k] for k in range(3)]
             r0 = math.sqrt(d0[0] * d0[0] + d0[1] * d0[1] + d0[2] * d0[2]) / (ld["upper"] + ld["lower"])
-            if r0 > 0.985:
-                k0 = (r0 - 0.985 - 0.012 * (1 - math.exp((0.985 - r0) / 0.012))) / r0 * (1 - smooth(0.88, 1, lg.swing.s))
+            # (in the air its knee stays a little bent; on the ground, as it leaves it and as it comes back to it, hardly)
+            fs0 = max(smooth(0.80, 1, lg.swing.s), 1 - smooth(0, 0.30, lg.swing.s)) if lg.swing and not lg.swing.air else 1
+            r1, room1 = lerp(0.980, 0.9925, fs0), lerp(0.016, 0.004, fs0)
+            if r0 > r1:
+                # (with the foot on the ground it is the heel that gives, not the hold of the ball)
+                full = ld["upper"] + ld["lower"]
+                ex0 = r0 - r1 - room1 * (1 - math.exp((r1 - r0) / room1))
+                if heel:
+                    ankle, heel = _heel_give(ankle, heel, ball, hips[i], full * (r0 - fs0 * ex0))
+                d0 = [hips[i][k] - ankle[k] for k in range(3)]
+                l1 = math.sqrt(d0[0] * d0[0] + d0[1] * d0[1] + d0[2] * d0[2])
+                k0 = max(0, l1 - full * (r0 - ex0)) / l1
                 ankle, heel, toe, ball = ([q[k] + d0[k] * k0 for k in range(3)] if q else q for q in (ankle, heel, toe, ball))
         knee, end = ik2(hips[i], ankle, ld["upper"], ld["lower"], [1, 0, (0.14 if ld["side"] > 0 else -0.14) * gp["moving"] + 0.5 * foot_yaw[i]] if human else ld["pole"])      # (a person's knees point a little out, and half-way to where the foot points)
         sw = lg.swing
@@ -1199,9 +1291,11 @@ def step_ground(S, ch, inp, st, terrain_w, dt, upper=None):
              "human": {"dx": dx, "psi": frac(S.phase + phases[0])} if human else None, "om": S.om,
              "drift": [mvl[0] + S.kv[0] * hc + S.kv[1] * hs, mvl[1] - S.kv[0] * hs + S.kv[1] * hc],
              "prep": clamp(-S.hop.x / (0.22 * h), 0, 1) if J and J.stage in ("prep", "push") else 0,
-             "leanBase": ((0.03 + 0.05 * min(gp["Fr"], 2) + 0.09 * gp["run"]) * st["lean"] * dx + acc_lean * dx + 0.42 * S.crouch) - 0.8 * S.hop.x / h - 0.06 * S.air_b + (0.03 * hb[people.LEAN] + 0.015 * vn[7] - 0.045 * gp["run"] * dx if human else 0)}
+             "leanBase": ((0.03 + 0.05 * min(gp["Fr"], 2) + 0.09 * gp["run"]) * st["lean"] * dx + acc_lean * dx + 0.42 * S.crouch) - 0.8 * S.hop.x / h - 0.06 * S.air_b + (0.03 * hb[people.LEAN] + 0.015 * vn[7] - 0.045 * gp["run"] * dx + W["lean"] * (1 - 0.5 * gp["run"]) + (LD.lean if LD else 0) if human else 0)}
         S.local = upper(S, ch, inp, st, dt, legs, B)
         S.local["heading"] = S.h
+        if human:
+            S.had = S.local                                 # (where what he carries was, for its weight at the next step)
     for lg in S.legs:
         if not lg.swing and not lg.w:
             lg.w = to_w(lg.ball)

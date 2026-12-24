@@ -36,6 +36,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 NAMES = {"win32": "clio_motion.dll", "darwin": "libclio_motion.dylib"}
 DIRS = []                               # more folders to look in (a program that fetches the library adds its own)
 NIN, NEV = 82, 41
+_MANNER = {None: 0, "": 0, "man": 1, "woman": 2, "trained man": 3, "trained woman": 4}
+# where a thing's numbers lie among the twenty-six of cm_body_thing, and how many each has
+_THING = {"len": (0, 1), "body": (1, 1), "grip": (2, 2), "gripLow": (4, 2), "fore": (7, 2), "magA": (9, 2), "magB": (11, 2), "kick": (13, 1), "rise": (14, 1), "rounds": (15, 1), "reload": (16, 1),
+          "seat": (17, 1), "mass": (18, 1), "feed": (19, 1), "com": (20, 2), "back": (22, 1), "pump": (23, 1), "wheel": (24, 1), "rate": (25, 1)}
 EVENTS = ("hit", "jump", "land", "fire", "reload", "loaded", "throw", "grab", "putdown", "punch", "strike", "drop", "bite",
           "pounce", "pinch", "sting", "ink", "grip", "top", "die", "mount", "dismount", "take", "place", "fall", "bump", "impact", "splash", "dart",
           "knock", "thud", "rise", "set", "up", "fetched", "trip", "slip", "beat", "alight", "fold", "unfold")
@@ -87,6 +91,8 @@ def _declare(lib):
             ("cm_body_events_n", c.c_int, [P, I, c.c_int]), ("cm_body_take", None, [P, D, c.c_int, c.c_int]), ("cm_body_put", None, [P, D]),
             ("cm_body_water", None, [P, c.c_int, c.c_double]), ("cm_body_dive", None, [P, c.c_double]), ("cm_body_dart", None, [P]),
             ("cm_body_life", None, [P, c.c_double, c.c_int]), ("cm_body_look", None, [P, D]),
+            ("cm_body_manner", None, [P, c.c_int, c.c_double, D]), ("cm_body_weight", None, [P, c.c_double, c.c_double, c.c_double, c.c_double]), ("cm_body_ease", None, [P, c.c_double]),
+            ("cm_body_low", None, [P, c.c_double]), ("cm_body_parcel", None, [P, c.c_double]), ("cm_body_thing", c.c_int, [P, c.c_int, D]), ("cm_body_thing_now", c.c_int, [P, c.c_int, D]),
             ("cm_body_item", c.c_int, [P, D]),
             ("cm_body_rig", c.c_char_p, [P]), ("cm_body_joints", c.c_int, [P, D]), ("cm_body_moves", c.c_int, [P, D]),
             ("cm_body_joint_name", c.c_char_p, [P, c.c_int]), ("cm_body_joint_parent", c.c_int, [P, c.c_int]),
@@ -323,6 +329,10 @@ class Body:
             raise ValueError("there is no character called '%s'" % character)
         if style and style.get("life"):
             lib.cm_body_life(self.ptr, float(style["life"]), 0)
+        if style and style.get("weight"):
+            lib.cm_body_weight(self.ptr, float(style["weight"]), 0.0, 0.0, 0.0)
+        if style and style.get("ease"):
+            lib.cm_body_ease(self.ptr, float(style["ease"]))
         self._in = (ctypes.c_double * NIN)()
         self._in[24] = 1.0                               # armed
         self._state = (ctypes.c_double * 8)()
@@ -377,6 +387,10 @@ class Body:
                 self.take(tk["at"], tk.get("item"), tk.get("hand"))
             if pl:
                 self.put(pl["at"])
+            if "low" in inp:
+                self.low(inp["low"])
+            if inp.get("pickup"):
+                self.parcel(inp["pickup"].get("mass", 0.0))
             ok = self.lib.cm_body_step(self.ptr, self._in, dt)
         else:
             ok = self.lib.cm_body_step(self.ptr, None, dt)
@@ -412,6 +426,52 @@ class Body:
         """People: how alive they are (0..1; 0, as a new body has it: every stride the same) and whose ways they have (a
         whole number; 0: the average person's). Both stay through a reset. ``style["life"]`` sets the first too."""
         self.lib.cm_body_life(self.ptr, amount, seed)
+
+    def manner(self, who=None, much=1.0):
+        """People: how somebody goes about walking: "man", "woman", "trained man", "trained woman", a dict of numbers over
+        ``weight.PLAIN``, or None; ``much``: how much of it (0.5: half way from the average person; up to 1.5)."""
+        from .weight import PLAIN
+        if isinstance(who, dict):
+            o = dict(PLAIN, **who)
+            self.lib.cm_body_manner(self.ptr, 0, much, (ctypes.c_double * 16)(*[o[k] for k in PLAIN]))
+        else:
+            self.lib.cm_body_manner(self.ptr, _MANNER[who], much, None)
+
+    def weight(self, felt=1.0, mass=0.0, back=0.0, body=0.0):
+        """People: how much of what they carry is felt (0..1), what they weigh themselves (kg; 0: 75), a pack on the back, armour on the body."""
+        self.lib.cm_body_weight(self.ptr, felt, mass, back, body)
+
+    def ease(self, amount=1.0):
+        """How much of the breaks in its movement are taken out of the pose (0..1): eased.py, js/ease.js."""
+        self.lib.cm_body_ease(self.ptr, amount)
+
+    def low(self, amount=1.0):
+        """How far the muzzle points down while there is nothing to aim at (0..1), from now on."""
+        self.lib.cm_body_low(self.ptr, amount)
+
+    def parcel(self, mass=0.0):
+        """What the crates picked up from now on weigh, in kg (0: as a parcel of their size does)."""
+        self.lib.cm_body_parcel(self.ptr, mass)
+
+    def thing(self, kind, **numbers):
+        """A thing of its own in place of the built-in one ("rifle", "pistol", ...): the numbers of ``PROPS`` that differ (len, grip, fore,
+        mass, com ...).  With none, the built-in one again.  Gives its numbers as they are then."""
+        from .body import PROPS
+        n = list(PROPS).index(kind)
+        if not numbers:
+            self.lib.cm_body_thing(self.ptr, n, None)
+        v = (ctypes.c_double * 26)()
+        self.lib.cm_body_thing_now(self.ptr, n, v)
+        if numbers:
+            for k, x in numbers.items():
+                i, m = _THING[k]
+                if k == "fore":
+                    v[6] = 0.0 if x is None else 1.0
+                    x = x or (0.0, 0.0)
+                for e, y in enumerate((x,) if m == 1 else x):
+                    v[i + e] = float(y or 0)
+            self.lib.cm_body_thing(self.ptr, n, v)
+        return {k: (v[i] if m == 1 else list(v[i:i + 2])) if k != "fore" or v[6] else None for k, (i, m) in _THING.items()}
 
     def look(self, at=None):
         """A point of the world to look at without aiming at it, from now on. None: wherever the body likes."""

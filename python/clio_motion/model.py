@@ -19,6 +19,7 @@ import re
 
 from . import hands as _hands
 from .ground import create_state
+from . import eased as _eased
 from .kernel import clamp, ik2, lerp, smooth
 from .people import set_seed
 
@@ -465,6 +466,8 @@ class Model:
                 put[leg["foot"]] = qmul(qf, R0["f%d" % k])
                 if leg.get("toe") is not None:
                     put[leg["toe"]] = qmul(qt if _dot(td, fd) > 0.2 else qf, R0["f%d" % k])
+                    if S is not None and getattr(S, "eased", None):
+                        put[leg["toe"]] = qmul(put[leg["foot"]], _eased.turn(S, "t%d" % k, qmul(_qinv(put[leg["foot"]]), put[leg["toe"]]), 0.8))
             else:
                 put[leg["foot"]] = put[leg["lower"]]
         i = par[b["hips"]]
@@ -517,6 +520,17 @@ class Model:
             F19, across, grasp, held, loose = hh["f"], _unit(_cross(a["along"], a["palm"])), _hands.GRASP.get(hh["kind"]) if h > 0 else None, ap["hand"], hand
             if h > 0:
                 hand = _mix(loose, _sub(held, _mul(df, 0.9 * F["palm"])), h)
+            # An arm all but straight has no hinge to go by, and what is worked out for it can turn over from one moment to the next. An upper arm
+            # does not: it goes round its own length no faster than so many radians a second.
+            RL = S.eased.roll if S is not None and getattr(S, "eased", None) else None
+            was1 = RL[k] if RL else None
+            gone = S.now - was1[0] if was1 else 1
+            slow = RL is not None and -1e-9 < gone < 0.1 and S.eased.k > 0
+
+            def roll(h1, d):
+                pp = _unit(_off(turn(top, was1[1]), d), h1)
+                an, mx = math.atan2(_dot(_cross(pp, h1), d), _dot(pp, h1)), 16 * gone
+                return h1 if abs(an) <= mx else turn(_about(d, -mx if an < 0 else mx), pp)
             for turns in range(5 if grasp else 1):
                 mid, end = ik2(sh0, hand, lu, lw, _sub(el, _mix(sh0, hand, 0.5)))
                 du, df = _unit(_sub(mid, sh0)), _unit(_sub(end, mid))
@@ -525,23 +539,32 @@ class Model:
                 bent, hin = _len(hx), _unit(_cross(du, _hang(du, ct, cf)))
                 if bent > 0.02:
                     hin = _unit(_mix(hin, _mul(hx, 1 / bent), smooth(0.08, 0.4, bent)), hin)
+                if slow:
+                    hin = roll(hin, du)
                 # the palm: a little back when the arm hangs; the more level the forearm, the more the thumb is on top; round something held, along it
                 q2, level, thumb0 = qmul(_frame(df, hin), _qinv(R0["al%d" % k])), smooth(0.25, 0.8, _len(_off(df, ct))), _cross(hin, df)
 
                 def towards(d, df=df, thumb0=thumb0):
                     e = _off(d, df)
                     return clamp(math.atan2(_dot(_cross(thumb0, e), df), _dot(thumb0, e)), -1.5, 1.5) if _len(e) > 1e-6 else 0
-                pro = towards(ct) * level - sg * 0.35 * (1 - level) * (1 - h)
+                pro = towards(ct) * level - sg * (0.35 + 0.40 * (S.manner["fist"] if S is not None and getattr(S, "manner", None) else 0)) * (1 - level) * (1 - h)
                 if hh["thumb"] and h > 0:
                     pro = lerp(pro, towards(hh["thumb"]), h * smooth(0.15, 0.5, _len(_off(_unit(hh["thumb"]), df))))
                 qw = qmul(_about(df, pro), q2)
                 if grasp and turns < 4:
                     at = turn(qmul(qw, _about(across, F19[18])), _add(_mul(a["along"], grasp[0] * F["palm"]), _mul(a["palm"], grasp[1] * F["palm"])))
                     hand = _mix(hand, _mix(loose, _sub(held, at), h), 0.65 if turns else 1)
+            if RL is not None and (not was1 or gone > 0 or not slow):
+                RL[k] = (S.now, turn(_qinv(top), hin))
             put[a["upper"]] = qmul(_frame(du, hin), _qinv(R0["au%d" % k]))
             put[a["lower"]] = qmul(_about(df, 0.5 * pro), q2)
             wv = math.sin(2 * PI * (S.phase + 0.5 * k) + 0.6) * 0.10 * (1 - h) * clamp((v or 0) / 1.2, 0, 1) if S is not None and not pose.get("down") else 0
-            hq = put[a["hand"]] = qmul(qw, _about(across, F19[18] + wv))
+            put[a["hand"]] = qmul(qw, _about(across, F19[18] + wv))
+            if S is not None and getattr(S, "eased", None):      # where the elbow or the grip has changed its mind, that is taken gently (eased.py)
+                tq = _qinv(top)
+                for nm, part, fl in (("u", "upper", 0.5), ("l", "lower", 0.6), ("h", "hand", 0.8)):
+                    put[a[part]] = qmul(top, _eased.turn(S, nm + str(k), qmul(tq, put[a[part]]), fl))
+            hq = put[a["hand"]]
             for f in a["fingers"]:
                 bo = f["bones"]
                 if f["name"] == "thumb":                    # where it lies, then its two bends, across the palm

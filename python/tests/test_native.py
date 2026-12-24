@@ -60,6 +60,7 @@ def replay(path):
     nw = int(g[0])
     waves, wall = [g[1 + 4 * k: 5 + 4 * k] for k in range(nw)], ((g[2 + 4 * nw], g[3 + 4 * nw]) if g[1 + 4 * nw] else None)
     changes, calls, mchanges, mcalls, wants, style, mname, ladder, more, seed = {}, {}, {}, {}, [], None, None, None, {}, 0
+    ways, body_of, own = None, None, []
     for ln in lines[2:]:
         w = ln.split()
         if not w:
@@ -73,6 +74,12 @@ def replay(path):
         elif w[0] == "s":
             style = dict(zip(("bounce", "stride", "arm", "lean", "step", "snap", "still", "life"), (float(x) for x in w[1:9])))
             seed = int(float(w[9]))
+            if len(w) > 13:                                 # and with 0.40: weight felt, easing, a manner and how much of it
+                style["weight"], style["ease"], ways = float(w[10]), float(w[11]), (test_body.MANNERS[int(float(w[12]))], float(w[13]))
+        elif w[0] == "o":
+            body_of = [float(x) for x in w[1:4]]
+        elif w[0] == "h":
+            own.append([float(x) for x in w[1:]])
         elif w[0] == "m":
             mname = w[1]
         elif w[0] == "l":
@@ -91,6 +98,13 @@ def replay(path):
         b = native.Body(name, style)
         if seed:
             b.life((style or {}).get("life", 0), seed)
+        if name == head[2]:
+            if ways and ways[0]:
+                b.manner(*ways)
+            if body_of:
+                b.weight(style.get("weight", 0.0), *body_of)
+            for h in own:
+                b.lib.cm_body_thing(b.ptr, int(h[0]), (ctypes.c_double * 26)(*h[1:27]))
         b.ground_waves(waves, wall)
         if len(g) > 11 + 4 * nw and g[6 + 4 * nw]:
             b.ground_steps(*g[7 + 4 * nw: 10 + 4 * nw], int(g[10 + 4 * nw]), g[11 + 4 * nw])
@@ -132,6 +146,9 @@ def replay(path):
                 b.dart()
         if len(extra) >= 16:                                 # and with 0.33: look
             b.look(extra[13:16] if extra[12] else None)
+        if len(extra) >= 18:                                 # and with 0.40: the muzzle down, what the crate weighs
+            b.low(extra[16])
+            b.parcel(extra[17])
         if b.step_numbers(1 / hz, inp) != 0:
             return n, wrong + 1, worst, "step %d failed" % i
         for e in b.events():
@@ -397,6 +414,25 @@ def main():
         check(False, "a character that is not there is refused")
     except ValueError:
         pass
+    # 6. manners, weight, easing and a gun of one's own: as the Python has them
+    from clio_motion import manner as give
+    st = dict(cm.STYLE, life=0, weight=1.0, ease=0.0)
+    for who, much in (("trained man", 1.0), ("woman", 1.5), ({"width": 1.3, "out": 0.2}, 1.0)):
+        S, N = cm.create_state(cm.characters()["soldier"], lambda x, z=0.0: 0.0), native.Body("soldier", st)
+        give(S, who, much)
+        N.manner(who, much)
+        far = 0.0
+        for i in range(200):
+            inp = {"speed": 1.4 if i < 140 else 0.0, "steer": 0.3, "armed": True}
+            cm.step(S, cm.characters()["soldier"], inp, st, lambda x, z=0.0: 0.0, 1 / 60)
+            N.step(1 / 60, inp)
+            far = max(far, abs(S.px - N.x), abs(S.pz - N.z))
+        check(far < 1e-9, "walking like %s: the same as the Python (off by %.3g)" % (who, far))
+    N = native.Body("soldier", st)
+    before = N.thing("rifle")
+    now = N.thing("rifle", len=0.72, mass=4.9, fore=(0.2, -0.05), com=(0.12, 0.01))
+    check(abs(now["mass"] - 4.9) < 1e-12 and now["fore"] == [0.2, -0.05] and now["rounds"] == before["rounds"], "a gun of its own: its numbers, the others as they were")
+    check(N.thing("rifle") == before, "and the built-in one again")
     fast, slow = native.speed_of("hyena", 20000)
     print("a walking hyena: %.0f steps a second in the library, %.0f in Python (%.0f times)" % (fast, slow, fast / slow))
     print("%d failed" % bad if bad else "native: all passed")

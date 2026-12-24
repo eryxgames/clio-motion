@@ -135,10 +135,30 @@ def step(H, pose, S=None, life=0.0):
     name = act["name"] if act else None
     for k in (0, 1):
         q, own, I, speed, kind = hold[k], H["own"][k], H["idle"][k], 9, ""
+        # taking hold and letting go take a moment: the palm comes to a thing as the hand gets there, and leaves it by degrees
+        if name == "take" and act["got"] is None and not q["hold"] > 0 and (act["hand"] == k or act["hand"] < 0 and not k):
+            q = {"kind": ITEM.get(act["kind"], "pinch"), "hold": smooth(0.45, 1, act["r"] if act["hop"] else act["t"] / act["tc"]), "thumb": [0, 1, 0]}
+        at = H.setdefault("at", [{"x": 0.0, "v": 0.0, "q": None}, {"x": 0.0, "v": 0.0, "q": None}])[k]
+        if first or at["q"] is None:
+            at["x"], at["v"] = q["hold"], 0.0
+        if q["hold"] > 0 or at["q"] is None:
+            at["q"] = dict(q)
+        if dt > 0:
+            nh = max(1, math.ceil(dt * 120 - 0.01))
+            hh = dt / nh
+            for _ in range(nh):
+                at["v"] += (900 * (q["hold"] - at["x"]) - 60 * at["v"]) * hh
+                at["x"] += at["v"] * hh
+            at["x"] = clamp(at["x"], 0, 1)
+        if at["x"] < 1e-3 and not q["hold"] > 0:
+            at["x"] = at["v"] = 0.0
+        q = {"kind": q["kind"] if q["hold"] > 0 else at["q"]["kind"] if at["x"] > 0 else "", "hold": at["x"], "thumb": q["thumb"] if q["hold"] > 0 else at["q"]["thumb"]}
         free = 1 - q["hold"]
         # at ease: some people's hands are more closed than others'; a runner's half close; a walker's lag behind the arm
         want = _blend(SHAPES["ease"], SHAPES["loose"], clamp(0.16 * H["close"] + run * (0.75 + 0.35 * H["runs"]), -0.3, 1.1))
         want = _blend(want, SHAPES["fist"], clamp(run * (H["runs"] - 0.55), 0, 0.4))
+        if S is not None and getattr(S, "manner", None):
+            want = _blend(want, SHAPES["fist"], 0.8 * S.manner["fist"] * (1 - 0.4 * run))
         if S is not None and not down:
             lag = 0.07 * moving * (1 - 0.5 * run) * math.sin(TAU * (S.phase + 0.5 * k) + 0.9)
             for i in range(12):

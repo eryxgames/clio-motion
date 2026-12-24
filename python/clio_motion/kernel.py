@@ -70,6 +70,12 @@ class Spring:
         self.v += a * dt
         self.x += self.v * dt
 
+    def settle(self, omega, dt):
+        """Back to nothing without swinging, worked out exactly: for one so stiff that a long step would upset it."""
+        x, c = math.exp(-omega * dt), self.v + omega * self.x
+        self.x = (self.x + c * dt) * x
+        self.v = c * x - omega * self.x
+
 
 def _dot(a, b):
     return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]

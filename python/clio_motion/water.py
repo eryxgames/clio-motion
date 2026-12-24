@@ -138,7 +138,7 @@ def step_swim_body(S, ch, inp, st, terrain_w, dt):
     S.armed.step(0, 14, 1, dt)
     S.pack.step(0, 30, 0.4, dt)
     if S.ammo is None and ch["mount"].get("kit"):           # (a body that has been in the water from the start)
-        S.ammo = _b.full_ammo(ch["mount"]["kit"])
+        S.ammo = _b.full_ammo(ch["mount"]["kit"], ch)
     _b._fire_control(S, ch, {"fire": False}, dt)
     # the body
     pit = W["pit"].x
@@ -197,10 +197,10 @@ def step_swim_body(S, ch, inp, st, terrain_w, dt):
     if kit:
         for i, kind in enumerate(kit["props"]):
             pl = _b._mix_place(_b._stow_place(kind, i, root, u, f, 0), _b._ready_place(kind, i, chest, u, f, 0, 0, ch), S.armed.x)
-            w = _b.prop_at(kind, pl["o"], pl["th"], pl["z"])
+            w = _b.prop_at(kind, pl["o"], pl["th"], pl["z"], 0, ch)
             w["stow"] = 1 - S.armed.x
             if not (S.ammo[i] > 0):
-                _b.unload(w)
+                _b.unload(w, ch)
             props.append(w)
     S.local = {"kind": "biped", "heading": S.h, "root": root, "pitch": 0, "lean": pit, "legs": legs, "crouch": 0, "pack": 0, "chest": chest, "head": head,
                "gaze": [math.cos(0.25 * tread), math.sin(0.25 * tread), 0], "arms": arms, "u": u, "f": f, "props": props, "swim": True}

@@ -387,10 +387,10 @@ def _stowed_props(S, ch, root, chest, u, f, zc):
     if kit:
         for i, kind in enumerate(kit["props"]):
             pl = _b._mix_place(_b._stow_place(kind, i, root, u, f, zc), _b._ready_place(kind, i, chest, u, f, 0, 0, ch), S.armed.x)
-            w = _b.prop_at(kind, pl["o"], pl["th"], pl["z"])
+            w = _b.prop_at(kind, pl["o"], pl["th"], pl["z"], 0, ch)
             w["stow"] = 1 - S.armed.x
             if not S.ammo[i] > 0:
-                _b.unload(w)
+                _b.unload(w, ch)
             props.append(w)
     return props
 
@@ -747,6 +747,21 @@ def step_ride(S, ch, inp, st, terrain, dt, mount):
 
 
 def step(S, ch, inp, st, terrain, dt, mount=None, water=None):
+    """One step of a whole character in whatever mode it is in (see ``step_it``); with ``st["ease"]`` its pose is eased (eased.py), and ``S.raw`` the one that is not."""
+    if S.raw is not None:
+        S.pose, S.raw = S.raw, None
+    S.now += dt
+    ev0 = len(S.events)
+    pose = step_it(S, ch, inp, st, terrain, dt, mount, water)
+    ease = st.get("ease") or 0
+    if ease > 0:
+        from .eased import soften
+        S.raw = S.pose
+        pose = S.pose = soften(S, ch, dt, ease, ev0)
+    return pose
+
+
+def step_it(S, ch, inp, st, terrain, dt, mount=None, water=None):
     """One step of a whole character in whatever mode it is in: on the ground, swimming, flying, on a ladder,
     hanging from a ledge, lying as a ragdoll, or riding (then mount is (the mount's state, its character), and
     the mount has been stepped already).  ``water``, when given, is the water's surface: a function of the place

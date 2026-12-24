@@ -283,10 +283,10 @@ def _rag_pose(S, ch):
             for k, bp in enumerate(b.get("props") or []):
                 if ("w%dS" % k) in P:
                     s0, m0 = pt("w%dS" % k), pt("w%dM" % k)
-                    w = _b.prop_at(bp["kind"], s0, math.atan2(m0[1] - s0[1], m0[0] - s0[0]), s0[2])
+                    w = _b.prop_at(bp["kind"], s0, math.atan2(m0[1] - s0[1], m0[0] - s0[0]), s0[2], 0, ch)
                 else:
                     pl = _b._stow_place(bp["kind"], k, r, u, f, c[2])
-                    w = _b.prop_at(bp["kind"], pl["o"], pl["th"], pl["z"])
+                    w = _b.prop_at(bp["kind"], pl["o"], pl["th"], pl["z"], 0, ch)
                     w["stow"] = 1
                 props.append(w)
             pose["props"] = props

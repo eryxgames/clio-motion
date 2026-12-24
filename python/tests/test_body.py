@@ -25,6 +25,8 @@ SWINGS = (None, "slash", "chop", "thrust")
 TALLY = ("fire", "reload", "loaded", "throw", "grab", "putdown", "punch", "strike", "land", "jump", "hit", "drop", "bite", "pounce", "pinch", "sting", "ink",
          "grip", "top", "die", "mount", "dismount", "take", "place", "fall", "bump", "impact", "splash", "dart")
 ITEMS = (None, "mushroom", "teacup", "book", "apple")
+THINGS = ("rifle", "pistol", "sword", "shield", "case", "trolley", "chaingun", "sidegun", "shotgun", "launcher", "flamer")
+MANNERS = (None, "man", "woman", "trained man", "trained woman")
 MODES = ("ground", "ladder", "ragdoll", "swim", "fly", "ledge", "ride")
 
 
@@ -85,6 +87,10 @@ def inputs(v):
             inp["dart"] = True
     if len(w) > 78 and w[75]:
         inp["look"] = w[76:79]
+    if len(w) > 80:
+        inp["low"] = w[79]
+        if w[80] and "pickup" in inp:
+            inp["pickup"]["mass"] = w[80]
     return inp
 
 
@@ -133,7 +139,7 @@ def play(path):
     terrain = ground([g[1 + 4 * k: 5 + 4 * k] for k in range(nw)], (g[2 + 4 * nw], g[3 + 4 * nw]) if g[1 + 4 * nw] else None, steps_of(g))
     level = g[5 + 4 * nw] if len(g) > 5 + 4 * nw and g[4 + 4 * nw] else None
     water = (lambda x, z: level) if level is not None else None
-    seed = 0
+    seed, who, much = 0, 0, 1.0
     changes, calls, wants, ladder = {}, {}, [], None
     style = cm.STYLE
     mch, mchanges, mcalls = None, {}, {}                     # a run with a rider: the mount, its inputs and the calls on it
@@ -148,6 +154,15 @@ def play(path):
         elif w[0] == "s":
             style = dict(zip(("bounce", "stride", "arm", "lean", "step", "snap", "still", "life"), (float(x) for x in w[1:9])))
             seed = int(float(w[9])) if len(w) > 9 else 0
+            if len(w) > 13:
+                style["weight"], style["ease"], who, much = float(w[10]), float(w[11]), int(float(w[12])), float(w[13])
+        elif w[0] == "o":                                    # what he weighs, a pack, armour
+            ch = dict(ch, mass=float(w[1]), burden={"back": float(w[2]), "body": float(w[3])})
+        elif w[0] == "h":                                    # a thing of his own
+            v = [float(x) for x in w[1:]]
+            T = {"len": v[1], "body": v[2], "grip": v[3:5], "gripLow": v[5:7], "fore": v[8:10] if v[7] else None, "magA": v[10:12], "magB": v[12:14], "kick": v[14], "rise": v[15],
+                 "rounds": int(v[16]), "reload": v[17], "seat": v[18], "mass": v[19], "feed": v[20], "com": v[21:23], "back": v[23], "pump": v[24], "wheel": v[25], "rate": v[26]}
+            ch = dict(ch, things=dict(ch.get("things") or {}, **{THINGS[int(v[0])]: T}))
         elif w[0] == "m":
             mch = cm.characters()[w[1]]
         elif w[0] == "j":
@@ -171,6 +186,8 @@ def play(path):
     S = cm.create_state(ch, terrain)
     if seed:
         cm.set_seed(S, seed)
+    if who:
+        cm.manner(S, MANNERS[who], much)
     Sm = cm.create_state(mch, terrain) if mch else None
     mount = (Sm, mch) if mch else None
     inp, minp, dt, k, tally, evsum = {}, {}, 1 / hz, 0, [0] * len(TALLY), 0.0
