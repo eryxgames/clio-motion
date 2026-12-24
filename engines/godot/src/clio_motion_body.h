@@ -82,6 +82,16 @@ public:
 	void life(double amount, int seed);
 	void look_at(const Vector3 &point);
 	void look_anywhere();
+
+	// how somebody goes about walking, what weight does to him, and a thing of one's own in his hands
+	void manner(int who, double much);
+	void weight(double felt, double mass, double back, double armour);
+	void ease(double amount);
+	void low(double amount);
+	void parcel(double mass);
+	PackedFloat64Array thing_now(int kind) const;
+	bool hold(int kind, const PackedFloat64Array &numbers);
+
 	bool call_mode(int call, const PackedFloat64Array &args);
 	bool ride(const Ref<ClioMotionBody> &mount_body);
 

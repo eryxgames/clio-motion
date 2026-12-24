@@ -18,7 +18,7 @@ matrix a joint: `world = move * rest`, in glTF's axes.
 | Blender, the add-on (import a rig, bind, check, export; clips put on the export and played back) | `python tools/blender/test_addon.py` | Blender 5.3.1 as a Python module | 149 checks pass; bones within 1.8 mm of the rig's joints in every clip |
 | Blender, live: six test scenes | `python tools/blender/test_scenes.py --render` | the same | all pass (below) |
 | Blender, people on skeletons of their own | `python tools/blender/test_people.py out/figure.glb` | the same | five models over hills: ankles within 0.5 mm, planted feet within 2.4 mm a frame |
-| C#: every recorded run through the binding | `dotnet run --project engines/csharp/test -- spec` | .NET 8 on Linux | 165 runs and 19 falls and flights, 0 wrong (4.9e-9) |
+| C#: every recorded run through the binding | `dotnet run --project engines/csharp/test -- spec` | .NET 8 on Linux | 176 runs and 19 falls and flights, 0 wrong (4.9e-9) |
 | Unity, the package's own arithmetic: its six test scenes | `dotnet run --project engines/unity/Standin~` | .NET 8 on Linux, with a small stand-in for Unity's vectors, matrices and transforms | all pass |
 | Unity itself: the same six scenes | menu **CLIo Motion > Run the test scenes** | **not run: no Unity here** | |
 | Godot, the extension | `scons platform=windows use_mingw=yes` in `engines/godot` | built for Windows against Godot's 4.3 interface | compiles and links |
@@ -205,6 +205,18 @@ The library moves a skeleton by rule; cloth, hair and loose things are the engin
   back to it: a blast, a shove, a body run into.
 - **Contacts out.** Planted feet with their place and the moment they land are in the pose and the events:
   footstep sounds, dust, prints, and pinning a foot in the engine's own IK.
+
+## Weight, manners and smoothness
+
+Since 0.40, for people. In **Unity** as fields of the component: `walksLike`, `howMuch`, `weightFelt`, `bodyMass`, `pack`, `armour`,
+`muzzleDown`, `smoothing` (weight and smoothing are on from the start). In **Godot** `body.manner(3)`, `body.weight(1.0, 90, 18, 25)`,
+`body.ease(1.0)`, `body.low(1.0)`. In **Blender** `live.Person(arm, manner="trained man", style={"weight": 1})`, and in the add-on's
+dialog. A gun of your own is twenty-six numbers: CLIo Rig's `thing` writes them into the file it makes
+(`asset.extras.clio.thing`), and `Hold` (C#) or `hold` (Godot) takes them; the model itself you hang on the weapon's bone, its
+grip at that bone's origin and its muzzle along it.
+
+A game that steps the library at a fixed rate and draws at another shows a jerk that is not in the motion: step once a frame with
+the frame's own time (as the component does), or draw between two steps.
 
 ## Movement that varies: alive, or a machine
 

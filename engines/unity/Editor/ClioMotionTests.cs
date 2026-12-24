@@ -222,7 +222,7 @@ namespace ClioMotion
             var bodies = new List<ClioMotionBody>(); int went = 0, up = 0; float sink = 0, off = 0; string deep = ""; const int N = 8;
             for (int i = 0; i < N; i++) { var c = Make(i % 2 == 0 ? "person" : "soldier", new Vector3(4f * (i - 3.5f), 0, 0)); c.getUpAfter = 0.5f; bodies.Add(c); }
             var from = new Vector3[N]; var push = new Vector3[N];
-            for (int f = 0; f < (int)(9 * Hz); f++)
+            for (int f = 0; f < (int)(12 * Hz); f++)
                 for (int i = 0; i < N; i++)
                 {
                     var c = bodies[i]; float a = 2 * Mathf.PI * i / N;

@@ -172,6 +172,53 @@ void ClioMotionBody::look_anywhere() {
 	cm_body_look(mem, nullptr);
 }
 
+// people: 0 anybody, 1 a man, 2 a woman, 3 a trained man, 4 a trained woman; much: how much of it (to 1.5)
+void ClioMotionBody::manner(int who, double much) {
+	ERR_FAIL_NULL(mem);
+	cm_body_manner(mem, who, much, nullptr);
+}
+
+// how much of what is carried is felt (0..1); in kg what somebody weighs (0: 75), a pack on the back, armour on the body
+void ClioMotionBody::weight(double felt, double mass, double back, double armour) {
+	ERR_FAIL_NULL(mem);
+	cm_body_weight(mem, felt, mass, back, armour);
+}
+
+// how much of the breaks in the movement are taken out of the pose (0..1): an offset that wears off, nothing comes late
+void ClioMotionBody::ease(double amount) {
+	ERR_FAIL_NULL(mem);
+	cm_body_ease(mem, amount);
+}
+
+// how far the muzzle points down while there is nothing to aim at (0..1)
+void ClioMotionBody::low(double amount) {
+	ERR_FAIL_NULL(mem);
+	cm_body_low(mem, amount);
+}
+
+// what the crates picked up from now on weigh, in kg (0: as a parcel of their size does)
+void ClioMotionBody::parcel(double mass) {
+	ERR_FAIL_NULL(mem);
+	cm_body_parcel(mem, mass);
+}
+
+// The twenty-six numbers of a thing as it is held (0 rifle, 1 pistol, 2 sword, 3 shield, 4 case, 5 trolley, 6 chaingun,
+// 7 chaingun at the side, 8 shotgun, 9 launcher, 10 flamer): c/clio_motion.h, cm_held.
+PackedFloat64Array ClioMotionBody::thing_now(int kind) const {
+	PackedFloat64Array out;
+	ERR_FAIL_NULL_V(mem, out);
+	out.resize(CM_NTHING);
+	cm_body_thing_now(mem, kind, out.ptrw());
+	return out;
+}
+
+// A thing of one's own in its place; no numbers: the built-in one again.
+bool ClioMotionBody::hold(int kind, const PackedFloat64Array &numbers) {
+	ERR_FAIL_NULL_V(mem, false);
+	ERR_FAIL_COND_V_MSG(numbers.size() != 0 && numbers.size() != CM_NTHING, false, "a thing has twenty-six numbers");
+	return cm_body_thing(mem, kind, numbers.size() ? numbers.ptr() : nullptr) != 0;
+}
+
 void ClioMotionBody::dart() {
 	ERR_FAIL_NULL(mem);
 	cm_body_dart(mem);
@@ -561,6 +608,13 @@ void ClioMotionBody::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("life", "amount", "seed"), &ClioMotionBody::life, DEFVAL(0));
 	ClassDB::bind_method(D_METHOD("look_at", "point"), &ClioMotionBody::look_at);
 	ClassDB::bind_method(D_METHOD("look_anywhere"), &ClioMotionBody::look_anywhere);
+	ClassDB::bind_method(D_METHOD("manner", "who", "much"), &ClioMotionBody::manner, DEFVAL(1.0));
+	ClassDB::bind_method(D_METHOD("weight", "felt", "mass", "back", "armour"), &ClioMotionBody::weight, DEFVAL(0.0), DEFVAL(0.0), DEFVAL(0.0));
+	ClassDB::bind_method(D_METHOD("ease", "amount"), &ClioMotionBody::ease);
+	ClassDB::bind_method(D_METHOD("low", "amount"), &ClioMotionBody::low);
+	ClassDB::bind_method(D_METHOD("parcel", "mass"), &ClioMotionBody::parcel);
+	ClassDB::bind_method(D_METHOD("thing_now", "kind"), &ClioMotionBody::thing_now);
+	ClassDB::bind_method(D_METHOD("hold", "kind", "numbers"), &ClioMotionBody::hold, DEFVAL(PackedFloat64Array()));
 	ClassDB::bind_method(D_METHOD("call_mode", "call", "args"), &ClioMotionBody::call_mode, DEFVAL(PackedFloat64Array()));
 	ClassDB::bind_method(D_METHOD("ride", "mount_body"), &ClioMotionBody::ride);
 	ClassDB::bind_method(D_METHOD("set_height", "metres"), &ClioMotionBody::set_height);

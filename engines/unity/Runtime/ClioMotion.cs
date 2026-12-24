@@ -39,6 +39,10 @@ namespace ClioMotion
     public enum Part { Hip = 0, Back, Shoulder, Head, Elbow, Hand, Knee, Foot, Gun }
     public enum Wings { None = 0, Bat, Dragon, Feathers }
 
+    /// <summary>How somebody goes about walking, and the things that can be held.</summary>
+    public enum Manner { Anybody = 0, Man, Woman, TrainedMan, TrainedWoman }
+    public enum Thing { Rifle = 0, Pistol, Sword, Shield, Case, Trolley, Chaingun, Sidegun, Shotgun, Launcher, Flamer }
+
     public sealed class Body : IDisposable
     {
         public const int InputCount = 82;       // CM_NIN
@@ -91,6 +95,14 @@ namespace ClioMotion
         [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] static extern int cm_body_wing_counts(IntPtr body, int[] out4);
         [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] static extern void cm_body_wing_look(IntPtr body, int[] index, float[] color);
         [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] static extern int cm_body_wing(IntPtr body, int side, double[] frame, float[] p, float[] n, double[] joints);
+
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] static extern void cm_body_manner(IntPtr body, int which, double much, double[] own16);
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] static extern void cm_body_weight(IntPtr body, double felt, double mass, double back, double armour);
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] static extern void cm_body_ease(IntPtr body, double amount);
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] static extern void cm_body_low(IntPtr body, double amount);
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] static extern void cm_body_parcel(IntPtr body, double mass);
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] static extern int cm_body_thing(IntPtr body, int kind, double[] numbers);
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] static extern int cm_body_thing_now(IntPtr body, int kind, double[] numbers);
 
         IntPtr mem, fallsRoom, wingsRoom;
         GCHandle grid;                           // a ground given as a grid is not copied by the library: kept here
@@ -207,6 +219,23 @@ namespace ClioMotion
         /// <summary>A point of the world to look at without aiming at it, from now on; LookAnywhere() lets it go.</summary>
         public void LookAt(double x, double y, double z) { at[0] = x; at[1] = y; at[2] = z; cm_body_look(mem, at); }
         public void LookAnywhere() { cm_body_look(mem, null); }
+
+        /// <summary>People: how somebody goes about walking, and how much of it (0.5: half way from the average person; up to 1.5).</summary>
+        public void WalkLike(Manner who, double much = 1) { cm_body_manner(mem, (int)who, much, null); }
+        /// <summary>The same with sixteen numbers of one's own (c/clio_motion.h: cm_manner).</summary>
+        public void WalkLike(double[] own, double much = 1) { if (own == null || own.Length != 16) throw new ArgumentException("a manner: sixteen numbers"); cm_body_manner(mem, 0, much, own); }
+        /// <summary>People: how much of what they carry is felt (0..1); what they weigh themselves (kg; 0: 75), a pack on the back, armour on the body.</summary>
+        public void Weight(double felt, double mass = 0, double back = 0, double armour = 0) { cm_body_weight(mem, felt, mass, back, armour); }
+        /// <summary>How much of the breaks in its movement are taken out of the pose (0..1): an offset that wears off, no delay.</summary>
+        public void Ease(double amount) { cm_body_ease(mem, amount); }
+        /// <summary>How far the muzzle points down while there is nothing to aim at (0..1).</summary>
+        public void Low(double amount) { cm_body_low(mem, amount); }
+        /// <summary>What the crates picked up from now on weigh, in kg (0: as a parcel of their size does).</summary>
+        public void Parcel(double mass) { cm_body_parcel(mem, mass); }
+        /// <summary>The twenty-six numbers of a thing as it is held now (c/clio_motion.h: cm_held; js/thing.js reads them off a model).</summary>
+        public double[] ThingNow(Thing kind) { var v = new double[26]; cm_body_thing_now(mem, (int)kind, v); return v; }
+        /// <summary>A thing of one's own in place of the built-in one; null: the built-in one again.</summary>
+        public void Hold(Thing kind, double[] numbers) { if (numbers != null && numbers.Length != 26) throw new ArgumentException("a thing: twenty-six numbers"); cm_body_thing(mem, (int)kind, numbers); }
 
         /// <summary>One step of dt seconds with Input. False if the step failed.</summary>
         public bool Step(double dt)

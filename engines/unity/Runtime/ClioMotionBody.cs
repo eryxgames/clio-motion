@@ -36,6 +36,20 @@ namespace ClioMotion
         [Range(0f, 1f)] public float life = 1f;
         [Tooltip("People: whose ways of moving. 0: a different person for every object.")]
         public int person;
+        [Tooltip("People: how they go about walking.")]
+        public Manner walksLike = Manner.Anybody;
+        [Tooltip("How much of that. 0.5: half way from the average person.")]
+        [Range(0f, 1.5f)] public float howMuch = 1f;
+        [Tooltip("People: how much of what they carry is felt: how they stand under it, how fast they aim and walk.")]
+        [Range(0f, 1f)] public float weightFelt = 1f;
+        [Tooltip("People: what they weigh, in kg. 0: 75.")]
+        public float bodyMass;
+        [Tooltip("People: a pack on the back and armour on the body, in kg.")]
+        public float pack, armour;
+        [Tooltip("How far the muzzle points down while there is nothing to aim at.")]
+        [Range(0f, 1f)] public float muzzleDown;
+        [Tooltip("Takes the breaks out of the movement (an offset that wears off; nothing comes late). 0: as it is worked out.")]
+        [Range(0f, 1f)] public float smoothing = 1f;
         [Tooltip("People: looked at, without aiming at it, when set.")]
         public Transform lookAt;
         [Tooltip("Turn the feet when the target is further than this off the facing (degrees). 0: never.")]
@@ -97,11 +111,17 @@ namespace ClioMotion
             if (Body != null) Body.Dispose();
             Body = new Body(character);
             Body.Life(life, Person);
+            Ways();
             if (things != null && things.Length > 0) SetThings(things);
             Body.Minds(heed, steady, getUpAfter);
             Wear();
             Body.Step(1.0 / 60);
             Map();
+        }
+
+        void Ways()
+        {
+            Body.WalkLike(walksLike, howMuch); Body.Weight(weightFelt, bodyMass, pack, armour); Body.Low(muzzleDown); Body.Ease(smoothing);
         }
 
         /// <summary>The number that says whose ways of moving these are: person, or this object's own.</summary>
@@ -330,6 +350,7 @@ namespace ClioMotion
             }
             else { Body.NoAim(); Body.Heading = null; }
             Body.Life(life, Person);
+            Ways();
             Body.Minds(heed, steady, getUpAfter);
             if (wings != worn || wingSpan != wornSpan) Wear();
             if (wings != Wings.None) Body.Height = height;

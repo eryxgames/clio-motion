@@ -48,7 +48,7 @@ namespace ClioMotion.Test
             var more = new Dictionary<int, double[]>();
             var calls = new Dictionary<int, List<double[]>>(); var mcalls = new Dictionary<int, List<double[]>>();
             var wants = new List<double[]>();
-            double[] style = null, ladder = null; string mname = null; double life = 0; int seed = 0;
+            double[] style = null, ladder = null; string mname = null; double life = 0; int seed = 0; double[] ways = null, body_of = new double[3]; var own = new List<double[]>();
             foreach (var ln in lines.Skip(2))
             {
                 var w = Words(ln);
@@ -61,7 +61,9 @@ namespace ClioMotion.Test
                         var d = w[0] == "c" ? calls : mcalls; int at = int.Parse(w[1]);
                         if (!d.ContainsKey(at)) d[at] = new List<double[]>();
                         d[at].Add(Nums(w, 2)); break;
-                    case "s": style = Nums(w, 1, 7); life = double.Parse(w[8], CultureInfo.InvariantCulture); seed = (int)double.Parse(w[9], CultureInfo.InvariantCulture); break;
+                    case "s": style = Nums(w, 1, 7); life = double.Parse(w[8], CultureInfo.InvariantCulture); seed = (int)double.Parse(w[9], CultureInfo.InvariantCulture); if (w.Length > 13) ways = Nums(w, 10, 4); break;
+                    case "o": body_of = Nums(w, 1, 3); break;
+                    case "h": own.Add(Nums(w, 1)); break;
                     case "m": mname = w[1]; break;
                     case "l": ladder = Nums(w, 1, 6); break;
                     case "p": wants.Add(Nums(w, 2)); break;
@@ -78,6 +80,12 @@ namespace ClioMotion.Test
             {
                 var body = new Body(name, style);
                 if (life != 0 || seed != 0) body.Life(life, seed);
+                if (name == head[2] && ways != null)        // with 0.40: weight felt, easing, a manner, things of one's own
+                {
+                    if (ways[2] != 0) body.WalkLike((Manner)(int)ways[2], ways[3]);
+                    body.Weight(ways[0], body_of[0], body_of[1], body_of[2]); if (ways[1] != 0) body.Ease(ways[1]);
+                    foreach (var h in own) body.Hold((Thing)(int)h[0], h.Skip(1).Take(26).ToArray());
+                }
                 body.GroundWaves(waves, wall, wall ? g[2 + 4 * nw] : 0, wall ? g[3 + 4 * nw] : 0);
                 if (g.Length > 11 + 4 * nw && g[6 + 4 * nw] != 0) body.GroundSteps(g[7 + 4 * nw], g[8 + 4 * nw], g[9 + 4 * nw], (int)g[10 + 4 * nw], g[11 + 4 * nw]);
                 if (g.Length > 5 + 4 * nw && g[4 + 4 * nw] != 0) body.Water(g[5 + 4 * nw]);
@@ -109,6 +117,7 @@ namespace ClioMotion.Test
                     if (extra.Length >= 10 && extra[6] != 0) b.Put(extra[7], extra[8], extra[9]);
                     if (extra.Length >= 12) { b.Dive(extra[10]); if (extra[11] != 0) b.Dart(); }
                     if (extra.Length >= 16) { if (extra[12] != 0) b.LookAt(extra[13], extra[14], extra[15]); else b.LookAnywhere(); }
+                    if (extra.Length >= 18) { b.Low(extra[16]); b.Parcel(extra[17]); }
                     if (!b.StepNumbers(inp, 1.0 / hz)) return (n, wrong + 1, worst, "step " + i + " failed");
                     b.Events(counts);
                     for (int e = 0; e < counts.Length; e++) tally[e] += counts[e];
