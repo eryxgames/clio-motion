@@ -21,7 +21,7 @@ made elsewhere (Meshy, Mixamo ...) dropped on the page walks at once.
   in the world: no sliding, on slopes, steps and rolling ground.
 - Travel in any direction while facing another; turning on the spot; jumping; pouncing.
 - Ladders, and a ledge grab: hang by the hands, pull up, stand on top.
-- Weapons as data: rifle, two pistols, sword and shield; aiming, recoil, reload, swings, block.
+- Weapons as data: rifle, one pistol or two, sword and shield; aiming, reload, swings, block; a shot that goes through the whole body, and a stance against it.
 - Hands: throwing, lifting and carrying a crate, a fighting stance and three punches.
 - Small things taken with one hand from wherever they are and put down again: a squat to the
   floor, a lean to a table, a stretch on the toes to a shelf, a hop to a branch - chosen by where
@@ -29,7 +29,7 @@ made elsewhere (Meshy, Mixamo ...) dropped on the page walks at once.
 - Ground that ends: a fall off an edge on the arc the speed gives, a landing as hard as the fall
   was long (taken deep, hands out), faces that stop the body and whose edge can be caught, stairs
   taken a step or two at a time. Jumps of the same height at any step length.
-- Weapons that change hands: a rifle, two pistols, a sword and shield, a chaingun fired from the
+- Weapons that change hands: a rifle, one pistol in both hands or one in each, a sword and shield, a chaingun fired from the
   hip (its barrels come up to speed before the first round) and a pair of them, a shotgun pumped
   between shots, a rocket launcher steadied, fired and loaded again, a flamethrower with its
   tanks on the back - any of which any of the three bodies that bear arms puts away and takes up.

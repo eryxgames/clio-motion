@@ -391,6 +391,32 @@ something to hold and an arm reaches. Tried on five models of 296,000 to two mil
 the library's own guns turned eight ways: all are held right way round. What it cannot see: how long the thing is meant to be, and
 whether a long gun is a rifle or a shotgun. So length, weight and kind can be set.
 
+## 16. A shot, and who stands behind it
+
+**How hard.** A shot pushes back with as much momentum as leaves the muzzle. Measured: 1.38 pound-seconds for a 5.56 mm round (6.1 N s), 3.52
+for a 12-gauge buckshot load (15.7), 2.93 for a 40 mm grenade (13) [57]. Here it is the gun's mass times the speed at which it kicks: 6 N s
+for the rifle, 13 for the shotgun, 7 for each round of the chaingun, 20 for the launcher, 4 for the pistol. (A real rocket launcher
+lets most of its push out at the back. This one is a game's.) A gun heavier than ours of its kind is taken to fire something heavier.
+
+**What it does.** People who stood and fired a hunting rifle freely were filmed for a thesis [58]: the rifle went back 10 cm, the body's middle
+7.6, the shoulders tipped back by 5 degrees and the muzzle rose by 4; the feet stood 37 cm apart. That push is nearly twice a 5.56 mm
+round's, and goes against people who do not lean in. Rifles of 12.7 mm shoved the gun back by 36 to 68 mm and the head by 26 to 45 with
+a muzzle brake, about twice as much without one [59]. The head is moved through the body and later than it; how far depends on gun and stance [60, 61].
+With more recoil the shots go high [62].
+
+**How it is done here.** The push goes along the barrel and into the body where the gun is held. Above the hips it tips the trunk back,
+beside the spine it turns the shoulder with the gun away, and the hips go with the whole. Each of these is a spring; the head is a
+fourth, hung on the trunk, and stays behind for a moment. A single rifle shot moves the chest 27 mm, a shotgun 61, and in a
+second and a half he stands as before. The barrel is turned back against the shoulders by three quarters, and the eyes stay on the target.
+
+**Standing to it.** Whoever expects it puts one foot ahead, bends the knees and leans in: the more so the more momentum
+comes a second, the heavier the gun, and most with a chaingun (left foot 32 cm ahead, 36 cm wide, hips 4 cm lower than with a rifle). In a burst he gives way
+first, 9 cm with a rifle, and from the third or fourth shot leans further until the pushes are met. When it stops the lean is still there: he
+comes forward before he stands. More than a stance can hold, from about a quarter of a metre a second for the whole body, sends him a step back.
+
+Taken from the sources: how hard a shot pushes, about how far gun, trunk and head go, and that they go in that order. Ours: the
+stance, how soon he leans in, where a step begins. How he stands is as games and drill have it, and was not looked up.
+
 ## Sources
 
 1. Fukuchi RK, Fukuchi CA, Duarte M (2017). A public dataset of running biomechanics and the effects of running
@@ -530,5 +556,20 @@ whether a long gun is a rifle or a shotgun. So length, weight and kind can be se
     front pack. Ergonomics. [10.1080/00140130600667444](https://doi.org/10.1080/00140130600667444) (found through PubMed; not read in full)
 56. DeVita P, Hong D, Hamill J (1991). Effects of asymmetric load carrying on the biomechanics of walking. Journal of Biomechanics.
     [10.1016/0021-9290(91)90004-7](https://doi.org/10.1016/0021-9290%2891%2990004-7) (found through PubMed; not read in full)
+57. Picatinny Arsenal (2001). Slides on recoil and its limits, Joint Services Small Arms Symposium.
+    [ADA394564](https://apps.dtic.mil/sti/pdfs/ADA394564.pdf) (read as an automatic summary)
+58. Smith JR (1991). An investigation of the ergonomics and biomechanics of rifle shooting from the standing position. MSc thesis,
+    University of Cape Town. [11427/26629](http://hdl.handle.net/11427/26629) (read in part, as an automatic summary)
+59. Hynčík L, Bońkowski T, Franc A, Kučera M, Nabavi A et al. (2026). A pilot study of rifle and head kinematics during 0.50 caliber rifle
+    firing. Frontiers in Bioengineering and Biotechnology. [10.3389/fbioe.2026.1907502](https://doi.org/10.3389/fbioe.2026.1907502) (found
+    through PubMed; not read in full)
+60. Seeburrun T, Bustamante MC, Hartlen DC, Azar A, Ouellet S et al. (2024). Assessment of brain response in operators subject to recoil force
+    from firing long-range rifles. Frontiers in Bioengineering and Biotechnology.
+    [10.3389/fbioe.2024.1352387](https://doi.org/10.3389/fbioe.2024.1352387) (found through PubMed; not read in full)
+61. Seeburrun T, Hartlen DC, Bustamante MC, St-Onge G, Ouellet S et al. (2026). Head kinematic measurements and finite element modeling of
+    Canadian Armed Forces operators firing three long-range rifle configurations. Journal of Biomechanical Engineering.
+    [10.1115/1.4071976](https://doi.org/10.1115/1.4071976) (found through PubMed; not read in full)
+62. Harper WH, Ellis PH, Hanlon WE, Merkey RP (1996). The effects of recoil on shooter performance. ARL-TR-382.
+    [ADA309794](https://apps.dtic.mil/sti/tr/pdf/ADA309794.pdf) (not read in full)
 
 Tools and models named: [Meshy's rigging page](https://docs.meshy.ai/), [UniRig](https://github.com/VAST-AI-Research/UniRig).

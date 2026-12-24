@@ -29,7 +29,7 @@ these: see the end.
 Inputs (all optional). Legs: `speed` (m/s), `crouch` (0..1), `steer` (-1..1) or `heading`
 (radians), `dir` (the way to go, measured from the facing), `jump` (`True`, or 0.3 to 1 for that part of the full height), `hit: {"impulse": [x, y, z]}`,
 `move: [vx, vz]` (drift while standing), `pounce` (animals). Soldier: `aim: [x, y, z]`, `fire`,
-`armed`, `kit` ("rifle", "pistols", "sword", "chaingun", "chainguns", "shotgun", "rpg", "flamer" for a soldier, a gunner and
+`armed`, `kit` ("rifle", "pistols", "sword", "chaingun", "chainguns", "shotgun", "rpg", "flamer", "pistol" for a soldier, a gunner and
 a commando - any of them carries any; "hands", "case", "trolley" for a person,
 a woman, a technician, a scientist and one in a hazmat suit, who have it in the hand whatever `armed` says), `reload`, `throw: {"target": [x, y, z]}`,
 `pickup: {"at": [x, y, z], "heading": a, "size": {"d": .., "h": .., "w": ..}}`, `putdown`,
@@ -171,6 +171,7 @@ there; `--check` says whether CLIo's copy is this one.
     ch = dict(ch, mass=90, burden={"back": 18, "body": 25}, things={"rifle": {"len": 0.72, "mass": 4.9}})
     cm.step(S, ch, {"speed": 1.4, "armed": True, "low": 1}, style, ground, dt)       # S.pose, and S.raw as it was worked out
 
+With weight a shot pushes back and he stands to it (`S.recoil`); the kit `"pistol"` is one pistol in both hands, `"pistols"` one in each.
 `native.Body` has the same as `manner`, `weight`, `ease`, `low`, `parcel` and `thing`.
 
 ## The C core under Python

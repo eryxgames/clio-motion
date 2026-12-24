@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.41.0
+
+A shot goes through whoever fires it, people stand to a heavy gun, and one pistol is held in both hands.
+
+- **Recoil through the whole body** (with `style.weight`): the push of a shot is the gun's mass times its kick, 6 N s for a rifle, 13 for a
+  shotgun. The trunk is tipped back, the shoulder with the gun turned away, the hips go along, and the head stays behind for a moment. One rifle
+  shot moves the chest 27 mm, a shotgun 61; before, next to nothing moved but the gun. The barrel and the eyes stay on the target.
+- **Bursts** are leant against: he gives way first, leans in from the third or fourth shot, and comes forward when it stops. More than he can
+  stand sends him back a step.
+- **Stance**: whoever aims puts one foot ahead, bends his knees and leans in, as much as the gun asks for. With a chaingun the left foot is 32 cm
+  ahead and the hips 4 cm lower than with a rifle.
+- **One pistol in both hands** (kit `pistol`, twelfth in C and C#): before the middle of the body, arms out; the other hand meets it on its
+  way up, fetches the magazine and lies round the first (hands: `support`). `pistols` is one in each, as before.
+- A gun of your own that is heavier than ours of its kind kicks harder; `kick` and `rise` can be set.
+- **Model Stage**: muzzle flash that lights the scene, smoke, cases that fall and bounce, back blast of the launcher; "Kick" from none to three
+  times; "Flight" for creatures (hovers, slow, cruises, as fast as it can); a pistol or two; a film "A shot", four times slower. Effects are in films, too.
+- The hand under a long gun stays closed when it works the pump, or takes hold nearer than the fore-end; on a chaingun it grips the bar
+  over the barrels from above.
+- C, Python, Unity, Godot, Blender and C# have it with the weight they already had. 182 recorded runs, six of them new; five with weight and guns are recorded
+  again, all others are as they were.
+
 ## 0.40.0
 
 What is carried has a weight and a momentum. People walk like a man, a woman, a trained man or a trained woman. A gun of your own
