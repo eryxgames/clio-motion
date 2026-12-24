@@ -36,7 +36,7 @@ No dependencies beyond Node.js.
 Options: `--frames N` frames per looping clip (default 8), `--frame WxH` sprite frame size
 (default 64x64), `--clio-size N` height in pixels of the CLIo sprite (default 28),
 `--clio-view front|side` (default front, which is how CLIo's first-person levels show monsters),
-`--kit rifle|pistols|sword` (soldier only; files for a kit other than the rifle are named `soldier_<kit>`).
+`--kit rifle|pistol|pistols|sword` (soldier only; files for a kit other than the rifle are named `soldier_<kit>`).
 The clip list must include `idle`: it is the rest pose.
 
 ## Output, per character
@@ -512,7 +512,7 @@ when its health runs out, and gets up again after a few seconds.
 
 - Sideways aim has limits: the soldier's torso turns up to 57 degrees, the mech's hull 74, the
   quadruped's head 52; the spider's turret goes all the way round. A target behind the body is let go.
-- The pistol reload is one-handed at the belt, which is stylised. Both pistols aim at one point.
+- The reload of two pistols is one-handed at the belt, which is stylised, and both aim at one point. With one pistol the other hand does it.
 - Draw order is authored for a side view. With the torso turned far towards or away from the
   camera, arms, the pack and weapons can layer wrongly. Eyes and visors are the exception: on the
   side of a head that is turned away they go behind it.
@@ -614,6 +614,18 @@ Without them a body is held to be as slim as the stand-in, and lies on balls at 
 
 Every thing in `M.PROPS` has a `mass` in kg, a balance `com` (along it and up, in metres, as `grip` and `fore` are) and, for a gun,
 `feed`: how much of the mass is what it is loaded with. Numbers left out of `ch.things` stay the built-in ones.
+
+## A shot pushes back
+
+With `style.weight` a shot goes through whoever fires it. The gun's `kick` (m/s, the speed it would fly back at if nobody held it) times its mass is
+the push: 6 N s for a rifle, 13 for a shotgun. It tips the trunk back, turns the shoulder with the gun away, takes the hips along, and
+the head follows. Who aims stands to it: one foot ahead, knees bent, leaning in, as much as the gun asks for. In a burst he leans further and comes
+forward when it stops; what is more than he can stand sends him a step back.
+
+    ch.things = { shotgun: { kick: 6, rise: 14 } };       // a heavier load: how fast it kicks (3.4), how fast the muzzle climbs (rad/s, 10)
+    S.recoil                                              // { q: how much he stands to it, b, s: his hips, l, t: his trunk, n: his head, f: the mean push in N }, or null
+
+    M.step(S, ch, { kit: 'pistol', armed: true, aim, fire }, style, env, dt);     // one pistol in both hands; 'pistols': one in each
 
 ## Walks like
 

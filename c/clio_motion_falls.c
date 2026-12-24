@@ -1475,7 +1475,9 @@ static void stumble_after(cm_state *S, const cm_character *ch, double dt) {
 static int step_it(cm_state *S, const cm_character *ch, const cm_input *inp, const cm_style *st, cm_terrain_fn terrain, void *user, double dt, cm_pose *pose);
 /* (S->last stays as the rules have it: what is eased is the pose that is handed out) */
 int cm_step(cm_state *S, const cm_character *ch, const cm_input *inp, const cm_style *st, cm_terrain_fn terrain, void *user, double dt, cm_pose *pose) {
-  int ev0 = S->n_events, r = step_it(S, ch, inp, st, terrain, user, dt, pose);
+  int ev0 = S->n_events, r;
+  if (S->mode != CM_MODE_GROUND) S->recoil.on = 0;
+  r = step_it(S, ch, inp, st, terrain, user, dt, pose);
   if (!r && st->ease > 0 && S->eased) cm_ease_pose(S, ch, dt, st->ease, ev0, pose);
   return r;
 }

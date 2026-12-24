@@ -13,7 +13,7 @@ function run(id, inp, secs, each, terr) {
 }
 const ahead = S => [S.px + 20 * Math.cos(S.h), 1.3, S.pz + 20 * Math.sin(S.h)], lim = Math.sqrt(M.G * 0.92);
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
-const ARMS = ['rifle', 'pistols', 'sword', 'chaingun', 'chainguns', 'shotgun', 'rpg', 'flamer'], BODIES = ['soldier', 'gunner', 'commando'];
+const ARMS = ['rifle', 'pistols', 'sword', 'chaingun', 'chainguns', 'shotgun', 'rpg', 'flamer', 'pistol'], BODIES = ['soldier', 'gunner', 'commando'];
 for (const id of BODIES) ok(JSON.stringify(M.kitsOf(M.CHARACTERS[id])) === JSON.stringify(ARMS), id + ' carries ' + M.kitsOf(M.CHARACTERS[id]));
 for (const k of ['shotgun', 'rpg', 'flamer']) ok(!M.kitFits(M.CHARACTERS.person, k) && !M.kitFits(M.CHARACTERS.hyena, k), k + ' is for those who bear arms');
 ok(JSON.stringify(B.kitsKept(M.CHARACTERS.soldier)) === JSON.stringify(ARMS) && B.kitsKept(M.CHARACTERS.commando).length === 1, 'the soldier\'s templates and clips are kept for every weapon');

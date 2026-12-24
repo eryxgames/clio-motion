@@ -77,6 +77,7 @@ void cm_blend_prop(const cm_prop_pose *a, const cm_prop_pose *b, double t, cm_pr
 const cm_held *cm_thing_of(const cm_character *ch, int kind);       /* his own, or the built-in one */
 double cm_heft(const cm_character *ch, const cm_state *S, int i, int kind);      /* what it weighs with what is left in it */
 void cm_feel_load(cm_state *S, const cm_character *ch, const cm_style *st, double dt);
+void cm_stand_to(cm_state *S, const cm_character *ch, const cm_input *inp, const cm_style *st, double dt, int standing);      /* S->recoil, for this step */
 extern const cm_manner CM_PLAIN;
 void cm_settle(cm_spring *s, double omega, double dt);                 /* back to nothing without swinging, worked out exactly */
 double cm_heel_down(double a, double w);

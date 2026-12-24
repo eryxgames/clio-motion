@@ -21,7 +21,7 @@ const cm_rig *cm_rig_for(const cm_character *ch, const cm_pose *pose) {
   int kit = CM_KIT_NONE, i;
   if (ch->mount_type == CM_MOUNT_HELD) {
     kit = ch->mount_civil ? CM_KIT_HANDS : CM_KIT_RIFLE;
-    for (i = 0; i < pose->n_props; i++) if (pose->prop[i].kind == CM_PROP_PISTOL && kit != CM_KIT_SWORD) kit = CM_KIT_PISTOLS; else if (pose->prop[i].kind == CM_PROP_SWORD) kit = CM_KIT_SWORD;
+    for (i = 0; i < pose->n_props; i++) if (pose->prop[i].kind == CM_PROP_PISTOL && kit != CM_KIT_SWORD) kit = pose->n_props > 1 ? CM_KIT_PISTOLS : CM_KIT_PISTOL; else if (pose->prop[i].kind == CM_PROP_SWORD) kit = CM_KIT_SWORD;
       else if (pose->prop[i].kind == CM_PROP_CASE) kit = CM_KIT_CASE; else if (pose->prop[i].kind == CM_PROP_TROLLEY) kit = CM_KIT_TROLLEY;
     for (i = 0; i < pose->n_props; i++) if (pose->prop[i].kind == CM_PROP_SIDEGUN) kit = CM_KIT_CHAINGUNS; else if (pose->prop[i].kind == CM_PROP_CHAINGUN) kit = CM_KIT_CHAINGUN;
       else if (pose->prop[i].kind == CM_PROP_SHOTGUN) kit = CM_KIT_SHOTGUN; else if (pose->prop[i].kind == CM_PROP_LAUNCHER) kit = CM_KIT_RPG; else if (pose->prop[i].kind == CM_PROP_FLAMER) kit = CM_KIT_FLAMER;

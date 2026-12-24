@@ -126,7 +126,7 @@ def rig_for(ch, pose):
         else:
             kit = ("chainguns" if "sidegun" in kinds else "chaingun" if "chaingun" in kinds else "shotgun" if "shotgun" in kinds
                    else "rpg" if "launcher" in kinds else "flamer" if "flamer" in kinds else "sword" if "sword" in kinds
-                   else "pistols" if "pistol" in kinds else "rifle")
+                   else ("pistols" if kinds.count("pistol") > 1 else "pistol") if "pistol" in kinds else "rifle")
         if kit != ch["mount"]["kit"]:
             name += "_" + kit
     return rigs()[name]

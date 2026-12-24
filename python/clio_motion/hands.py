@@ -30,6 +30,7 @@ _ROWS = {
     "grip": (56, 72, 42, 62, 76, 44, 66, 78, 44, 66, 74, 42, 0.4, 0.70, 0.20, 0.68, 24, 30, -14),
     "trigger": (30, 26, 12, 62, 78, 44, 66, 80, 44, 66, 76, 42, 0.5, 0.78, 0.18, 0.60, 16, 18, -8),
     "cradle": (30, 38, 20, 34, 40, 22, 36, 42, 22, 36, 42, 22, 0.9, 0.62, 0.66, 0.42, 10, 14, -12),
+    "support": (50, 60, 30, 54, 64, 32, 56, 64, 32, 56, 62, 30, 0.3, 0.84, 0.44, 0.30, 8, 6, -14),
     "cup": (46, 74, 40, 52, 76, 40, 58, 80, 42, 54, 72, 36, 0.5, 0.74, 0.20, 0.64, 18, 34, -10),
     "pinch": (52, 42, 18, 56, 48, 20, 52, 50, 22, 46, 46, 20, 0.6, 0.70, 0.20, 0.68, 20, 14, -14),
     "ball": (36, 42, 24, 38, 44, 24, 40, 44, 24, 42, 44, 24, 1.7, 0.60, 0.44, 0.66, 14, 22, -14),
@@ -37,7 +38,7 @@ _ROWS = {
 }
 SHAPES = {k: [v if 12 <= i < 16 else v * (math.pi / 180) for i, v in enumerate(row)] for k, row in _ROWS.items()}
 # where the middle of what is held lies: this far along the hand and this far out of the palm, in lengths of the palm
-GRASP = {"hook": (1.12, 0.30), "ledge": (1.30, 0.16), "grip": (0.88, 0.32), "trigger": (0.88, 0.32), "cradle": (0.72, 0.42), "cup": (1.15, 0.50), "pinch": (1.36, 0.62), "ball": (1.02, 0.60), "book": (1.15, 0.34)}
+GRASP = {"hook": (1.12, 0.30), "ledge": (1.30, 0.16), "grip": (0.88, 0.32), "trigger": (0.88, 0.32), "cradle": (0.72, 0.42), "support": (0.80, 0.62), "cup": (1.15, 0.50), "pinch": (1.36, 0.62), "ball": (1.02, 0.60), "book": (1.15, 0.34)}
 ITEM = {0: "pinch", 1: "pinch", 2: "cup", 3: "book", 4: "ball"}
 LONG = frozenset(("rifle", "shotgun", "launcher", "chaingun", "sidegun", "flamer", "pistol"))
 TAU = 2 * math.pi
@@ -82,9 +83,16 @@ def holds(pose, on_ledge=False):
     def outward(sg):
         return [sg * x for x in side]
 
-    def near(p, r, kind, thumb):
+    def along(w, h):
+        """The hand under a long gun may be nearer than the fore-end: a shotgun is worked with it, and a short arm takes hold where it reaches."""
+        fr, d, g = w["fore"], w["dir"], w["grip"]
+        a = sum((h[i] - fr[i]) * d[i] for i in range(3))
+        a = max(-0.55 * math.sqrt(sum((x - y) ** 2 for x, y in zip(fr, g))), min(a, 0))
+        return [fr[i] + a * d[i] for i in range(3)]
+
+    def near(p, r, kind, thumb, only=None):
         if p:
-            for k in (0, 1):
+            for k in (0, 1) if only is None else (only,):
                 a = arms[k]["hand"]
                 h = 1 - smooth(r, r + 0.06, math.sqrt((a[0] - p[0]) ** 2 + (a[1] - p[1]) ** 2 + (a[2] - p[2]) ** 2))
                 if h > out[k]["hold"]:
@@ -99,9 +107,15 @@ def holds(pose, on_ledge=False):
             near(w.get("grip"), 0.05, "grip", w["dir"])
         elif kd == "shield":
             near(w.get("grip"), 0.05, "grip", w["up"])
+        elif kd == "pistol" and w.get("fore"):               # one pistol in both hands: the left one round the right
+            near(w.get("grip"), 0.04, "trigger", w["up"], 0)
+            near(w["fore"], 0.04, "support", w["up"], 1)
+        elif kd == "chaingun":                              # the bar over its barrels, from above
+            near(w.get("grip"), 0.04, "trigger", w["up"], 0)
+            near(w.get("fore"), 0.04, "grip", [-x for x in w["dir"]], 1)
         elif kd in LONG:
             near(w.get("grip"), 0.04, "trigger", w["up"])
-            near(w.get("fore"), 0.04, "grip" if kd == "pistol" else "cradle", outward)
+            near(along(w, arms[1]["hand"]) if w.get("fore") else None, 0.04, "cradle", outward)
     c = pose.get("carry")
     if c and c.get("held") is not False and c.get("size"):
         for k in (0, 1):

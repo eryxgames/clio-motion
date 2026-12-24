@@ -748,7 +748,7 @@
     function kitsKept(ch) { return ch.mount.type !== 'held' ? [null] : ch.mount.civil || ch.id === 'soldier' ? M.kitsOf(ch) : [ch.mount.kit]; }
     function kitOf(ch, pose) {
       if (ch.mount.type !== 'held' || !pose.props) return null;
-      var kinds = pose.props.map(function (w) { return w.kind; }), kit = kinds.indexOf('sword') >= 0 ? 'sword' : kinds.indexOf('pistol') >= 0 ? 'pistols' : 'rifle';
+      var kinds = pose.props.map(function (w) { return w.kind; }), kit = kinds.indexOf('sword') >= 0 ? 'sword' : kinds.indexOf('pistol') >= 0 ? (kinds.length > 1 ? 'pistols' : 'pistol') : 'rifle';
       if (kinds.indexOf('sidegun') >= 0) kit = 'chainguns'; else if (kinds.indexOf('chaingun') >= 0) kit = 'chaingun';
       else if (kinds.indexOf('shotgun') >= 0) kit = 'shotgun'; else if (kinds.indexOf('launcher') >= 0) kit = 'rpg'; else if (kinds.indexOf('flamer') >= 0) kit = 'flamer';
       if (ch.mount.civil) kit = kinds.indexOf('case') >= 0 ? 'case' : kinds.indexOf('trolley') >= 0 ? 'trolley' : 'hands';      // a person who is not a soldier

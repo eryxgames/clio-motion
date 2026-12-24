@@ -30,13 +30,14 @@
     grip:     [56, 72, 42,   62, 76, 44,   66, 78, 44,   66, 74, 42,   0.4,  0.70, 0.20, 0.68,  24, 30,  -14],      // a bar in the fist
     trigger:  [30, 26, 12,   62, 78, 44,   66, 80, 44,   66, 76, 42,   0.5,  0.78, 0.18, 0.60,  16, 18,  -8],
     cradle:   [30, 38, 20,   34, 40, 22,   36, 42, 22,   36, 42, 22,   0.9,  0.62, 0.66, 0.42,  10, 14,  -12],      // something thick lying in the hand
+    support:  [50, 60, 30,   54, 64, 32,   56, 64, 32,   56, 62, 30,   0.3,  0.84, 0.44, 0.30,  8, 6,    -14],      // round the other hand on a pistol
     cup:      [46, 74, 40,   52, 76, 40,   58, 80, 42,   54, 72, 36,   0.5,  0.74, 0.20, 0.64,  18, 34,  -10],      // a cup by its ear
     pinch:    [52, 42, 18,   56, 48, 20,   52, 50, 22,   46, 46, 20,   0.6,  0.70, 0.20, 0.68,  20, 14,  -14],      // something small between the fingertips
     ball:     [36, 42, 24,   38, 44, 24,   40, 44, 24,   42, 44, 24,   1.7,  0.60, 0.44, 0.66,  14, 22,  -14],
     book:     [46, 18, 8,    48, 18, 8,    48, 20, 8,    48, 22, 8,    0.5,  0.72, 0.30, 0.62,  16, 10,  -10]
   };
   // where the middle of what is held lies: this far along the hand and this far out of the palm, in lengths of the palm
-  var GRASP = { hook: [1.12, 0.30], ledge: [1.30, 0.16], grip: [0.88, 0.32], trigger: [0.88, 0.32], cradle: [0.72, 0.42], cup: [1.15, 0.50], pinch: [1.36, 0.62], ball: [1.02, 0.60], book: [1.15, 0.34] };
+  var GRASP = { hook: [1.12, 0.30], ledge: [1.30, 0.16], grip: [0.88, 0.32], trigger: [0.88, 0.32], cradle: [0.72, 0.42], support: [0.80, 0.62], cup: [1.15, 0.50], pinch: [1.36, 0.62], ball: [1.02, 0.60], book: [1.15, 0.34] };
   var ITEM = { 0: 'pinch', 1: 'pinch', 2: 'cup', 3: 'book', 4: 'ball' }, LONG = { rifle: 1, shotgun: 1, launcher: 1, chaingun: 1, sidegun: 1, flamer: 1, pistol: 1 };
   Object.keys(SHAPES).forEach(function (k) { SHAPES[k] = SHAPES[k].map(function (v, i) { return i === 12 || i > 12 && i < 16 ? v : v * RAD; }); });
 
@@ -64,9 +65,11 @@
     var out = [{ kind: '', hold: 0, thumb: null }, { kind: '', hold: 0, thumb: null }];
     if (!pose.arms) return out;
     var hd = pose.heading || 0, fw = [Math.cos(hd), 0, Math.sin(hd)], side = pose.side || [-fw[2], 0, fw[0]];
-    function near(p, r, kind, thumb) {
-      if (p) [0, 1].forEach(function (k) { var h = 1 - smooth(r, r + 0.06, far(pose.arms[k].hand, p)), sg = k ? -1 : 1; if (h > out[k].hold) out[k] = { kind: kind, hold: h, thumb: typeof thumb === 'function' ? thumb(sg) : thumb }; });
+    function near(p, r, kind, thumb, only) {
+      if (p) [0, 1].forEach(function (k) { if (only != null && k !== only) return; var h = 1 - smooth(r, r + 0.06, far(pose.arms[k].hand, p)), sg = k ? -1 : 1; if (h > out[k].hold) out[k] = { kind: kind, hold: h, thumb: typeof thumb === 'function' ? thumb(sg) : thumb }; });
     }
+    // the hand under a long gun may be nearer than the fore-end: a shotgun is worked with it, and a short arm takes hold where it reaches
+    function along(w, h) { var a = 0, i; for (i = 0; i < 3; i++) a += (h[i] - w.fore[i]) * w.dir[i]; a = Math.max(-0.55 * far(w.fore, w.grip), Math.min(a, 0)); return [0, 1, 2].map(function (k) { return w.fore[k] + a * w.dir[k]; }); }
     function inward(sg) { return [-sg * side[0], -sg * side[1], -sg * side[2]]; }
     function outward(sg) { return [sg * side[0], sg * side[1], sg * side[2]]; }
     (pose.props || []).forEach(function (w) {
@@ -74,7 +77,9 @@
       else if (w.kind === 'trolley') near(w.grip, 0.05, 'hook', inward);
       else if (w.kind === 'sword') near(w.grip, 0.05, 'grip', w.dir);
       else if (w.kind === 'shield') near(w.grip, 0.05, 'grip', w.up);
-      else if (LONG[w.kind]) { near(w.grip, 0.04, 'trigger', w.up); near(w.fore, 0.04, w.kind === 'pistol' ? 'grip' : 'cradle', outward); }
+      else if (w.kind === 'pistol' && w.fore) { near(w.grip, 0.04, 'trigger', w.up, 0); near(w.fore, 0.04, 'support', w.up, 1); }
+      else if (w.kind === 'chaingun') { near(w.grip, 0.04, 'trigger', w.up, 0); near(w.fore, 0.04, 'grip', [-w.dir[0], -w.dir[1], -w.dir[2]], 1); }      // the bar over its barrels, from above
+      else if (LONG[w.kind]) { near(w.grip, 0.04, 'trigger', w.up); near(w.fore && along(w, pose.arms[1].hand), 0.04, 'cradle', outward); }
     });
     var c = pose.carry;
     if (c && c.held !== false && c.size) [0, 1].forEach(function (k) {

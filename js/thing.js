@@ -16,7 +16,7 @@
 (function (root, make) { if (typeof module === 'object' && module.exports) module.exports = make(); else root.ClioThing = make(); })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
   // what each kind is by itself: its length, what a cubic metre of its outline weighs (hollow, as guns are), how far the hands are apart
-  var KINDS = { pistol: { len: 0.26, dense: 1500, least: 0.6, most: 3 }, rifle: { len: 0.80, dense: 900, least: 2.2, most: 11, reach: 0.30 }, shotgun: { len: 0.92, dense: 900, least: 2.5, most: 11, reach: 0.34 }, chaingun: { len: 1.05, dense: 900, least: 8, most: 40, reach: 0.32 }, launcher: { len: 0.98, dense: 500, least: 4, most: 20, reach: 0.20 } };
+  var KINDS = { pistol: { kick: 1.6, rise: 3, was: 1.0, len: 0.26, dense: 1500, least: 0.6, most: 3 }, rifle: { kick: 1.5, rise: 5, was: 4.1, len: 0.80, dense: 900, least: 2.2, most: 11, reach: 0.30 }, shotgun: { kick: 3.4, rise: 10, was: 3.7, len: 0.92, dense: 900, least: 2.5, most: 11, reach: 0.34 }, chaingun: { kick: 0.32, rise: 0.5, was: 22, len: 1.05, dense: 900, least: 8, most: 40, reach: 0.32 }, launcher: { kick: 2.2, rise: 3, was: 9, len: 0.98, dense: 500, least: 4, most: 20, reach: 0.20 } };
   var NX = 240;
   function clamp(x, a, b) { return x < a ? a : x > b ? b : x; }
   function median(a) { a = a.slice().sort(function (x, y) { return x - y; }); return a.length ? a[a.length >> 1] : 0; }
@@ -94,6 +94,7 @@
   // the third axis so that nothing comes out a mirror image: along, up, side as x, y, z (right-handed)
   function det(a, b, c) { return (a - b) * (b - c) * (c - a) / 2 > 0 ? 1 : -1; }
   // what the core wants to know of it (core.js, ch.things)
-  function numbers(t) { return { len: t.len, body: t.body, grip: t.grip, gripLow: t.gripLow, fore: t.fore, magA: t.magA, magB: t.magB, mass: t.mass, feed: 0, com: t.com }; }
+  // (a gun that is heavier than ours of its kind is taken to fire something heavier, too: how hard it kicks follows, unless it is said)
+  function numbers(t) { var K = KINDS[t.like] || {}, x = K.was && t.mass > K.was ? Math.pow(t.mass / K.was, 0.9) : 1; return { kick: t.kick || (K.kick || 1.5) * x, rise: t.rise || (K.rise || 5) * Math.sqrt(x), len: t.len, body: t.body, grip: t.grip, gripLow: t.gripLow, fore: t.fore, magA: t.magA, magB: t.magB, mass: t.mass, feed: 0, com: t.com }; }
   return { read: read, numbers: numbers, KINDS: KINDS };
 });

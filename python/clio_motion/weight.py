@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import math
 
-from .kernel import Spring, clamp, decay, lerp, wrap_pi
+from .kernel import G, Spring, clamp, decay, lerp, smooth, wrap_pi
 
 # what the built-in things weigh (kg), what they are loaded with when full (feed), and where on them that weight is (com)
 WEIGHTS = {"rifle": (3.6, 0.5, [0.40, -0.03]), "pistol": (0.8, 0.2, [0.07, -0.03]), "sword": (1.2, 0, [0.27, 0]), "shield": (4.5, 0, [0.31, 0]), "case": (6, 0, [0.21, -0.17]),
@@ -63,6 +63,87 @@ def swinging(ch, S, i, kind):
     D = thing(ch, kind)
     a = (D["com"][0] if D.get("com") else 0.45 * D["len"]) - D["grip"][0]
     return heft(ch, S, i, kind) * (a * a + D["len"] * D["len"] / 12)
+
+
+def push_of(D):
+    """How hard a shot of it pushes (N s): its mass times the speed it would fly back at if nobody held it."""
+    return D["kick"] * max(D.get("was") or D["mass"] + (D.get("feed") or 0), 2.5)
+
+
+class Recoil:
+    """A shot, as it goes through him, and how he stands to it (js/core.js, standTo): b, s the hips forward and to the right (m); l, t the trunk forward
+    and to the right, n the head (rad); q how much he stands to it, w his feet for it; f the mean push (N), c how much of it he has met."""
+
+    def __init__(self):
+        self.b, self.s, self.l, self.t, self.n, self.q, self.w = (Spring() for _ in range(7))
+        self.f = self.c = self.age = self.hard = self.ly = self.lz = 0.0
+        self.last = self.late = 9.0
+        self.hip = 0
+
+
+def stand_to(S, ch, inp, st, dt, standing):
+    """One foot ahead, knees bent and leaning into it, the harder the gun pushes; and in a burst he leans further, until the pushes are met."""
+    from .body import held_kit
+    if S.recoil is None:
+        S.recoil = Recoil()
+    R, kit, k, w = S.recoil, held_kit(S, ch), math.sqrt(ch["L"] / 0.92), st["weight"]
+    q = wide = 0.0
+    M = (ch.get("mass") or 75) + (S.load.m.x if S.load else 0)
+    if kit and not kit.get("melee"):
+        D = thing(ch, kit["props"][0])
+        J, m, up = push_of(D), heft(ch, S, 0, kit["props"][0]), clamp(S.armed.x, 0, 1)
+        R.hard = clamp(0.10 + J * (D.get("rate") or kit["rate"]) / 250 + J / 30 + max(m - 3, 0) / 30 + (0.20 if kit.get("both") else 0), 0, 1)
+        R.hip = 1 if kit["props"][0] in ("chaingun", "sidegun", "flamer") else 0
+        R.late = 0.0 if inp.get("aim") or inp.get("fire") else R.late + dt
+        q = R.hard * up * (1 if inp.get("fire") else 0.8 if R.late < 1.2 * k else 0.35 * clamp((m - 5) / 10, 0, 1))
+        wide = R.hard * up * (1 if R.late < 1.2 * k else clamp((m - 5) / 10, 0, 1) * 0.6) if standing else 0.0
+    else:
+        R.late = 9.0
+    R.q.step(w * q, 8 / k, 1, dt)
+    R.w.step(w * wide, 10 / k, 1, dt)
+    # a single shot is taken as it comes; what goes on for longer is leant against
+    R.last += dt
+    R.age = R.age + dt if R.last < 0.4 * k else max(0, R.age - 3 * dt)
+    R.f *= math.exp(-dt / (0.30 * k))
+    met = R.f * smooth(0.10 * k, 0.6 * k, R.age) if R.last < 0.16 * k else 0.0
+    R.c += (met - R.c) * decay((11 if met < R.c else 5) / k, dt)
+    om, inert = 1.7 / k * (1 + 0.4 * R.q.x), 4.2 * k * k * k * k * M / 90
+    ol, ot = 4.6 / k * (1 + 0.6 * R.q.x), 9 / k * (1 + 0.5 * R.q.x)
+    # (what he leans in by is what the mean push would move him by, and in front of that as far as it takes to be in balance under it)
+    R.b.step(R.c / (M * om * om) + 0.35 * R.c * 1.2 * k * k / (M * G), om, 0.6, dt)
+    R.s.step(0, om, 0.7, dt)
+    R.l.step(R.c * R.ly / (inert * ol * ol) + 0.30 * R.c / (M * G), ol, 0.6, dt)
+    R.t.step(0.7 * R.c * R.lz / (0.17 * inert * ot * ot), ot, 0.55, dt)
+    R.n.step(0, 13 / k, 0.5, dt)
+    return R
+
+
+def shoved(S, ch, st, g, D):
+    """The push of one shot, along the barrel and into him where the gun is held."""
+    R, P = S.recoil, S.had
+    props = P.get("props") if P else None
+    if not props or g >= len(props):
+        return
+    w, r = props[g], P["root"]
+    k, M = math.sqrt(ch["L"] / 0.92), (ch.get("mass") or 75) + (S.load.m.x if S.load else 0)
+    J, inert, d = push_of(D) * st["weight"], 4.2 * k * k * k * k * M / 90, w["dir"]
+    # where along its line it takes hold of him: how far above the hips, how far to the right of the spine
+    ly = clamp(w["o"][1] - r[1], 0.05 * k * k, 0.6 * k * k)
+    lz = clamp((w["o"][2] - r[2]) * d[0] - (w["o"][0] - r[0]) * d[2], -0.3 * k * k, 0.3 * k * k)
+    if w["kind"] in ("rifle", "shotgun", "launcher"):       # (the butt is at the shoulder, however near to the middle the barrel is)
+        lz = max(lz, 0.6 * ch["torso"]["shoulderW"])
+    v = J / M
+    away, c, s = 1.4 * v * smooth(0.22, 0.55, v), math.cos(S.h), math.sin(S.h)
+    R.ly, R.lz, R.last = ly, lz, 0.0
+    R.f += J / (0.30 * k)
+    R.b.v -= v * d[0]
+    R.s.v -= v * d[2]
+    R.l.v -= J * ly / inert * d[0]
+    R.t.v += J * lz / (0.17 * inert)
+    R.n.v += 0.9 * J * ly / inert * d[0]
+    if away > 0:                                             # more than a stance can hold sends him back a step
+        S.kv[0] -= away * (d[0] * c - d[2] * s) * 1.6
+        S.kv[1] -= away * (d[0] * s + d[2] * c) * 1.6
 
 
 class Load:

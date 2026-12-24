@@ -28,7 +28,7 @@ namespace ClioMotion
         Knock, Thud, GetUp, SetDown, Up, Fetched, Trip, Slip, WingBeat, Alight, WingsFold, WingsUnfold
     }
 
-    public enum Kit { AsItIs = 0, Rifle, Pistols, Sword, Hands, Case, Trolley, Chaingun, Chainguns, Shotgun, Rpg, Flamer }
+    public enum Kit { AsItIs = 0, Rifle, Pistols, Sword, Hands, Case, Trolley, Chaingun, Chainguns, Shotgun, Rpg, Flamer, Pistol }
 
     public enum Item { None = 0, Mushroom, Teacup, Book, Apple }
 

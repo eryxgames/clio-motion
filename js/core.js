@@ -471,7 +471,7 @@
       item: null, actRise: 0, hopWant: 0, brace: sp(0), braceH: 0, stun: 0, faced: false, wade: 0, swim: null,
       tread: { edges: [], deep: 0, rise: 0, many: 1, way: 0, slope: 0, on: 0, push: 0, off: 0 }, seed: 0, rng: 0, habit: {}, vary: [], varyNow: [], look: null, rest: null, strideK: 1, aimK: 0, tall: 0
     };
-    S.crouchV = 0; S.manner = null; S.load = null; S.had = null; setSeed(S, 0); if (ch.manner) manner(S, ch.manner);
+    S.crouchV = 0; S.manner = null; S.load = null; S.recoil = null; S.had = null; setSeed(S, 0); if (ch.manner) manner(S, ch.manner);
     S.legs = ch.legs.map(function (l) {
       var fx = l.rest[0] + (ch.human ? EASY * ch.tall : 0); return { ball: [fx, env.terrain(fx), l.rest[1]], swing: null, alpha: 0, strike: sp(0), join: null, slope: 0, fwd: 0, drop: 0, refY: g0, w: null, hd: 0 };
     });
@@ -526,7 +526,7 @@
       S.events.push({ type: 'hit' });
     }
     // an action can ask for a deeper crouch than the player does (squatting down to a crate)
-    var crT = Math.max(clamp(inp.crouch || 0, 0, 1), S.actCrouch || 0), crW = 28 / Tn0; S.crouchV += (crW * crW * (crT - S.crouch) - 2 * crW * S.crouchV) * dt; S.crouch = Math.max(S.crouch + S.crouchV * dt, 0);
+    var crT = Math.max(clamp(inp.crouch || 0, 0, 1), S.actCrouch || 0, S.recoil ? 0.24 * S.recoil.q.x : 0), crW = 28 / Tn0; S.crouchV += (crW * crW * (crT - S.crouch) - 2 * crW * S.crouchV) * dt; S.crouch = Math.max(S.crouch + S.crouchV * dt, 0);
     var W = S.manner || PLAIN, LD = st.weight > 0 && ch.human ? feelLoad(S, ch, st, dt) : (S.load = null), LQ = LD ? LD.q : 0;
     var vT = clamp(inp.speed || 0, 0, ch.vmax * (1 - 0.65 * Math.min(S.crouch, 1)) * (1 - 0.45 * Math.min(LQ, 1)));
     if (S.stun > 0) { S.stun -= dt; vT = 0; }                  // getting up out of a hard landing
@@ -695,8 +695,8 @@
     S.px += (hc * S.v * dx - hs * S.v * dz + S.kv[0] + S.mv[0]) * dt; S.pz += (hs * S.v * dx + hc * S.v * dz + S.kv[1] + S.mv[1]) * dt; S.kv[0] *= kd; S.kv[1] *= kd;
     // fighting stance: the feet stand staggered, one ahead and one behind, while on guard
     spring(S.stance, standing && ch.fight && S.guard.x > 0.5 ? 1 : 0, 14, 1, dt);
-    var stK = ch.fight ? clamp(S.stance.x, 0, 1) : 0;
-    function restOf(k) { var r0 = ch.legs[k].rest, so = stK > 0 ? ch.fight.stance[k] : null; return so ? [r0[0] + stK * so[0], r0[1] + stK * so[1]] : ch.human ? [r0[0] + EASY * Math.max(S.tall, 0) * (1 - gp.moving), r0[1]] : r0; }
+    var stK = ch.fight ? clamp(S.stance.x, 0, 1) : 0, RC = st.weight > 0 && ch.human ? standTo(S, ch, inp, st, dt, standing) : (S.recoil = null), stR = RC ? RC.w.x * (1 - stK) * L / 0.92 : 0;
+    function restOf(k) { var r0 = ch.legs[k].rest, so = stK > 0 ? ch.fight.stance[k] : null; return so ? [r0[0] + stK * so[0], r0[1] + stK * so[1]] : ch.human ? [r0[0] + EASY * Math.max(S.tall, 0) * (1 - gp.moving) + stR * (k ? 0.17 : -0.20), r0[1] + stR * (k ? -1 : 1) * (0.04 + 0.05 * (RC ? RC.hip : 0))] : r0; }
     // feet are remembered in the world: find where each one is in the body's frame this step
     for (i = 0; i < S.legs.length; i++) {
       lg = S.legs[i]; var swp = lg.swing;
@@ -931,7 +931,7 @@
     // idle: slow weight shifts; the planted feet stay put, so the knees and hips do the work
     // style.still (0..1) takes the life out of a standing body: no shifting of weight, no breathing, no looking about
     var idle = (1 - gp.moving) * (J ? 0 : 1) * (1 - (st.still || 0)), P = idlePeriod(ch);
-    var ix = 0.012 * L * idle * idleNoise(S.t, P, 1.0) - (S.actBack || 0), iy = -0.008 * L * idle * (1 + idleNoise(S.t, P, 3.0));
+    var ix = 0.012 * L * idle * idleNoise(S.t, P, 1.0) - (S.actBack || 0) + (RC ? RC.b.x : 0), iy = -0.008 * L * idle * (1 + idleNoise(S.t, P, 3.0));
     if (S.actRise && ch.legs[0].foot) iy += S.actRise * ch.legs[0].foot.fb * Math.sin(TIPTOE);      // up on the toes
     sway += 0.03 * L * idle * idleNoise(S.t, P, 2.0);
     // a person who stands about rests on one leg, then on the other: the hips go over it and tip down on the side that is let go
@@ -940,7 +940,7 @@
       if (W0.t >= W0.wait) { var ra = rnd(S), rb = rnd(S); W0.side = ra < 0.2 ? 0 : W0.side > 0 ? -1 : W0.side < 0 ? 1 : ra < 0.6 ? 1 : -1; W0.wait = 4 + 9 * rb; W0.t = 0; }
     }
     if (ch.human) spring(S.rest.x, standing && !J && !S.act && !S.carry && S.guard.x < 0.05 && dx > 0 ? life * S.rest.side : 0, standing ? 3.2 : 12, 1, dt);
-    sway += ch.human ? 0.052 * L * S.rest.x.x : 0;
+    sway += ch.human ? 0.052 * L * S.rest.x.x + (RC ? RC.s.x : 0) : 0;
     // lean into a turn, from the feet up, by the angle that balances the sideways pull
     spring(S.bank, clamp(Math.atan(S.v * S.om / G) * st.lean, -0.4, 0.4), 30 / Tn0, 1, dt);
     spring(S.side, 0, 26 / Tn0, 0.7, dt);
@@ -964,6 +964,7 @@
       var psR = frac(S.phase + gp.phases[0]), hk = gp.moving * (1 + 0.2 * hb.hips) * (1 - 0.5 * S.wade), ht = W.turn * (1 - 0.35 * Math.min(LQ, 1));
       hy = lerp(0.080, 0.125, gp.run) * ht * hk * dx * Math.cos(TAU * (psR - lerp(1, 0.6, gp.run)));
       hr = lerp(0.055, 0.080, gp.run) * W.hips * ch.sway * hk * Math.cos(TAU * (psR - lerp(0.22, 0.13, gp.run))) + 0.055 * S.rest.x.x;
+      if (RC) hy -= 0.22 * RC.w.x;      // (the hips turned to the foot that is behind)
     }
     var hips = [], ankles = [], footYaw = [], need = 0;
     for (i = 0; i < S.legs.length; i++) {
@@ -1091,7 +1092,7 @@
       human: ch.human ? { dx: dx, psi: frac(S.phase + gp.phases[0]) } : null, om: S.om,
       drift: [mvl[0] + S.kv[0] * hc + S.kv[1] * hs, mvl[1] - S.kv[0] * hs + S.kv[1] * hc],
       prep: J && (J.stage === 'prep' || J.stage === 'push') ? clamp(-S.hop.x / (0.22 * h), 0, 1) : 0,
-      leanBase: ((0.03 + 0.05 * Math.min(gp.Fr, 2) + 0.09 * gp.run) * st.lean * dx + accLean * dx + 0.42 * S.crouch) - 0.8 * S.hop.x / h - 0.06 * S.airB + (ch.human ? 0.03 * hb.lean + 0.015 * vn[7] - 0.045 * gp.run * dx + W.lean * (1 - 0.5 * gp.run) + (LD ? LD.lean : 0) : 0)
+      leanBase: ((0.03 + 0.05 * Math.min(gp.Fr, 2) + 0.09 * gp.run) * st.lean * dx + accLean * dx + 0.42 * S.crouch) - 0.8 * S.hop.x / h - 0.06 * S.airB + (ch.human ? 0.03 * hb.lean + 0.015 * vn[7] - 0.045 * gp.run * dx + W.lean * (1 - 0.5 * gp.run) + (LD ? LD.lean : 0) + (RC ? (RC.hip ? 0.02 : 0.08) * RC.q.x : 0) : 0)
     });
     S.local.heading = S.h; if (ch.human) S.had = S.local;      // (where what he carries was, for its weight at the next step)
     if (ch.fly) S.local.wings = wingPose(ch, S.local.root, S.local.axis, S.local.up, 0, 0, 1);
@@ -1141,7 +1142,8 @@
     // a shotgun kicks hard and is pumped between shots; a launcher is steadied for a moment before it fires (its 'spin') and is loaded
     // again as soon as it has (auto); a flamethrower is a stream of puffs for as long as the trigger is held, and is walked with
     shotgun: { props: ['shotgun'], rate: 1.4, bodyKick: 0.9 }, rpg: { props: ['launcher'], rate: 0.5, spin: 0.45, pace: 0.85, bodyKick: 1.3, auto: true },
-    flamer: { props: ['flamer'], rate: 14, pace: 0.80, bodyKick: 0.02, stream: true } };
+    flamer: { props: ['flamer'], rate: 14, pace: 0.80, bodyKick: 0.02, stream: true },
+    pistol: { props: ['pistol'], rate: 4, both: true } };      // one gun, both hands round its grip
   // Any body that bears arms carries any weapon; people who are not soldiers carry their own things, and only those.
   function kitFits(ch, name) { return ch.mount.type === 'held' && !!KITS[name] && !KITS[name].civil === !ch.mount.civil; }
   // the kits a character can carry; none for one that holds nothing in its hands
@@ -1195,7 +1197,7 @@
     H.sidegun = { x: 0.06, y: -0.34, z: Math.max(0.25, (o.hip || w) + 0.08), yaw: 0, fore: 0 }; H.sword = { x: Math.max(0.20, F + 0.05), y: -0.24, z: Math.max(0.21, 0.8 * sw), yaw: 0, fore: 0 }; H.shield = { x: Math.max(0.30, F + 2 * (o.arm || 0.05) + 0.03), y: -0.36, z: -0.20, yaw: 0, fore: 0 };
     H.front = F; H.side = (o.hip || w) + (o.arm || 0.05) + 0.02; return ch.bulk = H;
   }
-  function readyPlace(kind, k, chest, u, f, W, kick, ch) {            // kick: how far recoil has driven the prop back (negative)
+  function readyPlace(kind, k, chest, u, f, W, kick, ch, both) {            // kick: how far recoil has driven the prop back (negative)
     var Hb = ch.bulk && ch.bulk[kind]; if (Hb) return { o: [chest[0] + Hb.y * u[0] + Hb.x * f[0] + Math.cos(W) * kick, chest[1] + Hb.y * u[1] + Hb.x * f[1] + Math.sin(W) * kick], th: kind === 'sword' ? 0.95 + 0.3 * W : kind === 'shield' ? Math.atan2(u[1], u[0]) - 0.12 : W, z: chest[2] + (k ? -Hb.z : Hb.z) * (kind === 'shield' ? -1 : 1), yaw: Hb.yaw };
     if (kind === 'rifle' || kind === 'shotgun') {
       var a = kick - 0.15;                                         // the butt sits in the shoulder pocket
@@ -1213,6 +1215,8 @@
     // a case hangs level from the right hand at the end of a straight arm; a case on wheels leans from its axle up to the hand held low behind
     if (kind === 'case') return { o: [chest[0] - 0.04 * u[0] - 0.19, chest[1] - 0.04 * u[1] - 0.565 - (ch.arms.upper + ch.arms.lower - 0.56)], th: 0, z: chest[2] + 0.25 };
     if (kind === 'trolley') return { o: [chest[0] - 0.04 * u[0] - 0.20 - 0.98 * Math.cos(0.85), chest[1] - 0.04 * u[1] - 0.50 - (ch.arms.upper + ch.arms.lower - 0.56) - 0.98 * Math.sin(0.85)], th: 0.85, z: chest[2] + 0.22 };
+    // one pistol in both hands: in front of the middle of him, up before the eyes to aim, nearer when the muzzle is down
+    if (both) { var up = smooth(-0.45, -0.05, W), rb = lerp(0.37, 0.44, up) * (ch.arms.upper + ch.arms.lower) / 0.56 + kick, hb = lerp(-0.02, 0.12, up); return { o: [chest[0] + hb * u[0] + Math.cos(W) * rb, chest[1] + hb * u[1] + Math.sin(W) * rb], th: W - 6 * kick, z: chest[2] }; }
     var r = 0.50 + kick;                                           // arm's length; recoil also flips the muzzle up
     return { o: [chest[0] + 0.03 * u[0] + Math.cos(W) * r, chest[1] + 0.03 * u[1] + Math.sin(W) * r], th: W - 8 * kick, z: chest[2] + (k === 0 ? 0.08 : -0.08) };
   }
@@ -1245,7 +1249,7 @@
     if (kit && kit.melee) { for (i = 0; i < 2; i++) S.flash[i] = 0; return; }      // blades are swung, not fired: see inp.swing
     S.cool -= dt;
     if (kit && kit.spin && !inp.fire) S.cool = kit.spin;      // a chaingun's barrels come up to speed before the first round
-    for (i = 0; i < 2; i++) { S.flash[i] = Math.max(0, S.flash[i] - dt / 0.06); spring(S.kick[i], 0, m.omega, 0.6, dt); }
+    for (i = 0; i < 2; i++) { S.flash[i] = Math.max(0, S.flash[i] - dt / 0.06); spring(S.kick[i], 0, S.recoil ? 0.55 * m.omega : m.omega, S.recoil ? 0.7 : 0.6, dt); }
     spring(S.rise, 0, m.omega * 0.7, 0.7, dt);
     if (!inp.fire || S.cool > 0 || (S.mode !== 'ground' && S.mode !== 'ride') || (S.act && S.act.name !== 'reload') || m.type === 'jaw') return;
     if (kit) {
@@ -1258,7 +1262,8 @@
     S.gun = g;
     var D = kit ? thing(ch, kit.props[g]) : m;
     S.cool = 1 / (kit ? D.rate || kit.rate : m.rate); S.flash[g] = 1; S.kick[g].v -= D.kick * lighter(D, st); S.rise.v += D.rise * lighter(D, st);
-    S.lean.v -= ((kit && kit.bodyKick) || m.bodyKick || 0.5) * (st && st.weight > 0 ? lerp(1, 75 / (ch.mass || 75), st.weight) : 1);
+    if (S.recoil && kit) shoved(S, ch, st, g, D);
+    S.lean.v -= ((kit && kit.bodyKick) || m.bodyKick || 0.5) * (S.recoil && kit ? 1 - st.weight : st && st.weight > 0 ? lerp(1, 75 / (ch.mass || 75), st.weight) : 1);
     S.events.push({ type: 'fire', gun: g });
     if (kit && kit.auto && S.ammo[g] === 0) startReload(S, ch);      // a launcher is loaded again as soon as it has fired
   }
@@ -1273,6 +1278,37 @@
      Loads: S.had.props and S.carry, by where they are; ch.burden { back, body } in kg for a pack and for armour. ch.mass
      is the body itself (75). Sources: notes/life-and-models.md. */
   function lighter(D, st) { return st && st.weight > 0 && D.was ? lerp(1, clamp(D.was / (D.mass + (D.feed || 0)), 0.2, 4), st.weight) : 1; }      // a lighter gun of the same power kicks harder
+  /* A shot pushes whoever fires it. How hard (N s) is the gun's mass times the speed it would fly back at if nobody held it, its kick:
+     some 6 for a rifle, 12 for a shotgun. The push goes along the barrel and into the body where the gun is held, so the trunk is
+     tipped back and turned towards that shoulder, the hips go with it and the head stays behind. Whoever knows his gun stands to it
+     (R.q): one foot ahead, knees bent, leaning into it; and in a burst he leans further, until the pushes are met (R.c). More than a
+     stance can hold sends him back a step. R: b, s the hips forward and to the right (m); l, t the trunk forward and to the right,
+     n the head (radians); q how much he stands to it; w his feet for it; f, c the mean push (N) and how much of it he has met.
+     How far things go is fitted to what was measured on people: notes/life-and-models.md. Only for bodies that mind weight. */
+  function pushOf(D) { return D.kick * Math.max(D.was || D.mass + (D.feed || 0), 2.5); }
+  function standTo(S, ch, inp, st, dt, standing) {
+    var R = S.recoil || (S.recoil = { b: sp(0), s: sp(0), l: sp(0), t: sp(0), n: sp(0), q: sp(0), w: sp(0), f: 0, c: 0, age: 0, last: 9, hard: 0, hip: 0, late: 9, ly: 0, lz: 0 }), kit = heldKit(S, ch), k = Math.sqrt(ch.L / 0.92), q = 0, wide = 0, M = (ch.mass || 75) + (S.load ? S.load.m.x : 0);
+    if (kit && !kit.melee) {
+      var D = thing(ch, kit.props[0]), J = pushOf(D), m = heft(ch, S, 0, kit.props[0]), up = clamp(S.armed.x, 0, 1); R.hard = clamp(0.10 + J * (D.rate || kit.rate) / 250 + J / 30 + Math.max(m - 3, 0) / 30 + (kit.both ? 0.20 : 0), 0, 1);
+      R.hip = kit.props[0] === 'chaingun' || kit.props[0] === 'sidegun' || kit.props[0] === 'flamer' ? 1 : 0; R.late = inp.aim || inp.fire ? 0 : R.late + dt;
+      q = R.hard * up * (inp.fire ? 1 : R.late < 1.2 * k ? 0.8 : 0.35 * clamp((m - 5) / 10, 0, 1)); wide = standing ? R.hard * up * (R.late < 1.2 * k ? 1 : clamp((m - 5) / 10, 0, 1) * 0.6) : 0;
+    } else R.late = 9;
+    spring(R.q, st.weight * q, 8 / k, 1, dt); spring(R.w, st.weight * wide, 10 / k, 1, dt);
+    // a single shot is taken as it comes; what goes on for longer is leant against
+    R.last += dt; R.age = R.last < 0.4 * k ? R.age + dt : Math.max(0, R.age - 3 * dt); R.f *= Math.exp(-dt / (0.30 * k)); var met = R.last < 0.16 * k ? R.f * smooth(0.10 * k, 0.6 * k, R.age) : 0; R.c += (met - R.c) * decay((met < R.c ? 11 : 5) / k, dt);
+    var om = 1.7 / k * (1 + 0.4 * R.q.x), I = 4.2 * k * k * k * k * M / 90, ol = 4.6 / k * (1 + 0.6 * R.q.x), ot = 9 / k * (1 + 0.5 * R.q.x);
+    // (what he leans in by is what the mean push would move him by, and in front of that as far as it takes to be in balance under it)
+    spring(R.b, R.c / (M * om * om) + 0.35 * R.c * 1.2 * k * k / (M * G), om, 0.6, dt); spring(R.s, 0, om, 0.7, dt);
+    spring(R.l, R.c * R.ly / (I * ol * ol) + 0.30 * R.c / (M * G), ol, 0.6, dt); spring(R.t, 0.7 * R.c * R.lz / (0.17 * I * ot * ot), ot, 0.55, dt); spring(R.n, 0, 13 / k, 0.5, dt); return R;
+  }
+  function shoved(S, ch, st, g, D) {
+    var R = S.recoil, P = S.had, w = P && P.props && P.props[g], k = Math.sqrt(ch.L / 0.92), M = (ch.mass || 75) + (S.load ? S.load.m.x : 0), J = pushOf(D) * st.weight, I = 4.2 * k * k * k * k * M / 90; if (!w) return;
+    // where along its line it takes hold of him: how far above the hips, how far to the right of the spine
+    var ly = clamp(w.o[1] - P.root[1], 0.05 * k * k, 0.6 * k * k), lz = clamp((w.o[2] - P.root[2]) * w.dir[0] - (w.o[0] - P.root[0]) * w.dir[2], -0.3 * k * k, 0.3 * k * k), v = J / M, away = 1.4 * v * smooth(0.22, 0.55, v), c = Math.cos(S.h), s = Math.sin(S.h);
+    if (w.kind === 'rifle' || w.kind === 'shotgun' || w.kind === 'launcher') lz = Math.max(lz, 0.6 * ch.torso.shoulderW);      // (the butt is at the shoulder, however near to the middle the barrel is)
+    R.ly = ly; R.lz = lz; R.last = 0; R.f += J / (0.30 * k); R.b.v -= v * w.dir[0]; R.s.v -= v * w.dir[2]; R.l.v -= J * ly / I * w.dir[0]; R.t.v += J * lz / (0.17 * I); R.n.v += 0.9 * J * ly / I * w.dir[0];
+    if (away > 0) { S.kv[0] -= away * (w.dir[0] * c - w.dir[2] * s) * 1.6; S.kv[1] -= away * (w.dir[0] * s + w.dir[2] * c) * 1.6; }
+  }
   function heft(ch, S, i, kind) { var D = thing(ch, kind); return (D.mass || 0) + (D.feed || 0) * (D.rounds && S.ammo ? clamp((S.ammo[i] || 0) / D.rounds, 0, 1) : D.feed ? 1 : 0); }
   // how hard it is to swing round, held at its grip (kg m2)
   function swinging(ch, S, i, kind) { var D = thing(ch, kind), m = heft(ch, S, i, kind), a = (D.com ? D.com[0] : 0.45 * D.len) - D.grip[0]; return m * (a * a + D.len * D.len / 12); }
@@ -1646,7 +1682,7 @@
     var LW = S.load && st.weight > 0 && S.kit && KITS[S.kit].props.length ? st.weight : 0, hv = LW ? lerp(1, Math.sqrt((0.6 + swinging(ch, S, 0, KITS[S.kit].props[0])) / 1.1), LW) : 1;      // (1: a rifle)
     spring(S.armed, ready ? 1 : 0, 14 / clamp(hv, 0.8, 1.8), 1, dt);
     spring(S.flinch, 0, 27 / B.Tn, 0.5, dt);
-    var lean = S.lean.x + 0.55 * br, FL = clamp(S.flinch.x, -0.3, 1.2), bank = B.bank || 0, sway0 = B.sway0 || 0;       // a hard landing folds the body forward over the knees
+    var RC = S.recoil, lean = S.lean.x + 0.55 * br + (RC ? RC.l.x : 0), FL = clamp(S.flinch.x, -0.3, 1.2), bank = B.bank || 0, sway0 = B.sway0 || 0;       // a hard landing folds the body forward over the knees
     var u = [Math.sin(lean), Math.cos(lean), 0], f = [Math.cos(lean), -Math.sin(lean), 0];
     pose.lean = lean; pose.pack = clamp(S.pack.x, -0.06 * ch.L, 0.06 * ch.L);
     // turn a direction round the body's own long axis (u); a positive angle turns forward towards the right
@@ -1678,11 +1714,11 @@
       var T = ch.torso, A = ch.arms, gp = B.gp, kit = heldKit(S, ch), e = S.armed.x, i, W0 = S.manner || PLAIN, LD = S.load && st.weight > 0 ? S.load : null, HD = null, roll = LD ? LD.side : 0;
       var breath = 0.007 * ch.L * B.idle * Math.sin(TAU * S.t / B.P);
       var chest = [root[0] + u[0] * T.len, root[1] + u[1] * T.len + breath, root[2] - W0.chest * sway0 + bank * T.len + roll * T.len];
-      var hl = lean * 0.35 + 0.5 * FL * S.flinchDir;
+      var hl = lean * 0.35 + 0.5 * FL * S.flinchDir + (RC ? RC.n.x - 0.35 * RC.l.x : 0);
       var head = [chest[0] + Math.sin(hl) * (T.neck + T.headR * 0.7), chest[1] + Math.cos(hl) * (T.neck + T.headR * 0.7), chest[2] + bank * (T.neck + T.headR * 0.7) + 0.3 * roll * (T.neck + T.headR * 0.7)];
       var W = aimFrom(add(chest, add(mul(u, -0.11), mul(f, 0.10))), lerp(0.5, 1, e)) + st.bounce * 0.012 * gp.moving * Math.sin(2 * TAU * S.phase) + 0.25 * FL;
       // the turn of everything above the hips: sideways aim plus whatever the action adds
-      var tws = S.twist.x + AC.tw;
+      var tws = S.twist.x + AC.tw + (RC ? RC.t.x : 0);
       /* A person on the move: the shoulders turn against the hips, with the arms (tg: positive, to the right). A weapon
          being aimed, or anything held in both hands, keeps them still. cr: the right arm's place in its swing (1: forward). */
       var hu = B.human, hb = S.habit, vn = S.varyNow, tg = 0, cr = 0, eh = kit && kit.props.length ? (kit.civil ? 0.3 : 1) * e : 0;
@@ -1716,6 +1752,7 @@
       // A throw takes the right hand away: the rifle is left to the other hand, a pistol goes back in its holster.
       var eP = [e, e], eH = [e, e], tk = 0;
       if (an === 'throw') { tk = smooth(0, 0.16, q) * (1 - smooth(0.82, 1, q)); eH[0] = e * (1 - tk); if (kit && kit.props[0] === 'pistol') eP[0] = eH[0]; }
+      if (kit && kit.both) eH[1] = smooth(0.45, 1, eP[0]);      // the other hand meets it on its way up
 
       var props = [], hold = [null, null];
       // what is in the hands is behind when they move off, and goes on when they stop
@@ -1726,10 +1763,12 @@
         if (kind === 'rifle' || kind === 'shotgun' || kind === 'launcher') Wi -= 0.45 * tk;
         if ((kind === 'chaingun' || kind === 'sidegun' || kind === 'flamer') && rel >= 0) Wi -= 0.5 * smooth(0, 0.15, rel) * (1 - smooth(0.8, 1, rel));          // a new belt: the muzzle goes down while it is fed in
         if (HD && kind !== 'trolley' && kind !== 'case') Wi += within(HD.r[0], 0.12);
-        place = readyPlace(kind, i, chest, u, f, Wi, S.kick[i].x, ch);
+        place = readyPlace(kind, i, chest, u, f, Wi, S.kick[i].x, ch, kit.both);
         if (HD && kind !== 'trolley') { place.o = [place.o[0] + Math.max(within(HD.o[0], 0.07), ch.bulk ? -0.01 : -0.05), place.o[1] + within(HD.o[1], 0.09)]; place.z += within(HD.o[2], 0.07); if (kind !== 'case') place.yaw = (place.yaw || 0) - within(HD.r[1], 0.12); }
+        if (RC && RC.t.x) place.yaw = (place.yaw || 0) + 0.75 * RC.t.x * e;      // (the shoulders are turned; what he aims stays on what he aims at, or nearly)
         if (kind === 'case' || kind === 'trolley') place.z = Math.max(place.z, legs[0].hip[2] + 2 * ch.thick + 0.05, ch.bulk ? chest[2] + ch.bulk.side : -1);      // what hangs from the hand hangs outside the hip, however the body leans
-        if (kind === 'pistol' && rel >= 0) {
+        if (kit.both && rel >= 0) place = mixPlace(place, { o: [chest[0] + 0.30 * f[0] - 0.03 * u[0], chest[1] + 0.30 * f[1] - 0.03 * u[1]], th: Wi + 0.45, z: chest[2] + 0.06 }, smooth(0, 0.14, rel) * (1 - smooth(0.82, 1, rel)));      // brought near, the muzzle up, while the other hand is away
+        else if (kind === 'pistol' && rel >= 0) {
           // one-handed: the pistol comes down to the belt, the magazine drops into the holder and a fresh one is pushed home
           place = mixPlace(place, beltPlace(i, root, u, f), smooth(0, 0.3, rel) * (1 - smooth(0.66, 1, rel)));
           slide = 0.10 * (smooth(0.30, 0.42, rel) - smooth(0.48, 0.60, rel));
@@ -1766,6 +1805,7 @@
         place = mixPlace(stowPlace(kind, i, root, u, f, chest[2]), place, eP[i]);
         var w = propAt(kind, place.o, place.th, place.z, place.yaw, ch.bulk && ch.bulk[kind] ? ch.bulk[kind].fore : 0, ch);
         w.flash = S.flash[i]; w.stow = 1 - eP[i];
+        if (kit.both) w.fore = add(lerp3(w.grip, w.gripLow, 0.35), mul(w.dir, 0.02));      // where the other hand lies round the first
         if (slide) { w.magA = [w.magA[0] - w.up[0] * slide, w.magA[1] - w.up[1] * slide, w.magA[2]]; w.magB = [w.magB[0] - w.up[0] * slide, w.magB[1] - w.up[1] * slide, w.magB[2]]; }
         if (!(S.ammo[i] > 0)) unload(w, ch);
         props.push(w);
@@ -1782,10 +1822,10 @@
         var pm = thing(ch, 'shotgun').pump * Math.sin(Math.PI * smooth(0.12, 0.70, 1 - S.cool * (thing(ch, 'shotgun').rate || kit.rate)));
         hold[1] = [hold[1][0] - props[0].dir[0] * pm, hold[1][1] - props[0].dir[1] * pm, hold[1][2] - props[0].dir[2] * pm];
       }
-      if (an === 'reload' && act.gun === 0 && props.length && (props[0].kind === 'rifle' || props[0].kind === 'shotgun' || props[0].kind === 'launcher')) {
+      if (an === 'reload' && act.gun === 0 && props.length && (props[0].kind === 'rifle' || props[0].kind === 'shotgun' || props[0].kind === 'launcher' || kit.both)) {
         // reloading the rifle: the off hand leaves the foregrip, takes the magazine to the pouch on the hip, comes back
         // with a fresh one, seats it and returns. Every waypoint is a live point, so it works on the move.
-        var w0 = props[0], nn = w0.up, seat = w0.magB, mlen = 0.115, kq = 0, magHeld = true, hp;
+        var w0 = props[0], nn = w0.up, seat = w0.magB, mlen = kit.both ? 0.075 : 0.115, kq = 0, magHeld = true, hp;
         var bk0 = thing(ch, w0.kind).back; if (bk0 && !(S.ammo[0] > 0)) seat = [seat[0] + w0.dir[0] * bk0, seat[1] + w0.dir[1] * bk0, seat[2] + w0.dir[2] * bk0];      // an empty launcher is loaded at its mouth
         var pouch = [root[0] + 0.10 * u[0] + 0.12 * f[0], root[1] + 0.10 * u[1] + 0.12 * f[1], root[2] - 0.16];
         var below = [seat[0] - 0.07 * nn[0], seat[1] - 0.07 * nn[1], seat[2]];
@@ -1888,6 +1928,7 @@
       for (var s = 0; s < 2; s++) {
         var side = s === 0 ? 1 : -1;
         var sh = add(chest, mul(u, -0.04)); sh[0] -= side * swing * T.shoulderW; sh[2] = chest[2] + side * T.shoulderW;
+        if (RC && kit && !kit.melee) { var gv = props.length > 1 ? 0.25 * S.kick[s].x : (s ? 0.15 : kit.both ? 0.25 : 0.6) * S.kick[0].x; sh[0] += gv * f[0]; sh[1] += gv * f[1]; }      // (and the shoulder goes back with the butt)
         // nothing in the hand: the arm swings against the leg on its own side
         var th = -st.arm * (0.42 + 0.45 * gp.run) * gp.moving * S.legs[s].fwd + lean * 0.3 + 0.9 * S.airB - 0.6 * B.prep - 0.6 * FL * S.flinchDir;
         var el = 0.22 + 1.25 * gp.run + 0.35 * Math.max(0, th) + 0.3 * S.crouch + 0.4 * S.airB + 0.6 * Math.abs(FL);
@@ -1940,10 +1981,10 @@
       var gz = W * 0.6 * (ch.human ? eh : e) * (1 - gA) + 0.3 * B.idle * idleNoise(S.t, B.P, 5.0);
       /* The head: it goes round with the aim, not with the shoulders' swing (a sixth of that is left in it), and looks
          where the person looks. pose.gaze is the way the face points, pose.look where the eyes do. */
-      var LK = null, hyw = tws - bt, hpt = gz, eyw = tws - bt, ept = gz;
+      var LK = null, ty = tws - bt - (RC ? 0.85 * RC.t.x : 0), hyw = ty, hpt = gz, eyw = ty, ept = gz;
       if (ch.human && B.om != null) {
         LK = lookTick(S, ch, inp, st, dt, { run: gp.run, moving: gp.moving, om: S.om, free: (1 - eh * S.aimK) * (1 - gA) * (an ? 0.3 : 1), from: head, target: inp.look ? B.toL(inp.look) : null });
-        hyw = tws - bt - 0.84 * tg + LK.head[0].x; hpt = gz + LK.head[1].x + 0.05 * hb.chin + W0.chin; eyw = tws - bt - tg + LK.eye[0]; ept = gz + LK.eye[1];
+        hyw = ty - 0.84 * tg + LK.head[0].x; hpt = gz + LK.head[1].x + 0.05 * hb.chin + W0.chin; eyw = ty - tg + LK.eye[0]; ept = gz + LK.eye[1];
       }
       pose.chest = chest; pose.head = head; pose.gaze = twd([Math.cos(hpt), Math.sin(hpt), 0], hyw); pose.look = twd([Math.cos(ept), Math.sin(ept), 0], eyw); pose.hside = twd([0, 0, 1], hyw);
       pose.arms = arms; pose.props = props; pose.u = u; pose.f = twd(f, tws); pose.side = twd([0, 0, 1], tws);
@@ -3359,7 +3400,7 @@
   var api;                                       // what this file hands out: fall.js adds itself to it
   // st.ease (0..1): how much of the breaks in a part's speed is taken out at the end (js/ease.js)
   function step(S, ch, inp, st, env, dt) {
-    S.now = (S.now || 0) + dt; if (S.raw) { S.pose = S.raw; S.raw = null; }
+    S.now = (S.now || 0) + dt; if (S.raw) { S.pose = S.raw; S.raw = null; } if (S.recoil && S.mode !== 'ground') S.recoil = null;
     var ev0 = S.events.length, p = move(S, ch, inp, st, env, dt);
     if (st.ease > 0 && api.soften && !S.inner) { S.raw = S.pose; p = S.pose = api.soften(S, ch, dt, st.ease, ev0); }
     return p;

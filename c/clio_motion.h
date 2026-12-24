@@ -74,7 +74,7 @@ enum { CM_PART_HIP, CM_PART_BACK, CM_PART_SHOULDER, CM_PART_HEAD, CM_PART_ELBOW,
 #define CM_MAX_THINGS 64                       /* things that lie about, as far as one body looks out for them */
 enum { CM_MOUNT_HELD, CM_MOUNT_FIXED, CM_MOUNT_TURRET, CM_MOUNT_JAW };
 /* the last three kits are for people who are not soldiers (and only for them): nothing in the hands, a case, a case on wheels */
-enum { CM_KIT_NONE, CM_KIT_RIFLE, CM_KIT_PISTOLS, CM_KIT_SWORD, CM_KIT_HANDS, CM_KIT_CASE, CM_KIT_TROLLEY, CM_KIT_CHAINGUN, CM_KIT_CHAINGUNS, CM_KIT_SHOTGUN, CM_KIT_RPG, CM_KIT_FLAMER };      /* any body that bears arms carries any weapon */
+enum { CM_KIT_NONE, CM_KIT_RIFLE, CM_KIT_PISTOLS, CM_KIT_SWORD, CM_KIT_HANDS, CM_KIT_CASE, CM_KIT_TROLLEY, CM_KIT_CHAINGUN, CM_KIT_CHAINGUNS, CM_KIT_SHOTGUN, CM_KIT_RPG, CM_KIT_FLAMER, CM_KIT_PISTOL };      /* any body that bears arms carries any weapon */
 enum { CM_PROP_RIFLE, CM_PROP_PISTOL, CM_PROP_SWORD, CM_PROP_SHIELD, CM_PROP_CASE, CM_PROP_TROLLEY, CM_PROP_CHAINGUN, CM_PROP_SIDEGUN, CM_PROP_SHOTGUN, CM_PROP_LAUNCHER, CM_PROP_FLAMER };
 enum { CM_ACT_NONE, CM_ACT_RELOAD, CM_ACT_THROW, CM_ACT_PICKUP, CM_ACT_PUTDOWN, CM_ACT_PUNCH, CM_ACT_SWING, CM_ACT_BITE, CM_ACT_PINCH, CM_ACT_STING, CM_ACT_GRAB, CM_ACT_TAKE, CM_ACT_PLACE };
 enum { CM_ITEM_NONE, CM_ITEM_MUSHROOM, CM_ITEM_TEACUP, CM_ITEM_BOOK, CM_ITEM_APPLE };      /* small things taken in one hand */
@@ -408,6 +408,10 @@ typedef struct cm_state {
   /* a person's manner (cm_set_manner); what is carried, as it is felt; how fast the squat is going */
   cm_manner manner; double crouch_v;
   struct { int on; cm_spring m, x, z; double hands, q, lean, side; int held, moved; double at[3], hd, v[3], yv, a[3], ya, o[3], d[3], r[2], e[2]; } load;
+  /* a shot, as it goes through him, and how he stands to it (js/core.js, standTo): the hips forward and to the right (b, s, m); the trunk forward and to
+     the right, the head (l, t, n, rad); how much he stands to it and his feet for it (q, w); the mean push (f, N), how much of it he has met (c); how
+     long it has been going on and since the last shot; how much this gun asks for, whether it is at the hip, since when it is not used; where it takes hold */
+  struct { int on, hip; cm_spring b, s, l, t, n, q, w; double f, c, age, last, hard, late, ly, lz; } recoil;
   int has_local; struct { double root[3]; int n; cm_prop_pose prop[2]; int carry; double crate[3]; } local;      /* where his things were at the last step, in his own frame */
   double crate_mass;
   struct cm_eased *eased;                      /* cm_give_ease: room for cm_style.ease */
@@ -615,7 +619,7 @@ __asm__(".symver exp,exp@GLIBC_2.17"); __asm__(".symver pow,pow@GLIBC_2.17"); __
 __asm__(".symver log,log@GLIBC_2.17");
 #  endif
 #endif
-#define CM_VERSION "0.40.0"
+#define CM_VERSION "0.41.0"
 #define CM_NIN 82                                  /* how many numbers the inputs are */
 #define CM_NIN2 92                                 /* with the ones that came after 0.29 (cm_input_from_numbers_n) */
 #define CM_NIN3 94                                 /* and with the ones that came with 0.31: 92 dive (metres under the surface)  93 dart */

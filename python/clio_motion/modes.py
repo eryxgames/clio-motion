@@ -751,6 +751,8 @@ def step(S, ch, inp, st, terrain, dt, mount=None, water=None):
     if S.raw is not None:
         S.pose, S.raw = S.raw, None
     S.now += dt
+    if S.recoil and S.mode != "ground":
+        S.recoil = None
     ev0 = len(S.events)
     pose = step_it(S, ch, inp, st, terrain, dt, mount, water)
     ease = st.get("ease") or 0

@@ -190,7 +190,7 @@
     var DEEDS = { impact: ['blow', 5], hit: ['blow', 5], strike: ['blow', 3], fall: ['flop', 6], drop: ['blow', 3], punch: ['whoosh', -9], throw: ['whoosh', -10], knock: ['blow', 5], jump: ['swing', -12], grab: ['pat', -12], take: ['pat', -12], grip: ['pat', -14], fetched: ['clatter', -13], slip: ['whoosh', -13], place: ['knock', -8], putdown: ['knock', -8], splash: ['splash', 2] };
     // guns: m/s, mm, kg, how many times as long as it is thick, seconds that are heard; and how loud against a step (far less than in life, or no step could be heard)
     var GUNS = { rifle: [900, 5.7, 0.004, 4, 0.5], pistol: [300, 11.4, 0.0149, 1.5, 0.4], shotgun: [400, 18.5, 0.032, 1.2, 0.7], chaingun: [840, 7.8, 0.0095, 4, 0.35], launcher: [120, 60, 1.6, 4, 0.9] };
-    var SHOTS = { rifle: ['rifle', 8], pistols: ['pistol', 7], shotgun: ['shotgun', 11], chaingun: ['chaingun', 6], chainguns: ['chaingun', 6], rpg: ['launcher', 12] };
+    var SHOTS = { rifle: ['rifle', 8], pistols: ['pistol', 7], pistol: ['pistol', 7], shotgun: ['shotgun', 11], chaingun: ['chaingun', 6], chainguns: ['chaingun', 6], rpg: ['launcher', 12] };
     var MANY = 6, TIMES = [0.1, 0.14, 0.2, 0.28, 0.4, 0.56, 0.8, 1.1, 1.6, 2.2, 3.1];
 
     function make(o) {

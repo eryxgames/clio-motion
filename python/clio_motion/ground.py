@@ -118,6 +118,7 @@ class State:
         self.manner = None                                  # how somebody goes about walking (weight.manner)
         self.load = None                                    # what he carries, as it is felt; where it was at the last step
         self.had = None
+        self.recoil = None                                  # a shot, as it goes through him, and how he stands to it (weight.py)
         self.now = 0.0                                      # how long it has been stepped
         self.eased = None                                   # easing (eased.py), and the pose as the rules have it
         self.raw = None
@@ -425,7 +426,7 @@ def step_ground(S, ch, inp, st, terrain_w, dt, upper=None):
         S.flinch.v += 16 * hm
         S.flinch_dir = -1 if hf < 0 else 1
         S.events.append({"type": "hit"})
-    cr_t, cr_w = max(clamp(inp.get("crouch") or 0, 0, 1), S.act_crouch or 0), 28 / Tn0
+    cr_t, cr_w = max(clamp(inp.get("crouch") or 0, 0, 1), S.act_crouch or 0, 0.24 * S.recoil.q.x if S.recoil else 0), 28 / Tn0
     S.crouch_v += (cr_w * cr_w * (cr_t - S.crouch) - 2 * cr_w * S.crouch_v) * dt
     S.crouch = max(S.crouch + S.crouch_v * dt, 0)
     W = S.manner or weight.PLAIN
@@ -711,13 +712,17 @@ def step_ground(S, ch, inp, st, terrain_w, dt, upper=None):
     fight = ch.get("fight")
     S.stance.step(1 if standing and fight and S.guard.x > 0.5 else 0, 14, 1, dt)
     stK = clamp(S.stance.x, 0, 1) if fight else 0
+    RC = weight.stand_to(S, ch, inp, st, dt, standing) if (st.get("weight") or 0) > 0 and ch.get("human") else None
+    if RC is None:
+        S.recoil = None
+    stR = RC.w.x * (1 - stK) * L / 0.92 if RC else 0
 
     def rest_of(k):
         r0 = cl[k]["rest"]
         if stK > 0:
             so = fight["stance"][k]
             return [r0[0] + stK * so[0], r0[1] + stK * so[1]]
-        return [r0[0] + people.EASY * max(S.tall, 0) * (1 - gp["moving"]), r0[1]] if human else r0
+        return [r0[0] + people.EASY * max(S.tall, 0) * (1 - gp["moving"]) + stR * (0.17 if k else -0.20), r0[1] + stR * (-1 if k else 1) * (0.04 + 0.05 * (RC.hip if RC else 0))] if human else r0
 
     # feet are remembered in the world: find where each one is in the body's frame this step
     for lg in S.legs:
@@ -1072,7 +1077,7 @@ def step_ground(S, ch, inp, st, terrain_w, dt, upper=None):
     # idle: slow weight shifts; the planted feet stay put, so the knees and hips do the work
     idle = (1 - gp["moving"]) * (0 if J else 1) * (1 - (st.get("still") or 0))      # still: no life in a standing body
     P = idle_period(L)
-    ix = 0.012 * L * idle * idle_noise(S.t, P, 1.0) - (S.act_back or 0)
+    ix = 0.012 * L * idle * idle_noise(S.t, P, 1.0) - (S.act_back or 0) + (RC.b.x if RC else 0)
     iy = -0.008 * L * idle * (1 + idle_noise(S.t, P, 3.0))
     if S.act_rise and cl[0].get("foot"):                   # up on the toes
         iy += S.act_rise * cl[0]["foot"]["fb"] * math.sin(TIPTOE)
@@ -1088,7 +1093,7 @@ def step_ground(S, ch, inp, st, terrain_w, dt, upper=None):
             W0.t = 0.0
     if human:
         S.rest.x.step(life * S.rest.side if standing and not J and not S.act and not S.carry and S.guard.x < 0.05 and dx > 0 else 0, 3.2 if standing else 12, 1, dt)
-        sway += 0.052 * L * S.rest.x.x
+        sway += 0.052 * L * S.rest.x.x + (RC.s.x if RC else 0)
     # lean into a turn, from the feet up, by the angle that balances the sideways pull
     S.bank.step(clamp(math.atan(S.v * S.om / G) * st["lean"], -0.4, 0.4), 30 / Tn0, 1, dt)
     S.side.step(0, 26 / Tn0, 0.7, dt)
@@ -1123,6 +1128,8 @@ def step_ground(S, ch, inp, st, terrain_w, dt, upper=None):
         hk = gp["moving"] * (1 + 0.2 * hb[people.HIPS]) * (1 - 0.5 * S.wade)
         hy = lerp(0.080, 0.125, gp["run"]) * W["turn"] * (1 - 0.35 * min(LQ, 1)) * hk * dx * math.cos(TAU * (ps_r - lerp(1, 0.6, gp["run"])))
         hr = lerp(0.055, 0.080, gp["run"]) * W["hips"] * ch["sway"] * hk * math.cos(TAU * (ps_r - lerp(0.22, 0.13, gp["run"]))) + 0.055 * S.rest.x.x
+        if RC:
+            hy -= 0.22 * RC.w.x                             # (the hips turned to the foot that is behind)
     hips, ankles, foot_yaw, need = [], [], [], 0.0
     for i in range(n):
         lg = S.legs[i]
@@ -1291,7 +1298,7 @@ def step_ground(S, ch, inp, st, terrain_w, dt, upper=None):
              "human": {"dx": dx, "psi": frac(S.phase + phases[0])} if human else None, "om": S.om,
              "drift": [mvl[0] + S.kv[0] * hc + S.kv[1] * hs, mvl[1] - S.kv[0] * hs + S.kv[1] * hc],
              "prep": clamp(-S.hop.x / (0.22 * h), 0, 1) if J and J.stage in ("prep", "push") else 0,
-             "leanBase": ((0.03 + 0.05 * min(gp["Fr"], 2) + 0.09 * gp["run"]) * st["lean"] * dx + acc_lean * dx + 0.42 * S.crouch) - 0.8 * S.hop.x / h - 0.06 * S.air_b + (0.03 * hb[people.LEAN] + 0.015 * vn[7] - 0.045 * gp["run"] * dx + W["lean"] * (1 - 0.5 * gp["run"]) + (LD.lean if LD else 0) if human else 0)}
+             "leanBase": ((0.03 + 0.05 * min(gp["Fr"], 2) + 0.09 * gp["run"]) * st["lean"] * dx + acc_lean * dx + 0.42 * S.crouch) - 0.8 * S.hop.x / h - 0.06 * S.air_b + (0.03 * hb[people.LEAN] + 0.015 * vn[7] - 0.045 * gp["run"] * dx + W["lean"] * (1 - 0.5 * gp["run"]) + (LD.lean if LD else 0) + ((0.02 if RC.hip else 0.08) * RC.q.x if RC else 0) if human else 0)}
         S.local = upper(S, ch, inp, st, dt, legs, B)
         S.local["heading"] = S.h
         if human:
