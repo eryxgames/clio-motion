@@ -9,6 +9,7 @@
 
 #include <godot_cpp/classes/ref_counted.hpp>
 #include <godot_cpp/classes/skeleton3d.hpp>
+#include <godot_cpp/variant/array.hpp>
 #include <godot_cpp/variant/packed_float64_array.hpp>
 #include <godot_cpp/variant/packed_int32_array.hpp>
 #include <godot_cpp/variant/string.hpp>
@@ -23,6 +24,9 @@ class ClioMotionBody : public RefCounted {
 	GDCLASS(ClioMotionBody, RefCounted)
 
 	void *mem = nullptr;
+	void *falls_room = nullptr, *wings_room = nullptr;      // made when falls or wings are first asked for
+	std::vector<double> things, wet;
+	double up_after = 1.2, steady = 1.0;
 	std::vector<double> grid;            // a ground given as a grid: the library does not copy it
 	std::vector<int> bone_of;            // the skeleton's bone for each joint of the rig
 	String mapped_rig;
@@ -31,6 +35,8 @@ class ClioMotionBody : public RefCounted {
 	Ref<ClioMotionBody> mount;
 
 	bool map_bones(Skeleton3D *skeleton, int joints);
+	void need_falls();
+	void release();
 
 protected:
 	static void _bind_methods();
@@ -68,6 +74,7 @@ public:
 	void hit(const Vector3 &impulse);
 	void die(const Vector3 &impulse);
 	void bite();
+	void set_height(double metres);
 	void take(const Vector3 &at, int item, int hand);
 	void put(const Vector3 &at);
 	void dive(double metres);
@@ -77,6 +84,22 @@ public:
 	void look_anywhere();
 	bool call_mode(int call, const PackedFloat64Array &args);
 	bool ride(const Ref<ClioMotionBody> &mount_body);
+
+	// people: knocked down by a force and up again, over what lies about, on wings
+	int knock(const Vector3 &push, int where, bool knocked_out);
+	bool get_up();
+	void minds(double heed, double how_steady, double get_up_after);
+	void add_thing(const Vector3 &at, const Vector3 &size, double yaw);
+	void clear_things();
+	void add_slippery(const Vector3 &at, double radius, double hold);
+	void clear_slippery();
+	void build(double chest_front, double chest_side, double hip_side, double forearm, double shoulders);
+	int dropped() const;
+	PackedFloat64Array happened() const;
+	bool wear(int wings, double span);
+	bool take_off();
+	bool come_down();
+	Array wing(int side);
 
 	bool step(double seconds);
 

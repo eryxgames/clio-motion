@@ -12,6 +12,8 @@
 # ground     bodies cross hills given to the library as a grid of heights: no part under the ground, feet on it
 # colliders  the body's solid parts as capsule shapes on the bones (for cloth, spring bones, hits): where the
 #            engine has them against where the pose has the parts
+# falls      people pushed over from all sides: which way they go, no joint in the ground, up again; a box to trip over
+# flight     a person on wings: off the ground, round and down again, with his wings as a mesh
 extends Node3D
 
 const HZ := 60.0
@@ -332,6 +334,100 @@ func scene_colliders() -> void:
 	clear([s])
 
 
+# ---------------------------------------------------------------- falls
+const FALLEN := 7
+const EV_TRIP := 35
+
+func scene_falls() -> void:
+	var bodies: Array = []
+	for i in 8:
+		var b := make("person" if i % 2 == 0 else "soldier", Vector3(4.0 * (i - 3.5), 0.0, 0.0))
+		if b.is_empty():
+			ok(false, "falls: no body")
+			return
+		(b["body"] as ClioMotionBody).minds(0.0, 1.0, 0.5)
+		bodies.append(b)
+	var from: Array = []
+	var went := 0
+	var fell := 0
+	var up := 0
+	var low := 9.0
+	var worst := 0.0
+	for f in int(9.0 * HZ):
+		for i in bodies.size():
+			var body: ClioMotionBody = bodies[i]["body"]
+			var push := Vector3(300.0 * sin(TAU * i / 8.0), 0.0, 300.0 * cos(TAU * i / 8.0))
+			if f == 60:
+				from.append(body.get_position())
+				fell += 1 if body.knock(push) == 4 else 0
+			body.step(1.0 / HZ)
+			if f == 170 and (body.get_position() - from[i]).dot(push) > 0.0:
+				went += 1
+			if f % 20 == 0:
+				body.pose(bodies[i]["skeleton"])
+				worst = maxf(worst, bones_off(bodies[i]))
+				if body.get_mode() == FALLEN:
+					for j in body.joint_count():
+						if body.joint_name(j) != "Carry":
+							low = minf(low, body.joint_position(j).y)
+	for b in bodies:
+		up += 1 if (b["body"] as ClioMotionBody).get_mode() == 0 else 0
+	ok(worst < 1e-3, "falls: Godot's bones on the library's joints within %.3f mm, lying down too" % (worst * 1000.0))
+	ok(fell == 8 and went == 8, "falls: %d of 8 go down, %d the way they were pushed" % [fell, went])
+	ok(low > -0.01, "falls: the lowest joint is %.0f mm over the ground" % (low * 1000.0))
+	ok(up == 8, "falls: %d of 8 are on their feet again" % up)
+	clear(bodies)
+	var w := ClioMotionBody.new()
+	w.setup("person")
+	w.minds(0.0, 1.0, 0.5)
+	w.add_thing(Vector3(0.0, 0.0, 3.0), Vector3(1.6, 0.2, 0.2))
+	w.set_speed(3.0)
+	var trips := 0
+	for f in int(4.0 * HZ):
+		w.step(1.0 / HZ)
+		trips += w.events()[EV_TRIP]
+	ok(trips > 0, "falls: over a box he does not see he trips")
+
+
+# ---------------------------------------------------------------- flight
+func scene_flight() -> void:
+	var b := make("person")
+	if b.is_empty():
+		ok(false, "flight: no body")
+		return
+	var body: ClioMotionBody = b["body"]
+	body.wear(3)
+	body.step(1.0 / HZ)
+	ok(body.take_off(), "flight: he takes off")
+	body.set_speed(5.0)
+	body.set_height(2.5)
+	var top := 0.0
+	var worst := 0.0
+	var corners := 0
+	for f in int(8.0 * HZ):
+		body.set_steer(0.6 if f > 200 else 0.0)
+		body.step(1.0 / HZ)
+		top = maxf(top, body.get_position().y)
+		if f % 40 == 0:
+			body.pose(b["skeleton"])
+			worst = maxf(worst, bones_off(b))
+			for side in 2:
+				var mesh := ArrayMesh.new()
+				mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, body.wing(side))
+				corners = mesh.surface_get_array_len(0)
+				if mesh.get_aabb().size.length() > 12.0:
+					worst = 9.0
+	ok(top > 2.0 and corners > 100, "flight: he is %.1f m up, on wings of %d corners" % [top, corners])
+	ok(worst < 1e-3, "flight: Godot's bones on the library's joints within %.3f mm" % (worst * 1000.0))
+	body.come_down()
+	body.set_speed(1.0)
+	body.set_steer(0.0)
+	for f in int(8.0 * HZ):
+		body.step(1.0 / HZ)
+	ok(body.get_mode() == 0, "flight: and walks on")
+	clear([b])
+
+
 # ---------------------------------------------------------------- run
 func look() -> void:
 	var cam := Camera3D.new()
@@ -367,6 +463,8 @@ func _ready() -> void:
 	scene_parade()
 	scene_aim()
 	await scene_colliders()
+	scene_falls()
+	scene_flight()
 	scene_ground(not headless)
 	print("scenes: all passed" if failed == 0 else "scenes: FAILED %d" % failed)
 	if headless:

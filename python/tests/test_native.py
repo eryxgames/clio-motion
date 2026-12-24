@@ -160,6 +160,85 @@ def replay(path):
     return n, wrong, worst, first
 
 
+def fallen(path):
+    """One recorded fall, trip, slip or flight (spec/falls; tools/falls.js says what its lines hold)."""
+    with open(path, encoding="utf-8") as f:
+        lines = f.read().split("\n")
+    head = lines[0].split()
+    hz, steps, every, at = int(head[3]), int(head[4]), int(head[5]), 2
+    g = [float(x) for x in lines[1].split()[1:]]
+    nw = int(g[0])
+    b, things, wet, style, seed, hull, bulk, minds = None, [], [], None, 0, False, None, None
+    while lines[at][0] in "shbtwn":
+        v = [float(x) for x in lines[at].split()[1:]]
+        k = lines[at][0]
+        if k == "s":
+            style, seed = dict(zip(("bounce", "stride", "arm", "lean", "step", "snap", "still", "life"), v)), int(v[8])
+        elif k == "h":
+            hull = True
+        elif k == "b":
+            bulk = v
+        elif k == "n":
+            minds = v
+        else:
+            (things if k == "t" else wet).append(v)
+        at += 1
+    b = native.Body(head[2], style)
+    b.life(style["life"], seed)
+    b.ground_waves([g[1 + 4 * k: 5 + 4 * k] for k in range(nw)], (g[2 + 4 * nw], g[3 + 4 * nw]) if g[1 + 4 * nw] else None)
+    if len(g) > 11 + 4 * nw and g[6 + 4 * nw]:
+        b.ground_steps(*g[7 + 4 * nw: 10 + 4 * nw], int(g[10 + 4 * nw]), g[11 + 4 * nw])
+    b.things(things)
+    b.slippery(wet)
+    if not hull:
+        b.surface(())
+    way = lambda w: (None, "sit", "knees")[int(w)]                                             # noqa: E731
+    wish = lambda a: {"to": a[1] if a[0] else None, "way": way(a[2]), "pace": a[3], "fetch": a[4] != 0}      # noqa: E731
+    if minds:
+        b.minds(minds[0], minds[1], None if minds[2] < 0 else minds[2], way(minds[3]), minds[4], minds[5] != 0)
+    if bulk:
+        b.build(*bulk)
+    b.reset()
+    inp, n, wrong, worst, first = (ctypes.c_double * native.NIN)(), 0, 0, 0.0, None
+    for i in range(steps):
+        while lines[at] and lines[at][0] in "ci" and int(lines[at].split()[1]) == i:
+            w = [float(x) for x in lines[at].split()[2:]]
+            if lines[at][0] == "i":
+                inp = (ctypes.c_double * native.NIN)(*w[:native.NIN])
+            elif w[0] == 20:
+                b.knock(w[1:4], ("chest", "head", "hips", "knees")[int(w[4])], None if w[8] < 0 else w[8], w[5] != 0, w[6], w[7], **wish(w[9:]))
+            elif w[0] == 21:
+                b.get_up(**wish(w[1:]))
+            elif w[0] == 22:
+                b.wear((None, "bat", "dragon", "feathers")[int(w[1])], w[2])
+            else:
+                b.call("take_off" if w[0] == 23 else "land")
+            at += 1
+        if b.step_numbers(1 / hz, inp) != 0:
+            return n, wrong + 1, worst, "step %d failed" % i
+        if i % every != every - 1:
+            continue
+        p = [float(x) for x in lines[at].split()[2:]]
+        at += 1
+        n += 1
+        e = max(abs(b.x - p[0]), abs(b.z - p[1]), abs(b.height - p[4]))
+        if b.mode != ("ground", "fall", "rise", "soar")[int(p[7])]:
+            wrong, first = wrong + 1, first or "step %d: mode %s" % (i, b.mode)
+        if lines[at] and lines[at][0] == "k":
+            w = lines[at].split()
+            at += 1
+            joints, want = numbers_of(b.joints(), b.moves())[0], [float(x) for x in w[3:]]
+            if b.rig() != w[1] or len(joints) != len(want):
+                wrong, first = wrong + 1, first or "step %d: rig %s" % (i, b.rig())
+            else:
+                e = max(e, max(abs(a - c) / (1 + abs(c)) for a, c in zip(joints, want)))
+        if not e <= TOL:
+            wrong, first = wrong + 1, first or "step %d: off by %.3g" % (i, e)
+        else:
+            worst = max(worst, e)
+    return n, wrong, worst, first
+
+
 def flat_ground(x, z):
     return 0.0
 
@@ -208,6 +287,26 @@ def main():
             wrong_runs += 1
             check(False, "%s: %d wrong; first: %s" % (os.path.basename(path), wrong, first))
     print("C library under Python: %d replays, %d skeletons, %d replays wrong, largest difference %.3g" % (runs, total, wrong_runs, worst))
+    runs = total = 0
+    worst = 0.0
+    for path in sorted(glob.glob(os.path.join(HERE, "..", "..", "spec", "falls", "*.txt"))):
+        n, wrong, w, first = fallen(path)
+        runs, total, worst = runs + 1, total + n, max(worst, w)
+        check(not wrong, "%s: %d wrong; first: %s" % (os.path.basename(path), wrong, first))
+    check(runs > 10, "the recorded falls were found (%d)" % runs)
+    print("falls and flights in the library under Python: %d replays, %d samples, largest difference %.3g" % (runs, total, worst))
+    # what happened, and a wing's corners
+    b = native.Body("person")
+    b.wear("bat", 4.0)
+    b.step(1 / 60, {"speed": 1.0})
+    w = b.wings()
+    check(w is not None and max(w["index"]) == len(w["color"]) // 3 - 1 and all(0 <= c <= 1 for c in w["color"]) and all(abs(c) < 10 for c in w["p"][0]), "a wing's corners, faces and colours")
+    check(b.knock((280, 0, 0)) == "falls" and b.knock((0, 0, 10)) is None, "a tackle floors him; one who falls is not knocked down again")
+    said = []
+    for _ in range(200):
+        b.step(1 / 60)
+        said += [(e["type"], e["part"], e["hard"]) for e in b.happened()]
+    check(sum(1 for t, _p, h in said if t == "thud" and h > 0) > 2 and b.mode == "fall" and b.still, "how hard each part met the ground is told; then he lies still")
     # 3. a model's corners and a skin, against the Python's; with and without a frame
     for name in ("soldier", "hyena", "octopus"):
         ch = cm.characters()[name]

@@ -5,6 +5,8 @@
 #include <godot_cpp/core/class_db.hpp>
 #include <godot_cpp/core/memory.hpp>
 #include <godot_cpp/variant/basis.hpp>
+#include <godot_cpp/variant/packed_color_array.hpp>
+#include <godot_cpp/variant/packed_vector3_array.hpp>
 #include <godot_cpp/variant/quaternion.hpp>
 
 #include <cstring>
@@ -23,10 +25,19 @@ static inline Vector3 to_godot(double x, double y, double z) { return Vector3(-z
 
 ClioMotionBody::ClioMotionBody() {}
 
-ClioMotionBody::~ClioMotionBody() {
-	if (mem) {
-		memfree(mem);
+void ClioMotionBody::release() {
+	for (void **room : { &mem, &falls_room, &wings_room }) {
+		if (*room) {
+			memfree(*room);
+			*room = nullptr;
+		}
 	}
+	things.clear();
+	wet.clear();
+}
+
+ClioMotionBody::~ClioMotionBody() {
+	release();
 }
 
 String ClioMotionBody::version() {
@@ -34,10 +45,7 @@ String ClioMotionBody::version() {
 }
 
 bool ClioMotionBody::setup(const String &character) {
-	if (mem) {
-		memfree(mem);
-		mem = nullptr;
-	}
+	release();
 	void *m = memalloc(cm_body_size());
 	if (cm_body_init(m, character.utf8().get_data(), nullptr) != 0) {
 		memfree(m);
@@ -127,6 +135,7 @@ void ClioMotionBody::jump(double part) { input[6] = part > 0 ? part : 1.0; }
 void ClioMotionBody::hit(const Vector3 &i) { input[7] = 1; input[8] = lib_x(i); input[9] = i.y; input[10] = lib_z(i); }
 void ClioMotionBody::die(const Vector3 &i) { input[78] = 2; input[79] = lib_x(i); input[80] = i.y; input[81] = lib_z(i); }
 void ClioMotionBody::bite() { input[55] = 1; }
+void ClioMotionBody::set_height(double metres) { input[74] = metres > 0 ? 1 : 0; input[75] = metres; }
 
 void ClioMotionBody::take(const Vector3 &at, int item, int hand) {
 	ERR_FAIL_NULL(mem);
@@ -172,8 +181,8 @@ void ClioMotionBody::dart() {
 // (the arguments in the library's own axes).
 bool ClioMotionBody::call_mode(int call, const PackedFloat64Array &args) {
 	ERR_FAIL_NULL_V(mem, false);
-	double a[6] = { 0 };
-	for (int i = 0; i < 6 && i < args.size(); i++) {
+	double a[16] = { 0 };
+	for (int i = 0; i < 16 && i < args.size(); i++) {
 		a[i] = args[i];
 	}
 	bool done = cm_body_call(mem, call, a) == 1;
@@ -190,6 +199,161 @@ bool ClioMotionBody::ride(const Ref<ClioMotionBody> &mount_body) {
 	}
 	mount = mount_body;                  // kept while ridden; each frame, step the mount first, then the rider
 	return true;
+}
+
+// People who fall need room for it (about a third of a megabyte), made the first time it is asked for.
+void ClioMotionBody::need_falls() {
+	if (!falls_room) {
+		falls_room = memalloc(cm_body_falls_size());
+		cm_body_give_falls(mem, falls_room);
+	}
+}
+
+// A push in newton-seconds: for a person of 75 kg some 60 a shove in a crowd, 120 a real one, 250 a tackle, 500 a car;
+// where it lands: 0 the chest, 1 the head, 2 the hips, 3 the knees.  0 nothing, 1 he sways, 2 steps, 3 staggers, 4 falls.
+int ClioMotionBody::knock(const Vector3 &push, int where, bool knocked_out) {
+	ERR_FAIL_NULL_V(mem, 0);
+	need_falls();
+	const double a[13] = { lib_x(push), push.y, lib_z(push), double(where), knocked_out ? 1.0 : 0.0, 0, steady, up_after, 0, 0, 0, 1, 1 };
+	int r = cm_body_call(mem, 20, a);
+	return r > 0 ? r : 0;
+}
+
+bool ClioMotionBody::get_up() {
+	ERR_FAIL_NULL_V(mem, false);
+	const double a[5] = { 0, 0, 0, 1, 1 };
+	return cm_body_call(mem, 21, a) > 0;
+}
+
+// heed: how often he sees what lies there, and how careful he is where it is slippery (0..1); how steady: 1 as people
+// are; get_up_after: seconds he lies still before he gets up again (below 0: he stays down).
+void ClioMotionBody::minds(double heed, double how_steady, double get_up_after) {
+	ERR_FAIL_NULL(mem);
+	steady = how_steady;
+	up_after = get_up_after;
+	cm_body_minds(mem, heed, how_steady, get_up_after, 0, 1.0, 1);
+}
+
+// A box that lies about: its middle (its height is the ground's there), its size as a BoxShape3D has it, its yaw.
+void ClioMotionBody::add_thing(const Vector3 &at, const Vector3 &size, double yaw) {
+	ERR_FAIL_NULL(mem);
+	need_falls();
+	const double t[6] = { lib_x(at), lib_z(at), size.z, size.y, size.x, -yaw };
+	things.insert(things.end(), t, t + 6);
+	cm_body_things(mem, int(things.size() / 6), things.data());
+}
+
+void ClioMotionBody::clear_things() {
+	ERR_FAIL_NULL(mem);
+	things.clear();
+	cm_body_things(mem, 0, nullptr);
+}
+
+// A round place where the floor holds less: 0.25 wet tiles, 0.12 oil, 0.05 ice (it is 0.7 elsewhere).
+void ClioMotionBody::add_slippery(const Vector3 &at, double radius, double hold) {
+	ERR_FAIL_NULL(mem);
+	need_falls();
+	const double w[4] = { lib_x(at), lib_z(at), radius, hold };
+	wet.insert(wet.end(), w, w + 4);
+	cm_body_floor(mem, int(wet.size() / 4), wet.data());
+}
+
+void ClioMotionBody::clear_slippery() {
+	ERR_FAIL_NULL(mem);
+	wet.clear();
+	cm_body_floor(mem, 0, nullptr);
+}
+
+// A model thicker than the stand-in: how far its chest reaches to the front and to the sides, its hips to the side, how
+// thick a forearm is, how high the shoulders stand (metres): how it holds things.
+void ClioMotionBody::build(double chest_front, double chest_side, double hip_side, double forearm, double shoulders) {
+	ERR_FAIL_NULL(mem);
+	const double b[5] = { chest_front, chest_side, hip_side, forearm, shoulders };
+	cm_body_bulk(mem, b);
+}
+
+int ClioMotionBody::dropped() const {
+	ERR_FAIL_NULL_V(mem, 0);
+	return cm_body_lost(mem);
+}
+
+// What happened in the last step, eleven numbers for each: the event (as events() counts them, plus one), leg, part of the
+// body, kind, how hard (m/s), share of the weight, over, the place (x, y, z, Godot's), last.  For sound and dust.
+PackedFloat64Array ClioMotionBody::happened() const {
+	PackedFloat64Array out;
+	ERR_FAIL_NULL_V(mem, out);
+	double e[11 * CM_MAX_EVENTS];
+	int n = cm_body_happened(mem, e, CM_MAX_EVENTS);
+	out.resize(11 * n);
+	for (int i = 0; i < n; i++) {
+		const double *q = e + 11 * i;
+		Vector3 p = to_godot(q[7], q[8], q[9]);
+		for (int k = 0; k < 11; k++) {
+			out[11 * i + k] = k == 7 ? p.x : k == 8 ? p.y : k == 9 ? p.z : q[k];
+		}
+	}
+	return out;
+}
+
+// Wings for a person, or in place of the dragon's own: 0 none, 1 a bat's, 2 a dragon's, 3 feathers; span in metres (0: as fits).
+bool ClioMotionBody::wear(int wings, double span) {
+	ERR_FAIL_NULL_V(mem, false);
+	if (!wings_room) {
+		wings_room = memalloc(cm_body_wings_size());
+		cm_body_give_wings(mem, wings_room);
+	}
+	const double a[2] = { double(wings), span };
+	return cm_body_call(mem, 22, a) == 1;
+}
+
+bool ClioMotionBody::take_off() {
+	ERR_FAIL_NULL_V(mem, false);
+	return cm_body_call(mem, 23, nullptr) == 1;
+}
+
+bool ClioMotionBody::come_down() {
+	ERR_FAIL_NULL_V(mem, false);
+	return cm_body_call(mem, 24, nullptr) == 1;
+}
+
+// A wing (0 the right, 1 the left) as it is now, for ArrayMesh.add_surface_from_arrays; empty if none is worn.  Its
+// colours are the corners' (vertex_color_use_as_albedo), and it is seen from both sides (cull_mode disabled).
+Array ClioMotionBody::wing(int side) {
+	Array out;
+	ERR_FAIL_NULL_V(mem, out);
+	int c[4];
+	if (!cm_body_wing_counts(mem, c)) {
+		return out;
+	}
+	static const double frame[12] = { 0, 0, -1, 0, 1, 0, 1, 0, 0, 0, 0, 0 };      // the library's axes to Godot's
+	const size_t many = size_t(c[0]) * 3;
+	std::vector<float> p(many), n(many), rgb(many);
+	std::vector<int> ix;
+	ix.resize(size_t(c[1]));
+	cm_body_wing_look(mem, ix.data(), rgb.data());
+	cm_body_wing(mem, side, frame, p.data(), n.data(), nullptr);
+	PackedVector3Array vertices, normals;
+	PackedColorArray colors;
+	PackedInt32Array index;
+	vertices.resize(c[0]);
+	normals.resize(c[0]);
+	colors.resize(c[0]);
+	index.resize(c[1]);
+	for (int i = 0; i < c[0]; i++) {
+		const size_t k = size_t(i) * 3;
+		vertices[i] = Vector3(p[k], p[k + 1], p[k + 2]);
+		normals[i] = Vector3(n[k], n[k + 1], n[k + 2]);
+		colors[i] = Color(rgb[k], rgb[k + 1], rgb[k + 2]).linear_to_srgb();
+	}
+	for (int i = 0; i < c[1]; i++) {
+		index[i] = ix[size_t(i)];
+	}
+	out.resize(13);                      // Mesh.ARRAY_MAX
+	out[0] = vertices;                   // ARRAY_VERTEX, ARRAY_NORMAL, ARRAY_COLOR, ARRAY_INDEX
+	out[1] = normals;
+	out[3] = colors;
+	out[12] = index;
+	return out;
 }
 
 bool ClioMotionBody::step(double seconds) {
@@ -399,6 +563,21 @@ void ClioMotionBody::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("look_anywhere"), &ClioMotionBody::look_anywhere);
 	ClassDB::bind_method(D_METHOD("call_mode", "call", "args"), &ClioMotionBody::call_mode, DEFVAL(PackedFloat64Array()));
 	ClassDB::bind_method(D_METHOD("ride", "mount_body"), &ClioMotionBody::ride);
+	ClassDB::bind_method(D_METHOD("set_height", "metres"), &ClioMotionBody::set_height);
+	ClassDB::bind_method(D_METHOD("knock", "push", "where", "knocked_out"), &ClioMotionBody::knock, DEFVAL(0), DEFVAL(false));
+	ClassDB::bind_method(D_METHOD("get_up"), &ClioMotionBody::get_up);
+	ClassDB::bind_method(D_METHOD("minds", "heed", "how_steady", "get_up_after"), &ClioMotionBody::minds, DEFVAL(1.0), DEFVAL(1.2));
+	ClassDB::bind_method(D_METHOD("add_thing", "at", "size", "yaw"), &ClioMotionBody::add_thing, DEFVAL(0.0));
+	ClassDB::bind_method(D_METHOD("clear_things"), &ClioMotionBody::clear_things);
+	ClassDB::bind_method(D_METHOD("add_slippery", "at", "radius", "hold"), &ClioMotionBody::add_slippery);
+	ClassDB::bind_method(D_METHOD("clear_slippery"), &ClioMotionBody::clear_slippery);
+	ClassDB::bind_method(D_METHOD("build", "chest_front", "chest_side", "hip_side", "forearm", "shoulders"), &ClioMotionBody::build, DEFVAL(0.0), DEFVAL(0.0), DEFVAL(0.0));
+	ClassDB::bind_method(D_METHOD("dropped"), &ClioMotionBody::dropped);
+	ClassDB::bind_method(D_METHOD("happened"), &ClioMotionBody::happened);
+	ClassDB::bind_method(D_METHOD("wear", "wings", "span"), &ClioMotionBody::wear, DEFVAL(0.0));
+	ClassDB::bind_method(D_METHOD("take_off"), &ClioMotionBody::take_off);
+	ClassDB::bind_method(D_METHOD("come_down"), &ClioMotionBody::come_down);
+	ClassDB::bind_method(D_METHOD("wing", "side"), &ClioMotionBody::wing);
 	ClassDB::bind_method(D_METHOD("step", "seconds"), &ClioMotionBody::step);
 	ClassDB::bind_method(D_METHOD("get_position"), &ClioMotionBody::get_position);
 	ClassDB::bind_method(D_METHOD("get_yaw"), &ClioMotionBody::get_yaw);

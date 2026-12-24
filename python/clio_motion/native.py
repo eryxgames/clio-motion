@@ -35,13 +35,19 @@ except ImportError:                     # pragma: no cover
 HERE = os.path.dirname(os.path.abspath(__file__))
 NAMES = {"win32": "clio_motion.dll", "darwin": "libclio_motion.dylib"}
 DIRS = []                               # more folders to look in (a program that fetches the library adds its own)
-NIN, NEV = 82, 29
+NIN, NEV = 82, 41
 EVENTS = ("hit", "jump", "land", "fire", "reload", "loaded", "throw", "grab", "putdown", "punch", "strike", "drop", "bite",
-          "pounce", "pinch", "sting", "ink", "grip", "top", "die", "mount", "dismount", "take", "place", "fall", "bump", "impact", "splash", "dart")
+          "pounce", "pinch", "sting", "ink", "grip", "top", "die", "mount", "dismount", "take", "place", "fall", "bump", "impact", "splash", "dart",
+          "knock", "thud", "rise", "set", "up", "fetched", "trip", "slip", "beat", "alight", "fold", "unfold")
 ITEMS = {"mushroom": 1, "teacup": 2, "book": 3, "apple": 4}
-MODES = ("ground", "ladder", "ragdoll", "swim", "fly", "ledge", "ride")
+MODES = ("ground", "ladder", "ragdoll", "swim", "fly", "ledge", "ride", "fall", "rise", "soar")
+PARTS = ("hip", "back", "shoulder", "head", "elbow", "hand", "knee", "foot", "gun")
+KNOCKED = (None, "sways", "steps", "staggers", "falls")
+_AT = {"chest": 0, "head": 1, "hips": 2, "knees": 3}
+_WAY = {None: 0, "": 0, "sit": 1, "knees": 2}
+WINGS = {None: 0, "bat": 1, "dragon": 2, "feathers": 3}
 CALLS = {"enter_swim": 1, "leave_swim": 2, "enter_fly": 3, "leave_fly": 4, "enter_ladder": 5, "leave_ladder": 6, "grab_ledge": 7,
-         "place": 8, "stand": 9, "dismount": 11}
+         "place": 8, "stand": 9, "dismount": 11, "take_off": 23, "land": 24}
 _KIT = {"rifle": 1, "pistols": 2, "sword": 3, "hands": 4, "case": 5, "trolley": 6, "chaingun": 7, "chainguns": 8, "shotgun": 9, "rpg": 10, "flamer": 11}
 _PUNCH = {"jab": 1, "cross": 2, "hook": 3}
 _SWING = {"slash": 1, "chop": 2, "thrust": 3}
@@ -69,7 +75,7 @@ def find_lib(env=None):
 
 
 def _declare(lib):
-    c, D, I, P = ctypes, ctypes.POINTER(ctypes.c_double), ctypes.POINTER(ctypes.c_int), ctypes.c_void_p
+    c, D, I, P, F = ctypes, ctypes.POINTER(ctypes.c_double), ctypes.POINTER(ctypes.c_int), ctypes.c_void_p, ctypes.POINTER(ctypes.c_float)
     for name, res, args in (
             ("cm_version", c.c_char_p, []), ("cm_body_size", c.c_int, []), ("cm_body_init", c.c_int, [P, c.c_char_p, D]),
             ("cm_body_ground_flat", None, [P]), ("cm_body_ground_waves", c.c_int, [P, c.c_int, D, c.c_int, c.c_double, c.c_double]),
@@ -85,7 +91,12 @@ def _declare(lib):
             ("cm_body_rig", c.c_char_p, [P]), ("cm_body_joints", c.c_int, [P, D]), ("cm_body_moves", c.c_int, [P, D]),
             ("cm_body_joint_name", c.c_char_p, [P, c.c_int]), ("cm_body_joint_parent", c.c_int, [P, c.c_int]),
             ("cm_body_rest", c.c_int, [P, D]), ("cm_body_capsules", c.c_int, [P, D]),
-            ("cm_body_points", c.c_int, [P, c.c_int, I, D, D, D]), ("cm_body_skin", c.c_int, [P, c.c_int, D, I, I, D, D, D])):
+            ("cm_body_points", c.c_int, [P, c.c_int, I, D, D, D]), ("cm_body_skin", c.c_int, [P, c.c_int, D, I, I, D, D, D]),
+            ("cm_body_falls_size", c.c_int, []), ("cm_body_give_falls", None, [P, P]), ("cm_body_wings_size", c.c_int, []), ("cm_body_give_wings", None, [P, P]),
+            ("cm_body_things", None, [P, c.c_int, D]), ("cm_body_floor", None, [P, c.c_int, D]),
+            ("cm_body_minds", None, [P, c.c_double, c.c_double, c.c_double, c.c_int, c.c_double, c.c_int]),
+            ("cm_body_hull", c.c_int, [P, c.c_int, D]), ("cm_body_bulk", None, [P, D]), ("cm_body_lost", c.c_int, [P]), ("cm_body_happened", c.c_int, [P, D, c.c_int]),
+            ("cm_body_wing_counts", c.c_int, [P, I]), ("cm_body_wing_look", None, [P, I, F]), ("cm_body_wing", c.c_int, [P, c.c_int, D, F, F, D])):
         f = getattr(lib, name)
         f.restype, f.argtypes = res, args
 
@@ -321,6 +332,8 @@ class Body:
         self._frame = (ctypes.c_double * 12)()
         self._nums = (ctypes.c_double * (16 * 56))()
         self._kept = []                                  # what the library points at, kept alive: a grid, a mount
+        self._falls = self._wings = None                 # room for falls and for wings, made when they are first asked for
+        self._sail = None
         self._out = {}
         self._fresh = False
 
@@ -421,8 +434,9 @@ class Body:
 
     def call(self, name, *args):
         """``enter_swim``, ``leave_swim``, ``enter_fly``, ``leave_fly``, ``enter_ladder`` (x, y0, spacing[, amp, freq,
-        phase]), ``leave_ladder``, ``grab_ledge`` (x, y, z), ``place`` (x, z, heading), ``stand``, ``dismount``."""
-        a = (ctypes.c_double * 6)(*(list(args) + [0.0] * 6)[:6])
+        phase]), ``leave_ladder``, ``grab_ledge`` (x, y, z), ``place`` (x, z, heading), ``stand``, ``dismount``; on wings that
+        are worn ``take_off`` and ``land``."""
+        a = (ctypes.c_double * 16)(*(list(args) + [0.0] * 16)[:16])
         self._fresh = False
         return self.lib.cm_body_call(self.ptr, CALLS[name] if isinstance(name, str) else int(name), a)
 
@@ -432,6 +446,91 @@ class Body:
         if ok:
             self._kept.append(other)
         return ok
+
+    # people: knocked down by a force and up again, over what lies about, on wings
+    def _need_falls(self):
+        if self._falls is None:
+            self._falls = ctypes.create_string_buffer(self.lib.cm_body_falls_size() + 16)
+            self.lib.cm_body_give_falls(self.ptr, ctypes.c_void_p((ctypes.addressof(self._falls) + 15) // 16 * 16))
+
+    @staticmethod
+    def _wish(to=None, way=None, pace=1.0, fetch=True):
+        return [0.0 if to is None else 1.0, to or 0.0, float(_WAY[way]), pace, 1.0 if fetch else 0.0]
+
+    def knock(self, push, at="chest", up=None, out=False, mass=0.0, steady=1.0, **rise):
+        """A push of so many newton-seconds ``(x, y, z)``: for a person of 75 kg some 60 a shove in a crowd, 120 a real one,
+        250 a tackle, 500 a car. ``at``: "chest", "head", "hips", "knees"; ``up``: he gets up again after lying still for so
+        many seconds; ``out``: knocked out. ``rise``: to (the heading he ends with), way ("sit", "knees"), pace, fetch.
+        Gives "sways", "steps", "staggers", "falls", or None."""
+        self._need_falls()
+        r = self.call(20, push[0], push[1], push[2], _AT[at], 1.0 if out else 0.0, mass, steady, -1.0 if up is None else up, *self._wish(**rise))
+        return KNOCKED[max(r, 0)]
+
+    def get_up(self, **rise):
+        """Up from the ground, if he lies there: "sit" or "knees" (the way he takes), or None."""
+        self._need_falls()
+        return (None, "sit", "knees")[max(self.call(21, *self._wish(**rise)), 0)]
+
+    def things(self, boxes=()):
+        """What lies about: ``(x, z, deep, high, wide, yaw)`` each (at most 64). What a person sees he steps over or on to,
+        what he does not see he trips over."""
+        self._need_falls()
+        self.lib.cm_body_things(self.ptr, len(boxes), (ctypes.c_double * max(1, 6 * len(boxes)))(*[c for b in boxes for c in b]))
+
+    def slippery(self, places=()):
+        """Places where the floor holds less: ``(x, z, radius, hold)`` each (at most 32); 0.25 wet tiles, 0.12 oil, 0.05 ice."""
+        self._need_falls()
+        self.lib.cm_body_floor(self.ptr, len(places), (ctypes.c_double * max(1, 4 * len(places)))(*[c for p in places for c in p]))
+
+    def minds(self, heed=0.0, steady=1.0, up=None, way=None, pace=1.0, fetch=True):
+        """How he goes about it: ``heed`` how often he sees a thing, and how careful he is on ice (0..1); ``steady`` 1 as people do."""
+        self.lib.cm_body_minds(self.ptr, heed, steady, -1.0 if up is None else up, _WAY[way], pace, 1 if fetch else 0)
+
+    def surface(self, points=None):
+        """What he lies on: ``(part, x, y, z, r)`` each (c/clio_motion.h: cm_hull_point); None: the stand-in's own."""
+        self._need_falls()
+        n = -1 if points is None else len(points)
+        return self.lib.cm_body_hull(self.ptr, n, (ctypes.c_double * max(1, 5 * n))(*[c for p in points or () for c in p]))
+
+    def build(self, front=None, wide=0.0, hip=0.0, arm=0.0, top=0.0):
+        """A model thicker than the stand-in: how far its chest reaches to the front and the sides, its hips, how thick a
+        forearm is, how high the shoulders stand (metres). It holds things accordingly. None: as the stand-in."""
+        self.lib.cm_body_bulk(self.ptr, None if front is None else (ctypes.c_double * 5)(front, wide, hip, arm, top))
+
+    dropped = property(lambda self: self.lib.cm_body_lost(self.ptr))
+
+    def happened(self):
+        """What happened in the last step: a dictionary each, with ``type``, ``pos`` and what else belongs to it (leg, part,
+        hard in m/s, share of the weight, over, last)."""
+        v = (ctypes.c_double * (11 * 32))()
+        n = self.lib.cm_body_happened(self.ptr, v, 32)
+        return [{"type": EVENTS[int(v[11 * i]) - 1], "leg": int(v[11 * i + 1]), "part": PARTS[int(v[11 * i + 2])], "kind": int(v[11 * i + 3]), "hard": v[11 * i + 4],
+                 "share": v[11 * i + 5], "over": v[11 * i + 6], "pos": v[11 * i + 7: 11 * i + 10], "last": v[11 * i + 10]} for i in range(n)]
+
+    def wear(self, kind=None, span=0.0):
+        """A pair of wings, "bat", "dragon" or "feathers" (None: off), ``span`` metres from tip to tip (0: as fits). ``call("take_off")``
+        and ``call("land")``; in the air ``speed``, ``steer`` and ``height`` as for any flier."""
+        if self._wings is None:
+            self._wings = ctypes.create_string_buffer(self.lib.cm_body_wings_size() + 16)
+            self.lib.cm_body_give_wings(self.ptr, ctypes.c_void_p((ctypes.addressof(self._wings) + 15) // 16 * 16))
+        self._sail = None
+        return self.call(22, WINGS[kind], span) == 1
+
+    def wings(self, frame=None):
+        """The wings as they are now, or None: ``{"index", "color", "p": (right, left), "n": (right, left), "fingers", "joints"}``,
+        corners and normals as arrays of floats, three to a corner (by ``frame`` as for ``points``)."""
+        c = (ctypes.c_int * 4)()
+        if self._wings is None or not self.lib.cm_body_wing_counts(self.ptr, c):
+            return None
+        n, m, F = c[0], c[1], ctypes.c_float
+        if self._sail is None or self._sail["many"] != (n, m):
+            ix, rgb = (ctypes.c_int * m)(), (F * (3 * n))()
+            self.lib.cm_body_wing_look(self.ptr, ix, rgb)
+            self._sail = {"many": (n, m), "index": list(ix), "color": array("f", rgb), "p": ((F * (3 * n))(), (F * (3 * n))()), "n": ((F * (3 * n))(), (F * (3 * n))()), "fingers": c[2],
+                          "joints": ((ctypes.c_double * 45)(), (ctypes.c_double * 45)())}
+        for side in (0, 1):
+            self.lib.cm_body_wing(self.ptr, side, self._framed(frame), self._sail["p"][side], self._sail["n"][side], self._sail["joints"][side])
+        return self._sail
 
     def _see(self):
         if not self._fresh:

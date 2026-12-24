@@ -5,7 +5,7 @@
     pip install bpy                                   (Blender as a Python module), or inside Blender:
     python tools/blender/test_scenes.py               blender --background --python tools/blender/test_scenes.py --
         --out DIR        where the .blend files (and pictures) go; left out, a temporary folder
-        --only a,b       some of: parade, aim, ground, cloth
+        --only a,b       some of: parade, aim, ground, cloth, falls, flight
         --render         a still of each scene (Cycles, on the processor)
 
 parade   Every character walks (swims, rolls) for 2.5 s.  Measured: how far Blender's bones are from the
@@ -17,6 +17,11 @@ ground   Bodies cross a mesh of hills; the library's ground is that mesh.  Measu
          mesh, how far they slide, and whether any part sinks in.
 cloth    A cape on a person: Blender's cloth, pinned at the shoulders, with the body as its collision body.
          Measured: how deep the cape gets into the body's solid parts, with the collision and without.
+
+falls    People pushed over from all sides, one over a log he does not see, one on ice: the C library's bodies
+         (passed over, with a word, if the library is not there).  Measured: bones against joints, how deep any
+         part gets into the ground, who goes down which way, who is on his feet again.
+flight   A person on wings takes off, flies round and comes down.  Measured: bones and wings.
 
 The .blend files have the motion as keys on the bones, so they play with nothing installed.  Exit code 1 if a
 measurement is out of bounds."""
@@ -55,7 +60,7 @@ def opt(name, default=None):
 
 
 OUT = opt("--out") or tempfile.mkdtemp(prefix="clio_scenes_")
-ONLY = (opt("--only") or "parade,aim,ground,cloth").split(",")
+ONLY = (opt("--only") or "parade,aim,ground,cloth,falls,flight").split(",")
 RENDER = "--render" in argv
 os.makedirs(OUT, exist_ok=True)
 FPS = 30
@@ -439,7 +444,95 @@ def scene_cloth():
     save("cloth", frames)
 
 
-SCENES = {"parade": scene_parade, "aim": scene_aim, "ground": scene_ground, "cloth": scene_cloth}
+def library():
+    from clio_motion import native
+    if native.load() is None:
+        print("      the C library is not here: " + native.status(), flush=True)
+        return False
+    return True
+
+
+def scene_falls():
+    if not library():
+        return
+    frames = int(10 * FPS)
+    fresh(frames)
+    floor()
+    n, who = 8, []
+    for i in range(n):
+        arm = rig("person" if i % 2 == 0 else "soldier")
+        who.append(L.Fast(arm, up=0.5, seed=i + 1, x=0.0, z=3.5 * (i - 3.5)))
+    log = mesh_object("Log", [(sx * 0.8, sy * 0.1, sz * 0.1) for sx in (-1, 1) for sy in (-1, 1) for sz in (-1, 1)],
+                      [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)], material("log", (0.30, 0.20, 0.12)))
+    log.location, log.rotation_euler = (-18.0, -3.0, 0.1), (0.0, 0.0, 0.15)
+    bpy.context.view_layer.update()
+    arm = rig("person")
+    trip = L.Fast(arm, up=0.5, seed=21, x=0.0, z=18.0)
+    trip.things([log])
+    arm = rig("person")
+    slip = L.Fast(arm, up=0.5, seed=22, x=0.0, z=-18.0)
+    slip.slippery([((18.0, -3.0, 0.0), 1.1, 0.05)])
+    pushes = [Vector((300 * math.sin(math.tau * i / n), -300 * math.cos(math.tau * i / n), 0.0)) for i in range(n)]
+    start, went, worst, where, deep, part, seen = [], 0, 0.0, "", 0.0, "", set()
+    for f in range(1, frames + 1):
+        for i, b in enumerate(who + [trip, slip]):
+            if f == 30 and i < n:
+                start.append(L.to_blender([b.body.x, 0.0, b.body.z]))
+                seen.add(b.knock(pushes[i]))
+            b.step({"speed": 0.0 if i < n else 3.0 if b is trip else 1.8, "armed": i % 2 == 1}, 1 / FPS)
+            b.apply(f)
+            if f == 85 and i < n and (L.to_blender([b.body.x, 0.0, b.body.z]) - start[i]).dot(pushes[i]) > 0:
+                went += 1
+            if f % 10 == 0:
+                d, j = bones_off(b)
+                if d > worst:
+                    worst, where = d, j
+                for a, e, _r, j in b.capsules():
+                    for p in (a, e or a):
+                        if -p.z > deep:
+                            deep, part = -p.z, j
+    ok(worst < 1e-3, "falls: Blender's bones are where the library's joints are, within %.3f mm (%s), lying down too" % (worst * 1000, where))
+    ok(seen == {"falls"} and went == n, "falls: %d of %d go down the way they were pushed" % (went, n))
+    ok(deep < 0.02, "falls: the axis of the deepest part is %.0f mm under the ground (%s)" % (deep * 1000, part))
+    ok(any(e["type"] == "trip" for e in trip.events) and any(e["type"] == "slip" for e in slip.events), "falls: one trips over the log he does not see, one slips on the ice")
+    ok(all(b.body.mode == "ground" for b in who), "falls: all are on their feet again")
+    camera((10.0, -14.0, 5.0), (0.0, 0.0, 0.6), 35.0)
+    save("falls", 75)
+
+
+def scene_flight():
+    if not library():
+        return
+    frames = int(9 * FPS)
+    fresh(frames)
+    floor()
+    arm = rig("person")
+    b = L.Fast(arm, seed=5)
+    b.wear("feathers")
+    top = worst = off = 0.0
+    for f in range(1, frames + 1):
+        if f == 30:
+            b.take_off()
+        if f == 190:
+            b.land()
+        b.step({"speed": 1.2 if f < 30 or f > 190 else 5.0, "steer": 0.8 if 90 < f < 190 else 0.0, "height": 2.2}, 1 / FPS)
+        b.apply(f)
+        top = max(top, b.body.height)
+        if f % 15 == 0:
+            worst = max(worst, bones_off(b)[0])
+            now = b.body.wings((0, 0, -1, -1, 0, 0, 0, 1, 0, 0, 0, 0))
+            bpy.context.scene.frame_set(f)
+            me = b._shown[1].evaluated_get(bpy.context.evaluated_depsgraph_get()).data
+            off = max(off, max((me.vertices[k].co - Vector(now["p"][1][3 * k: 3 * k + 3])).length for k in range(0, len(me.vertices), 9)))
+    ok(top > 2.0 and worst < 1e-3, "flight: he is %.1f m up; Blender's bones are within %.3f mm of the library's joints" % (top, worst * 1000))
+    ok(off < 1e-3, "flight: played from its keys, the wing is within %.3f mm of where the library had it" % (off * 1000))
+    ok(b.body.mode == "ground", "flight: and he walks on")
+    at = L.to_blender([b.body.x, 1.0, b.body.z])
+    camera((9.0, -20.0, 3.0), (0.0, -9.0, 2.2), 35.0)
+    save("flight", 110)
+
+
+SCENES = {"parade": scene_parade, "aim": scene_aim, "ground": scene_ground, "cloth": scene_cloth, "falls": scene_falls, "flight": scene_flight}
 print("Blender %s, CLIo Motion %s; scenes go to %s" % (bpy.app.version_string, cm.__version__, OUT), flush=True)
 for name in ONLY:
     if name not in SCENES:

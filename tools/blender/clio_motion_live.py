@@ -18,10 +18,13 @@ What is here:
     to_blender(p), from_blender(v)
     ground_from(object)        ground(x, z) for the library from a mesh: its surface under a point
     Body(armature, ...)        .step(inputs, dt, substeps)  .apply(frame)  .place(x, z, heading)  .capsules()
+    Fast(armature, ...)        the same stepped by the C library (built from c/): people who are knocked down, trip and slip,
+                               get up again, and wear wings: .knock(push)  .things(objects)  .slippery(places)  .wear("feathers")
     Person(armature, ...)      the same for a person made elsewhere, on its own skeleton (Meshy, Mixamo, Rigify ...)
     add_collision(armature)    the stand-in model as a collision body for Blender's cloth
 """
 import json
+import math
 import os
 import sys
 
@@ -129,15 +132,17 @@ class Body:
     def apply(self, frame=None):
         """Put the armature's bones where the pose has the joints; with a frame, key them there."""
         cm, sk = self.cm, self.skeleton()
+        self._put([(jt["name"], cm.rig.joint_move(sk, j)) for j, jt in enumerate(sk["rig"]["joints"])], sk["rig"]["name"], frame)
+        return sk
+
+    def _put(self, moves, rig, frame):
         bones = self.arm.pose.bones
         world = {}
-        for j, jt in enumerate(sk["rig"]["joints"]):
-            if jt["name"] not in self._rest:
-                raise ValueError("The armature has no bone '%s': it is not built on the rig '%s' (%s)." %
-                                 (jt["name"], sk["rig"]["name"], "templates/3d"))
-            m = cm.rig.joint_move(sk, j)
+        for joint, m in moves:
+            if joint not in self._rest:
+                raise ValueError("The armature has no bone '%s': it is not built on the rig '%s' (%s)." % (joint, rig, "templates/3d"))
             move = Matrix([[m[c * 4 + r] for c in range(4)] for r in range(4)])
-            world[jt["name"]] = GLTF @ move @ GLTF_INV @ self._rest[jt["name"]]
+            world[joint] = GLTF @ move @ GLTF_INV @ self._rest[joint]
         for name, w in world.items():
             pb, rest = bones[name], self._rest[name]
             par = pb.parent
@@ -154,7 +159,6 @@ class Body:
             if frame is not None:
                 pb.keyframe_insert("location", frame=frame)
                 pb.keyframe_insert("rotation_quaternion" if pb.rotation_mode == "QUATERNION" else "rotation_euler", frame=frame)
-        return sk
 
     def capsules(self):
         """The body's solid parts as they are now, in Blender's world: [(a, b or None, r, joint name)]."""
@@ -169,6 +173,161 @@ class Body:
             if jt["name"] == name:
                 return to_blender(f["o"])
         raise KeyError(name)
+
+
+class Fast(Body):
+    """A body of the C library (python/clio_motion/native.py says where it is looked for; c/README.md how it is built) and
+    the armature that shows it.  Many times as fast, and the one that can fall:
+
+        who = live.Fast(armature, ground=terrain_object, up=0.8)      # up: he gets up again after so many seconds
+        who.things([log, crate])                                      # objects he may trip over; heed=1: he sees them all
+        who.knock((0, -260, 0))                                       # newton-seconds, in Blender's world
+        for frame in range(1, 301):
+            who.step({"speed": 1.4}, 1 / 30)
+            who.apply(frame)
+
+    ground: a mesh object, or ground(x, z); it is read once, on a grid of `cell` metres over `area` (x0, z0, x1, z1 in the
+    library's axes; left out: the object's own size, or 20 m about the origin).  events: dictionaries with type, pos ..."""
+
+    def __init__(self, arm, character=None, ground=None, area=None, cell=0.1, style=None, seed=0, heed=0.0, steady=1.0, up=None, x=0.0, z=0.0, heading=0.0):
+        cm = self.cm = package()
+        from clio_motion import native
+        if native.load() is None:
+            raise RuntimeError("CLIo Motion's C library is not in use: %s" % native.status())
+        self.arm, self.time, self.events = arm, 0.0, []
+        rig = json.loads(arm[RIG_KEY]) if arm.get(RIG_KEY) else {}
+        name = character or rig.get("id")
+        if name not in cm.characters():
+            raise ValueError("No character '%s' in CLIo Motion (the armature has no rig file with it: import it with the add-on, or name the character)." % name)
+        self.ch, self.kit, self.up = cm.characters()[name], rig.get("kit"), up
+        self.body = native.Body(name, style)
+        self.body.life((style or {}).get("life", 1.0 if self.ch.get("human") else 0.0), seed)
+        self.body.minds(heed, steady, up)
+        if ground is not None:
+            if not callable(ground):
+                if area is None:
+                    pts = [from_blender(ground.matrix_world @ Vector(c)) for c in ground.bound_box]
+                    area = (min(p[0] for p in pts), min(p[2] for p in pts), max(p[0] for p in pts), max(p[2] for p in pts))
+                ground = ground_from(ground)
+            x0, z0, x1, z1 = area or (-20.0, -20.0, 20.0, 20.0)
+            nx, nz = max(int(math.ceil((x1 - x0) / cell)) + 1, 2), max(int(math.ceil((z1 - z0) / cell)) + 1, 2)
+            self.body.ground_grid(x0, z0, cell, nx, nz, [ground(x0 + i * cell, z0 + j * cell) for j in range(nz) for i in range(nx)])
+            self.body.reset()
+        if x or z or heading:
+            self.body.place(x, z, heading)
+        self._rest = {b.name: b.matrix_local.copy() for b in arm.data.bones}
+        self._quat, self.sails, self._shown = {}, None, []
+
+    def place(self, x, z=0.0, heading=0.0):
+        self.body.place(x, z, heading)
+
+    def step(self, inputs=None, dt=1 / 30, substeps=2):
+        inp = dict(inputs or {})
+        if self.kit and "kit" not in inp and self.ch["mount"]["type"] == "held" and not self.ch["mount"].get("civil"):
+            inp["kit"] = self.kit
+        once = ("jump", "reload", "throw", "die", "hit", "punch", "swing", "take", "place", "pickup", "putdown")
+        for i in range(substeps):
+            self.body.step(dt / substeps, inp)
+            self.events += self.body.happened()
+            if i == 0:
+                inp = {k: v for k, v in inp.items() if k not in once}
+        self.time += dt
+
+    def skeleton(self):
+        """The joints' names and places now: {"rig": {"joints": [{"name"}]}, "frames": [{"o"}]}."""
+        v = self.body.joints()
+        return {"rig": {"name": self.body.rig(), "joints": [{"name": n} for n in self.body.joint_names()]}, "frames": [{"o": v[12 * j: 12 * j + 3]} for j in range(len(v) // 12)]}
+
+    sk = property(skeleton)
+
+    def apply(self, frame=None):
+        """Put the bones where the joints are, and the wings where they are; with a frame, key them there."""
+        v = self.body.moves()
+        self._put([(n, v[16 * j: 16 * j + 16]) for j, n in enumerate(self.body.joint_names())], self.body.rig(), frame)
+        if self.sails is not None:
+            self._sail(frame)
+
+    def capsules(self):
+        v = self.body.moves()
+        names = self.body.joint_names()
+
+        def at(j, p):
+            m = v[16 * j: 16 * j + 16]
+            return Vector((m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12], -(m[2] * p[0] + m[6] * p[1] + m[10] * p[2] + m[14]), m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13]))
+        return [(at(j, a), at(j, b) if list(a) != list(b) else None, r, names[j]) for j, a, b, r, _color in self.body.capsules()]
+
+    # people: falls, what lies about, wings
+    def knock(self, push, at="chest", **more):
+        """A push in newton-seconds, a vector of Blender's world; more: as native.Body.knock (up, out, way ...)."""
+        more.setdefault("up", self.up)
+        return self.body.knock(from_blender(push), at, **more)
+
+    def things(self, objects):
+        """Objects that lie about: each by its bounding box, turned as it is about the upright axis."""
+        out = []
+        for ob in objects:
+            c = [Vector(p) for p in ob.bound_box]
+            at = from_blender(ob.matrix_world @ (sum(c, Vector()) / 8))
+            out.append((at[0], at[2], ob.dimensions.y, ob.dimensions.z, ob.dimensions.x, -ob.matrix_world.to_euler().z))
+        self.body.things(out)
+
+    def slippery(self, places):
+        """Places where the floor holds less: (point of Blender's world, radius, hold: 0.25 wet tiles, 0.12 oil, 0.05 ice)."""
+        self.body.slippery([(-p[1], -p[0], r, hold) for p, r, hold in places])
+
+    def wear(self, kind="feathers", span=0.0):
+        """Wings: "bat", "dragon" or "feathers"; None takes them off.  They are two meshes with the colours of their corners
+        ("Col"), laid anew by every apply (as a shape key on that frame, if one is given: they play with nothing installed).
+        Then .take_off() and .land(), and in the air speed, steer and height among the inputs."""
+        self.body.wear(kind, span)
+        for ob in self._shown:
+            bpy.data.objects.remove(ob, do_unlink=True)
+        self._shown, self.sails = [], {} if kind else None
+
+    def take_off(self):
+        return self.body.call("take_off") == 1
+
+    def land(self):
+        return self.body.call("land") == 1
+
+    def _sail(self, frame):
+        now = self.body.wings((0, 0, -1, -1, 0, 0, 0, 1, 0, 0, 0, 0))           # the library's axes to Blender's
+        if now is None:
+            return
+        n = len(now["color"]) // 3
+        if not self._shown:
+            mat = bpy.data.materials.new("Wing")
+            mat.use_nodes = True
+            nodes, links = mat.node_tree.nodes, mat.node_tree.links
+            col, skin = nodes.new("ShaderNodeVertexColor"), nodes.get("Principled BSDF")
+            col.layer_name = "Col"
+            if skin:
+                links.new(col.outputs["Color"], skin.inputs["Base Color"])
+                skin.inputs["Roughness"].default_value = 0.7
+            faces = [tuple(now["index"][i: i + 3]) for i in range(0, len(now["index"]), 3)]
+            for side in (0, 1):
+                me = bpy.data.meshes.new("Wing_R" if side == 0 else "Wing_L")
+                p = now["p"][side]
+                me.from_pydata([tuple(p[3 * i: 3 * i + 3]) for i in range(n)], [], faces)
+                a = me.color_attributes.new("Col", "FLOAT_COLOR", "POINT")
+                a.data.foreach_set("color", [x for i in range(n) for x in (*now["color"][3 * i: 3 * i + 3], 1.0)])
+                me.polygons.foreach_set("use_smooth", [True] * len(faces))
+                me.materials.append(mat)
+                ob = bpy.data.objects.new(me.name, me)
+                (self.arm.users_collection[0] if self.arm.users_collection else bpy.context.collection).objects.link(ob)
+                self._shown.append(ob)
+        for side, ob in enumerate(self._shown):
+            ob.data.vertices.foreach_set("co", now["p"][side])
+            ob.data.update()
+            if frame is None:
+                continue
+            if ob.data.shape_keys is None:
+                ob.shape_key_add(name="as made", from_mix=False)
+            key = ob.shape_key_add(name="frame %d" % frame, from_mix=False)
+            key.data.foreach_set("co", now["p"][side])
+            for f, v in ((frame - 1, 0.0), (frame, 1.0), (frame + 1, 0.0)):
+                key.value = v
+                key.keyframe_insert("value", frame=f)
 
 
 class Person(Body):
