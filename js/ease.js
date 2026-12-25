@@ -29,7 +29,7 @@
   function settle(q, w, dt) { var x = Math.exp(-w * dt), i, c; for (i = 0; i < 3; i++) { c = q.d[i] + w * q.e[i]; q.e[i] = (q.e[i] + c * dt) * x; q.d[i] = c * x - w * q.e[i]; } }
 
   // how much of a break is let through, by what happened: a blow is a blow
-  var SNAP = { fire: 0.85, hit: 0.6, knock: 0.6, thud: 0.5, die: 0.6, strike: 0.5, punch: 0.5, trip: 0.3, slip: 0.3, impact: 0.4, jump: 0.3 };
+  var SNAP = { fire: 0.85, hit: 0.6, knock: 0.6, thud: 0.5, die: 0.6, strike: 0.5, met: 0.7, punch: 0.5, trip: 0.3, slip: 0.3, impact: 0.4, jump: 0.3 };
   /* One point. floor: how much its speed (m/s, or radians a second for a direction) may always change in a step of 1/120 s; from
      there it is three times what it has been changing by lately. w: how fast what is left beside its place wears off. */
   function part(E, key, x, dt, floor, w, snap, k) {

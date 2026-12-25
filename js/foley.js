@@ -177,6 +177,10 @@
       clank: function (r, w) { var o = new Float32Array(0.35 * SR); into(o, hit('steel', 0.62 * w.high * (0.9 + 0.2 * r()), r, { maxModes: 6, t60Scale: 0.09, noGrains: true }), 0, 1); o = filter(o, 'low', 3400); o.hit = 0; return o; },
       // a blow on the body, and a hand on a thing
       blow: function (r, w) { var o = new Float32Array(0.3 * SR), n = Math.round(0.09 * SR), i; for (i = 0; i < n; i++) o[i] = Math.sin(TAU * (62 + 50 * Math.exp(-i / SR / 0.02)) * i / SR) * Math.exp(-i / SR / 0.03) * Math.min(1, i / 60); into(o, shaped(filter(noise(Math.round(0.025 * SR), r), 'low', 1700), function (u) { return (1 - u) * (1 - u); }), 0, 0.9); if (NATURES[w.nature].foot === 'metal') into(o, MAKE.clank(r, w), 0, 0.8); if (w.nature === 'insect') into(o, hit(CHITIN, 0.7 * w.high, r), 0, 1.5); o.hit = 0; return o; },
+      // a blade against something: a shield (a board that booms, and its rim), another blade (it rings), a post
+      board: function (r, w) { var o = new Float32Array(0.45 * SR), n = Math.round(0.02 * SR), i; into(o, hit('wood', 0.72 * (0.9 + 0.2 * r()), r, { maxModes: 6, noGrains: true }), 0, 1); into(o, hit('steel', 1.5 * (0.9 + 0.2 * r()), r, { maxModes: 5, t60Scale: 0.06, noGrains: true }), 0, 0.35); for (i = 0; i < 0.12 * SR; i++) o[i] += 0.5 * Math.sin(TAU * (92 + 40 * Math.exp(-i / SR / 0.02)) * i / SR) * Math.exp(-i / SR / 0.035) * Math.min(1, i / 40); into(o, shaped(filter(noise(n, r), 'low', 3800), function (u) { return (1 - u) * (1 - u); }), 0, 0.5); o.hit = 0; return o; },
+      clang: function (r) { var o = new Float32Array(1.1 * SR), p = 1.9 * (0.88 + 0.24 * r()); into(o, hit('steel', p, r, { maxModes: 9, t60Scale: 0.30, noGrains: true }), 0, 1); into(o, hit('steel', p * (1.21 + 0.1 * r()), r, { maxModes: 7, t60Scale: 0.22, noGrains: true }), 0.0015, 0.7); into(o, shaped(filter(noise(Math.round(0.006 * SR), r), 'high', 2500), function (u) { return 1 - u; }), 0, 0.4); o.hit = 0; return o; },
+      stake: function (r) { var o = new Float32Array(0.3 * SR); into(o, hit('wood', 1.25 * (0.9 + 0.2 * r()), r, { maxModes: 5, noGrains: true }), 0, 1); into(o, shaped(filter(noise(Math.round(0.03 * SR), r), 'band', 900, 0.8), function (u) { return (1 - u) * (1 - u); }), 0, 0.8); o.hit = 0; return o; },
       // a blade through the air: loudest a little before it lands, when it is fastest
       swish: function (r) { var n = Math.round(0.34 * SR), a = filter(filter(noise(n, r), 'band', 1500, 0.9), 'high', 500), b = filter(noise(n, r), 'band', 3400, 1.2), o = new Float32Array(n), i, e; for (i = 0; i < n; i++) { e = Math.sin(Math.PI * Math.pow(i / n, 0.9)); o[i] = e * e * e * (a[i] + 0.5 * e * b[i]); } o = shaped(o, function () { return 1; }); o.hit = 0.24; return o; },
       whoosh: function (r) { var n = Math.round(0.2 * SR), o = shaped(filter(filter(noise(n, r), 'band', 750, 0.8), 'low', 2200), bell); o.hit = 0.1; return o; },
@@ -287,6 +291,9 @@
           var b2 = lead > 0.5 ? want(w.body) : 0; out.push(event(m, 'clank', m.way ? -9 : -11, 'body', g * b2));
         } else if (m.type === 'reload' || m.type === 'loaded') {
           out.push(event(m, m.type === 'reload' ? 'sling' : 'clank', m.type === 'reload' ? -9 : w.kit === 'shotgun' ? -14 : -8, 'deeds', g));
+        } else if (m.type === 'met') {
+          var lm = 20 * Math.log(clamp((m.push || 10) / 11, 0.5, 1.8)) / Math.LN10, hs = m.what === 'shield' ? ['board', 6] : m.what === 'sword' ? ['clang', 3] : m.what === 'post' ? ['stake', 5] : ['blow', 5]; out.push(event(m, hs[0], hs[1] + lm, 'deeds', g)); if (hs[0] === 'blow' && man && w.shoe === 'armour') out.push(event(m, 'clank', 0 + lm, 'deeds', g));
+        } else if (m.type === 'hit' && m.on) {      // (what the blade met has been heard)
         } else if (DEEDS[m.type]) { var d = m.type === 'strike' && m.hit ? ['blow', 3] : DEEDS[m.type], key2 = d[0] === 'swing' ? swing ? swing[0] + '/0.4' : 'whoosh' : d[0]; if (key2 === 'splash') key2 = 'splash/water'; out.push(event(m, key2, d[1], 'deeds', g)); }
         return out;
       };

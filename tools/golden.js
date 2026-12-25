@@ -52,6 +52,12 @@
    like c lines); calls 10 mountUp and 11 dismount are the rider's.  Each step the mount is stepped first, then
    the rider; the p lines are the rider's.
 
+   "near": [{ "a": [x, y, z], "b": [x, y, z], "r": 0.06, "give": 0.05 }, ...] gives an n line: how many things there are that a blade can meet, and nine numbers
+   for each: a, b, r, give (-1: not said) and what it is (7: something). The input "near": "things" puts them before him.
+   "foe": a character, "foeAt": [x, z, heading] and "foeScript" put somebody else there (an f line, and q lines with his inputs, like i lines). In each step the foe is
+   stepped first. The input "near": "foe" gives a blade the other one's body to meet (M.shapes), and "parry": "seen" lets one ward off the other's blow as he sees it
+   coming (M.coming, the last there was for as long as the input is given). What a blade meets is taken by the other one in the next step: 0.085 times its push.
+
    A script entry: [time, { input: value, ... }] changes inputs from that time on; an input named with a "!"
    in front is given for one step only ("!jump": true).  [time, "call", name, ...arguments] calls one of
    enterSwim, leaveSwim, enterFly, leaveFly, enterLadder, leaveLadder, grabLedge, place. */
@@ -99,9 +105,11 @@ function inputLine(inp) {
    then take, ax ay az, hand (0 unsaid, 1 the right, 2 the left), item (0 unsaid, 1 mushroom, 2 teacup, 3 book, 4 apple), place, ax ay az,
    then dive (how far under the surface a swimmer wants to be, in metres) and dart (a fish's burst),
    then look, x y z (a point to look at without aiming at it), low (how far the muzzle points down with nothing to aim at) and what the crate
-   that is picked up weighs (0: as a parcel does), a blow's pace (0: 1) and whether he goes on from it */
+   that is picked up weighs (0: as a parcel does), a blow's pace (0: 1) and whether he goes on from it,
+   then hasTarget and x y z of a blow, parry (0, 1 as given here, 2 as he sees it coming) at x y z, dir x y z, hasBlade x y z, by (0 unsaid, 1 the shield, 2 the sword),
+   what a hit falls on (0 unsaid, 1 the shield, 2 the sword, 3 the body), and what is near (0 nothing, 1 the things of the n line, 2 the other one) */
 const KITN = { rifle: 1, pistols: 2, sword: 3, hands: 4, 'case': 5, trolley: 6, chaingun: 7, chainguns: 8, shotgun: 9, rpg: 10, flamer: 11, pistol: 12 }, PUNCHN = { jab: 1, cross: 2, hook: 3 }, SWINGN = { slash: 1, chop: 2, thrust: 3, backhand: 4 };
-const TALLY = ['fire', 'reload', 'loaded', 'throw', 'grab', 'putdown', 'punch', 'strike', 'land', 'jump', 'hit', 'drop', 'bite', 'pounce', 'pinch', 'sting', 'ink', 'grip', 'top', 'die', 'mount', 'dismount', 'take', 'place', 'fall', 'bump', 'impact', 'splash', 'dart', 'pump'];
+const TALLY = ['fire', 'reload', 'loaded', 'throw', 'grab', 'putdown', 'punch', 'strike', 'land', 'jump', 'hit', 'drop', 'bite', 'pounce', 'pinch', 'sting', 'ink', 'grip', 'top', 'die', 'mount', 'dismount', 'take', 'place', 'fall', 'bump', 'impact', 'splash', 'dart', 'pump', 'met'];
 const ITEMN = { mushroom: 1, teacup: 2, book: 3, apple: 4 };
 const MODES = ['ground', 'ladder', 'ragdoll', 'swim', 'fly', 'ledge', 'ride'], CALLS = ['', 'enterSwim', 'leaveSwim', 'enterFly', 'leaveFly', 'enterLadder', 'leaveLadder', 'grabLedge', 'place', 'stand', 'mountUp', 'dismount'];
 // a ladder as data: rung k is at y0 + k * spacing + amp * sin(freq * k + phase), so the rungs can be uneven
@@ -109,7 +117,7 @@ function ladderOf(l) { return { x: l.x, y0: l.y0, spacing: l.spacing, rung: func
 function inputLine3(inp) {
   const v3 = function (a) { return a ? [a[0], a[1], a[2] || 0] : [0, 0, 0]; };
   const aimed = function (x) { return [x ? (x.target ? 2 : 1) : 0].concat(v3(x && x.target)); };
-  const a = inp.aim, th = inp.throw, pk = inp.pickup, pu = inp.punch, tr = inp.track, sw = inp.swing, sz = pk && pk.size, tk = inp.take, pl = inp.place;
+  const a = inp.aim, th = inp.throw, pk = inp.pickup, pu = inp.punch, tr = inp.track, sw = inp.swing, sz = pk && pk.size, tk = inp.take, pl = inp.place, py = inp.parry;
   const v = [a ? a.length : 0].concat(v3(a), [inp.fire ? 1 : 0, inp.armed ? 1 : 0, KITN[inp.kit] || 0, inp.reload ? 1 : 0,
     th ? (th.target ? 2 : 1) : 0], v3(th && th.target), [pk ? 1 : 0, pk && pk.at ? 1 : 0], v3(pk && pk.at), [pk && pk.heading != null ? 1 : 0, pk && pk.heading || 0,
     sz ? 1 : 0, sz ? sz.d : 0, sz ? sz.h : 0, sz ? sz.w : 0, inp.putdown ? 1 : 0, inp.guard ? 1 : 0, inp.block ? 1 : 0,
@@ -117,7 +125,7 @@ function inputLine3(inp) {
     aimed(inp.bite), aimed(inp.pinch), aimed(inp.sting), aimed(inp.grab), [inp.ink ? 1 : 0],
     [inp.depth === undefined ? 0 : 1, inp.depth || 0, inp.height === undefined ? 0 : 1, inp.height || 0, inp.climb ? 1 : 0, inp.drop ? 1 : 0],
     [inp.die ? (inp.die.impulse ? 2 : 1) : 0], v3(inp.die && inp.die.impulse),
-    [tk ? 1 : 0], v3(tk && tk.at), [tk && (tk.hand === 0 || tk.hand === 1) ? tk.hand + 1 : 0, tk ? ITEMN[tk.item] || 0 : 0, pl ? 1 : 0], v3(pl && pl.at), [inp.dive || 0, inp.dart ? 1 : 0, inp.look ? 1 : 0], v3(inp.look), [inp.low || 0, pk && pk.mass || 0, sw && sw.pace || 0, sw && sw.go ? 1 : 0]);
+    [tk ? 1 : 0], v3(tk && tk.at), [tk && (tk.hand === 0 || tk.hand === 1) ? tk.hand + 1 : 0, tk ? ITEMN[tk.item] || 0 : 0, pl ? 1 : 0], v3(pl && pl.at), [inp.dive || 0, inp.dart ? 1 : 0, inp.look ? 1 : 0], v3(inp.look), [inp.low || 0, pk && pk.mass || 0, sw && sw.pace || 0, sw && sw.go ? 1 : 0, sw && sw.target ? 1 : 0], v3(sw && sw.target), [py ? py === 'seen' ? 2 : 1 : 0], v3(py && py.at), v3(py && py.dir), [py && py.blade ? 1 : 0], v3(py && py.blade), [py ? { shield: 1, sword: 2 }[py.by] || 0 : 0, inp.hit ? { shield: 1, sword: 2, body: 3 }[inp.hit.on] || 0 : 0, inp.near === 'foe' ? 2 : inp.near ? 1 : 0]);
   return inputLine(inp) + ' ' + v.map(fmt17).join(' ');
 }
 /* What the ground step leaves behind: px pz h x y v a phase om crouch run gal ground pitch-state reach-drop hop bank side,
@@ -158,6 +166,15 @@ function play(sc) {
   if (sc.ladder) env.ladder = ladderOf(sc.ladder);
   const cmt = sc.mount ? M.CHARACTERS[sc.mount] : null, envM = { terrain: env.terrain }, Sm = cmt ? M.createState(cmt, envM) : null, inpM = { speed: 0 }, scriptM = (sc.mountScript || []).slice();
   let atM = 0, lastInM = null;
+  const chF = sc.foe ? M.CHARACTERS[sc.foe] : null, envF = { terrain: env.terrain }, Sf = chF ? M.createState(chF, envF) : null, inpF = { speed: 0 }, scriptF = (sc.foeScript || []).slice(), rods = (sc.near || []).map(function (q) { return Object.assign({ what: 'thing' }, q); });
+  let atF = 0, lastInF = null; const wards = [null, null], blow = [null, null];      // what each of the two sees coming; what he has been struck by
+  // the inputs of one of the two, with what he sees and what stands before him
+  function facing(o, k, other, chO) {
+    if (o.near || o.parry) o = Object.assign({}, o); if (o.near) o.near = o.near === 'foe' ? other.pose ? M.shapes(chO, other.pose, 'foe') : null : rods;
+    if (o.parry === 'seen') { const c = M.coming(other); if (c) wards[k] = { at: c.at.slice(), dir: c.dir.slice(), blade: c.blade.slice() }; o.parry = wards[k]; } else wards[k] = null;
+    if (blow[k]) { o = Object.assign({}, o, { hit: blow[k] }); blow[k] = null; } return o;
+  }
+  function struck(S, k) { S.events.forEach(function (e) { if (e.type === 'met' && e.who === 'foe') blow[k] = { impulse: e.dir.map(function (x) { return 0.085 * e.push * x; }), on: e.what === 'shield' || e.what === 'sword' ? e.what : 'body' }; }); }
   if (cmt) env.mount = { S: Sm, ch: cmt };
   const S = M.createState(ch, env); if (sc.seed) M.setSeed(S, sc.seed); if (sc.manner) M.manner(S, sc.manner, sc.much);
   const hz = sc.hz || 60, dt = 1 / hz, every = sc.every || 10, n = Math.round(sc.seconds * hz);
@@ -175,6 +192,8 @@ function play(sc) {
   const B3 = whole ? ['# ' + sc.id + ' ' + sc.character + ' ' + hz + ' ' + n + ' ' + every, G2 ? G2[1] : 'g ' + gw.length + ' ' + [].concat.apply([], gw).map(fmt17).join(' ') + (gw.length ? ' ' : '') + (wl ? '1 ' + fmt17(wl.x) + ' ' + fmt17(wl.h) : '0 0 0') + waterText + stepsText] : null;
   if (B3 && sc.ladder) B3.push('l ' + [sc.ladder.x, sc.ladder.y0, sc.ladder.spacing, sc.ladder.amp || 0, sc.ladder.freq || 0, sc.ladder.phase || 0].map(fmt17).join(' '));
   if (B3 && cmt) B3.push('m ' + sc.mount);
+  if (B3 && chF) { M.place(Sf, chF, envF, sc.foeAt[0], sc.foeAt[1], sc.foeAt[2]); B3.push('f ' + sc.foe + ' ' + sc.foeAt.map(fmt17).join(' ')); }
+  if (B3 && rods.length) B3.push('n ' + [rods.length].concat([].concat.apply([], rods.map(function (q) { return q.a.concat(q.b, [q.r, q.give == null ? -1 : q.give, 7]); }))).map(fmt17).join(' '));
   if (B3 && (sc.style || sc.seed || sc.manner)) B3.push('s ' + [STYLE.bounce, STYLE.stride, STYLE.arm, STYLE.lean, STYLE.step, STYLE.snap, STYLE.still, STYLE.life, sc.seed || 0].concat(STYLE.weight || STYLE.ease || sc.manner ? [STYLE.weight, STYLE.ease, MANNERN[sc.manner] || 0, sc.much == null ? 1 : sc.much] : []).map(fmt17).join(' '));
   if (B3 && sc.load) B3.push('o ' + [ch.mass, ch.burden.back, ch.burden.body].map(fmt17).join(' '));
   if (B3) PROPN.forEach(function (k, i) { if (sc.things && sc.things[k]) { const D = M.thing(ch, k); B3.push('h ' + [i, D.len, D.body].concat(D.grip, D.gripLow, D.fore ? [1].concat(D.fore) : [0, 0, 0], D.magA, D.magB, [D.kick, D.rise, D.rounds, D.reload, D.seat, D.mass, D.feed || 0], D.com, [D.back || 0, D.pump || 0, D.wheel || 0, D.rate || 0, D.butt || 0, D.eye || 0, D.near || 0, D.each || 0], D.bores ? [D.bores.length].concat([].concat.apply([], D.bores), [D.salvo || 1]) : []).map(fmt17).join(' ')); } });
@@ -205,7 +224,12 @@ function play(sc) {
       const ivm = inputLine3(inpM); if (ivm !== lastInM) { B3.push('j ' + i + ' ' + ivm); lastInM = ivm; }
       M.step(Sm, cmt, inpM, STYLE, envM, dt); Sm.events.length = 0; onceM.forEach(function (k) { delete inpM[k]; });
     }
-    M.step(S, ch, inp, STYLE, env, dt);
+    if (chF) {
+      const onceF = []; while (atF < scriptF.length && scriptF[atF][0] <= t + 1e-9) { const e = scriptF[atF++]; Object.keys(e[1]).forEach(function (k) { if (k[0] === '!') { inpF[k.slice(1)] = e[1][k]; onceF.push(k.slice(1)); } else inpF[k] = e[1][k]; }); }
+      const ivf = inputLine3(inpF); if (ivf !== lastInF) { B3.push('q ' + i + ' ' + ivf); lastInF = ivf; }
+      M.step(Sf, chF, facing(inpF, 1, S, ch), STYLE, envF, dt); struck(Sf, 0); Sf.events.length = 0; onceF.forEach(function (k) { delete inpF[k]; });
+    }
+    M.step(S, ch, chF || rods.length ? facing(inp, 0, Sf, chF) : inp, STYLE, env, dt); if (chF) struck(S, 1);
     S.events.forEach(function (e) { if (e.type === 'land') lands++; else if (e.type === 'jump') jumps++; });
     S.events.forEach(function (e) { const k = TALLY.indexOf(e.type); if (k >= 0) tally[k]++; flat(e, []).forEach(function (x) { evsum += x; }); });
     S.events.forEach(function (e) { seen.push(e.type); });
