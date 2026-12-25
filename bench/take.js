@@ -8,7 +8,7 @@
 
    frames: [[person, ...], ...], a person { x, y, z: where it is, body, held: capsules (11 numbers each: end, radius,
    end, 0, colour), m: { q: [[x y z w]], t: [[x y z]] } the bones' moves or null, hand: [x y z],
-   things: [{ kind, part, m: 4 x 4 }] in the hands, fx: { d, glow } what its shots leave in the air, wings: [{ kind, p, n: corners and normals }],
+   things: [{ kind, part, m: 4 x 4 }] in the hands, fx: { d, glow } what its shots leave in the air, veil: [x, y, z, how much, ...] what a blade leaves behind it, wings: [{ kind, p, n: corners and normals }],
    scale }. All in the picture's metres but the bones' moves, the things and the wings, which are in the body's own: scale of the first to one of those.
 
    ClioTake.loop(frames, o)   o { want: frames, slack: how far off that may be, free: frames the start may move, seam: frames; N, match: the length and the
@@ -31,7 +31,7 @@
   function mixV(a, b, k) { if (!a || !b || a.length !== b.length || a[0] && a[0].kind !== b[0].kind) return k < 0.5 ? a : b; return a.map(function (w, i) { return { kind: w.kind, p: mixC(w.p, b[i].p, k), n: mixC(w.n, b[i].n, k) }; }); }
   function mix(a, b, k) {
     if (k <= 1e-4) return a; if (k >= 1 - 1e-4) return b;
-    return { scale: a.scale, x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, z: a.z + (b.z - a.z) * k, body: mixC(a.body, b.body, k), held: mixC(a.held, b.held, k), hand: mix3(a.hand, b.hand, k), things: mixT(a.things, b.things, k), wings: mixV(a.wings, b.wings, k), fx: k < 0.5 ? a.fx : b.fx,
+    return { scale: a.scale, x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, z: a.z + (b.z - a.z) * k, body: mixC(a.body, b.body, k), held: mixC(a.held, b.held, k), hand: mix3(a.hand, b.hand, k), things: mixT(a.things, b.things, k), wings: mixV(a.wings, b.wings, k), fx: k < 0.5 ? a.fx : b.fx, veil: k < 0.5 ? a.veil : b.veil,
       m: a.m && b.m ? { q: a.m.q.map(function (q, i) { return mixQ(q, b.m.q[i], k); }), t: a.m.t.map(function (t, i) { return mix3(t, b.m.t[i], k); }) } : a.m || b.m };
   }
   function moved(p, dx, dz) {
@@ -39,7 +39,8 @@
     function caps(a) { var o = new Float32Array(a), i; for (i = 0; i < o.length; i += 11) { o[i] += dx; o[i + 4] += dx; o[i + 2] += dz; o[i + 6] += dz; } return o; }
     // what a shot leaves in the air: 13 numbers a puff, the first three its place; and the light of it
     function puffs(F) { var d = new Float32Array(F.d), i; for (i = 0; i < d.length; i += 13) { d[i] += dx; d[i + 2] += dz; } return { d: d, glow: F.glow && [F.glow[0] + dx, F.glow[1], F.glow[2] + dz, F.glow[3]] }; }
-    return { fx: p.fx && puffs(p.fx), scale: p.scale, x: p.x + dx, y: p.y, z: p.z + dz, body: caps(p.body), held: caps(p.held), hand: p.hand && [p.hand[0] + dx, p.hand[1], p.hand[2] + dz], things: p.things && p.things.map(function (t) { var m = t.m.slice(); m[12] += dx / g; m[14] += dz / g; return { kind: t.kind, part: t.part, m: m }; }), wings: p.wings && p.wings.map(function (w) { var o = new Float32Array(w.p), i; for (i = 0; i < o.length; i += 3) { o[i] += dx / g; o[i + 2] += dz / g; } return { kind: w.kind, p: o, n: w.n }; }), m: p.m && { q: p.m.q, t: p.m.t.map(function (t) { return t && [t[0] + dx / g, t[1], t[2] + dz / g]; }) } };
+    function sheet(d) { var o = new Float32Array(d), i; for (i = 0; i < o.length; i += 4) { o[i] += dx; o[i + 2] += dz; } return o; }
+    return { fx: p.fx && puffs(p.fx), veil: p.veil && sheet(p.veil), scale: p.scale, x: p.x + dx, y: p.y, z: p.z + dz, body: caps(p.body), held: caps(p.held), hand: p.hand && [p.hand[0] + dx, p.hand[1], p.hand[2] + dz], things: p.things && p.things.map(function (t) { var m = t.m.slice(); m[12] += dx / g; m[14] += dz / g; return { kind: t.kind, part: t.part, m: m }; }), wings: p.wings && p.wings.map(function (w) { var o = new Float32Array(w.p), i; for (i = 0; i < o.length; i += 3) { o[i] += dx / g; o[i + 2] += dz / g; } return { kind: w.kind, p: o, n: w.n }; }), m: p.m && { q: p.m.q, t: p.m.t.map(function (t) { return t && [t[0] + dx / g, t[1], t[2] + dz / g]; }) } };
   }
   function sample(frames, k, f) { var i = Math.min(Math.max(Math.floor(f), 0), frames.length - 1), j = Math.min(i + 1, frames.length - 1); return mix(frames[i][k], frames[j][k], f - i); }
   // how unlike two moments are: the mean square distance of the body's points, each taken from where the body is

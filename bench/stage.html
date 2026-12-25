@@ -22,7 +22,7 @@ body { background: var(--bg); color: var(--ink); font: 15px/1.45 var(--body); di
 button, input { font: inherit; color: inherit; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .stage { position: relative; height: 100%; overflow: hidden; background: var(--air); }
-#view { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; } #over { display: none; pointer-events: none; }
+#view { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; } #over { display: none; pointer-events: none; } #bores { display: block; width: 100%; max-width: 260px; aspect-ratio: 1; touch-action: manipulation; cursor: crosshair; border: 1px solid var(--line); border-radius: 2px; background: var(--chip); }
 .film .stage { background: var(--bg); } .film #view, .film #over { display: block; position: absolute; } .film .title, .film .clock { display: none; }
 .title { position: absolute; left: 20px; top: 14px; pointer-events: none; }
 h1 { font: 900 40px/1 var(--display); letter-spacing: 0.02em; text-transform: uppercase; margin: 0; } #mark { display: none; height: 34px; width: auto; fill: currentColor; }
@@ -70,7 +70,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
   <button class="btn" id="bones" aria-pressed="false">Show the bones</button>
   <h2 id="filmPart">Video</h2>
   <div class="pair"><button class="btn" id="film" aria-pressed="false">Make a video</button></div>
-  <div class="seg" id="ideas" role="group" aria-label="Ready-made videos"><button data-v="life">Life off, life on</button><button data-v="skin">Under the skin</button><button data-v="five">Five of them</button><button class="people" data-v="hands">A hand</button><button data-v="run">Slow run</button><button class="people" data-v="fall">Knocked down</button><button class="people" data-v="up">Up again</button><button class="people" data-v="wings">On wings</button><button class="people" data-v="trip">Trips</button><button class="people" data-v="slip">Slips</button><button class="people" data-v="walks">Two walks</button><button class="people" data-v="weight">A weight</button><button class="people" data-v="arms">Aims and fires</button><button class="people" data-v="shot">A shot</button><button class="people" data-v="sights">Takes aim</button><button class="people" data-v="load">Round by round</button></div>
+  <div class="seg" id="ideas" role="group" aria-label="Ready-made videos"><button data-v="life">Life off, life on</button><button data-v="skin">Under the skin</button><button data-v="five">Five of them</button><button class="people" data-v="hands">A hand</button><button data-v="run">Slow run</button><button class="people" data-v="fall">Knocked down</button><button class="people" data-v="up">Up again</button><button class="people" data-v="wings">On wings</button><button class="people" data-v="trip">Trips</button><button class="people" data-v="slip">Slips</button><button class="people" data-v="walks">Two walks</button><button class="people" data-v="weight">A weight</button><button class="people" data-v="arms">Aims and fires</button><button class="people" data-v="shot">A shot</button><button class="people" data-v="sights">Takes aim</button><button class="people" data-v="load">Round by round</button><button class="people" data-v="blade">Three cuts</button><button class="people" data-v="cut">A cut, slow</button></div>
   <div id="filmMore" hidden>
     <div class="seg" id="shape" role="group" aria-label="Shape"><button data-v="4:5">Feed 4:5</button><button data-v="9:16">Story 9:16</button><button data-v="16:9">Wide 16:9</button></div>
     <label class="field"><span>Headline</span><input type="text" id="head" maxlength="60"></label>
@@ -79,7 +79,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
     <div class="seg" id="shot" role="group" aria-label="Picture"><button data-v="stage">As on the stage</button><button data-v="life">Life off and on</button><button class="people" data-v="walks">Two walks</button><button class="people" data-v="weight">Weight off and on</button><button data-v="skin">Model over rules</button></div>
     <p class="what">Camera</p>
     <div class="seg" id="swing" role="group" aria-label="Camera"><button data-v="still">Still</button><button data-v="sway">Sways</button><button data-v="round">All round</button></div>
-    <div class="seg" id="deed" role="group" aria-label="What happens"><button data-v="none">Just moves</button><button class="people" data-v="take">Takes an apple</button><button class="people" data-v="punch">Punches</button><button class="people" data-v="fire">Aims and fires</button><button class="people" data-v="shot">Fires</button><button class="people" data-v="load">Fires and loads</button><button data-v="jump">Jumps</button><button data-v="hit">Is shoved</button><button class="people" data-v="knock">Is knocked down</button><button class="people" data-v="soar">Takes off</button></div>
+    <div class="seg" id="deed" role="group" aria-label="What happens"><button data-v="none">Just moves</button><button class="people" data-v="take">Takes an apple</button><button class="people" data-v="punch">Punches</button><button class="people" data-v="fire">Aims and fires</button><button class="people" data-v="shot">Fires</button><button class="people" data-v="load">Fires and loads</button><button class="people" data-v="blows">Three cuts and a thrust</button><button data-v="jump">Jumps</button><button data-v="hit">Is shoved</button><button class="people" data-v="knock">Is knocked down</button><button class="people" data-v="soar">Takes off</button></div>
     <p class="what">Name and background</p>
     <div class="seg" id="title" role="group" aria-label="Name"><button data-v="lab">eigensound lab</button><button data-v="page">Model Stage</button><button data-v="none">None</button></div>
     <div class="seg" id="back" role="group" aria-label="Background"><button data-v="light">Light</button><button data-v="dark">Dark</button></div>
@@ -153,15 +153,21 @@ a { color: inherit; text-decoration-color: var(--accent); }
   <h2>In the hands</h2>
   <div class="seg" id="kit" role="group" aria-label="In the hands"><button data-v="hands">Nothing</button><button data-v="case">A case</button><button data-v="trolley">A case on wheels</button><button data-v="rifle">A rifle</button><button data-v="pistol">A pistol</button><button data-v="pistols">Two pistols</button><button data-v="shotgun">A shotgun</button><button data-v="rpg">A launcher</button><button data-v="chaingun">A chaingun</button><button data-v="sword">Sword and shield</button></div>
   <div class="pair" id="armsRow"><button class="btn" id="aim" aria-pressed="false">Aim</button><button class="btn" id="fire">Fire</button><button class="btn" id="reload">Reload</button></div>
+  <div class="pair" id="bladeRow" hidden><button class="btn" id="slash">Slash</button><button class="btn" id="backhand">Backhand</button><button class="btn" id="chop">Chop</button><button class="btn" id="thrust">Thrust</button><button class="btn" id="shield" aria-pressed="false">Shield up</button><button class="btn" id="goOn" aria-pressed="false">Goes on forward</button></div>
   <div class="row" id="kickRow"><label for="kick">Kick</label><input type="range" id="kick" min="0" max="3" step="0.05"><output id="kickOut" for="kick"></output></div>
   <div class="pair"><label class="btn pick">Your own weapon<input type="file" id="gunFile" accept=".glb,model/gltf-binary"></label><button class="btn" id="gunAway" hidden>Put it away</button><span class="soft" id="gunName"></span></div>
   <div id="gunMore" hidden>
     <div class="seg" id="gunLike" role="group" aria-label="What it is"><button data-v="pistol">Pistol</button><button data-v="pistols">Two pistols</button><button data-v="rifle">Rifle</button><button data-v="shotgun">Shotgun</button><button data-v="launcher">Launcher</button><button data-v="chaingun">Chaingun</button></div>
     <div class="row"><label for="gunLen">Length</label><input type="range" id="gunLen" min="0.12" max="1.6" step="0.01"><output id="gunLenOut" for="gunLen"></output></div>
     <div class="row"><label for="gunMass">Weight</label><input type="range" id="gunMass" min="0.3" max="40" step="0.1"><output id="gunMassOut" for="gunMass"></output></div>
-    <div class="pair"><button class="btn" id="gunFlip" aria-pressed="false">Turn it round</button></div>
+    <div class="pair"><button class="btn" id="gunFlip" aria-pressed="false">Turn it round</button><button class="btn" id="gunSave">Save the weapon</button></div>
+    <h3 id="boresHead">Where the shots come out</h3>
+    <canvas id="bores" width="480" height="480" role="img" aria-labelledby="boresHead" aria-describedby="boresHow"></canvas>
+    <div class="seg" id="salvo" role="group" aria-label="With several barrels"><button data-v="turn">One after another</button><button data-v="all">All at once</button></div>
+    <div class="pair"><button class="btn" id="boresFound">As found</button><span class="soft" id="boresSay"></span></div>
+    <p class="soft" id="boresHow">This is the weapon seen from the front. Tap where a shot comes out, and tap a mark to take it away. Saved with the weapon, it is found again.</p>
   </div>
-  <p class="soft">A weapon is a .glb without a skeleton. Its muzzle, its grip and where the other hand goes are read off its outline; what it weighs is felt.</p>
+  <p class="soft">A weapon is a .glb without a skeleton. Its barrels, its grip and where the other hand goes are read off its shape; what it weighs is felt.</p>
   <div class="pair"><button class="btn" id="fists" aria-pressed="false">Fists up</button><button class="btn" id="take">Take something</button><button class="btn" id="hands" aria-pressed="false">Look at the hand</button></div>
   <p class="soft">A hand with nothing in it is never quite still: it closes, rubs thumb and finger, drums, stretches. It opens before it takes a thing, and holds each its own way.</p>
   </div>

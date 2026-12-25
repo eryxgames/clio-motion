@@ -38,7 +38,8 @@
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
-html, body { height: 100%; margin: 0; }
+html { height: 100%; }
+body { min-height: 100%; margin: 0; }
 body { background: var(--bg); color: var(--ink); font: 14px/1.45 var(--body); display: flex; flex-direction: column; }
 button, input { font: inherit; color: inherit; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -49,7 +50,7 @@ button, input { font: inherit; color: inherit; }
 .thesis { margin: 0; color: var(--muted); flex: 1 1 280px; max-width: 62ch; }
 .transport { display: flex; gap: 6px; }
 
-.bench { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 328px; }
+.bench { flex: 1 0 auto; display: grid; grid-template-columns: minmax(0, 1fr) 328px; }
 .work { min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 10px; padding: 12px 12px 12px 20px; }
 .tabs { display: flex; flex-wrap: wrap; gap: 6px; }
 .tab { border: 1px solid var(--line); background: var(--panel); padding: 6px 14px 5px; cursor: pointer; font: 700 17px/1.1 var(--display); letter-spacing: 0.06em; text-transform: uppercase; border-radius: 2px; }
@@ -82,7 +83,7 @@ button, input { font: inherit; color: inherit; }
 .credit { margin: 14px 0 6px; padding: 0 16px; font: 11.5px/1.5 var(--mono); color: var(--muted); text-align: center; }
 .credit a { color: inherit; }
 
-.panel { border-left: 1px solid var(--line); background: var(--panel); overflow-y: auto; padding: 4px 18px 20px; }
+.panel { height: 0; min-height: 100%; border-left: 1px solid var(--line); background: var(--panel); overflow-y: auto; padding: 4px 18px 20px; }
 .group { padding: 12px 0 13px; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 9px; }
 .group:last-child { border-bottom: 0; }
 .group h2 { margin: 0; color: var(--ink); font-size: 15px; }
@@ -120,12 +121,12 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
 [hidden] { display: none !important; }
 
 @media (max-width: 980px) {
-  html, body { height: auto; }
+  html { height: auto; }
   .bench { grid-template-columns: minmax(0, 1fr); }
   .work { padding: 12px 16px; }
   .stage { flex: 0 0 auto; height: min(68vw, 460px); }
   .instruments { grid-template-columns: minmax(0, 1fr); }
-  .panel { border-left: 0; border-top: 1px solid var(--line); overflow: visible; padding: 4px 16px 24px; }
+  .panel { height: auto; min-height: 0; border-left: 0; border-top: 1px solid var(--line); overflow: visible; padding: 4px 16px 24px; }
   .stage .legend, .stage .hint { display: none; }
 }
 </style>
@@ -874,13 +875,13 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
     var S = {
       t: 0, x: 0, y: g0 + ch.rootHeight, v: 0, a: 0, phase: 0, run: 0, runWant: false, standing: true, crouch: 0,
       gRef: sp(g0), pitch: sp(0), reachDrop: 0, lean: sp(0), aim: sp(0), armed: sp(1),
-      kick: [sp(0), sp(0)], rise: sp(0), flash: [0, 0], cool: 0, gun: 0, pack: sp(0), lastY: g0 + ch.rootHeight,
+      kick: [sp(0), sp(0)], rise: sp(0), flash: [0, 0], cool: 0, gun: 0, bore: [0, 0], shot: [0, 0], pack: sp(0), lastY: g0 + ch.rootHeight,
       mode: 'ground', lad: null, events: [], stats: null, pose: null,
       jump: null, hop: sp(0), airB: 0, idleT: 0,
       px: 0, pz: 0, h: 0, om: 0, kv: [0, 0], bank: sp(0), side: sp(0), flinch: sp(0), flinchDir: -1, local: null, ladFrame: null,
       twist: sp(0), kit: ch.mount.kit || null, ammo: ch.mount.kit ? fullAmmo(ch.mount.kit, ch) : null, act: null,
       jaw: sp(0), gal: 0, galWant: false, chains: {}, vl: null, tv: [1, 0],
-      guard: sp(0), block: sp(0), stance: sp(0), carry: null, mv: [0, 0], actCrouch: 0, actBack: 0, acTw: 0, hoRel: [null, null],
+      guard: sp(0), block: sp(0), stance: sp(0), carry: null, mv: [0, 0], actCrouch: 0, actBack: 0, acTw: 0, bl: { q: sp(0), hy: 0, v: 0, f: [[0, 0], [0, 0]], heel: [0, 0] }, blHy: 0, blX: 0, blV: 0, blL: 0, blF: 0, blR: [0, 0, 0], blK: 0, blU: 0, blP: [0, 0, 0], fought: 0, blade: null, hoRel: [null, null],
       item: null, actRise: 0, hopWant: 0, brace: sp(0), braceH: 0, stun: 0, faced: false, wade: 0, swim: null,
       tread: { edges: [], deep: 0, rise: 0, many: 1, way: 0, slope: 0, on: 0, push: 0, off: 0 }, seed: 0, rng: 0, habit: {}, vary: [], varyNow: [], look: null, rest: null, strideK: 1, aimK: 0, aimUp: 0, back: sp(0), hold: null, tall: 0
     };
@@ -1105,11 +1106,12 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
     if (mvm > mvMax) { mvx *= mvMax / mvm; mvz *= mvMax / mvm; }
     S.mv[0] += (mvx - S.mv[0]) * kmv; S.mv[1] += (mvz - S.mv[1]) * kmv;
     var mvl = [S.mv[0] * hc + S.mv[1] * hs, -S.mv[0] * hs + S.mv[1] * hc], mvs = Math.sqrt(mvl[0] * mvl[0] + mvl[1] * mvl[1]);
-    S.px += (hc * S.v * dx - hs * S.v * dz + S.kv[0] + S.mv[0]) * dt; S.pz += (hs * S.v * dx + hc * S.v * dz + S.kv[1] + S.mv[1]) * dt; S.kv[0] *= kd; S.kv[1] *= kd;
+    S.px += (hc * S.v * dx - hs * S.v * dz + S.kv[0] + S.mv[0] + hc * S.bl.v) * dt; S.pz += (hs * S.v * dx + hc * S.v * dz + S.kv[1] + S.mv[1] + hs * S.bl.v) * dt; S.kv[0] *= kd; S.kv[1] *= kd;
     // fighting stance: the feet stand staggered, one ahead and one behind, while on guard
     spring(S.stance, standing && ch.fight && S.guard.x > 0.5 ? 1 : 0, 14, 1, dt);
     var stK = ch.fight ? clamp(S.stance.x, 0, 1) : 0, RC = st.weight > 0 && ch.human ? standTo(S, ch, inp, st, dt, standing) : (S.recoil = null), stR = RC ? RC.w.x * (1 - stK) * L / 0.92 : 0;
-    function restOf(k) { var r0 = ch.legs[k].rest, so = stK > 0 ? ch.fight.stance[k] : null; return so ? [r0[0] + stK * so[0], r0[1] + stK * so[1]] : ch.human ? [r0[0] + EASY * Math.max(S.tall, 0) * (1 - gp.moving) + stR * (k ? 0.17 : -0.20), r0[1] + stR * (k ? -1 : 1) * (0.04 + 0.05 * (RC ? RC.hip : 0))] : r0; }
+    var BF = standing && ch.human ? S.bl.f : null, bK = L / 0.92;
+    function restOf(k) { var r0 = ch.legs[k].rest, so = stK > 0 ? ch.fight.stance[k] : null; return so ? [r0[0] + stK * so[0], r0[1] + stK * so[1]] : ch.human ? [r0[0] + EASY * Math.max(S.tall, 0) * (1 - gp.moving) + stR * (k ? 0.17 : -0.20) + (BF ? BF[k][0] * bK : 0), r0[1] + stR * (k ? -1 : 1) * (0.04 + 0.05 * (RC ? RC.hip : 0)) + (BF ? BF[k][1] * bK : 0)] : r0; }
     // feet are remembered in the world: find where each one is in the body's frame this step
     for (i = 0; i < S.legs.length; i++) {
       lg = S.legs[i]; var swp = lg.swing;
@@ -1378,6 +1380,7 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
       hy = lerp(0.080, 0.125, gp.run) * ht * hk * dx * Math.cos(TAU * (psR - lerp(1, 0.6, gp.run)));
       hr = lerp(0.055, 0.080, gp.run) * W.hips * ch.sway * hk * Math.cos(TAU * (psR - lerp(0.22, 0.13, gp.run))) + 0.055 * S.rest.x.x;
       if (RC) hy -= 0.22 * RC.w.x;      // (the hips turned to the foot that is behind)
+      hy += S.bl.hy;
     }
     var hips = [], ankles = [], footYaw = [], need = 0;
     for (i = 0; i < S.legs.length; i++) {
@@ -1400,7 +1403,7 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
           lg.turn = ch.human ? clamp((lg.alpha - was) / dt * gp.Tn, 0, 15) : 0;      // how fast it tips, for the swing to go on with
           lg.roll = ch.human ? F.toe * toeRoll(behind, most) * gp.moving * (1 - gp.run) : 0;
         }
-        var al = lg.alpha + (lg.swing ? 0 : TIPTOE * (S.actRise || 0)), rot = al - (lg.swing ? 0 : lg.slope);
+        var al = lg.alpha + (lg.swing ? 0 : TIPTOE * (S.actRise || 0) + (ch.human && i < 2 ? S.bl.heel[i] : 0)), rot = al - (lg.swing ? 0 : lg.slope);
         var ca = Math.cos(rot), sa = Math.sin(rot);
         var up2 = lg.swing ? 0 : lg.roll, b2 = [ball[0] + (up2 ? F.toe - Math.sqrt(F.toe * F.toe - up2 * up2) : 0), ball[1] + (F.fb + F.hb) * Math.sin(heelDown(-al, lg.swing && !lg.swing.air ? 0.25 * smooth(0, 0.2, lg.swing.s) * (1 - smooth(0.85, 1, lg.swing.s)) : 0)) + up2, ball[2]];   // toes up: pivot on the heel
         ankle = [b2[0] - F.fb * ca + F.ah * sa, b2[1] + F.fb * sa + F.ah * ca, b2[2]];
@@ -1564,8 +1567,33 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
   function kitFits(ch, name) { return ch.mount.type === 'held' && !!KITS[name] && !KITS[name].civil === !ch.mount.civil; }
   // the kits a character can carry; none for one that holds nothing in its hands
   function kitsOf(ch) { return ch.mount.type === 'held' ? Object.keys(KITS).filter(function (k) { return kitFits(ch, k); }) : []; }
-  // the three ways to swing a blade: when it lands (as a share of the whole) and how long it takes
-  var SWINGS = { slash: { dur: 0.62 }, chop: { dur: 0.70 }, thrust: { dur: 0.55 } };
+  /* Blows with a blade. A cut lies in a plane that has straight ahead in it and leans over to the right by plane (radians; less than nothing: to the left).
+     In it the blade turns from a to b (0: straight ahead, up from there), and the arm, a little ahead of the blade, from arm[0] to arm[1] about
+     c (forward, up, right of the point between his shoulders), the hand as far from it as r says: at the start, as it lands, at the end. As
+     both turn in one plane, the edge goes first, all the way. A thrust goes along its own line by r.
+     wind, cut, back: seconds to wind up, to cut, to come back; lands: when it does, as a share of the cut. Whoever does it winds up with hips and shoulders
+     (hips: right side forward; turn: to the right) and lets them go in that order, the hips first; lean: forward; on: how far the
+     hips go forward with it, foot: how far ahead the right foot comes down for that (m). room: how far the shield gets out of the way (forward, up, right),
+     from when till when. */
+  var SWINGS = {
+    slash: { wind: 0.36, cut: 0.46, back: 0.46, lands: 0.64, plane: 0.85, a: 2.25, b: -1.05, arm: [1.75, -0.85], r: [0.34, 0.50, 0.40], c: [0.04, -0.04, 0.10], hips: [-0.48, 0.42], turn: [0.70, -0.48], lean: [-0.05, 0.14], on: 0.27, foot: 0.42, pole: [-0.3, -0.5, 1], room: [-0.16, -0.02, -0.15, 0.36, 0.70] },
+    chop: { wind: 0.40, cut: 0.44, back: 0.46, lands: 0.68, plane: 0.10, a: 2.45, b: -0.55, arm: [1.95, -0.55], r: [0.42, 0.51, 0.44], c: [0.03, 0.02, 0.14], hips: [-0.28, 0.28], turn: [0.32, -0.28], lean: [-0.10, 0.20], on: 0.28, foot: 0.44, pole: [0.2, -0.3, 1], room: [-0.06, 0, -0.04, 0.36, 0.70] },
+    backhand: { wind: 0.36, cut: 0.44, back: 0.44, lands: 0.62, plane: -0.95, a: 2.10, b: -0.95, arm: [1.55, -0.75], r: [0.34, 0.50, 0.42], c: [0.16, -0.06, 0.04], hips: [0.34, -0.30], turn: [-0.60, 0.42], lean: [0.02, 0.12], on: 0.23, foot: 0.36, pole: [0.2, -0.8, 0.8], room: [0.07, -0.30, -0.05, 0, 0.27] },
+    thrust: { wind: 0.32, cut: 0.28, back: 0.48, lands: 0.85, r: [0, 0.58, 0.58], from: [-0.06, -0.10, 0.24], way: [1, -0.02, -0.10], hips: [-0.34, 0.42], turn: [0.45, -0.62], lean: [-0.02, 0.20], on: 0.36, foot: 0.56, pole: [-0.6, -0.8, 0.7], room: [-0.08, 0, -0.08, 0.25, 0.50] }
+  };
+  // where hand and blade are, s of the way through the cut (0..1): the hand from that point between his shoulders, the way the blade points, its back
+  function cutAt(K, s) {
+    var w = s * s * (3 - 2 * s), r = s < K.lands ? lerp(K.r[0], K.r[1], smooth(0, K.lands, s)) : lerp(K.r[1], K.r[2], smooth(K.lands, 1, s));
+    if (K.way) { var l = len(K.way), d = mul(K.way, 1 / l), n = cross([0, 0, 1], d), nl = len(n); return { p: add(K.from, mul(d, K.r[1] * w)), d: d, n: mul(n, 1 / nl) }; }
+    var v = Math.pow(s, 1.2), th = lerp(K.a, K.b, v * v * (3 - 2 * v)), ph = lerp(K.arm[0], K.arm[1], w), e = [0, Math.cos(K.plane), Math.sin(K.plane)];
+    return { p: add(K.c, add([r * Math.cos(ph), 0, 0], mul(e, r * Math.sin(ph)))), d: add([Math.cos(th), 0, 0], mul(e, Math.sin(th))), n: add([-Math.sin(th), 0, 0], mul(e, Math.cos(th))) };
+  }
+  // s of the way from one bearing (d, n: two directions at right angles) to another, the short way round
+  function turnTo(d0, n0, d1, n1, s) {
+    var r0 = cross(d0, n0), r1 = cross(d1, n1), c = clamp((dot(d0, d1) + dot(n0, n1) + dot(r0, r1) - 1) / 2, -1, 1), a = mul(add(add(cross(d0, d1), cross(n0, n1)), cross(r0, r1)), 0.5), l = len(a), an = s * Math.atan2(l, c);
+    if (l < 1e-7) { if (c > 0) return [d1.slice(), n1.slice()]; a = n0; l = 1; } a = mul(a, 1 / l);
+    function by(v) { var q = dot(a, v) * (1 - Math.cos(an)); return add(add(mul(v, Math.cos(an)), mul(cross(a, v), Math.sin(an))), mul(a, q)); } return [by(d0), by(n0)];
+  }
   function thing(ch, kind) {
     var D = PROPS[kind], T = ch && ch.things && ch.things[kind], o, k; if (!T || !D) return D; if (T.full) return T.full;
     o = {}; for (k in D) o[k] = D[k]; for (k in T) if (T[k] != null) o[k] = T[k]; if (D.butt == null) { delete o.butt; delete o.near; } else if ((T.fore || T.grip) && T.near == null) o.near = Math.min(o.fore[0], Math.max(o.grip[0] + 0.18, o.fore[0] - 0.14)); o.was = D.mass + (D.feed || 0); T.full = o; return o;
@@ -1581,6 +1609,17 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
     function pt(a) { return [o[0] + d[0] * a[0] + n[0] * a[1], o[1] + d[1] * a[0] + n[1] * a[1], yaw || roll ? z + d[2] * a[0] + n[2] * a[1] : z]; }
     return { kind: kind, o: [o[0], o[1], z], muzzle: pt([D.len, 0]), body: pt([D.body, 0]), grip: pt(D.grip), gripLow: pt(D.gripLow), fore: D.fore ? pt(fore ? [fore, D.fore[1]] : D.fore) : null,
       magA: pt(D.magA), magB: pt(D.magB), dir: d, up: n, flash: 0, stow: 0, work: 0, load: 0 };
+  }
+  // the same from the way it points (d), its up (n) and where its grip is
+  function propBy(kind, g, d, n, ch) {
+    var D = thing(ch, kind), o = sub(g, add(mul(d, D.grip[0]), mul(n, D.grip[1]))); function pt(a) { return add(o, add(mul(d, a[0]), mul(n, a[1]))); }
+    return { kind: kind, o: o, muzzle: pt([D.len, 0]), body: pt([D.body, 0]), grip: pt(D.grip), gripLow: pt(D.gripLow), fore: D.fore ? pt(D.fore) : null, magA: pt(D.magA), magB: pt(D.magB), dir: d, up: n, flash: 0, stow: 0, work: 0, load: 0 };
+  }
+  /* Where the shots come out: the ends of the barrels the last one went through, or of all of them. A gun has one at its end, unless its thing says
+     where they are (bores: [along, up, right] each) and how many go off together (salvo); else they take turns. */
+  function muzzles(ch, w, all) {
+    var D = thing(ch, w.kind), L = D && D.bores, r, i, o = []; if (!L) return [w.muzzle.slice()]; r = cross(w.dir, w.up);
+    for (i = 0; i < (all ? L.length : Math.min(D.salvo || 1, L.length)); i++) { var b = L[all ? i : ((w.bore || 0) + i) % L.length]; o.push(add(w.o, add(mul(w.dir, b[0]), add(mul(w.up, b[1]), mul(r, b[2] || 0))))); } return o;
   }
   function stowPlace(kind, k, root, u, f, zc) {
     var down = Math.atan2(-u[1], -u[0]);
@@ -1733,7 +1772,8 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
     S.cool = 1 / (kit ? D.rate || kit.rate : m.rate); S.flash[g] = 1; S.kick[g].v -= D.kick * lighter(D, st); S.rise.v += D.rise * lighter(D, st);
     if (S.recoil && kit) shoved(S, ch, st, g, D);
     S.lean.v -= ((kit && kit.bodyKick) || m.bodyKick || 0.5) * (S.recoil && kit ? 1 - st.weight : st && st.weight > 0 ? lerp(1, 75 / (ch.mass || 75), st.weight) : 1);
-    S.spent = true; S.events.push({ type: 'fire', gun: g });
+    var ev0 = { type: 'fire', gun: g }; if (D.bores) { ev0.bore = S.shot[g] = S.bore[g] % D.bores.length; S.bore[g] = (ev0.bore + (D.salvo || 1)) % D.bores.length; }
+    S.spent = true; S.events.push(ev0);
     if (kit && kit.auto && S.ammo[g] === 0) startReload(S, ch);      // a launcher is loaded again as soon as it has fired
   }
 
@@ -1809,6 +1849,7 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
     }
     return H;
   }
+  function calm(S) { S.bl = { q: sp(0), hy: 0, v: 0, f: [[0, 0], [0, 0]], heel: [0, 0] }; S.blHy = S.blX = S.blV = S.blL = S.blF = S.blK = S.blU = S.fought = 0; S.blR = [0, 0, 0]; S.blP = [0, 0, 0]; S.blade = null; }      // no blow in him any more
   function within(x, most) { return most * Math.tanh(x / most); }
 
   // ------------------------------------------- manners
@@ -1881,17 +1922,26 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
       c: c, th: th, rise: hop ? 0 : clamp(need / (tip || 1), 0, 1), hop: hop ? Math.min(need + 0.05, ch.jumpH * ch.L) : 0,
       turn: clamp(Math.atan2(tl[2], Math.max(dx, 0.05)), -0.6, 0.6), tc: (0.50 + 0.30 * c + 0.25 * th) * k, back: (0.42 + 0.28 * c + 0.20 * th) * k, got: null, r: 0, aired: false, dmin: 1e9 };
   }
-  function actTick(S, ch, inp, dt, B) {
+  function actTick(S, ch, inp, dt, B, st) {
     var AC = { lean: 0, tw: 0, ext: 0, load: 0 }, a = S.act, k = Math.sqrt(ch.L / 0.92), q, c, sz;
     var ground = S.mode === 'ground' || S.mode === 'ride', idle = !a && ground && !S.jump;
     spring(S.guard, inp.guard && !S.carry && !S.item && ground && !(a && a.name === 'throw') ? 1 : 0, 16, 1, dt);
     spring(S.block, inp.block && (inp.guard || (S.kit === 'sword' && S.armed.x > 0.5)) ? 1 : 0, 24, 1, dt);
     var g = clamp(S.guard.x, 0, 1);
     S.actCrouch = 0.12 * g + 0.10 * clamp(S.block.x, 0, 1); S.actBack = 0; S.actRise = 0;
-    // inp.swing = { kind: 'slash' | 'chop' | 'thrust' }: one swing of the blade. The 'strike' event gives the blade (hilt and point) as it lands.
-    if (inp.swing && S.kit === 'sword' && S.armed.x > 0.8 && ground && !S.carry && !S.jump && (!a || (a.name === 'swing' && a.t > 0.8 * a.dur))) {
-      var sk0 = SWINGS[inp.swing.kind] ? inp.swing.kind : 'slash';
-      a = S.act = { name: 'swing', kind: sk0, t: 0, dur: SWINGS[sk0].dur * k, done: false, live: false };
+    /* What a blow does to the feet and hips (bl): hy the hips' turn (right side forward), f where each foot belongs from its usual place (right, left: forward,
+       to the right), q how much he stands ready for the next one, with his left foot ahead; v how fast the body goes on (m/s), where it does not come back. */
+    var bl = S.bl, blade = S.kit === 'sword' && S.armed.x > 0.5 && ground && !S.carry && !S.jump, SW;
+    S.fought = a && a.name === 'swing' ? 2.4 : Math.max(0, (S.fought || 0) - dt); if (!a || a.name !== 'swing' || a.T > SWINGS[a.kind].wind + SWINGS[a.kind].cut) spring(bl.q, blade && (S.block.x > 0.2 || S.fought > 0) ? 1 : 0, 9 / k, 1, dt);
+    bl.v = 0; bl.hy = -0.12 * bl.q.x - 0.18 * g; bl.heel = [0, 0]; bl.f = [[-0.17 * bl.q.x, 0.03 * bl.q.x], [0.13 * bl.q.x, -0.03 * bl.q.x]]; S.actCrouch = Math.max(S.actCrouch, 0.10 * bl.q.x);
+    /* inp.swing = { kind: 'slash' | 'chop' | 'backhand' | 'thrust', pace: 1, go: false }: one blow with the blade. The next one can follow as soon as the cut is done, and
+       begins where that one ended. pace: how fast (1: as fast as people are); go: he goes on from where it took him instead of
+       stepping back. The 'strike' event gives the blade (hilt and point) as it lands. */
+    if (inp.swing && S.kit === 'sword' && S.armed.x > 0.8 && ground && !S.carry && !S.jump && (!a || (a.name === 'swing' && a.T > SWINGS[a.kind].wind + 0.96 * SWINGS[a.kind].cut))) {
+      var sk0 = SWINGS[inp.swing.kind] ? inp.swing.kind : 'slash', pc = clamp(inp.swing.pace || 1, 0.3, 3), lag = Math.pow(swinging(ch, S, 0, 'sword') / 0.138, 0.27); SW = SWINGS[sk0];      // (what is harder to turn is slower: notes/life-and-models.md)
+      a = S.act = { name: 'swing', kind: sk0, t: 0, T: 0, per: k * lerp(1, clamp(lag, 0.7, 1.8), st.weight || 0) / pc, dur: 0, done: false, live: false, go: !!inp.swing.go, still: S.standing, from: S.blade ? { p: S.blade.p.slice(), d: S.blade.d.slice(), n: S.blade.n.slice() } : null, y: 0,
+        tw0: S.acTw || 0, hy0: S.blHy || 0, x0: S.blX || 0, v0: S.blV || 0, l0: S.blL || 0, foot: S.blF || 0, u0: S.blU || 0, rm: S.blR.slice(), k0: S.blK, pole: S.blP.slice() };
+      a.dur = (SW.wind + SW.cut + SW.back) * a.per;
     }
     if (inp.throw && idle && !S.carry && !S.item && g < 0.3) a = S.act = { name: 'throw', t: 0, dur: 1.25 * k, done: false, target: inp.throw.target ? inp.throw.target.slice() : null };
     /* inp.take  = { at: [x, y, z], item: 'apple', hand: 0 | 1 }  take something small with one hand ('take' event, if the hand got there)
@@ -1954,29 +2004,36 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
         }
         AC.tw = 0.5 * a.turn * out;
       } else if (a.name === 'swing') {
-        // wind up, land, recover. A slash is carried by the turn of the shoulders, a chop by the arm coming over, a thrust by the reach
-        AC.wind = smooth(0, 0.26, q) * (1 - smooth(0.28, 0.42, q)); AC.hit = smooth(0.28, 0.42, q) * (1 - smooth(0.56, 1, q));
-        a.live = q > 0.28 && q < 0.50;
-        if (a.kind === 'slash') { AC.tw = 0.80 * AC.wind - 0.70 * AC.hit; AC.lean = 0.08 * AC.hit; }
-        else if (a.kind === 'chop') { AC.tw = 0.15 * AC.wind - 0.12 * AC.hit; AC.lean = -0.08 * AC.wind + 0.20 * AC.hit; }
-        else { AC.tw = 0.20 * AC.wind - 0.22 * AC.hit; AC.lean = 0.16 * AC.hit; }
-        S.actBack = -0.08 * k * AC.hit;                          // the weight goes into it
+        /* Load the rear leg, step, and let go from below upwards: the hips turn first, then the shoulders, then the arm, and last the blade.
+           The foot comes down as the blade is at its fastest, and is what the blow is braked against. */
+        a.T = a.t / a.per; SW = SWINGS[a.kind]; var Tq = a.T, w1 = SW.wind, c1 = w1 + SW.cut, e1 = c1 + SW.back, hit = w1 + SW.lands * SW.cut, still = a.still && S.standing ? 1 : 0.3, r1 = smooth(c1 + 0.04, e1, Tq);
+        var g1 = smooth(w1 - 0.12, hit - 0.09, Tq), g2 = smooth(w1 - 0.05, hit + 0.02, Tq), g3 = smooth(w1 - 0.14, hit + 0.02, Tq);
+        function way(v0, v) { return lerp(lerp(lerp(v0, v[0], smooth(0, 0.8 * w1, Tq)), v[1], g1), 0, r1); }
+        a.live = Tq > w1 + 0.25 * SW.cut && Tq < c1; AC.hit = g2 * (1 - r1); AC.wind = smooth(0, w1, Tq) * (1 - g2);
+        bl.hy = S.blHy = way(a.hy0, SW.hips) + bl.hy * r1; AC.tw = lerp(lerp(lerp(a.tw0, SW.turn[0], smooth(0, 0.95 * w1, Tq)), SW.turn[1], g2), 0, r1); AC.lean = S.blL = lerp(lerp(lerp(a.l0, SW.lean[0], smooth(0, w1, Tq)), SW.lean[1], g2), 0, r1);
+        var xw = S.blX, x1 = lerp(lerp(a.x0 + a.v0 * Tq * (1 - smooth(0, 0.16, Tq)), -0.04 * still, smooth(0, w1 - 0.10, Tq)), SW.on * still, g3); S.blX = x1 * (1 - r1); S.blV = (S.blX - xw) / dt * a.per; S.actBack = -S.blX * k; S.actCrouch = Math.max(S.actCrouch, 0.10 + 0.08 * AC.hit);
+        bl.heel[1] = S.blU = lerp(a.u0 * (1 - smooth(0, 0.8 * w1, Tq)), 0.38 * still, g2) * (1 - r1);
+        S.blF = Tq > w1 - 0.09 && Tq < c1 + 0.10 ? SW.foot : Tq < w1 ? a.foot : 0; if (S.blF && a.still) bl.f[0] = [S.blF, 0.02];
+        if (a.go && a.still && Tq > c1) bl.v = (SW.foot + 0.17) * k * 6 * (Tq - c1 - 0.04 > 0 && Tq < e1 ? (Tq - c1 - 0.04) * (e1 - Tq) / Math.pow(e1 - c1 - 0.04, 3) : 0) / a.per;      // (so far that the right foot is where it belongs in his stance, and the left one steps up past it)
       } else if (a.name === 'punch') {
         if (inp.track && q < 0.7 * a.hit) a.target = inp.track.slice();        // still on its way out: follow the target
-        if (a.kind === 'jab') { AC.ext = smooth(0, 0.36, q) * (1 - smooth(0.46, 1, q)); AC.tw = 0.22 * AC.ext; AC.lean = 0.05 * AC.ext; }
+        // from below upwards here, too: the hips are ahead of the shoulders, and these of the fist; the heel behind comes up
+        if (a.kind === 'jab') { AC.ext = smooth(0, 0.36, q) * (1 - smooth(0.46, 1, q)); AC.tw = 0.22 * AC.ext; AC.lean = 0.05 * AC.ext; bl.hy -= 0.20 * smooth(0, 0.26, q) * (1 - smooth(0.42, 1, q)); S.actBack = -0.05 * k * AC.ext; bl.heel[0] = 0.20 * AC.ext; }
         else if (a.kind === 'cross') {
           // the hips and shoulders turn first and the fist follows
-          AC.ext = smooth(0.10, 0.42, q) * (1 - smooth(0.52, 1, q)); AC.tw = -0.85 * smooth(0, 0.40, q) * (1 - smooth(0.52, 1, q)); AC.lean = 0.12 * AC.ext;
+          AC.ext = smooth(0.10, 0.42, q) * (1 - smooth(0.52, 1, q)); AC.tw = -0.85 * smooth(0.05, 0.42, q) * (1 - smooth(0.52, 1, q)); AC.lean = 0.12 * AC.ext;
+          bl.hy += 0.58 * smooth(0, 0.32, q) * (1 - smooth(0.50, 1, q)); S.actBack = -0.09 * k * AC.ext; bl.heel[0] = 0.55 * smooth(0, 0.34, q) * (1 - smooth(0.52, 0.95, q));
         } else {
           var sw = smooth(0.22, 0.46, q), ret = smooth(0.60, 1, q);
           AC.load = smooth(0, 0.22, q) * (1 - ret); AC.ext = sw * (1 - ret);
           AC.tw = 0.2 * smooth(0, 0.22, q) * (1 - sw) - 0.6 * AC.ext; AC.lean = 0.04 * AC.ext;
+          var sh0 = smooth(0.16, 0.40, q); bl.hy += (0.14 * smooth(0, 0.18, q) * (1 - sh0) - 0.36 * sh0) * (1 - ret); S.actBack = -0.05 * k * AC.ext; bl.heel[1] = 0.50 * sh0 * (1 - smooth(0.60, 0.95, q));
         }
         if (a.t < 0.1) AC.tw = lerp(a.tw0, AC.tw, smooth(0, 0.1, a.t));
       }
       if (a.t >= a.dur || (a.got != null && a.t - a.got >= a.back)) { if (a.name === 'putdown') S.carry = null; S.act = null; }
     }
-    S.acTw = AC.tw;
+    S.acTw = AC.tw; if (!a || a.name !== 'swing') { S.blHy = S.blX = S.blV = S.blL = S.blF = S.blK = S.blU = 0; S.blR = [0, 0, 0]; }
     if (S.carry) AC.lean -= 0.08 * S.carry.ca;                 // lean back against the load
     AC.tw += 0.35 * g; AC.lean += (0.05 - 0.10 * clamp(S.block.x, 0, 1)) * g;
     return AC;
@@ -2137,11 +2194,11 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
     var root = B.root, m = ch.mount, pose = { kind: ch.kind, root: root, pitch: B.pitch, legs: legs, crouch: S.crouch };
     // kits: the weapons are put away before changing to another set, then the new ones come up
     var kitWant = m.type === 'held' ? (inp.kit && kitFits(ch, inp.kit) ? inp.kit : S.kit) : null;
-    var AC = ch.kind === 'biped' ? actTick(S, ch, inp, dt, B) : ch.beast ? beastTick(S, ch, inp, dt, B) : ch.arthro ? arthroTick(S, ch, inp, dt, B) : ch.octo ? octoTick(S, ch, inp, dt) : { lean: 0, tw: 0, ext: 0, load: 0 };
+    var AC = ch.kind === 'biped' ? actTick(S, ch, inp, dt, B, st) : ch.beast ? beastTick(S, ch, inp, dt, B) : ch.arthro ? arthroTick(S, ch, inp, dt, B) : ch.octo ? octoTick(S, ch, inp, dt) : { lean: 0, tw: 0, ext: 0, load: 0 };
     // hands that are busy with a load or a fight cannot hold weapons: those are put away first
     var busy = !!S.carry || S.guard.x > 0.05 || (ch.kind === 'biped' && !!inp.guard);
     var ready = (!!inp.armed || !!m.civil) && kitWant === S.kit && !busy;
-    if (kitWant !== S.kit && S.armed.x < 0.04) { S.kit = kitWant; S.ammo = fullAmmo(S.kit, ch); S.gun = 0; }
+    if (kitWant !== S.kit && S.armed.x < 0.04) { S.kit = kitWant; S.ammo = fullAmmo(S.kit, ch); S.gun = 0; S.bore = [0, 0]; S.shot = [0, 0]; }
     if (!ready && S.act && S.act.name === 'reload') S.act = null;
     if (inp.reload) startReload(S, ch, true);
     fireControl(S, ch, inp, dt, st);
@@ -2236,7 +2293,23 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
       if (an === 'throw') { tk = smooth(0, 0.16, q) * (1 - smooth(0.82, 1, q)); eH[0] = e * (1 - tk); if (kit && kit.props[0] === 'pistol') eP[0] = eH[0]; }
       tk0 = tk; if (kit && kit.both) eH[1] = smooth(0.45, 1, eP[0]);      // the other hand meets it on its way up
 
-      var props = [], hold = [null, null];
+      var props = [], hold = [null, null], SG = null, sp0 = null;
+      /* The sword in a blow. Its way is laid where he faces, and not where his shoulders have turned to by then (they are turned
+         further below, all together: here it is turned back by as much). Between blows this only keeps in mind where it is. */
+      function swung(w) {
+        var tf = S.twist.x, y0 = chest[1], d1, n1, p1, t2, s2, K; function rot(v) { var c = Math.cos(tf), s = Math.sin(tf); return [v[0] * c - v[2] * s, v[1], v[0] * s + v[2] * c]; }
+        d1 = twd(w.dir, tws); n1 = twd(w.up, tws); p1 = sub(twp(w.grip, chest, tws), chest);
+        if (an === 'swing') {
+          K = SWINGS[act.kind]; t2 = act.T; var c2 = K.wind + K.cut, at = cutAt(K, clamp((t2 - K.wind) / K.cut, 0, 1)), thick = ch.bulk ? Math.max(0, ch.bulk.front - 0.12) : 0; at = { p: rot([at.p[0] + thick, at.p[1], at.p[2]]), d: rot(at.d), n: rot(at.n) };
+          if (t2 < K.wind) { if (!act.from) act.from = { p: p1, d: d1, n: n1 }; s2 = smooth(0, K.wind, t2); var F0 = act.from, w1 = turnTo(F0.d, F0.n, at.d, at.n, s2); p1 = lerp3(F0.p, at.p, s2); d1 = w1[0]; n1 = w1[1]; act.y = chest[1]; }
+          else if (t2 < c2) { p1 = at.p; d1 = at.d; n1 = at.n; y0 = act.y; }
+          else { s2 = smooth(c2, c2 + K.back, t2); var w2 = turnTo(at.d, at.n, d1, n1, s2); p1 = lerp3(at.p, p1, s2); d1 = w2[0]; n1 = w2[1]; y0 = lerp(act.y, chest[1], s2); }
+          p1 = add(p1, [0, y0 - chest[1], 0]); var pg = twd(p1, -tws), s0 = sub([0, 0, T.shoulderW], mul(u, 0.04)), rv = sub(pg, s0), rl = len(rv) || 1, ra = A.upper + A.lower, kw = smooth(0, 0.20, t2), ke = lerp(act.k0, 1, kw) * (1 - smooth(c2 + 0.1, c2 + K.back, t2));
+          SG = mul(rv, clamp(rl - 0.86 * ra, 0, 0.06) / rl * ke); var r9 = sub(rv, SG), l9 = len(r9) || 1, l8 = 0.93 * ra, l7 = 0.055 * ra; if (l9 > l8) pg = add(add(s0, SG), mul(r9, (l8 + l7 * (1 - Math.exp((l8 - l9) / l7))) / l9)); sp0 = { k: S.blK = ke, pole: S.blP = act.k0 > 0 ? lerp3(act.pole, K.pole, kw) : K.pole.slice() };      // (the shoulder goes with the arm; and that comes gently to its full length)
+          w = propBy('sword', add(chest, pg), twd(d1, -tws), twd(n1, -tws), ch);
+        }
+        S.blade = { p: p1, d: d1, n: n1 }; return w;
+      }
       // a fore-end is worked between shots: back, which throws the empty case out, and forward again
       var P0 = kit && kit.props.length ? thing(ch, kit.props[0]) : null, wk = 0;
       if (P0 && P0.pump && S.cool > 0 && an !== 'reload' && e > 0.5) {
@@ -2263,13 +2336,6 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
           place = mixPlace(place, beltPlace(i, root, u, f), smooth(0, 0.3, rel) * (1 - smooth(0.66, 1, rel)));
           slide = 0.10 * (smooth(0.30, 0.42, rel) - smooth(0.48, 0.60, rel));
         }
-        if (kind === 'sword' && an === 'swing') {
-          var wd = AC.wind, ht = AC.hit, so = [0, 0];
-          if (act.kind === 'slash') { place.th = lerp(place.th, 0.30 - 0.2 * ht, Math.max(wd, ht)); so = [-0.05 * wd + 0.20 * ht, 0.14 * wd + 0.16 * ht]; }
-          else if (act.kind === 'chop') { place.th = lerp(lerp(place.th, 2.35, wd), -0.30, ht); so = [-0.06 * wd + 0.22 * ht, 0.30 * wd + 0.12 * ht]; }
-          else { place.th = lerp(place.th, 0.05, Math.max(wd, ht)); so = [-0.14 * wd + 0.30 * ht, 0.14 * wd + 0.20 * ht]; place.z = lerp(place.z, chest[2] + 0.12, ht); }
-          place.o = [place.o[0] + f[0] * so[0] + u[0] * so[1], place.o[1] + f[1] * so[0] + u[1] * so[1]];
-        }
         if (kind === 'case') {
           // it swings a little with the arm that holds it, against the leg on that side
           var cs = -0.09 * st.arm * gp.moving * S.legs[0].fwd;
@@ -2287,14 +2353,16 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
           }
         }
         if (kind === 'shield') {
-          // blocking brings the shield up and across in front of the face and chest; a swing of the sword opens it a little
-          var bk2 = clamp(S.block.x, 0, 1), opn = an === 'swing' ? 0.5 * AC.hit : 0;
-          place.o = [place.o[0] + f[0] * (0.08 * bk2 - 0.06 * opn) + u[0] * 0.20 * bk2, place.o[1] + f[1] * (0.08 * bk2 - 0.06 * opn) + u[1] * 0.20 * bk2];
-          place.z = lerp(place.z, chest[2] - 0.04, bk2) - 0.08 * opn;
+          // blocking brings the shield up and across in front of the face and chest; a blow with the sword makes it move aside
+          var bk2 = clamp(S.block.x, 0, 1), rm = [0, 0, 0]; if (an === 'swing') { var K6 = SWINGS[act.kind], c6 = K6.wind + K6.cut; rm = S.blR = mul(lerp3(mul(act.rm, 1 - smooth(0, 0.8 * K6.wind, act.T)), K6.room, smooth(K6.room[3], K6.room[4], act.T)), 1 - smooth(c6 + 0.12, c6 + K6.back, act.T)); }
+          place.o = [place.o[0] + f[0] * (0.08 * bk2 + rm[0]) + u[0] * (0.20 * bk2 + rm[1]), place.o[1] + f[1] * (0.08 * bk2 + rm[0]) + u[1] * (0.20 * bk2 + rm[1])];
+          place.z = lerp(place.z, chest[2] - 0.04, bk2) + rm[2];
         }
         place = mixPlace(stowPlace(kind, i, root, u, f, chest[2]), place, eP[i]);
         var w = propAt(kind, place.o, place.th, place.z, place.yaw, bh && i === 0 ? bh.fore : 0, ch, place.roll);
-        w.flash = S.flash[i]; w.stow = 1 - eP[i];
+        if (kind === 'sword') w = swung(w);
+        else if (kind === 'shield' && an === 'swing') for (var q4 = 0, kt = -0.55 * AC.tw; q4 <= PROP_PTS.length; q4++) { if (q4 === PROP_PTS.length) { w.dir = twd(w.dir, kt); w.up = twd(w.up, kt); } else if (w[PROP_PTS[q4]]) w[PROP_PTS[q4]] = twp(w[PROP_PTS[q4]], chest, kt); }      // (it stays before him, whichever way his shoulders turn)
+        w.flash = S.flash[i]; w.stow = 1 - eP[i]; if (thing(ch, kind).bores) w.bore = S.shot[i];
         if (kit.both) w.fore = add(lerp3(w.grip, w.gripLow, 0.35), mul(w.dir, 0.02));      // where the other hand lies round the first
         if (slide) { w.magA = [w.magA[0] - w.up[0] * slide, w.magA[1] - w.up[1] * slide, w.magA[2]]; w.magB = [w.magB[0] - w.up[0] * slide, w.magB[1] - w.up[1] * slide, w.magB[2]]; }
         if (!(S.ammo[i] > 0)) unload(w, ch);
@@ -2431,6 +2499,7 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
         var side = s === 0 ? 1 : -1;
         var sh = add(chest, mul(u, -0.04)); sh[0] -= side * swing * T.shoulderW; sh[2] = chest[2] + side * T.shoulderW;
         if (SK) sh = add(sh, give[s]);
+        if (SG && s === 0) sh = add(sh, SG);
         if (RC && kit && !kit.melee) { var gv = props.length > 1 ? 0.25 * S.kick[s].x : (s ? 0.15 : kit.both ? 0.25 : 0.6) * S.kick[0].x; sh[0] += gv * f[0]; sh[1] += gv * f[1]; }      // (and the shoulder goes back with the butt)
         // nothing in the hand: the arm swings against the leg on its own side
         var th = -st.arm * (0.42 + 0.45 * gp.run) * gp.moving * S.legs[s].fwd + lean * 0.3 + 0.9 * S.airB - 0.6 * B.prep - 0.6 * FL * S.flinchDir;
@@ -2457,6 +2526,7 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
         var hk = hold[s] ? eH[s] : 0;
         var hand = hold[s] ? lerp3(free, hold[s], hk) : free;
         var pole = lerp3(hu ? [-1, -0.25, side * lerp(0.2, 0.7, gp.run)] : [-1, -0.25, side * 0.2], [-0.5, -0.9, side * 0.6], hk);
+        if (sp0 && s === 0) pole = lerp3(pole, sp0.pole, sp0.k);
         if (HO[s] && HO[s].k > 0) { hand = lerp3(hand, HO[s].p, HO[s].k); pole = lerp3(pole, HO[s].pole, HO[s].k); }
         var kj = ik2(sh, hand, A.upper, A.lower, pole);
         arms.push({ shoulder: sh, elbow: kj.mid, hand: kj.end, side: side });
@@ -2495,7 +2565,7 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
       var gz = W * 0.6 * (ch.human ? eh : e) * (1 - gA) + 0.3 * B.idle * idleNoise(S.t, B.P, 5.0) - (act && act.n ? 0.30 * away : 0);
       /* The head: it goes round with the aim, not with the shoulders' swing (a sixth of that is left in it), and looks
          where the person looks. pose.gaze is the way the face points, pose.look where the eyes do. */
-      var LK = null, ty = tws - bt - (RC ? 0.85 * RC.t.x : 0), hyw = ty, hpt = gz, eyw = ty, ept = gz;
+      var LK = null, ty = tws - bt - (RC ? 0.85 * RC.t.x : 0) - (an === 'swing' || an === 'punch' ? 0.85 * AC.tw : 0), hyw = ty, hpt = gz, eyw = ty, ept = gz;
       if (ch.human && B.om != null) {
         LK = lookTick(S, ch, inp, st, dt, { run: gp.run, moving: gp.moving, om: S.om, free: (1 - eh * S.aimK) * (1 - gA) * (an ? 0.3 : 1), from: head, target: inp.look ? B.toL(inp.look) : null });
         hyw = ty - 0.84 * tg + LK.head[0].x; hpt = gz + LK.head[1].x + 0.05 * hb.chin + W0.chin; eyw = ty - tg + LK.eye[0]; ept = gz + LK.eye[1];
@@ -2515,7 +2585,7 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
         var gw = B.toW(pose.grenade.p), tgt = act.target || B.toW([S.x + 9 * ch.L, S.gRef.x, 0]);
         S.events.push({ type: 'throw', pos: gw, vel: lob(gw, tgt, 15 * Math.sqrt(ch.L / 0.92)), target: tgt.slice() });
       }
-      if (an === 'swing' && !act.done && q >= 0.40) {
+      if (an === 'swing' && !act.done && act.T >= SWINGS[act.kind].wind + SWINGS[act.kind].lands * SWINGS[act.kind].cut) {
         // as it lands, tell the game where the blade is (hilt and point) and which way it is travelling: the game decides what it cut
         act.done = true;
         var bh = B.toW(props[0].body), bp = B.toW(props[0].muzzle), bd = act.prevTip ? sub(bp, act.prevTip) : [0, 0, 0], bl = len(bd) || 1;
@@ -3044,7 +3114,7 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
   function leaveLadder(S, ch, env) {
     S.mode = 'ground'; S.lad = null; S.v = 0; S.standing = true; S.reachDrop = 0; S.jump = null; S.hop.x = S.hop.v = 0; S.airB = 0;
     S.om = 0; S.kv = [0, 0]; S.bank.x = S.bank.v = 0; S.side.x = S.side.v = 0; S.ladFrame = null;
-    S.mv = [0, 0]; S.actCrouch = 0; S.actBack = 0; S.chains = {}; S.ride = null; S.vl = null; S.tv = [1, 0]; S.guard.x = S.guard.v = 0; S.stance.x = S.stance.v = 0;
+    S.mv = [0, 0]; S.actCrouch = 0; S.actBack = 0; calm(S); S.chains = {}; S.ride = null; S.vl = null; S.tv = [1, 0]; S.guard.x = S.guard.v = 0; S.stance.x = S.stance.v = 0;
     var hc = Math.cos(S.h), hs = Math.sin(S.h);
     S.gRef.x = env.terrain(S.px, S.pz); S.gRef.v = 0; S.y = S.lastY = S.gRef.x + ch.rootHeight;
     for (var i = 0; i < S.legs.length; i++) {
@@ -3907,7 +3977,7 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
   function letGo(S) {
     if (S.carry && S.carry.held) S.events.push({ type: 'drop', pos: S.pose && S.pose.carry ? S.pose.carry.c.slice() : S.carry.at.slice(), heading: S.h });
     if (S.item) S.events.push({ type: 'drop', pos: S.pose && S.pose.item ? S.pose.item.c.slice() : [S.px, S.y, S.pz], heading: S.h });
-    S.carry = null; S.item = null; S.actCrouch = 0; S.actBack = 0; S.actRise = 0; S.hopWant = 0;
+    S.carry = null; S.item = null; S.actCrouch = 0; S.actBack = 0; calm(S); S.actRise = 0; S.hopWant = 0;
     if (S.act && S.act.name !== 'reload') S.act = null;
   }
   function stand(S, ch, env) { S.rag = null; S.fall = null; S.shove = null; S.lost = null; S.fetch = null; leaveLadder(S, ch, env); }
@@ -3964,7 +4034,7 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
     // the numeric kernel on its own, for the ports in other languages to be checked against
     manner: manner, MANNERS: MANNERS, thing: thing,
     kernel: { clamp: clamp, lerp: lerp, frac: frac, smooth: smooth, decay: decay, spring: spring, ease: ease, idleNoise: idleNoise, idlePeriod: idlePeriod, gaitParams: gaitParams, reachChain: reachChain }, frameOf: frameOf, l2w: l2w, w2l: w2l, wrapPi: wrapPi,
-    eased: function (f) { api.soften = f; }, blendPose: blendPose, bulk: bulk, ik2: ik2, PROPS: PROPS, KITS: KITS, kitFits: kitFits, kitsOf: kitsOf, CRATE: CRATE, PUNCH: PUNCH, SWINGS: SWINGS, lob: lob, startReload: startReload, LAD_PH: LAD_PH, LAD_DUTY: LAD_DUTY, idlePeriod: idlePeriod
+    eased: function (f) { api.soften = f; }, blendPose: blendPose, bulk: bulk, ik2: ik2, PROPS: PROPS, KITS: KITS, kitFits: kitFits, kitsOf: kitsOf, CRATE: CRATE, PUNCH: PUNCH, SWINGS: SWINGS, muzzles: muzzles, lob: lob, startReload: startReload, LAD_PH: LAD_PH, LAD_DUTY: LAD_DUTY, idlePeriod: idlePeriod
   };
   return api;
 });
@@ -4428,7 +4498,10 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
         }
         if (!stowed && w.kind === 'flamer') { flash({ tip: w.muzzle, dir: w.dir, flash: w.flash }, 0.15); flash({ tip: add(w.muzzle, mul(w.dir, 0.30)), dir: w.dir, flash: w.flash }, 0.26); flash({ tip: add(w.muzzle, mul(w.dir, 0.70)), dir: w.dir, flash: w.flash }, 0.34); }
         else if (!stowed && w.kind === 'launcher') { flash({ tip: w.muzzle, dir: w.dir, flash: w.flash }, 0.16); flash({ tip: w.o, dir: mul(w.dir, -1), flash: w.flash }, 0.24); }      // and the blast behind
-        else if (!stowed) flash({ tip: w.muzzle, dir: w.dir, flash: w.flash }, chain || w.kind === 'shotgun' ? 0.13 : pistol ? 0.06 : 0.09);
+        else if (!stowed) {
+          var T9 = c.things && c.things[w.kind], L9 = T9 && T9.bores, n9 = L9 ? Math.min(T9.salvo || 1, L9.length) : 1, i9, rf = chain || w.kind === 'shotgun' ? 0.13 : pistol ? 0.06 : 0.09;      // (out of the barrels the last shot went through)
+          for (i9 = 0; i9 < n9; i9++) { var b9 = L9 && L9[((w.bore || 0) + i9) % L9.length]; flash({ tip: b9 ? add(w.o, add(mul(w.dir, b9[0]), add(mul(w.up, b9[1]), mul(sv, b9[2] || 0)))) : w.muzzle, dir: w.dir, flash: w.flash }, n9 > 1 ? 0.75 * rf : rf); }
+        }
       });
       // a grenade on the belt, or in the throwing hand; and the place where a carried load sits
       var gr = p.grenade || { p: aside(add(p.root, add(mul(u, 0.09), mul(f, 0.07))), 0.185), held: false };
@@ -4925,7 +4998,7 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
     // bodies with no legs: swimming or crawling slowly and fast, the bite, turning about, dying (a blob hops; a worm has one pace and no bite)
     function clipNames(ch) { if (legless(ch)) return ch.blob ? ['idle', 'walk', 'run', 'jump', 'attack', 'turn', 'die'] : ch.worm && !ch.worm.strike ? ['idle', 'walk', 'turn', 'die'] : ['idle', 'walk', 'run', 'attack', 'turn', 'die']; return clipNamesLegged(ch); }
     function clipNamesLegged(ch) { var n = clipBase(ch).filter(function (c) { return c !== 'sting' || ch.tail; }), at; n.splice(n.indexOf('walk') + 1, 0, 'back', 'left', 'right'); at = n.indexOf('hit'); if (ch.fly) n.splice(at, 0, 'fly'); if (ch.fly && ch.fly.hover) n.splice(at + 1, 0, 'hover'); return n; }
-    function clipBase(ch) { return ch.octo ? ['idle', 'walk', 'sneak', 'attack', 'swim', 'hover', 'hit', 'turn', 'die'] : ch.arthro ? ['idle', 'walk', 'run', 'sneak', 'attack', 'sting', 'hit', 'turn', 'die'] : ch.beast ? ['idle', 'walk', 'run', 'gallop', 'sneak', 'jump', 'attack', 'pounce', 'hit', 'turn', 'die'] : ch.kind === 'biped' ? ['idle', 'walk', 'run', 'sneak', 'jump', 'attack', 'reload', 'chop', 'thrust', 'block', 'throw', 'pickup', 'carry', 'putdown', 'guard', 'jab', 'cross', 'hook', 'hit', 'turn', 'climb', 'hang', 'climbup', 'die'] : ['idle', 'walk', 'run', 'sneak', 'jump', 'attack', 'hit', 'turn', 'die']; }
+    function clipBase(ch) { return ch.octo ? ['idle', 'walk', 'sneak', 'attack', 'swim', 'hover', 'hit', 'turn', 'die'] : ch.arthro ? ['idle', 'walk', 'run', 'sneak', 'attack', 'sting', 'hit', 'turn', 'die'] : ch.beast ? ['idle', 'walk', 'run', 'gallop', 'sneak', 'jump', 'attack', 'pounce', 'hit', 'turn', 'die'] : ch.kind === 'biped' ? ['idle', 'walk', 'run', 'sneak', 'jump', 'attack', 'reload', 'chop', 'backhand', 'thrust', 'block', 'throw', 'pickup', 'carry', 'putdown', 'guard', 'jab', 'cross', 'hook', 'hit', 'turn', 'climb', 'hang', 'climbup', 'die'] : ['idle', 'walk', 'run', 'sneak', 'jump', 'attack', 'hit', 'turn', 'die']; }
 
     // ------------------------------------------------------------ recording
     // Every clip is recorded in place (the forward travel is removed) on flat ground.
@@ -4941,6 +5014,7 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
       var inp = { speed: 0, crouch: 0, aim: null, fire: false, armed: o.armed !== false, jump: false, die: null, hit: null, heading: null, reload: false, kit: null };
       function step(dt) { if (o.aimAt) inp.aim = o.aimAt(S); M.step(S, ch, inp, st, env, dt); S.events.length = 0; if (o.each) o.each(S.pose, S); }
       function run(sec) { for (var n = Math.round(sec / DT), i = 0; i < n; i++) step(DT); }
+      function blowTime(kind) { var w = M.SWINGS[kind]; return Math.round(20 * (w.wind + w.cut + w.back) * Math.sqrt(ch.L / 0.92)) / 20; }      // from its beginning till he stands as before
       var lastCarry = null;
       function grab() {
         if (y0 === null) y0 = S.y;
@@ -4993,13 +5067,13 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
         else if (S.kit === 'sword') { inp.swing = { kind: 'slash' }; step(DT); inp.swing = null; }
         else if (M.KITS[S.kit] && (M.KITS[S.kit].spin || M.KITS[S.kit].stream)) inp.fire = true;         // a chaingun: the trigger is held while the barrels come up, and through the burst; a launcher is steadied first; a flamethrower streams
         else { inp.fire = true; step(DT); inp.fire = false; }
-        dur = S.kit === 'sword' ? 0.75 : inp.fire ? 1.0 : 0.5; frames = timed(dur, o.fps || 12); loop = false; inp.fire = false;
-      } else if (name === 'chop' || name === 'thrust' || name === 'block') {
-        // only with sword and shield: the other two swings, and the shield brought up and held
+        dur = S.kit === 'sword' ? blowTime('slash') : inp.fire ? 1.0 : 0.5; frames = timed(dur, o.fps || 12); loop = false; inp.fire = false;
+      } else if (name === 'chop' || name === 'backhand' || name === 'thrust' || name === 'block') {
+        // only with sword and shield: the other three blows, and the shield brought up and held
         if (S.kit !== 'sword') return null;
         run(2);
         if (name === 'block') { inp.block = true; frames = timed(0.5, o.fps || 12); dur = 0.5; loop = false; }
-        else { inp.swing = { kind: name }; step(DT); inp.swing = null; frames = timed(0.75, o.fps || 12); dur = 0.75; loop = false; }
+        else { inp.swing = { kind: name }; step(DT); inp.swing = null; dur = blowTime(name); frames = timed(dur, o.fps || 12); loop = false; }
       } else if (name === 'fly' || (name === 'hover' && ch.fly)) {
         // in the air: one wingbeat at cruising speed, or (for those that can) one hanging in place
         if (!ch.fly) return null;
@@ -7199,7 +7273,7 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
     var busy = wantPick || wantPut;
     var inp = { speed: busy ? 0 : set.speed, crouch: set.crouch, aim: aimWorld(), fire: firing || fireOnce, armed: set.armed, kit: set.kit, reload: reloadOnce, jump: jumpOnce, die: dieOnce, hit: hitOnce,
       steer: set.steer, heading: set.steer ? null : set.heading, dir: set.dir * Math.PI / 180, climb: climbOnce || (S.mode === 'ledge' && jumpOnce), drop: dropOnce, guard: guardOn, punch: punchOnce, throw: throwOnce,
-      swing: swingOnce || (S.kit === 'sword' && (firing || fireOnce) ? { kind: 'slash' } : null), block: S.kit === 'sword' && blockHeld,
+      swing: swingOnce || (S.kit === 'sword' && (firing || fireOnce) ? { kind: S.act && S.act.name === 'swing' && S.act.kind !== 'backhand' ? 'backhand' : 'slash' } : null), block: S.kit === 'sword' && blockHeld,
       bite: (ch.beast || ((ch.fish || ch.worm || ch.blob) && fireOnce)) && (firing || fireOnce) && !(rider && riderArmed) ? { target: aimWorld() } : null, pounce: pounceOnce,
       pinch: ch.arthro && ch.arthro.claw && (firing || fireOnce) ? { target: aimWorld() } : null,
       sting: stingOnce || (ch.arthro && !ch.arthro.claw && (firing || fireOnce) ? { target: aimWorld() } : null),
@@ -7326,7 +7400,7 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
   function guardNow(on) { if (!freeHands() || S.carry) return; guardOn = on; if (on) { wantPick = false; } syncUI(); }
   function punchNow(kind) {
     // with sword and shield the same three keys are the three swings
-    if (freeHands() && S.kit === 'sword' && set.armed && !guardOn) { swingOnce = { kind: kind === 'jab' ? 'slash' : kind === 'cross' ? 'chop' : 'thrust' }; return; }
+    if (freeHands() && S.kit === 'sword' && set.armed && !guardOn) { swingOnce = { kind: kind === 'jab' ? S.act && S.act.name === 'swing' && S.act.kind !== 'backhand' ? 'backhand' : 'slash' : kind === 'cross' ? 'chop' : 'thrust' }; return; }
     if (!freeHands() || !guardOn) return; var am = aimWorld(); punchOnce = { kind: kind, target: am ? [am[0], am[1], am.length > 2 ? am[2] : S.pz] : null }; }
   function fightNow(on) {
     if (!FT) return;
@@ -7817,7 +7891,7 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
       'Unreal: import the .glb through Interchange as a skeletal mesh with its animations.',
       'The die clip is a recorded ragdoll fall. It plays once and ends lying still.',
       'hit is a stagger from a blow from the front; turn is a half turn on the spot and ends facing the other way.',
-      'With sword and shield (--kit sword on the command line), attack is a slash, chop and thrust are the other two swings, and block brings the shield up.',
+      'With sword and shield (--kit sword on the command line), attack is a slash, chop, backhand and thrust are the other blows, and block brings the shield up.',
       'back, left and right are walking backwards and stepping sideways while facing forwards; each clip is in place, with its speed in the atlas.',
       'hang is hanging from a ledge and climbup the climb onto it; both are in place, and the atlas gives how far climbup moves the body (metres forwards, metresUp).',
       'reload starts with empty magazines and reloads every weapon of the kit in turn.',
@@ -7986,7 +8060,7 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
     press($('slow'), set.slow); $('overlays').checked = set.overlays; $('legend').hidden = !set.overlays || set.ladder;
     $('hint').textContent = F ? 'Both fighters run on the same motion core. The pointer does nothing here.' : set.down ? 'The body is a ragdoll now: bone lengths, joint limits, gravity and the ground.' : set.ladder ? 'The speed slider sets the climbing speed.'
       : set.view !== 'side' ? 'The pointer picks a spot around the character and the upper body turns to aim at it. Press to fire.'
-      : S.kit === 'sword' && set.armed && ch.kind === 'biped' ? 'Sword and shield. Press, or key 1, to slash; 2 chops, 3 thrusts; hold B to bring the shield up. Arrow keys steer.'
+      : S.kit === 'sword' && set.armed && ch.kind === 'biped' ? 'Sword and shield. Press, or key 1, to slash, and again to cut back; 2 chops, 3 thrusts; hold B to bring the shield up. Arrow keys steer.'
       : guardOn ? 'Fists up. Keys 1, 2 and 3 throw a jab, a cross and a hook at the pointer. F lowers the fists.'
       : ch.fly ? (S.mode === 'fly' ? 'Flying. Speed sets the pace, the crouch slider the height, arrow keys steer. S comes down to land.' : 'S takes off. ' + (ch.arthro ? 'Press to sting at the pointer.' : 'Press to bite, P to pounce.'))
       : ch.octo ? (S.mode === 'swim' ? 'Swimming by jets. Speed sets the pace, the crouch slider the depth, arrow keys steer, I squirts ink.' : 'Press to grab at the pointer with the nearest arm. S swims, I squirts ink, arrow keys steer.')

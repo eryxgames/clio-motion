@@ -374,7 +374,7 @@
     var busy = wantPick || wantPut;
     var inp = { speed: busy ? 0 : set.speed, crouch: set.crouch, aim: aimWorld(), fire: firing || fireOnce, armed: set.armed, kit: set.kit, reload: reloadOnce, jump: jumpOnce, die: dieOnce, hit: hitOnce,
       steer: set.steer, heading: set.steer ? null : set.heading, dir: set.dir * Math.PI / 180, climb: climbOnce || (S.mode === 'ledge' && jumpOnce), drop: dropOnce, guard: guardOn, punch: punchOnce, throw: throwOnce,
-      swing: swingOnce || (S.kit === 'sword' && (firing || fireOnce) ? { kind: 'slash' } : null), block: S.kit === 'sword' && blockHeld,
+      swing: swingOnce || (S.kit === 'sword' && (firing || fireOnce) ? { kind: S.act && S.act.name === 'swing' && S.act.kind !== 'backhand' ? 'backhand' : 'slash' } : null), block: S.kit === 'sword' && blockHeld,
       bite: (ch.beast || ((ch.fish || ch.worm || ch.blob) && fireOnce)) && (firing || fireOnce) && !(rider && riderArmed) ? { target: aimWorld() } : null, pounce: pounceOnce,
       pinch: ch.arthro && ch.arthro.claw && (firing || fireOnce) ? { target: aimWorld() } : null,
       sting: stingOnce || (ch.arthro && !ch.arthro.claw && (firing || fireOnce) ? { target: aimWorld() } : null),
@@ -501,7 +501,7 @@
   function guardNow(on) { if (!freeHands() || S.carry) return; guardOn = on; if (on) { wantPick = false; } syncUI(); }
   function punchNow(kind) {
     // with sword and shield the same three keys are the three swings
-    if (freeHands() && S.kit === 'sword' && set.armed && !guardOn) { swingOnce = { kind: kind === 'jab' ? 'slash' : kind === 'cross' ? 'chop' : 'thrust' }; return; }
+    if (freeHands() && S.kit === 'sword' && set.armed && !guardOn) { swingOnce = { kind: kind === 'jab' ? S.act && S.act.name === 'swing' && S.act.kind !== 'backhand' ? 'backhand' : 'slash' : kind === 'cross' ? 'chop' : 'thrust' }; return; }
     if (!freeHands() || !guardOn) return; var am = aimWorld(); punchOnce = { kind: kind, target: am ? [am[0], am[1], am.length > 2 ? am[2] : S.pz] : null }; }
   function fightNow(on) {
     if (!FT) return;
@@ -992,7 +992,7 @@
       'Unreal: import the .glb through Interchange as a skeletal mesh with its animations.',
       'The die clip is a recorded ragdoll fall. It plays once and ends lying still.',
       'hit is a stagger from a blow from the front; turn is a half turn on the spot and ends facing the other way.',
-      'With sword and shield (--kit sword on the command line), attack is a slash, chop and thrust are the other two swings, and block brings the shield up.',
+      'With sword and shield (--kit sword on the command line), attack is a slash, chop, backhand and thrust are the other blows, and block brings the shield up.',
       'back, left and right are walking backwards and stepping sideways while facing forwards; each clip is in place, with its speed in the atlas.',
       'hang is hanging from a ledge and climbup the climb onto it; both are in place, and the atlas gives how far climbup moves the body (metres forwards, metresUp).',
       'reload starts with empty magazines and reloads every weapon of the kit in turn.',
@@ -1161,7 +1161,7 @@
     press($('slow'), set.slow); $('overlays').checked = set.overlays; $('legend').hidden = !set.overlays || set.ladder;
     $('hint').textContent = F ? 'Both fighters run on the same motion core. The pointer does nothing here.' : set.down ? 'The body is a ragdoll now: bone lengths, joint limits, gravity and the ground.' : set.ladder ? 'The speed slider sets the climbing speed.'
       : set.view !== 'side' ? 'The pointer picks a spot around the character and the upper body turns to aim at it. Press to fire.'
-      : S.kit === 'sword' && set.armed && ch.kind === 'biped' ? 'Sword and shield. Press, or key 1, to slash; 2 chops, 3 thrusts; hold B to bring the shield up. Arrow keys steer.'
+      : S.kit === 'sword' && set.armed && ch.kind === 'biped' ? 'Sword and shield. Press, or key 1, to slash, and again to cut back; 2 chops, 3 thrusts; hold B to bring the shield up. Arrow keys steer.'
       : guardOn ? 'Fists up. Keys 1, 2 and 3 throw a jab, a cross and a hook at the pointer. F lowers the fists.'
       : ch.fly ? (S.mode === 'fly' ? 'Flying. Speed sets the pace, the crouch slider the height, arrow keys steer. S comes down to land.' : 'S takes off. ' + (ch.arthro ? 'Press to sting at the pointer.' : 'Press to bite, P to pounce.'))
       : ch.octo ? (S.mode === 'swim' ? 'Swimming by jets. Speed sets the pace, the crouch slider the depth, arrow keys steer, I squirts ink.' : 'Press to grab at the pointer with the nearest arm. S swims, I squirts ink, arrow keys steer.')
