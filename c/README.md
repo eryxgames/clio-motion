@@ -143,7 +143,7 @@ axes if wanted. The 82 numbers are listed at `cm_input_from_numbers`: they are t
 recorded runs keep the inputs in.
 
 `test_api.c` (part of `make test`) uses every call on every character. `python/tests/test_native.py`
-plays all 188 recorded runs through the library from Python and gets the reference's skeletons,
+plays all 191 recorded runs through the library from Python and gets the reference's skeletons,
 events and modes. On Linux the library asks for the maths functions as the oldest C library
 has them, so one built on a new system loads on an old one.
 
@@ -174,6 +174,17 @@ Since 0.43 a blow with a blade has a pace and may be gone on from (`cm_input.swi
 follow), there is a fourth, `CM_SWING_BACKHAND`, and they take longer than before: see `js/README.md`. A gun may have several barrels: `cm_held` has
 `bores`, `n_bores` and `salvo`, through the flat interface `cm_body_thing_bores(b, kind, n, places, salvo)`. `cm_muzzles`, or `cm_body_muzzles(b, i, all, out)`, says where the
 shots come out: put the flash there. The event `CM_EV_FIRE` has the number of the barrel in `kind`. `cm_input_from_numbers_n` reads 102 numbers.
+
+Since 0.44 a blow goes at a target (`has_swing_target`, `swing_target`), what is `near_` stops the blade, and `has_parry` with `parry_at`, `parry_dir` and `parry_blade` wards one off:
+
+    cm_rod r[CM_MAX_RODS]; cm_event *e;                   /* A strikes at B */
+    a.near_ = r; a.n_near = cm_shapes(chB, &poseB, 1, r);
+    b.has_parry = b.has_parry_blade = cm_coming(&A, b.parry_at, b.parry_dir, b.parry_blade) > 0;
+    /* after A's step: CM_EV_MET has part (CM_ROD_SHIELD ...), gun (who), pos, vel (the way it went), speed, hard (its push, N s), over (how much that gives way) */
+    b.has_hit = 1; b.hit[0] = 0.085 * e->hard * e->vel[0]; /* ... */ b.hit_on = 1;      /* on 1 the shield, 2 the sword, 3 the body */
+
+The flat interface has the same: `cm_body_strike_at(b, at)`, `cm_body_near_body(b, other, who)` before every step or `cm_body_near(b, n, rods)` for posts and walls, `cm_body_met(b, out12)`,
+`cm_body_coming(b, out9)`, `cm_body_parry(b, coming9, by)`, `cm_body_hit_on(b, on)`. `CM_EV_MET` is the 43rd event. `cm_input_from_numbers_n` reads 120 numbers.
 
 Since 0.39 people fall, get up, trip and slip, and wear wings (`clio_motion_falls.c`, `clio_motion_wings.c`). It takes room beside
 the state, which you give and which stays where it is; a body without it is as it was.

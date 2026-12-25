@@ -11,6 +11,7 @@ No dependencies beyond Node.js.
 | `js/rig.js` | Character looks: the parts of each rig, their colours, draw order, joints and image slots. |
 | `js/bake.js` | Records clips and writes sprite sheets, glTF and CLIo sprite frames. Runs in Node and in a browser. |
 | `js/fight.js` | Example game code: two characters in a fistfight, driven only through the core's inputs and events. |
+| `js/fence.js` | The same with sword and shield: two who keep their distance, step in, strike, see a blow coming, ward it off or go back, and answer. |
 | `js/model.js` | Moves a model made elsewhere on its own skeleton: measures the body, live poses, and clips written into the file. |
 | `js/fingers.js` | Finger bones for hands that come without them. `model.js` calls it (`fingers: false` leaves the hands as they are). |
 | `js/creature.js` | The same as `model.js` for skeletons that [CLIo Rig](https://github.com/eryxgames/clio-rig) made: creatures and machines with any number of legs. `model.js` hands such files over by itself. |
@@ -287,14 +288,29 @@ Sword and shield (`kit: 'sword'`): the sword is held low at the right side with 
 shield upright on the left forearm; put away, the sword hangs at the left hip and the shield is
 slung on the back.
 
-- `swing: {kind: 'slash' | 'backhand' | 'chop' | 'thrust', pace: 1, go: false}`: one blow. It begins at the ground: the back
+- `swing: {kind: 'slash' | 'backhand' | 'chop' | 'thrust', target: [x, y, z], pace: 1, go: false}`: one blow. It begins at the ground: the back
   heel, the hips, the shoulders, the arm, the blade, and the front foot lands with it. `pace` 1 is as fast as people are (2: twice that),
   `go: true` lets him go on from where the step took him, instead of back. The next blow may be asked for as soon as the cut is
-  done (`S.act.live` false again) and grows out of what is moving then. A sword of your own that is harder to turn is slower. `M.SWINGS` has the
+  done (`S.act.open`) and grows out of what is moving then. `target` is what it should go through: he turns the blow that way and steps as far as it takes (by
+  up to half a metre; best from 1.35 to 1.8 m away), and `track` moves it until the cut begins. Without one it goes straight ahead. A sword of your own that is harder to turn is slower. `M.SWINGS` has the
   four as numbers: times, the plane of the cut, how far hips and shoulders turn, how long the step is. The `strike` event gives the
   blade as it lands (`hilt`, `point`, and the way the point is travelling); while `S.act.live` is
   true the blade is in the cutting part of the swing, and `pose.props[0]` gives it every step.
 - `block: true`: the shield comes up and across in front of the face and chest (`S.block.x`).
+- `near`: what the blade can meet: rounded rods `{a, b, r, what, who, give}` in the world. `M.shapes(ch, pose, who)` gives somebody else as such rods. A post is one of your
+  own: `{a: [2, 0, 0], b: [2, 1.8, 0], r: 0.05, what: 'post'}`. `give` says how much it gives way: 0, as steel and shields have it, throws the blade back, 0.15 is a body, 1 lets it through and
+  only tells. The event `met` has `kind`, `what`, `who`, `at`, `dir`, `speed` (m/s), `push` (N s: 9 to 22 with this sword) and `give`. `strike` is not sent for a blow that was stopped before it landed.
+- `parry: M.coming(other)`: wards off the blow that is on its way (`{at, dir, blade, t}`: where it will land, which way the blade goes there and points, in how many
+  seconds; null when there is none). Keep the last one for as long as he should ward, and leave `parry` out for him to stop. `by: 'shield'` or `'sword'` overrides his choice.
+- `hit: {impulse, on: 'shield' | 'sword'}`: the other side of `met`: shield or sword is knocked aside, and he gets a part of it.
+
+Two who fight, in short (`js/fence.js` has all of it, with a mind for each):
+
+    a.near = M.shapes(chB, B.pose, 'b');  b.parry = M.coming(A) || (warding ? b.parry : null);      // the inputs of A and B
+    M.step(A, chA, a, style, env, dt);
+    A.events.forEach(e => { if (e.type === 'met' && e.who === 'b') b.hit = { impulse: e.dir.map(x => 0.085 * e.push * x), on: e.what }; });
+    M.step(B, chB, b, style, env, dt);  b.hit = null;
+
 
 Travel in any direction: `dir` is the way to go, measured from the way the body faces (radians;
 0 forwards, pi backwards, +pi/2 to its right), and `speed` is how fast. With `heading` (or `steer`)
@@ -540,8 +556,8 @@ when its health runs out, and gets up again after a few seconds.
 - The hyena's legs have two bones each (no separate paw), so the hind leg has a hock but no knee.
 - A pounce goes along the heading: turn to face the target first. Nothing is grabbed or held on
   landing; what the pounce hit is the game's decision.
-- Blows with a sword go where the shoulders face, not at a target: there is no parry with the blade, and nothing stops it
-  at what it hits. The numbers are for one hand and a sword like ours; two hands, a katana or an axe want their own.
+- Blows with a sword: the numbers are for one hand and a sword like ours; two hands, a katana or an axe want their own. In the moment after a parry blades do not
+  slide or bind, and nobody is disarmed. Only the blade of whoever strikes is stopped: his arm can still touch the other one's shield when they stand very close.
 - Throwing: the arm's path is authored and the grenade's velocity is solved for the target; it is
   not taken from how fast the hand is moving.
 - The crate has one size and side handles. Other loads (a sack on the shoulder, a two-man lift)

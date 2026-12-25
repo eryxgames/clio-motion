@@ -18,11 +18,11 @@ matrix a joint: `world = move * rest`, in glTF's axes.
 | Blender, the add-on (import a rig, bind, check, export; clips put on the export and played back) | `python tools/blender/test_addon.py` | Blender 5.3.1 as a Python module | 149 checks pass; bones within 1.8 mm of the rig's joints in every clip |
 | Blender, live: six test scenes | `python tools/blender/test_scenes.py --render` | the same | all pass (below) |
 | Blender, people on skeletons of their own | `python tools/blender/test_people.py out/figure.glb` | the same | five models over hills: ankles within 0.5 mm, planted feet within 2.4 mm a frame |
-| C#: every recorded run through the binding | `dotnet run --project engines/csharp/test -- spec` | .NET 8 on Linux | 176 runs and 19 falls and flights, 0 wrong (4.9e-9) |
-| Unity, the package's own arithmetic: its six test scenes | `dotnet run --project engines/unity/Standin~` | .NET 8 on Linux, with a small stand-in for Unity's vectors, matrices and transforms | all pass |
-| Unity itself: the same six scenes | menu **CLIo Motion > Run the test scenes** | **not run: no Unity here** | |
+| C#: every recorded run through the binding | `dotnet run --project engines/csharp/test -- spec` | .NET 8 on Linux | 191 runs and 19 falls and flights, 0 wrong (4.9e-9) |
+| Unity, the package's own arithmetic: its seven test scenes | `dotnet run --project engines/unity/Standin~` | .NET 8 on Linux, with a small stand-in for Unity's vectors, matrices and transforms | all pass |
+| Unity itself: the same seven scenes | menu **CLIo Motion > Run the test scenes** | **not run: no Unity here** | |
 | Godot, the extension | `scons platform=windows use_mingw=yes` in `engines/godot` | built for Windows against Godot's 4.3 interface | compiles and links |
-| Godot itself: six test scenes | `godot --headless --path engines/godot/project` | **not run: no Godot here** | the script has only been parsed |
+| Godot itself: seven test scenes | `godot --headless --path engines/godot/project` | **not run: no Godot here** | the script has only been parsed |
 | Unreal | none yet | | |
 
 So: in Blender everything was run and measured. For Unity the arithmetic is checked but Unity has not seen the
@@ -125,7 +125,7 @@ input `c/clio_motion.h` lists.
 `libclio_motion.dylib`) in `engines/unity/Runtime/Plugins/x86_64/` - built by `c/build.bat` or `make -C c shared`,
 or taken from a release.
 
-- **CLIo Motion > Run the test scenes**: the six scenes, measured, in the Console. From a shell:
+- **CLIo Motion > Run the test scenes**: the seven scenes, measured, in the Console. From a shell:
   `Unity -batchmode -projectPath <project> -executeMethod ClioMotion.ClioMotionTests.Run -logFile -`
 - **CLIo Motion > Make a scene to play**: every character walking in a ring; press Play.
 - The component **CLIo Motion > Body** on an empty object: choose a character, give it a speed and a target.
@@ -224,6 +224,23 @@ game needs for guns of its own:
 Blows with a sword (`Swing`, Godot `swing`: 1 a slash, 2 a chop, 3 a thrust, 4 a backhand) go at the speed of people since 0.43 and land 0.55 to 0.7 s after
 they are asked for: take the moment from the event `strike`, not from a clock. `Blows(pace, goesOn)`, Godot and Python `blows(...)`: quicker or slower ones, and whether he
 stays where the step took him. The next one is taken as soon as a cut is done, about 0.15 s after `strike`, and grows out of the first.
+
+### Two who fight
+
+Since 0.44 a blow goes at a point, what the blade meets stops it, and who sees one coming can ward it off. For each of the two, before every step:
+
+| | Unity's component (the scene's own places) | Godot (places in the body's own space) |
+|---|---|---|
+| strike at a point | `a.Strike(1, point)` | `a.strike(1, point)` |
+| his blade can meet the other one | `a.CanMeet(b)` | `a.near_body(b, 1, there)` |
+| the other one wards off what comes, for as long as he should | `b.Parry(a)`, then `b.StopParry()` | `b.parry(a, 0, there.affine_inverse())`, then `b.stop_parry()` |
+| what the blade met in that step | `a.Met(out what, out who, out at, out push)` | `a.met()`: a dictionary, empty for nothing |
+| the other one takes it | `b.Struck(what, push)` | `b.struck(what, push)` |
+
+`there` is where the other one's space lies in this one's: `a_node.global_transform.affine_inverse() * b_node.global_transform`; leave it out when both nodes stand in the same place.
+`Coming` / `coming()` gives the seconds until a blow lands, 0.4 to 0.7 when it is first seen: let him need 0.15 to 0.3 s of it before he does something, and sometimes be too late. Posts and walls:
+`Body.Near(numbers)`, Godot `near_rods([{a, b, r}])`. When he is struck hard enough, call `Knock`. The test scene `blades` has it all in thirty lines; `js/fence.js` is a whole fight with
+a mind for each, to be copied into a script.
 
 ## Weight, manners and smoothness
 

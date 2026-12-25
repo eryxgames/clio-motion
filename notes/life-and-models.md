@@ -473,8 +473,39 @@ with no more than 50 m/s² at the chest.
 large as the best of them, are the barrels. On the five guns we had it found one, two or four, as many as one counts by eye. No study behind it, only a rule that worked. What it cannot know is
 whether four barrels fire in turn or together.
 
-**Not yet.** Blows at a target and what stops them; the parry; two hands on the hilt, and the katana's own way; an axe; the elbow of the punches, which swings out at 11 to 12 m/s where the
+**Not yet.** Two hands on the hilt, and the katana's own way; an axe; the elbow of the punches, which swings out at 11 to 12 m/s where the
 boxers' reaches 6.7.
+
+## 19. At somebody, and what comes back
+
+**How far apart.** Kendo experts wait 2.7 to 2.8 m from one another, head to head, and can strike from 2.65 m with a sword of 1.2 m; nearer than 2.8 m one goes in as the other goes out, and at 1.0 to 1.1 m
+they hardly strike at all [70]. That is the weapon's length and 1.45 m. With our sword of 0.95 m two people wait at 2.4 m, from where nobody is reached without a step.
+
+**Aiming.** A blow is a whole: the plane, the arm and the blade belong together. So the whole of it is tipped up or down and turned about the shoulders until its best part (the last third of
+the edge, or the point) goes through what it is aimed at. What is still missing is made up for by the step, from 6 cm back to 52 cm forward, and only the last few centimetres by the arm. From 1.35 to 1.8 m away it passes within
+5 cm of the point.
+
+**What stops it.** The blade is taken along its way in steps of about 1 cm and tried against rounded rods: head, trunk, arms, legs, five for the shield, one for the sword. Where it touches first the cut ends:
+the hand springs back, by a twentieth of the cut from something hard and by less the more it gives way, and the hips and the front foot, which nothing stopped, run out over 0.04 s. The push
+that is told is the speed there times what the sword weighs there as it turns about the hand, with 0.6 kg for the arm behind it: 9 to 22 N s. For a measure: a bare fist, untrained, gives
+19.6 ± 6.6 [79]. We found no measured pushes on shields or in parries; how much of it a body feels is set by eye.
+
+**Seeing it come.** A kendo strike takes 0.82 ± 0.09 s from the first movement of the body to the hit [78], of which the sword is seen to go for 0.36 [70]. Our blows are seen for 0.54 to 0.68 s, and that is told with place, way and
+time from the first step of the wind-up. Elite fencers needed 0.35 ± 0.03 s for a defence once they moved [75], and to begin to move 0.17 s at a coach's sign [76] or about 0.4 s against a kendo
+opponent on a screen [77]. So a defence that waits for the cut itself is late, as it is in the hall: one has to go by hips and shoulders. The two in `js/fence.js` need 0.15 to 0.32 s before they do anything, the shield is there
+0.15 to 0.2 s later, and they do nothing in one case out of four.
+In twelve minutes of their fights 427 blows were struck, 293 met a shield or a blade, 86 hit, the others went past. That is four times as many as in a kendo match [70]: a fight to look at, not a model of one.
+
+**The shield** goes to where the blow will pass a little before it gets there, and turns to face it. In a small trial with a replica a shield pushed forward to meet the blade turned it away, and one held still let the blade bend over
+its rim [80]. How far it goes is limited by the arm: 14 cm forward, 24 up, 36 down.
+
+**The parry** is laid across the other blade: at right angles to it and to the way it comes, 16 cm before the place it is aimed at, met 30 cm from the hand, the edge towards it. The point is up, and down for
+low blows, which is what the shoulder allows without a turn of the whole body. This follows from the geometry and from fencing's old rule of the strong and the weak part of a blade; no measurement stands behind it.
+
+**The feet.** Two things looked wrong until they were taken away: the left foot stepped while the right one was in the air for the blow, and when a foot was given another place on its way the hips fell by 11 cm in one step of time. In a blow the
+left foot waits now, and a foot goes on to where it was sent.
+
+**Not yet.** Blades that bind and slide; disarming; throwing the other one back with the shield; a third man; two hands and the katana.
 
 ## Sources
 
@@ -650,5 +681,17 @@ boxers' reaches 6.7.
     [10.1371/journal.pone.0171578](https://doi.org/10.1371/journal.pone.0171578) (found through PubMed; not read in full)
 74. Cross R, Bower R (2006). Effects of swing-weight on swing speed and racket power. Journal of Sports Sciences.
     [10.1080/02640410500127876](https://doi.org/10.1080/02640410500127876) (not read in full)
+75. Gutiérrez-Davila M, Rojas FJ, Gutiérrez-Cruz C, García C, Navarro E (2016). Time required to initiate a defensive reaction to direct and feint attacks in fencing. Journal of Applied
+    Biomechanics 32(6), 548-552. [10.1123/jab.2015-0333](https://doi.org/10.1123/jab.2015-0333) (found through PubMed; not read in full)
+76. Borysiuk Z, Markowska N, Konieczny M, Kręcisz K, Błaszczyszyn M et al. (2019). Flèche versus lunge as the optimal footwork technique in fencing. International Journal of Environmental
+    Research and Public Health 16(13), 2315. [10.3390/ijerph16132315](https://doi.org/10.3390/ijerph16132315) (found through PubMed; not read in full)
+77. Matsuzaki K, Nabeyama T, Arita Y, Ono S, Kizuka T (2026). Reaction strategies before and after the initiation of counterattacks in elite and sub-elite kendo athletes. Frontiers in Sports and
+    Active Living 8, 1947221. [10.3389/fspor.2026.1947221](https://doi.org/10.3389/fspor.2026.1947221) (found through PubMed; not read in full)
+78. Murase N (2026). Lower limb mechanics in kendo men and kote strikes. Sports Biomechanics 25(8), 1257-1268.
+    [10.1080/14763141.2026.2632112](https://doi.org/10.1080/14763141.2026.2632112) (found through PubMed; not read in full)
+79. Adamec J, Hofer P, Pittner S, Monticelli F, Graw M, Schöpfer J (2021). Biomechanical assessment of various punching techniques. International Journal of Legal Medicine 135(3), 853-859.
+    [10.1007/s00414-020-02440-8](https://doi.org/10.1007/s00414-020-02440-8) (found through PubMed; not read in full)
+80. Warming (about 2016), on trials with a replica of a round shield. Combat Archaeology. [pdf](https://combatarchaeology.org/wp-content/uploads/2014/10/CA-article-Experimental-archaeology-1.pdf) (one shield, one trial for each case: a
+    weak source; read as an automatic account of its text)
 
 Tools and models named: [Meshy's rigging page](https://docs.meshy.ai/), [UniRig](https://github.com/VAST-AI-Research/UniRig).

@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.44.0
+
+A blow goes where it is aimed, stops at what it meets, and can be warded off.
+
+- **At a target**: `swing: {kind, target: [x, y, z]}`. The whole blow is tipped up or down and turned that way, and he steps as far as it takes. It passes within
+  5 cm of the point from 1.35 to 1.8 m away. `track` moves the target until the cut begins.
+- **What the blade meets stops it**: `near` takes rounded rods, and `M.shapes(ch, pose, who)` gives a body as such rods, its shield and sword with it. Steel and a shield throw
+  the blade back, a body less so, `give: 1` lets it through. The event `met` tells what, where, which way, how fast and with how much push (N s). The next blow
+  can follow a tenth of a second later.
+- **Warding off**: `M.coming(S)` tells of a blow while it is still being wound up: where it will land, how the blade goes there, and in how many seconds (0.4 to 0.7).
+  `parry` takes that as it is. What comes from his left, from above or straight on is met with the shield, what comes from his right with the blade, across its way and near the hilt,
+  the point down where the blow goes low.
+- **A blow taken on shield or sword** (`hit: {impulse, on: 'shield' | 'sword'}`) knocks that aside, and the body gets a third of it.
+- **Two who fight with swords**: `js/fence.js`, game code on the core's inputs and events. They keep their distance, step in, strike once to three times, see a blow begin,
+  and need a moment, as people do, before they ward it off or go back.
+- **Model Stage**: "He strikes at" the air, a post, or an opponent. Films "At a post" and "A sword fight"; the camera gives two people room, also when one of them lies there.
+- **Gait Bench**: "Start a sword fight", beside the fistfight.
+- Sound: a blade on a shield, on a blade, on wood (`board`, `clang`, `stake`).
+- In a blow the right foot steps and the left one waits for it. Hips no longer drop when a foot is sent elsewhere on its way.
+- C: `cm_shapes`, `cm_coming`, the event `CM_EV_MET` (`CM_NEV` is 43), 120 numbers for the inputs (`CM_NIN7`); through the flat interface `cm_body_strike_at`,
+  `cm_body_near`, `cm_body_near_body`, `cm_body_shapes`, `cm_body_met`, `cm_body_coming`, `cm_body_parry`, `cm_body_hit_on`. The same in Python, C#, Unity and Godot.
+- 191 recorded runs, three of them new: at a post, two against one another, one who wards. Recorded again: the four in which somebody uses a sword; the other 184 are as they were.
+
 ## 0.43.0
 
 The edge goes first, the whole body strikes, and every barrel flashes by itself.

@@ -37,7 +37,8 @@ a woman, a technician, a scientist and one in a hazmat suit, who have it in the 
 (something small, with one hand: a squat, a lean, a stretch or a hop, by where it is; `pose["item"]` while it is held),
 `guard`, `block`, `punch: {"kind": "jab" | "cross" | "hook", "target": [x, y, z]}`, `track`,
 `swing: {"kind": "slash" | "backhand" | "chop" | "thrust", "pace": 1, "go": False}` (since 0.43: how fast, and whether he goes on
-from where it took him). Animals: `bite`, `pinch`, `sting`, `grab` (each
+from where it took him; since 0.44 `"target": [x, y, z]`: what it should go through), `near` (what the blade can meet: `cm.shapes(ch, pose, who)` of somebody else, or rods
+of your own), `parry` (`cm.coming(other)`: the blow to ward off), `hit: {"impulse": .., "on": "shield" | "sword"}`. The event `met` says what stopped a blade. Animals: `bite`, `pinch`, `sting`, `grab` (each
 `{"target": [x, y, z]}` or `{}`), `ink`. They mean what they mean in `js/README.md`.
 
 Since 0.31: `step(S, ch, inp, style, terrain, dt, mount=None, water=None)` takes the water's surface as a function
@@ -176,7 +177,8 @@ A rifle or a shotgun is held in the hollow of the shoulder and looked along; `th
 js/README.md, "Along the sights"). A shotgun gives `pump` events and one `loaded` for each round.
 
 With weight a shot pushes back and he stands to it (`S.recoil`); the kit `"pistol"` is one pistol in both hands, `"pistols"` one in each.
-`native.Body` has the same as `manner`, `weight`, `ease`, `low`, `parcel` and `thing`.
+`native.Body` has the same as `manner`, `weight`, `ease`, `low`, `parcel` and `thing`; for two who fight `strike_at`, `near(other)`, `coming`, `parry`, `met`, `hit_on`
+and `shapes`, and its `step` takes `near`, `parry`, a blow's `target` and `hit["on"]` in the dictionary, too.
 
 ## The C core under Python
 
