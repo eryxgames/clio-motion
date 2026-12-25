@@ -21,9 +21,10 @@ made elsewhere (Meshy, Mixamo ...) dropped on the page walks at once.
   in the world: no sliding, on slopes, steps and rolling ground.
 - Travel in any direction while facing another; turning on the spot; jumping; pouncing.
 - Ladders, and a ledge grab: hang by the hands, pull up, stand on top.
-- Weapons as data: rifle, one pistol or two, sword and shield; aiming, reload, block; a shot that goes through the whole body, and a stance against it.
-- Blows with a blade that begin at the ground: foot, hips, shoulders, arm, and the edge first, as fast as people are; four of them, one after another.
+- Weapons as data: rifle, one pistol or two, sword and shield, longsword, katana; aiming, reload, block; a shot that goes through the whole body, and a stance against it.
+- Blows with a blade that begin at the ground: foot, hips, shoulders, arm, and the edge first, as fast as people are; five of them, one after another.
 - They go where they are aimed, what the blade meets stops it, and who sees one coming can ward it off with shield or blade.
+- Two hands on the hilt of a longsword or a katana, each with its own guards, feet and cuts; a blade drawn from its scabbard and put back, with a cut on its way out.
 - A gun's muzzles found on its model, one or many, or set by hand, and a flash out of the right one.
 - Hands: throwing, lifting and carrying a crate, a fighting stance and three punches.
 - Small things taken with one hand from wherever they are and put down again: a squat to the
@@ -32,7 +33,7 @@ made elsewhere (Meshy, Mixamo ...) dropped on the page walks at once.
 - Ground that ends: a fall off an edge on the arc the speed gives, a landing as hard as the fall
   was long (taken deep, hands out), faces that stop the body and whose edge can be caught, stairs
   taken a step or two at a time. Jumps of the same height at any step length.
-- Weapons that change hands: a rifle, one pistol in both hands or one in each, a sword and shield, a chaingun fired from the
+- Weapons that change hands: a rifle, one pistol in both hands or one in each, a sword and shield, a longsword, a katana, a chaingun fired from the
   hip (its barrels come up to speed before the first round) and a pair of them, a shotgun pumped
   between shots and loaded shell by shell, a rocket launcher steadied, fired and loaded again, a flamethrower with its
   tanks on the back - any of which any of the three bodies that bear arms puts away and takes up.
@@ -113,7 +114,7 @@ the bottom, each stage checked against the reference before the next one starts.
 |---|---|---|---|
 | 1. Numeric kernel: springs, two-bone IK, throw solver, chain fitter, gait rules | yes | yes | yes |
 | 2. Ground stepping: speed and turning, any direction, foot planning, jump and pounce, hips, leg IK | yes | yes | yes |
-| 3a. Upright bodies whole: the soldier's spine, head, arms and aim, the three kits, firing and reloading, sword and shield, throwing, the crate, stance and punches; the mech's hull and guns | yes | yes | yes |
+| 3a. Upright bodies whole: the soldier's spine, head, arms and aim, the kits, firing and reloading, the swords, throwing, the crate, stance and punches; the mech's hull and guns | yes | yes | yes |
 | 3b. Animals, arthropods and the octopus: bending spines, necks, jaws, claws, arms, tail chains, folded wings; bites, pinches, stings, grabs, ink | yes | yes | yes |
 | 4a. Swimming, flight, the ladder, the ledge grab | yes | yes | yes |
 | 4b. The ragdoll, riding | yes | yes | yes |
@@ -281,7 +282,7 @@ a pose; the Python recorder has to give the same.
   air), steered by small corrections.
 - Next for people: sitting and standing up, pushing and pulling, a roll out of a hard landing, a
   crawl, falling free, dancing to a tempo; four-legged animals that paddle; keeping apart in a crowd (a sidestep, a
-  turned shoulder, a shortened stride); a two-handed sword with its footwork. See
+  turned shoulder, a shortened stride); axes, spears and tools, each with its own way. See
   [notes/motion-study.md](notes/motion-study.md) for what has been measured so far and how many
   bodies a core steps.
 - Many bodies from one stride, in the library and not only in the bench: see

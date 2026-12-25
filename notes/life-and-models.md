@@ -505,7 +505,34 @@ low blows, which is what the shoulder allows without a turn of the whole body. T
 **The feet.** Two things looked wrong until they were taken away: the left foot stepped while the right one was in the air for the blow, and when a foot was given another place on its way the hips fell by 11 cm in one step of time. In a blow the
 left foot waits now, and a foot goes on to where it was sent.
 
-**Not yet.** Blades that bind and slide; disarming; throwing the other one back with the shield; a third man; two hands and the katana.
+**Not yet.** Blades that bind and slide; disarming; throwing the other one back with the shield; a third man.
+
+## 20. Two hands on the hilt, and out of the scabbard
+
+**The two swords.** Some sixty longswords of the 13th to 16th century are 115 to 117 cm long and weigh 1.5 to 1.7 kg [84]; 39 modern katana have a middle value of 104 cm, of which 72 are blade, 1.13 kg, and a bend 17 mm deep [83].
+Ours are 1.16 m and 1.5 kg, 1.04 m and 1.13 kg. The bend is small, but a straight one does not read as a katana.
+
+**What tells them apart.** Not the speed. A longsword is held at the right side or the shoulder, the left foot ahead, the point up to the face, high, or before the face [87]: he stands turned a little away, and a blow from the right takes the right foot with it. With a katana
+the left fist is before the navel, on the middle line; the right foot leads and stays the leading one; hips and shoulders are square to the other one; the left heel is off the floor; and the feet are close together, 12 to 15 hundredths of
+his height from front to back [82]. The cut comes down over the middle and stops with the point a little above level, where a longsword goes through to the other side. So each has its own guards, its own lead foot and its own table of cuts; the
+code is the same for both.
+
+**How fast.** In a kendo strike at the head the bamboo sword turns at 1037 ± 183 degrees a second at most, in students, and at 969 and 1068 in two masters of the eighth grade [81]. A longsword's point was seen at 14.1 m/s at most among nine fencers with sensors on them [85]. Ours: the katana 742 to 802 degrees a second
+(from below 935), 15 to 16 m/s at the point; the longsword 586 to 654 and 12.7 to 13.7 m/s. The katana stays under kendo, whose sword weighs half as much. No measurement of a cut with a real katana was found.
+
+**Both hands reach.** The right hand has the way, the left one sits 13 to 14 cm behind it. Where one of the two would have to go further than its arm is long the whole sword comes nearer, a little for each hand in turn, four times; and each shoulder goes with its arm by up to 6 cm.
+Two hands reach less far than one: a slash lands 1.17 m from him with a longsword and 0.99 with a katana, and 1.19 with the shorter sword in one hand. An iaido teacher gives 15 cm for the same thing [88]. The step makes up for it.
+
+**Out of the scabbard.** All we found about it is teaching, and nobody seems to have measured how long it takes. The left hand takes the scabbard's mouth first; the right one comes to the hilt; the scabbard is drawn back along the hip while the blade goes
+forward, or an arm would be too short for it; about a hand's width is still inside when the cut begins; and one does not look [86, 88]. Here, as long as the point is in it, the blade lies on the line from the hand to the scabbard's mouth, and the scabbard with it, so the two
+cannot come apart. The left hand draws it back by 11 cm for a katana, 7 for a longsword; the right shoulder comes round to the hilt and goes away again with it. At 0.7 of the time the point is free and goes round to the front. Our times, 1.05 s for a katana, 1.15 for a longsword, 0.85 for a sword,
+are set by eye. Putting it back is the same way backwards, slower.
+
+**The parry** has no shield to help. It is met further out, 24 to 42 cm before the place the blow is aimed at, before it comes to a shoulder; the point stands up, or hangs down when both hands reach that better; and the elbows stay behind the blade. A thrust is met
+up to 62 cm out. The first versions put an arm where the blade should have been. Whether the blade is there in time is still a matter of fractions, so while he wards off it counts as 25 mm thicker. In eight minutes of fights 51 blows in 100 are warded off with longswords and 46 with katanas; with
+sword and shield it is 74.
+
+**Not yet.** Hands that cross or change places on a longsword's hilt, its second edge, the thumb on the flat; the katana's roll in the scabbard for a rising draw; sheathing with the back of the blade led along the left hand; kneeling forms; anything shorter or longer at the hip.
 
 ## Sources
 
@@ -695,3 +722,14 @@ left foot waits now, and a foot goes on to where it was sent.
     weak source; read as an automatic account of its text)
 
 Tools and models named: [Meshy's rigging page](https://docs.meshy.ai/), [UniRig](https://github.com/VAST-AI-Research/UniRig).
+81. Murase N, Horiyama K, Sakurai S (2019). Kinematic analysis of men striking motions in 8 dan kendo player. Chukyo University.
+    [pdf](https://chukyo-u.repo.nii.ac.jp/record/17647/files/2_%E7%A0%94%E7%A9%B6%E5%A0%B1%E5%91%8A_10%E6%9D%91%E7%80%AC-%E6%A1%9C%E4%BA%95.pdf) (read as an automatic account of its full text)
+82. Naohara M, Ichikawa M, Yamagami S, Miyamoto K (1997). Analysis of foot stance and body sway in kendo. Research Journal of Budo 30(1), 1-14.
+    [10.11214/budo1968.30.1_14](https://doi.org/10.11214/budo1968.30.1_14) (not read in full)
+83. Toyama Ryu dojo, a table of 39 swords. [page](https://toyamaryu.org/SwordMeasurements.htm) (a club's list; the middle values are ours)
+84. Longswords and their data. HROARR. [page](https://hroarr.com/longswords-and-their-data/) (an enthusiast's survey of about 61 swords)
+85. Merkert H (2019). A biomechanical analysis of technique training and freefight in HEMA. MSc thesis, Bielefeld University. [record](https://pub.uni-bielefeld.de/record/2937422) (abstract only; not read in full)
+86. All Japan Kendo Federation (2024). Iai: instructional considerations, in English by A. Watson.
+    [pdf](https://kendoargentina.org/wp-content/uploads/2025/04/ZNKR-Iai-Instructional-Considerations-2024-ENG.pdf) (teaching; read as an automatic account)
+87. Sigmund ain Ringeck, on the long sword, 15th century, in English by C. Trosclair. Wiktenauer. [page](https://wiktenauer.com/wiki/Sigmund_ain_Ringeck/Christian_Trosclair) (teaching)
+88. Two accounts of the draw in iaido: [Budo notes, Mae](https://rickardvh.github.io/budo-notes/iaido/znkr/mae.html); [Hyoho, Tosa 4](https://www.hyoho.com/Tosa4.html) (teaching; read as an automatic account)

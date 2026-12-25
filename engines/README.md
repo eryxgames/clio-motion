@@ -18,7 +18,7 @@ matrix a joint: `world = move * rest`, in glTF's axes.
 | Blender, the add-on (import a rig, bind, check, export; clips put on the export and played back) | `python tools/blender/test_addon.py` | Blender 5.3.1 as a Python module | 149 checks pass; bones within 1.8 mm of the rig's joints in every clip |
 | Blender, live: six test scenes | `python tools/blender/test_scenes.py --render` | the same | all pass (below) |
 | Blender, people on skeletons of their own | `python tools/blender/test_people.py out/figure.glb` | the same | five models over hills: ankles within 0.5 mm, planted feet within 2.4 mm a frame |
-| C#: every recorded run through the binding | `dotnet run --project engines/csharp/test -- spec` | .NET 8 on Linux | 191 runs and 19 falls and flights, 0 wrong (4.9e-9) |
+| C#: every recorded run through the binding | `dotnet run --project engines/csharp/test -- spec` | .NET 8 on Linux | 199 runs and 20 falls and flights, 0 wrong (4.9e-9) |
 | Unity, the package's own arithmetic: its seven test scenes | `dotnet run --project engines/unity/Standin~` | .NET 8 on Linux, with a small stand-in for Unity's vectors, matrices and transforms | all pass |
 | Unity itself: the same seven scenes | menu **CLIo Motion > Run the test scenes** | **not run: no Unity here** | |
 | Godot, the extension | `scons platform=windows use_mingw=yes` in `engines/godot` | built for Windows against Godot's 4.3 interface | compiles and links |
@@ -221,9 +221,26 @@ game needs for guns of its own:
   The event `fire` has the barrel's number.
 - **whose head it is**: `Head(pocket, nape, face)` / `head(...)` for a model with a longer neck or a wide helmet. Without it the stand-in's measures hold.
 
-Blows with a sword (`Swing`, Godot `swing`: 1 a slash, 2 a chop, 3 a thrust, 4 a backhand) go at the speed of people since 0.43 and land 0.55 to 0.7 s after
+Blows with a sword (`Swing`, Godot `swing`: 1 a slash, 2 a chop, 3 a thrust, 4 a backhand, 5 from below, 6 out of the scabbard) go at the speed of people since 0.43 and land 0.55 to 0.7 s after
 they are asked for: take the moment from the event `strike`, not from a clock. `Blows(pace, goesOn)`, Godot and Python `blows(...)`: quicker or slower ones, and whether he
 stays where the step took him. The next one is taken as soon as a cut is done, about 0.15 s after `strike`, and grows out of the first.
+
+### Two hands, and the scabbard
+
+Since 0.45 there are a longsword (`Kit.Longsword`, Godot `set_kit(13)`) and a katana (`Kit.Katana`, 14), held with both hands.
+
+| | Unity, C# | Godot |
+|---|---|---|
+| how he holds it between blows | `Body.HoldSword(Stance.High)` | `hold_sword(2)`: 0 as it comes, 1 middle, 2 high, 3 beside his head, 4 low |
+| a blow from below | `Body.Swing(Blow.Rise)` | `swing(5)` |
+| draw it, put it away | `Body.Armed = true`, `false` | `set_armed(true)`, `set_armed(false)` |
+| draw a katana with a cut | `Body.Armed = true; Body.Swing(Blow.Draw);` | `set_armed(true)`, `swing(6)` |
+| how far it is drawn (0 to 1) | `Body.Drawn` | `drawn()` |
+| what it is drawn from | `Scabbard(out mouth, out end, out back, out held)` | `scabbard()`: a dictionary |
+| how far away a slash lands | `Body.ReachOf(Kit.Katana)` | `reach_of(14)` |
+
+On a rig the scabbard is the bone `Scabbard`, under the hips; `templates/3d/soldier_longsword.glb` and `soldier_katana.glb` have it, and since this version `soldier_sword.glb` too: a model bound to the old one keeps working without it.
+The event `scabbard` (the 44th; in `Happened` its `over` is 0 it begins to slide out, 1 the point is free, 2 the point goes in, 3 it is home) is the one for its sounds. A sword can strike only when it is in the hand, or in both: a second or so after `Armed`.
 
 ### Two who fight
 

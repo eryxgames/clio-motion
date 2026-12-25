@@ -143,7 +143,7 @@ axes if wanted. The 82 numbers are listed at `cm_input_from_numbers`: they are t
 recorded runs keep the inputs in.
 
 `test_api.c` (part of `make test`) uses every call on every character. `python/tests/test_native.py`
-plays all 191 recorded runs through the library from Python and gets the reference's skeletons,
+plays all 199 recorded runs through the library from Python and gets the reference's skeletons,
 events and modes. On Linux the library asks for the maths functions as the oldest C library
 has them, so one built on a new system loads on an old one.
 
@@ -186,6 +186,11 @@ Since 0.44 a blow goes at a target (`has_swing_target`, `swing_target`), what is
 The flat interface has the same: `cm_body_strike_at(b, at)`, `cm_body_near_body(b, other, who)` before every step or `cm_body_near(b, n, rods)` for posts and walls, `cm_body_met(b, out12)`,
 `cm_body_coming(b, out9)`, `cm_body_parry(b, coming9, by)`, `cm_body_hit_on(b, on)`. `CM_EV_MET` is the 43rd event. `cm_input_from_numbers_n` reads 120 numbers.
 
+Since 0.45 there are a longsword and a katana (`CM_KIT_LONGSWORD`, `CM_KIT_KATANA`), held with both hands. `cm_input.stance` (`CM_STANCE_HIGH` ...; `cm_body_stance(b, stance)`) says how between blows,
+`CM_SWING_RISE` is a blow from below, and `CM_SWING_DRAW`, given together with `armed`, a katana's cut out of the scabbard. Swords are drawn and put away in their own time: `S.draw_q` (`cm_body_drawn(b)`), the event `CM_EV_SCABBARD` with
+`way` 0 to 3, and `P.sheath` when `P.has_sheath` (`cm_body_scabbard(b, out14)`). `cm_reach_of(ch, kit)`, or `cm_body_reach_of(b, kit)`, is how far from him a slash lands. `CM_NEV` is 44, `cm_input_from_numbers_n` reads 121 numbers, and
+an array of things of your own (`ch.held`) needs `CM_PROPS` places: it had eleven, and has thirteen.
+
 Since 0.39 people fall, get up, trip and slip, and wear wings (`clio_motion_falls.c`, `clio_motion_wings.c`). It takes room beside
 the state, which you give and which stays where it is; a body without it is as it was.
 
@@ -199,7 +204,7 @@ surface; `cm_hull_of` gives the stand-in's). Wings: `cm_give_wings`, `cm_wear_wi
 each step for the corners. Through the flat interface all of it is listed at the end of `clio_motion.h`. Twelve new events (`CM_NEV`
 is 41); `cm_pose` tells more of a body that lies or flies (`has_ways`: `hu`, `cu`) and may hold up to four things. A step takes
 about 80 microseconds while somebody falls, 10 while he gets up, 55 with feathered wings to lay.
-`test_falls.c` plays the 19 recorded runs of `spec/falls` (`tools/falls.js`).
+`test_falls.c` plays the 20 recorded runs of `spec/falls` (`tools/falls.js`).
 
 Since 0.33 people walk and run as people do. `cm_style.life` (0 to 1) and `cm_set_seed(&S, n)` make them alive and
 somebody in particular; `cm_input.has_look` and `look` give a point to look at. Through the flat interface:

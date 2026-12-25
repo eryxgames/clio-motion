@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.45.0
+
+Two hands on the hilt, and out of the scabbard.
+
+- **Longsword and katana**, kits `longsword` and `katana`: both hands on the hilt, each with its own guards, feet and blows. A longsword cuts from the
+  right and the left with a step, its owner turned a little away; a katana stops with its point in front, its owner square to the other one, the right foot ahead. A katana's point goes at
+  15 to 17 m/s, a longsword's at 13 to 14, and its blows take longer.
+- **A blow from below**, `swing: {kind: 'rise'}`, for both. A kind a sword does not have is a slash.
+- **How he holds it** between blows: `stance: 'middle' | 'high' | 'beside' | 'low'`. Without it he holds it before him, lets it sink when he has stood for a while, and takes it up beside his head
+  when he runs.
+- **Drawing and putting away** any of the three swords is done now, not faded over: the hand goes to the hilt, the blade slides along the scabbard and comes out, and goes back the same way. With a
+  longsword and a katana the left hand holds the scabbard and draws it back. `armed` does it as before; it takes 0.85 to 1.15 s, and 1.1 to 1.9 s home.
+- **The scabbard** is part of the pose (`pose.sheath`) and a joint of the rig (`Scabbard`), also for sword and shield, with the blade in it or not. It hangs there on a ladder, in the water and on the ground, too.
+- **The cut out of the scabbard**: `swing: {kind: 'draw'}` together with `armed`, for a katana that is put away. It lands 0.97 s after it is asked for.
+- **Warding off with both hands**: always with the blade, its point up or hanging down, whichever both hands reach better.
+- The event `scabbard` (`way` 0 it begins to slide out, 1 the point is free, 2 the point goes in, 3 it is home), and two sounds for it, `slide` and `ring`.
+- `M.reachOf(ch, kit)`: how far from him a slash lands. `M.BLADES`: every sword's own way, as numbers.
+- **Fights** between any two of them (`Fence.create({kits: ['longsword', 'katana']})`): distance and habits follow the sword.
+- **Model Stage**: "A longsword", "A katana", "From below", "Draw and cut", "In its scabbard", "He holds it", "The other one has"; films "Out of the scabbard", "Both hands", "Longsword, katana".
+  **Gait Bench**: both swords, their stances, and key 4 for the blow from below; the sword fight takes the kit that is chosen.
+- New clips: `rise`, `draw`, `drawcut`, `sheathe`; templates `soldier_longsword` and `soldier_katana`.
+- Mended: whoever set off in the middle of a blow jumped forward by up to 19 cm in one step of time, and a foot in the middle of a step that was meant for standing leapt to its new place.
+- C: `CM_KIT_LONGSWORD`, `CM_KIT_KATANA`, `CM_SWING_RISE`, `CM_SWING_DRAW`, `cm_input.stance`, `cm_pose.sheath`, `cm_reach_of`, the event `CM_EV_SCABBARD` (`CM_NEV` is 44), 121 numbers for the inputs
+  (`CM_NIN8`); through the flat interface `cm_body_stance`, `cm_body_scabbard`, `cm_body_drawn`, `cm_body_reach_of`. **An array of things of your own (`cm_character.held`) now has `CM_PROPS` places, 13 where it was 11.**
+  The same in Python, C#, Unity and Godot.
+- 199 recorded runs, eight of them new. Recorded again: those with a sword, and those in which somebody sets off in the middle of a step on the spot; the others are as they were.
+
 ## 0.44.0
 
 A blow goes where it is aimed, stops at what it meets, and can be warded off.
