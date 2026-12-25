@@ -107,6 +107,9 @@ def holds(pose, on_ledge=False):
         elif kd in ("sword", "longsword", "katana"):
             near(w.get("grip"), 0.05, "grip", w["dir"], 0)
             near(w.get("fore"), 0.04, "grip", w["dir"], 1)
+        elif kd in ("hammer", "axe", "pickaxe", "shovel"):
+            near(w.get("grip"), 0.05, "grip", w["dir"], 0)
+            near(w.get("fore"), 0.05, "grip", w["dir"], 1)
         elif kd == "shield":
             near(w.get("grip"), 0.05, "grip", w["up"])
         elif kd == "pistol" and w.get("fore"):               # one pistol in both hands: the left one round the right

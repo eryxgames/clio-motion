@@ -15,6 +15,7 @@
 # falls      people pushed over from all sides: which way they go, no joint in the ground, up again; a box to trip over
 # blades     two with sword and shield: a blow is seen coming and stopped by the shield, or lands; a katana drawn with a cut,
 #            met by a longsword, and put away
+# tools      each tool at work: where to stand, the blows, the head where it should land, a throw
 # flight     a person on wings: off the ground, round and down again, with his wings as a mesh
 extends Node3D
 
@@ -477,6 +478,47 @@ func scene_blades() -> void:
 			"blades: a katana is drawn with a cut (%s), its next blow meets %d (6: the longsword), and it goes home: %s, drawn %.2f, then %.2f" % [cut, by, ways, drawn, k.drawn()])
 
 
+# ---------------------------------------------------------------- work with tools
+func scene_tools() -> void:
+	var names := ["hammer", "axe", "pickaxe", "shovel"]
+	var at := [Vector3(-0.4, 1.02, 2.0), Vector3(1.0, 0.8, 3.0), Vector3(0.0, 0.1, 1.5), Vector3(-0.3, 0.0, 1.4)]
+	var into := [Vector3.DOWN, Vector3(1.0, -0.35, 0.0), Vector3(0.0, -1.0, 0.3), Vector3(0.0, -0.9, 0.42)]
+	var to := Vector3(1.6, 0.0, 0.3)
+	var good := true
+	var text := ""
+	for i in 4:
+		var b := ClioMotionBody.new()
+		b.setup("person" if i % 2 == 1 else "soldier")
+		var stand := b.stand_for(15 + i, at[i], into[i])
+		good = good and not stand.is_empty()
+		b.place(stand["at"], stand["yaw"])
+		b.set_armed(true)
+		b.set_kit(15 + i)
+		var hits := 0
+		var last := 0
+		var off := 0.0
+		var fast := 0.0
+		for f in 600:
+			if f == 120:
+				b.work_at({"at": at[i], "into": into[i], "to": to})
+			b.step(1.0 / HZ)
+			var w := b.worked()
+			if w.is_empty():
+				continue
+			if w["kind"] == 2 or w["kind"] == 3:
+				off = maxf(off, (w["at"] as Vector3).distance_to(at[i]))
+				fast = maxf(fast, w["speed"])
+			if w["kind"] == 2 or w["kind"] == 5:
+				hits += 1
+			if w["kind"] == 5:
+				var way: Vector3 = w["way"]
+				good = good and last == 4 and way.y > 0.0 and (way * Vector3(1.0, 0.0, 1.0)).dot(to - (w["at"] as Vector3)) > 0.0 and (w["to"] as Vector3).distance_to(to) < 0.001
+			last = w["kind"]
+		good = good and hits >= [10, 3, 3, 1][i] and off < 0.001 and (i == 3 or fast > 3.0)
+		text += "%s%s %d times (%.1f m/s)" % [", " if i > 0 else "", names[i], hits, fast]
+	ok(good, "tools: in eight seconds " + text)
+
+
 # ---------------------------------------------------------------- flight
 func scene_flight() -> void:
 	var b := make("person")
@@ -553,6 +595,7 @@ func _ready() -> void:
 	await scene_colliders()
 	scene_falls()
 	scene_blades()
+	scene_tools()
 	scene_flight()
 	scene_ground(not headless)
 	print("scenes: all passed" if failed == 0 else "scenes: FAILED %d" % failed)

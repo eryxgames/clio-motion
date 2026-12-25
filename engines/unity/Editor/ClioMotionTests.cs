@@ -15,6 +15,7 @@
 // falls      people pushed over from all sides: which way they go, no part in the ground, up again; a box to trip over
 // blades     two with sword and shield, their objects turned any way: a blow is seen coming and stopped by the shield, or lands;
 //            a katana drawn with a cut, met by a longsword, and put away
+// tools      each tool at work, its object turned any way: where to stand, the blows, the head where it should land, a throw
 // flight     a person on wings: off the ground, round and down again, the wings' corners where the library has them
 using System;
 using System.Collections.Generic;
@@ -261,6 +262,29 @@ namespace ClioMotion
             Clear(new[] { k, l });
         }
 
+        static void Tools()
+        {
+            var kits = new[] { Kit.Hammer, Kit.Axe, Kit.Pickaxe, Kit.Shovel }; var at = new[] { new Vector3(0.4f, 1.02f, 2), new Vector3(-1, 0.8f, 3), new Vector3(0, 0.1f, 1.5f), new Vector3(0.3f, 0, 1.4f) };
+            var into = new[] { Vector3.down, new Vector3(-1, -0.35f, 0), new Vector3(0, -1, 0.3f), new Vector3(0, -0.9f, 0.42f) }; string text = ""; bool good = true;
+            for (int i = 0; i < 4; i++)
+            {
+                var b = Make(i % 2 == 0 ? "soldier" : "person", Vector3.zero); b.transform.SetPositionAndRotation(new Vector3(2, 0.5f, -1), Quaternion.Euler(0, 60 * i, 0));
+                Vector3 to = b.transform.TransformPoint(new Vector3(-1.6f, 0, 0.3f)), p = b.transform.TransformPoint(at[i]), way = b.transform.TransformDirection(into[i]); int hits = 0, last = 0; float off = 0, fast = 0;
+                good &= b.StandFor(kits[i], p, way, out Vector3 stand, out float yaw); b.Place(b.transform.InverseTransformPoint(stand), yaw); b.Body.Armed = true; b.Body.Kit = kits[i];
+                for (int f = 0; f < 600; f++)
+                {
+                    if (f == 120) b.WorkAt(p, way, 0, -1, null, to); b.StepAndPose(1 / Hz);
+                    if (!b.Worked(out ToolWork what, out Vector3 where, out Vector3 v, out float speed, out float mass)) continue;
+                    if (what == ToolWork.Hit || what == ToolWork.Dig) { off = Mathf.Max(off, Vector3.Distance(where, p)); fast = Mathf.Max(fast, speed); if (what == ToolWork.Hit) hits++; }
+                    if (what == ToolWork.Throw) { hits++; good &= last == (int)ToolWork.Lift && v.y > 0 && v.x * (to - where).x + v.z * (to - where).z > 0; }
+                    last = (int)what;
+                }
+                good &= hits >= (i == 0 ? 10 : i == 3 ? 1 : 3) && off < 1e-3f && (i == 3 || fast > 3); text += (i > 0 ? ", " : "") + kits[i] + " " + hits + " times (" + F(fast, "f1") + " m/s)";
+                Clear(new[] { b });
+            }
+            Ok(good, "tools: in eight seconds " + text);
+        }
+
         static void Falls()
         {
             var bodies = new List<ClioMotionBody>(); int went = 0, up = 0; float sink = 0, off = 0; string deep = ""; const int N = 8;
@@ -316,7 +340,7 @@ namespace ClioMotion
         {
             failed = 0;
             Debug.Log("Unity " + Application.unityVersion + ", CLIo Motion " + Body.Version);
-            foreach (Action scene in new Action[] { Parade, Aim, Ground, Colliders, Falls, Blades, Flight })
+            foreach (Action scene in new Action[] { Parade, Aim, Ground, Colliders, Falls, Blades, Tools, Flight })
             {
                 try { scene(); }
                 catch (Exception e) { failed++; Debug.LogError("FAIL  " + scene.Method.Name + " stopped: " + e); }

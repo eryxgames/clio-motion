@@ -25,7 +25,7 @@ const cm_rig *cm_rig_for(const cm_character *ch, const cm_pose *pose) {
       else if (pose->prop[i].kind == CM_PROP_CASE) kit = CM_KIT_CASE; else if (pose->prop[i].kind == CM_PROP_TROLLEY) kit = CM_KIT_TROLLEY;
     for (i = 0; i < pose->n_props; i++) if (pose->prop[i].kind == CM_PROP_SIDEGUN) kit = CM_KIT_CHAINGUNS; else if (pose->prop[i].kind == CM_PROP_CHAINGUN) kit = CM_KIT_CHAINGUN;
       else if (pose->prop[i].kind == CM_PROP_SHOTGUN) kit = CM_KIT_SHOTGUN; else if (pose->prop[i].kind == CM_PROP_LAUNCHER) kit = CM_KIT_RPG; else if (pose->prop[i].kind == CM_PROP_LONGSWORD) kit = CM_KIT_LONGSWORD; else if (pose->prop[i].kind == CM_PROP_KATANA) kit = CM_KIT_KATANA;
-      else if (pose->prop[i].kind == CM_PROP_FLAMER) kit = CM_KIT_FLAMER;
+      else if (pose->prop[i].kind == CM_PROP_FLAMER) kit = CM_KIT_FLAMER; else if (pose->prop[i].kind >= CM_PROP_HAMMER && pose->prop[i].kind <= CM_PROP_SHOVEL) kit = pose->prop[i].kind - CM_PROP_HAMMER + CM_KIT_HAMMER;
   }
   for (i = 0; i < cm_rig_count(); i++) { const cm_rig *r = cm_rig_at(i); if (!strcmp(r->id, ch->id) && r->kit == kit) return r; }
   return 0;
@@ -89,7 +89,7 @@ static void declare(const cm_character *c, const cm_pose *p, const cm_rig *rig, 
         double sv[3];
         cross3(w->dir, w->up, sv);
         add(D, w->o, w->muzzle, sv);
-        if (w->kind != CM_PROP_SWORD && w->kind != CM_PROP_SHIELD && w->kind != CM_PROP_CASE && w->kind != CM_PROP_TROLLEY && w->kind != CM_PROP_LONGSWORD && w->kind != CM_PROP_KATANA) add(D, w->mag_a, w->mag_b, sv);      /* a firearm's magazine */
+        if (w->kind != CM_PROP_SWORD && w->kind != CM_PROP_SHIELD && w->kind != CM_PROP_CASE && w->kind != CM_PROP_TROLLEY && w->kind != CM_PROP_LONGSWORD && w->kind != CM_PROP_KATANA && !(w->kind >= CM_PROP_HAMMER && w->kind <= CM_PROP_SHOVEL)) add(D, w->mag_a, w->mag_b, sv);      /* a firearm's magazine */
         if (w->kind == CM_PROP_SHOTGUN) {      /* the fore-end goes back and forward by itself */
           double fa[3], fb[3];
           int j;
@@ -215,6 +215,8 @@ int cm_skeleton_step(const cm_character *ch, const cm_pose *pose, cm_skeleton *s
     sk->held[k].on = 1;
     if (w->kind == CM_PROP_PISTOL || w->kind == CM_PROP_SIDEGUN) { sk->held[k].layer = k == 0 ? (st ? 2.1 : 3.1) : (st ? -2.1 : -2.9); sk->held[k].shade = k == 0 ? 3 : 1; }
     else if (w->kind == CM_PROP_SWORD || w->kind == CM_PROP_LONGSWORD || w->kind == CM_PROP_KATANA) { sk->held[k].layer = st ? -2.3 : 3.1; sk->held[k].shade = 3; }
+    else if (w->kind == CM_PROP_HAMMER) { sk->held[k].layer = st ? 2.1 : 3.1; sk->held[k].shade = 3; }
+    else if (w->kind == CM_PROP_AXE || w->kind == CM_PROP_PICKAXE || w->kind == CM_PROP_SHOVEL) { sk->held[k].layer = st ? -0.5 : 3.1; sk->held[k].shade = st ? 2 : 3; }
     else if (w->kind == CM_PROP_SHIELD) { sk->held[k].layer = st ? -0.6 : -2.6; sk->held[k].shade = 1; }
     else if (w->kind == CM_PROP_CASE) { sk->held[k].layer = 2.6; sk->held[k].shade = 3; }
     else if (w->kind == CM_PROP_TROLLEY) { sk->held[k].layer = -2.4; sk->held[k].shade = 1; }

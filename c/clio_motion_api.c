@@ -33,7 +33,7 @@ typedef struct cm_body {
   int n_things, n_wet; cm_thing things[CM_MAX_THINGS]; double wet[MAXWET][4]; int has_minds; cm_minds minds;
   int n_last;                            /* events of the last step */
   int dressed; cm_wings_now W;
-  int aims, wards, ward_by, hits_on, n_near, has_met; double strike_at[3], ward[9], met[12]; cm_rod near_[64];      /* where his blows go, what comes at him, what his blade can meet, and what it met */
+  int aims, wards, ward_by, hits_on, n_near, has_met, works, has_worked; double strike_at[3], ward[9], met[12], work[19], worked[15]; cm_rod near_[64];      /* where his blows go, what comes at him, what his blade can meet, and what it met */
   double low, parcel, pace; int go, stance;                                      /* how far the muzzle points down with nothing to aim at */
   int manner; cm_manner how; double much;          /* 0 none, else how */
   int has_bulk, eases; double bulk_in[5]; cm_held held[CM_PROPS];      /* things of his own (len 0: the built-in one) */
@@ -116,6 +116,12 @@ CM_API void cm_input_from_numbers(const double *v, cm_input *in) {
   in->has_depth = w[53] != 0; in->depth = w[54]; in->has_height = w[55] != 0; in->height = w[56]; in->climb = w[57] != 0; in->drop = w[58] != 0;
   in->die = (int)w[59]; c3(in->die_impulse, w + 60);
 }
+/* work with a tool, 19 numbers (NULL: none) */
+static void work_numbers(const double *w, cm_input *in) {
+  in->work = w ? (int)w[0] : 0; if (!w) return;
+  c3(in->work_at, w + 1); in->work_has_into = w[4] != 0; c3(in->work_into, w + 5); in->work_rate = w[8]; in->work_has_hold = w[9] != 0; c3(in->work_hold, w + 10);
+  in->work_has_deep = w[13] != 0; in->work_deep = w[14]; in->work_has_to = w[15] != 0; c3(in->work_to, w + 16);
+}
 /* The same with the numbers that came after 0.29: n says how many there are. Past CM_NIN come take, its place (3),
    hand and item, then place and its place (3): CM_NIN2 numbers in all. */
 CM_API void cm_input_from_numbers_n(const double *v, int n, cm_input *in) {
@@ -134,6 +140,7 @@ CM_API void cm_input_from_numbers_n(const double *v, int n, cm_input *in) {
     in->has_swing_target = x[0] != 0; c3(in->swing_target, x + 1); in->has_parry = x[4] != 0; c3(in->parry_at, x + 5); c3(in->parry_dir, x + 8); in->has_parry_blade = x[11] != 0; c3(in->parry_blade, x + 12); in->parry_by = (int)x[15]; in->hit_on = (int)x[16];
   }
   if (n >= CM_NIN8) in->stance = (int)v[CM_NIN7];
+  if (n >= CM_NIN9) work_numbers(v + CM_NIN8, in);
 }
 static double body_water(double x, double z, void *user) { (void)x; (void)z; return ((const cm_body *)user)->water_level; }
 
@@ -232,12 +239,16 @@ CM_API int cm_body_step(void *body, const double *in, double dt) {
   b->in.low = b->low; b->in.pickup_mass = b->parcel; b->in.swing_pace = b->pace; b->in.swing_go = b->go; b->in.dive = b->dive; b->in.dart = b->dart; b->dart = 0;
   b->in.has_look = b->looks; c3(b->in.look, b->look_at);
   b->in.has_swing_target = b->aims; c3(b->in.swing_target, b->strike_at); b->in.has_parry = b->wards; b->in.has_parry_blade = b->ward[6] != 0 || b->ward[7] != 0 || b->ward[8] != 0; c3(b->in.parry_at, b->ward); c3(b->in.parry_dir, b->ward + 3); c3(b->in.parry_blade, b->ward + 6); b->in.parry_by = b->ward_by;
-  b->in.stance = b->stance; b->in.hit_on = b->hits_on; b->hits_on = 0; b->in.near_ = b->near_; b->in.n_near = b->n_near; b->has_met = 0;
+  b->in.stance = b->stance; b->in.hit_on = b->hits_on; b->hits_on = 0; b->in.near_ = b->near_; b->in.n_near = b->n_near; b->has_met = b->has_worked = 0; work_numbers(b->works ? b->work : 0, &b->in);
   if (cm_step(&b->S, b->ch, &b->in, &b->style, height, b, dt, &b->P) != 0) return -1;
   for (k = 0; k < b->S.n_events; k++) { int t = b->S.events[k].type; if (t >= 1 && t <= CM_NEV) b->tally[t - 1]++; }
   for (k = 0; k < b->S.n_events; k++) if (b->S.events[k].type == CM_EV_MET && !b->has_met) {
     const cm_event *e = &b->S.events[k];
     b->has_met = 1; b->met[0] = e->kind; b->met[1] = e->part; b->met[2] = e->gun; c3(b->met + 3, e->pos); c3(b->met + 6, e->vel); b->met[9] = e->speed; b->met[10] = e->hard; b->met[11] = e->over;
+  }
+  for (k = 0; k < b->S.n_events; k++) if (b->S.events[k].type == CM_EV_WORK) {
+    const cm_event *e = &b->S.events[k];
+    b->has_worked = 1; b->worked[0] = e->kind; b->worked[1] = e->gun; b->worked[2] = e->hand; c3(b->worked + 3, e->pos); c3(b->worked + 6, e->vel); b->worked[9] = e->speed; b->worked[10] = e->hard; c3(b->worked + 11, e->point); b->worked[14] = e->last;
   }
   b->dressed = b->wings ? cm_dress(&b->S, b->ch, &b->style, dt, &b->W) : 0;
   for (; k < b->S.n_events; k++) { int t = b->S.events[k].type; if (t >= 1 && t <= CM_NEV) b->tally[t - 1]++; }      /* (wings that open or close) */
@@ -487,6 +498,10 @@ CM_API double cm_body_coming(const void *body, double out[9]) { return cm_coming
 CM_API void cm_body_parry(void *body, const double *coming, int by) { cm_body *b = (cm_body *)body; b->wards = coming != 0; b->ward_by = by; if (coming) memcpy(b->ward, coming, sizeof b->ward); }
 CM_API void cm_body_hit_on(void *body, int on) { ((cm_body *)body)->hits_on = on; }
 CM_API void cm_body_stance(void *body, int stance) { ((cm_body *)body)->stance = stance; }
+CM_API void cm_body_work(void *body, const double *work) { cm_body *b = (cm_body *)body; b->works = work && work[0] != 0; if (work) memcpy(b->work, work, sizeof b->work); }
+CM_API int cm_body_work_spot(const void *body, int side, double out[9]) { const cm_body *b = (const cm_body *)body; return cm_work_spot(&b->S, b->ch, height, (void *)body, side, out, out + 3, out + 6); }
+CM_API double cm_body_work_from(const void *body, int kit, const double at[3], const double *into, double deep, double heading, double ground, double out[3]) { return cm_work_from(((const cm_body *)body)->ch, kit, at, into, deep, heading, ground, out); }
+CM_API int cm_body_worked(const void *body, double out[15]) { const cm_body *b = (const cm_body *)body; if (b->has_worked) memcpy(out, b->worked, sizeof b->worked); return b->has_worked; }
 CM_API void cm_body_manner(void *body, int which, double much, const double *own) {
   cm_body *b = (cm_body *)body;
   b->manner = own || (which > 0 && which <= 4); b->much = much;

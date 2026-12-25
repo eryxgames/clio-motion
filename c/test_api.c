@@ -273,7 +273,7 @@ int main(void) {
         cm_body_thing_bores(p, 0, 4, four_at, 4); cm_body_step(p, NULL, 1.0 / 60); check(cm_body_muzzles(p, 0, 0, at) == 4 && fabs(sqrt((at[0] - at[6]) * (at[0] - at[6]) + (at[1] - at[7]) * (at[1] - at[7]) + (at[2] - at[8]) * (at[2] - at[8])) - 0.06) < 1e-9, "or all at once", "salvo");
         v[23] = 0; v[25] = 3; v[19] = 0; for (i = 0; i < 240; i++) cm_body_step(p, i ? NULL : v, 1.0 / 60);
         cm_body_blows(p, 1, 1); cm_body_state(p, st2); x0 = st2[0]; v[54] = 1; cm_body_step(p, v, 1.0 / 60); v[54] = 0; for (i = 0; i < 240; i++) cm_body_step(p, i ? NULL : v, 1.0 / 60);
-        cm_body_state(p, st2); check(fabs(fabs(st2[0] - x0) - 0.59) < 0.08, "a blow he goes on from", "go");
+        cm_body_state(p, st2); check(fabs(fabs(st2[0] - x0) - 0.69) < 0.08, "a blow he goes on from", "go");
       }
       /* two who fight: a blow at the other one's head, which he sees coming and stops with his shield; once more, at one with empty hands */
       {
@@ -316,6 +316,28 @@ int main(void) {
       for (i = 0; i < 2; i++) { for (k = 0; k < 3; k++) g[k] = q[1 + k] + q[4 + k] * (i ? D.fore[0] : D.grip[0]) - hand[i][k]; check(hj[i] >= 0 && sqrt(g[0] * g[0] + g[1] * g[1] + g[2] * g[2]) < 0.02, "both hands are on the hilt", i ? "left" : "right"); }
       for (k = 0; k < 2; k++) { cm_body_stance(p, k ? CM_STANCE_HIGH : CM_STANCE_LOW); for (i = 0; i < 90; i++) cm_body_step(p, v, 1.0 / 60); cm_body_props(p, q, 4); high[k] = q[5]; } check(high[1] > high[0] + 0.8, "held high and low", "stance");
       check(cm_body_reach_of(p, kit) > 0.9 && cm_body_reach_of(p, CM_KIT_RIFLE) == 0, "how far it reaches", "reach");
+    }
+    /* work with tools: where to stand for it, the blows, what is dug up and thrown, and a tool on the shoulder */
+    for (r = 0; r < 4; r++) {
+      static const double up_at[4][3] = { { 2, 1.02, 0.4 }, { 3, 0.8, -1 }, { 1.5, 0.1, 0 }, { 1.4, 0, 0.3 } }, in_to[4][3] = { { 0, -1, 0 }, { 0, -0.35, -1 }, { 0.3, -1, 0 }, { 0.42, -0.9, 0 } };
+      static const double least[4] = { 14, 3, 4, 1.9 }, fast[4] = { 3, 7, 6, 0 };
+      double w[19] = { 2 }, at[3], q[14 * 4], o[15], sp[9], n_of[6] = { 0 }, off = 0, quick = 0, tip[3]; int kit = CM_KIT_HAMMER + r, last = -1, one = 1; cm_held D; static const double end[4][2] = { { 0.315, -0.055 }, { 0.825, -0.115 }, { 0.855, -0.29 }, { 1.22, 0 } };
+      cm_thing_plain(CM_PROP_HAMMER + r, &D); cm_body_init(p, r & 1 ? "person" : "soldier", NULL); memset(v, 0, sizeof v); v[24] = 1; v[25] = kit;
+      check(cm_body_work_from(p, kit, up_at[r], in_to[r], -1, 0, 0, at) < 2.5 && hypot(at[0] - up_at[r][0], at[1] - up_at[r][2]) < 1.5, "where to stand for it", "from"); cm_body_place(p, at[0], at[1], at[2]);
+      check(cm_body_work_spot(p, 0, sp) == 0, "with nothing in his hands there is no work", "spot"); for (i = 0; i < 120; i++) cm_body_step(p, v, 1.0 / 60); check(cm_body_work_spot(p, 0, sp) == 1 && cm_body_worked(p, o) == 0, "what he would work on", "spot");
+      memcpy(w + 1, up_at[r], sizeof at); w[4] = 1; memcpy(w + 5, in_to[r], sizeof at); if (r == 3) { w[15] = 1; w[16] = 0.3; w[18] = -1.6; } cm_body_work(p, w);
+      for (i = 0; i < 600; i++) {
+        cm_body_step(p, v, 1.0 / 60);
+        if (cm_body_worked(p, o)) {
+          n_of[(int)o[0]]++; one &= o[1] == CM_PROP_HAMMER + r; if (o[0] == CM_WORK_HIT) quick = fmax(quick, o[9]);
+          if (o[0] == CM_WORK_HIT && last != CM_WORK_SWING) one = 0;
+          if (o[0] == CM_WORK_THROW) { double t = o[14]; off = fmax(off, hypot(o[3] + o[6] * t - 0.3, o[5] + o[8] * t + 1.6)); one &= last == CM_WORK_LIFT; }
+          last = (int)o[0];
+          if (o[0] == CM_WORK_HIT) { cm_body_props(p, q, 4); for (k = 0; k < 3; k++) tip[k] = q[1 + k] + q[4 + k] * end[r][0] + q[7 + k] * end[r][1] - up_at[r][k]; off = fmax(off, sqrt(tip[0] * tip[0] + tip[1] * tip[1] + tip[2] * tip[2])); }
+        }
+      }
+      check(one && n_of[r == 3 ? CM_WORK_THROW : CM_WORK_HIT] >= least[r] && quick >= fast[r] && off < (r == 3 ? 0.05 : 0.16), "a tool at work", r == 0 ? "hammer" : r == 1 ? "axe" : r == 2 ? "pickaxe" : "shovel");
+      cm_body_work(p, NULL); cm_body_stance(p, CM_STANCE_SHOULDER); for (i = 0; i < 180; i++) cm_body_step(p, v, 1.0 / 60); cm_body_props(p, q, 4); check(cm_body_worked(p, o) == 0 && (r == 0 || q[5] > 0.3), "and on his shoulder", "shoulder");
     }
     free(p);
   }

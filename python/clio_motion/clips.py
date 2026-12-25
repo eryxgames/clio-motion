@@ -22,6 +22,7 @@ import math
 
 from .blades import BLADES
 from .body import KITS, PUNCH
+from .tools import TOOLS
 from .ground import DIR_KEYS, STYLE, create_state
 from .kernel import G, idle_period, wrap_pi
 from .modes import Ladder, enter_fly, enter_ladder, enter_swim, grab_ledge, step
@@ -57,7 +58,7 @@ def _base(ch):
     if ch.get("beast"):
         return ["idle", "walk", "run", "gallop", "sneak", "jump", "attack", "pounce", "hit", "turn", "die"]
     if ch["kind"] == "biped":
-        return ["idle", "walk", "run", "sneak", "jump", "attack", "reload", "chop", "backhand", "thrust", "rise", "block", "draw", "drawcut", "sheathe", "throw", "pickup", "carry", "putdown", "guard", "jab",
+        return ["idle", "walk", "run", "sneak", "jump", "attack", "reload", "chop", "backhand", "thrust", "rise", "block", "draw", "drawcut", "sheathe", "work", "throw", "pickup", "carry", "putdown", "guard", "jab",
                 "cross", "hook", "hit", "turn", "climb", "hang", "climbup", "die"]
     return ["idle", "walk", "run", "sneak", "jump", "attack", "hit", "turn", "die"]
 
@@ -94,10 +95,10 @@ def _flat(x, z):
     return 0.0
 
 
-def record(ch, name, frames=8, fps=None, kit=None, style=None, armed=True, impulse=None, hit_impulse=None, dt=DT, seed=0, manner=None, much=1.0):
+def record(ch, name, frames=8, fps=None, kit=None, style=None, armed=True, impulse=None, hit_impulse=None, dt=DT, seed=0, manner=None, much=1.0, work=True):
     """One clip: ``{"name", "frames", "duration", "loop", "speed", "travel", "rise", "ladder"}``, or None if the
     character has none of that name.  frames: how many poses a looping clip is cut into; fps: poses a second for a
-    clip played once (12; the punches 24).  kit: a soldier's weapons ("rifle", "pistols", "sword", "longsword", "katana").  impulse: the
+    clip played once (12; the punches 24).  kit: a soldier's weapons ("rifle", "pistols", "sword", "longsword", "katana"), a tool ("hammer", "axe", "pickaxe", "shovel"; work: at what).  impulse: the
     blow that floors the body in "die" (in the world: the body faces +x), hit_impulse the one that staggers it in
     "hit".  dt: the step the core is run at (1/120 s, which is what the reference records at and what is checked;
     1/60 halves the work).  seed: one person's own ways of moving, the same in every stride (style["life"], which makes
@@ -236,7 +237,7 @@ def record(ch, name, frames=8, fps=None, kit=None, style=None, armed=True, impul
                 tail += 1
         dur, loop = len(out) / rate, False
     elif name == "attack":
-        if ch["mount"].get("civil"):                       # people in plain clothes have no weapon to attack with
+        if ch["mount"].get("civil") or S.kit in TOOLS:     # people in plain clothes have no weapon to attack with
             return None
         level_weapons()
         if ch.get("beast") or legless(ch):                 # an animal's attack is its bite
@@ -258,6 +259,28 @@ def record(ch, name, frames=8, fps=None, kit=None, style=None, armed=True, impul
         dur = blow_time("slash") if S.kit in BLADES else 1.0 if inp.get("fire") else 0.5
         out, loop = timed(dur, fps or 12), False
         inp["fire"] = False
+    elif name == "work":
+        # at work with a tool, from one blow (or one shovelful) to the next
+        if S.kit not in TOOLS:
+            return None
+        run(1)
+        inp["work"], left = work, 9000
+        while left and not (S.act and S.act["stage"] == 0 and S.act["n"] >= 2):
+            stp(DT)
+            left -= 1
+        if not S.act or S.act["name"] != "work":
+            return None
+        w0, x9 = S.act["n"], S.act["x"]
+        while S.act and S.act["n"] == w0 and left:
+            stp(DT)
+            dur += DT
+            left -= 1
+        while S.act and not (S.act["stage"] == 0 and S.act["x"] >= x9 and S.act["n"] > w0) and left:
+            stp(DT)
+            dur += DT
+            left -= 1
+        N = max(N, _round(dur * (fps or 12)))
+        out = cycle(dur)
     elif name in ("chop", "backhand", "thrust", "rise", "block"):
         # only with a blade: the other blows (from below with both hands on the hilt), and the shield brought up and held
         BL = BLADES.get(S.kit)

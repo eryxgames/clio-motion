@@ -19,16 +19,17 @@ import clio_motion as cm  # noqa: E402
 from test_ground import ground, inputs as ground_inputs, steps_of  # noqa: E402
 
 TOL = 1e-6
-KITS = (None, "rifle", "pistols", "sword", "hands", "case", "trolley", "chaingun", "chainguns", "shotgun", "rpg", "flamer", "pistol", "longsword", "katana")
+KITS = (None, "rifle", "pistols", "sword", "hands", "case", "trolley", "chaingun", "chainguns", "shotgun", "rpg", "flamer", "pistol", "longsword", "katana",
+        "hammer", "axe", "pickaxe", "shovel")
 PUNCHES = (None, "jab", "cross", "hook")
 SWINGS = (None, "slash", "chop", "thrust", "backhand", "rise", "draw")
-STANCES = (None, "middle", "high", "beside", "low")
+STANCES = (None, "middle", "high", "beside", "low", "shoulder")
 TALLY = ("fire", "reload", "loaded", "throw", "grab", "putdown", "punch", "strike", "land", "jump", "hit", "drop", "bite", "pounce", "pinch", "sting", "ink",
-         "grip", "top", "die", "mount", "dismount", "take", "place", "fall", "bump", "impact", "splash", "dart", "pump", "met", "scabbard")
+         "grip", "top", "die", "mount", "dismount", "take", "place", "fall", "bump", "impact", "splash", "dart", "pump", "met", "scabbard", "work")
 PARRIES = (None, "shield", "sword")
 STRUCK = (None, "shield", "sword", "body")
 ITEMS = (None, "mushroom", "teacup", "book", "apple")
-THINGS = ("rifle", "pistol", "sword", "shield", "case", "trolley", "chaingun", "sidegun", "shotgun", "launcher", "flamer", "longsword", "katana")
+THINGS = ("rifle", "pistol", "sword", "shield", "case", "trolley", "chaingun", "sidegun", "shotgun", "launcher", "flamer", "longsword", "katana", "hammer", "axe", "pickaxe", "shovel")
 MANNERS = (None, "man", "woman", "trained man", "trained woman")
 MODES = ("ground", "ladder", "ragdoll", "swim", "fly", "ledge", "ride")
 
@@ -107,6 +108,10 @@ def inputs(v):
             inp["near"] = "foe" if w[100] > 1 else "things"
     if len(w) > 101:
         inp["stance"] = STANCES[int(w[101])]
+    if len(w) > 120 and w[102]:
+        x = w[102:]
+        inp["work"] = True if x[0] == 1 else {"at": x[1:4], "into": x[5:8] if x[4] else None, "rate": x[8], "hold": x[10:13] if x[9] else None, "deep": x[14] if x[13] else None,
+                                              "to": x[16:19] if x[15] else None}
     return inp
 
 

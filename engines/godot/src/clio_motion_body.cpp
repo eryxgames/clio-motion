@@ -269,7 +269,7 @@ void ClioMotionBody::swing(int kind) {
 }
 
 // How a sword is held with both hands between blows, until it is said anew: 0 before him, and lower when he has stood for a while, 1 middle, 2 high,
-// 3 beside the head, 4 low.
+// 3 beside the head, 4 low; 5: a tool is carried on the shoulder.
 void ClioMotionBody::hold_sword(int stance) {
 	ERR_FAIL_NULL(mem);
 	cm_body_stance(mem, stance);
@@ -302,6 +302,85 @@ Dictionary ClioMotionBody::scabbard() const {
 double ClioMotionBody::reach_of(int kit) const {
 	ERR_FAIL_NULL_V(mem, 0);
 	return cm_body_reach_of(mem, kit);
+}
+
+// Work with the tool in his hands (set_kit: 15 a hammer, 16 an axe, 17 a pickaxe, 18 a shovel; for everybody), from now until stop_work, as long as he stands: at
+// something before him.
+void ClioMotionBody::work() {
+	ERR_FAIL_NULL(mem);
+	double w[19] = { 1 };
+	cm_body_work(mem, w);
+}
+
+// Or where he is told. what: at, into (which way the tool goes into it; down, if it is not given), rate (blows in a second), deep (how deep it goes in, m), hold (where his other
+// hand holds what the hammer hits), to (where he throws what he digs up).
+void ClioMotionBody::work_at(const Dictionary &what) {
+	ERR_FAIL_NULL(mem);
+	ERR_FAIL_COND_MSG(!what.has("at"), "work_at: at is missing");
+	double w[19] = { 2 };
+	auto put = [&](int i, const char *key, bool told) {
+		if (what.has(key)) {
+			Vector3 p = what[key];
+			if (told) {
+				w[i - 1] = 1;
+			}
+			w[i] = lib_x(p);
+			w[i + 1] = p.y;
+			w[i + 2] = lib_z(p);
+		}
+	};
+	put(1, "at", false);
+	put(5, "into", true);
+	put(10, "hold", true);
+	put(16, "to", true);
+	w[8] = what.get("rate", 0.0);
+	if (what.has("deep")) {
+		w[13] = 1;
+		w[14] = what["deep"];
+	}
+	cm_body_work(mem, w);
+}
+
+void ClioMotionBody::stop_work() {
+	ERR_FAIL_NULL(mem);
+	cm_body_work(mem, nullptr);
+}
+
+// Where to stand for a piece of work with that tool: at and yaw, as place takes them, and far, how far off that is (empty: that is no tool). ground: how high the floor is there.
+Dictionary ClioMotionBody::stand_for(int kit, const Vector3 &at, const Vector3 &into, double ground) const {
+	Dictionary d;
+	ERR_FAIL_NULL_V(mem, d);
+	const double p[3] = { lib_x(at), at.y, lib_z(at) }, i[3] = { lib_x(into), into.y, lib_z(into) };
+	double v[3];
+	double far_off = cm_body_work_from(mem, kit, p, into == Vector3() ? nullptr : i, -1, 0, ground, v);
+	if (far_off >= 0) {
+		d["at"] = to_godot(v[0], ground, v[1]);
+		d["yaw"] = -v[2];
+		d["far"] = far_off;
+	}
+	return d;
+}
+
+// What the tool did in the last step (empty: nothing): kind (1 it starts down, 2 it hits, 3 it goes into the ground, 4 it comes up, 5 what is on it is thrown), tool, n, at, way (a throw: how
+// fast, m/s), speed (of the tool, m/s), mass (of what goes so fast, kg); for a throw to and falls (in how many seconds it is there).
+Dictionary ClioMotionBody::worked() const {
+	Dictionary d;
+	ERR_FAIL_NULL_V(mem, d);
+	double v[15];
+	if (cm_body_worked(mem, v)) {
+		d["kind"] = int(v[0]);
+		d["tool"] = int(v[1]);
+		d["n"] = int(v[2]);
+		d["at"] = to_godot(v[3], v[4], v[5]);
+		d["way"] = to_godot(v[6], v[7], v[8]);
+		d["speed"] = v[9];
+		d["mass"] = v[10];
+		if (int(v[0]) == CM_WORK_THROW) {
+			d["to"] = to_godot(v[11], v[12], v[13]);
+			d["falls"] = v[14];
+		}
+	}
+	return d;
 }
 
 // Two who fight. A blow at a point.
@@ -859,6 +938,11 @@ void ClioMotionBody::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("drawn"), &ClioMotionBody::drawn);
 	ClassDB::bind_method(D_METHOD("scabbard"), &ClioMotionBody::scabbard);
 	ClassDB::bind_method(D_METHOD("reach_of", "kit"), &ClioMotionBody::reach_of);
+	ClassDB::bind_method(D_METHOD("work"), &ClioMotionBody::work);
+	ClassDB::bind_method(D_METHOD("work_at", "what"), &ClioMotionBody::work_at);
+	ClassDB::bind_method(D_METHOD("stop_work"), &ClioMotionBody::stop_work);
+	ClassDB::bind_method(D_METHOD("stand_for", "kit", "at", "into", "ground"), &ClioMotionBody::stand_for, DEFVAL(Vector3()), DEFVAL(0.0));
+	ClassDB::bind_method(D_METHOD("worked"), &ClioMotionBody::worked);
 	ClassDB::bind_method(D_METHOD("near_body", "other", "who", "from"), &ClioMotionBody::near_body, DEFVAL(1), DEFVAL(Transform3D()));
 	ClassDB::bind_method(D_METHOD("near_rods", "rods"), &ClioMotionBody::near_rods);
 	ClassDB::bind_method(D_METHOD("shapes", "who"), &ClioMotionBody::shapes, DEFVAL(0));

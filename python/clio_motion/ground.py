@@ -30,7 +30,7 @@ STYLE = {"bounce": 1.0, "stride": 1.0, "arm": 1.0, "lean": 1.0, "step": 1.0, "sn
 
 class Swing:
     """A foot in the air on its way to its next place."""
-    __slots__ = ("air", "s", "manual", "rate", "start", "alpha0", "tx", "ty", "tz", "psi0", "early", "start_w", "t_rem", "z0", "roll0", "on", "tread", "hold", "from_", "off", "off_a", "was", "shy")
+    __slots__ = ("air", "s", "manual", "rate", "start", "alpha0", "tx", "ty", "tz", "psi0", "early", "start_w", "t_rem", "z0", "roll0", "on", "tread", "hold", "from_", "off", "off_a", "was", "shy", "to")
 
     def __init__(self, start, alpha0, manual=False, rate=0.0, psi0=0.0, air=False, early=False, tx=None, ty=None, tz=None, roll0=0.0, on=0.0):
         self.roll0 = roll0
@@ -51,13 +51,14 @@ class Swing:
         self.from_ = self.off = None                        # where the foot was when the step changed its mind; what that is beside the new way
         self.off_a = 0.0
         self.was = self.shy = None                          # (a step meant for standing, when he sets off in the middle of it)
+        self.to = None                                      # where a guard or a blow has sent it
         self.early = early
         self.start_w = None
         self.t_rem = 0.0
 
 
 class Leg:
-    __slots__ = ("ball", "swing", "alpha", "strike", "join", "slope", "fwd", "drop", "ref_y", "w", "hd", "psi", "over", "behind", "roll", "turn")
+    __slots__ = ("ball", "swing", "alpha", "strike", "join", "slope", "fwd", "drop", "ref_y", "w", "hd", "psi", "over", "behind", "roll", "turn", "up")
 
     def __init__(self, ball, ref_y):
         self.ball = ball
@@ -66,6 +67,7 @@ class Leg:
         self.strike = Spring()
         self.join = None
         self.slope = 0.0
+        self.up = 0.0                                       # how much further the heel is up than the step has it, in a stance or on his toes
         self.fwd = 0.0
         self.drop = 0.0
         self.ref_y = ref_y
@@ -186,6 +188,7 @@ class State:
         self.twist = Spring()
         self.armed = Spring(1.0)
         self.draw_q = 1.0                                   # how far a blade is drawn (blades.py)
+        self.tool_up, self.tool_lies = 0.0, None            # how far a tool is on his shoulder; how it lies on its way off his back (tools.py)
         self.kick = [Spring(), Spring()]
         self.flash = [0.0, 0.0]
         self.cool = 0.0
@@ -329,8 +332,8 @@ def _slope_at(terrain, x, w):
 
 def _tilt(lg):
     """A foot that leaves the ground is tilted as it stood there: with the ground."""
-    lg.alpha -= lg.slope
-    lg.slope = 0.0
+    lg.alpha = lg.alpha - lg.slope + lg.up
+    lg.slope = lg.up = 0.0
     return lg.alpha
 
 
@@ -722,6 +725,12 @@ def step_ground(S, ch, inp, st, terrain_w, dt, upper=None):
         S.recoil = None
     stR = RC.w.x * (1 - stK) * L / 0.92 if RC else 0
 
+    # (on the move a foot is not sent elsewhere all at once; on guard he goes slowly with the same foot ahead all the time)
+    at, bK = S.bl.at, L / 0.92 * (1 if standing else 1 - smooth(0.4, 1.3, S.v))
+    if ch.get("human"):
+        for i in range(4):
+            at[i] += (S.bl.f[i >> 1][i & 1] - at[i]) * (1 if standing else decay(7 / Tn0, dt))
+
     def rest_of(k):
         r0 = cl[k]["rest"]
         if stK > 0:
@@ -729,10 +738,9 @@ def step_ground(S, ch, inp, st, terrain_w, dt, upper=None):
             return [r0[0] + stK * so[0], r0[1] + stK * so[1]]
         if not human:
             return r0
+        # (and where a guard or a blow puts them)
         r = [r0[0] + people.EASY * max(S.tall, 0) * (1 - gp["moving"]) + stR * (0.17 if k else -0.20), r0[1] + stR * (-1 if k else 1) * (0.04 + 0.05 * (RC.hip if RC else 0))]
-        if standing:                                        # (and where a blow puts them)
-            r = [r[0] + S.bl.f[k][0] * (L / 0.92), r[1] + S.bl.f[k][1] * (L / 0.92)]
-        return r
+        return [r[0] + at[2 * k] * bK, r[1] + at[2 * k + 1] * bK]
 
     # feet are remembered in the world: find where each one is in the body's frame this step
     for lg in S.legs:
@@ -808,6 +816,11 @@ def step_ground(S, ch, inp, st, terrain_w, dt, upper=None):
                              roll0=lg.roll, on=lg.turn * (1 - duty) * period / gp["Tn"])
             if stairs > 0:
                 people.feel(S, terrain, L, FALL)
+        if human and standing and lg.swing and lg.swing.manual:      # sent somewhere else in the middle of a step: it takes another one from where the foot is
+            if lg.swing.to is not None and abs(at[2 * i] - lg.swing.to) > 0.1 and lg.swing.s > 0.25:
+                lg.w = None
+                lg.swing = Swing(list(lg.ball), _tilt(lg), manual=True, rate=lg.swing.rate, tx=lg.ball[0], ty=lg.ball[1], tz=lg.ball[2])
+            lg.swing.to = at[2 * i]
         sw = lg.swing
         if sw:
             done = False
@@ -854,7 +867,7 @@ def step_ground(S, ch, inp, st, terrain_w, dt, upper=None):
                 rz += sgz * max(0, zmin + abs(lead * dz) - abs(rr[1]))
                 rz = max(rz, zmin) if sgz > 0 else min(rz, -zmin)
             if human and sw.manual:                         # he sets off in the middle of a step that was meant for standing: its place goes over to the new one, and does not leap there
-                if sw.was and sw.was[2] and not standing:
+                if sw.was and not standing and (sw.was[2] or abs(sw.was[0] - rx - (sw.shy[0] if sw.shy else 0)) > 0.06 * L):
                     sw.shy = [sw.was[0] - rx, sw.was[1] - rz]
                 if sw.shy:
                     rx += sw.shy[0]
@@ -1034,7 +1047,7 @@ def step_ground(S, ch, inp, st, terrain_w, dt, upper=None):
             bl = S.legs[i].ball
             rs = rest_of(i)
             off = math.sqrt(math.pow(bl[0] - (S.x + rs[0]), 2) + math.pow(bl[2] - rs[1], 2)) + 0.2 * L * abs(wrap_pi(S.h - S.legs[i].hd))
-            if i and S.bl.one:                               # (in a blow it is the right foot's turn, and the other one waits)
+            if S.bl.one and S.bl.one != i + 1:               # (in a blow it is one foot's turn, and the other one waits)
                 off = 0
             offs.append(off)
             if off > worst_d + (0 if worst < 0 else 1e-9 * L):
@@ -1048,7 +1061,7 @@ def step_ground(S, ch, inp, st, terrain_w, dt, upper=None):
                 if i != worst and (offs[i] < 0.045 * L or abs(wrap_pi(TAU * (grp[i] - grp[worst]))) > 0.1):
                     continue
                 lg = S.legs[i]
-                lg.swing = Swing(list(lg.ball), _tilt(lg), manual=True, rate=1 / ((0.17 - 0.05 * clamp(mvs / (0.5 * mv_max), 0, 1)) * gp["Tn"]),
+                lg.swing = Swing(list(lg.ball), _tilt(lg), manual=True, rate=S.bl.fast / ((0.17 - 0.05 * clamp(mvs / (0.5 * mv_max), 0, 1)) * gp["Tn"]),
                                  tx=lg.ball[0], ty=lg.ball[1], tz=lg.ball[2])
 
     # body height follows the feet, softened by a spring
@@ -1102,7 +1115,7 @@ def step_ground(S, ch, inp, st, terrain_w, dt, upper=None):
     iy = -0.008 * L * idle * (1 + idle_noise(S.t, P, 3.0))
     if S.act_rise and cl[0].get("foot"):                   # up on the toes
         iy += S.act_rise * cl[0]["foot"]["fb"] * math.sin(TIPTOE)
-    sway += 0.03 * L * idle * idle_noise(S.t, P, 2.0)
+    sway += 0.03 * L * idle * idle_noise(S.t, P, 2.0) + (S.bl.side * L / 0.92 if human else 0)
     # a person who stands about rests on one leg, then on the other
     if life > 0 and standing and not J and not S.act:
         W0 = S.rest
@@ -1188,7 +1201,9 @@ def step_ground(S, ch, inp, st, terrain_w, dt, upper=None):
                 if human:                                   # how fast it tips, for the swing to go on with, and how far it is over its toes
                     lg.turn = clamp((lg.alpha - was) / dt * gp["Tn"], 0, 15)
                     lg.roll = F["toe"] * people.toe_roll(behind, most) * gp["moving"] * (1 - gp["run"])
-            al = lg.alpha + (0 if lg.swing else TIPTOE * S.act_rise + (S.bl.heel[i] if human and i < 2 else 0))
+            # (up on his toes for something, and not twice as far where the heel is up already)
+            lg.up = 0.0 if lg.swing else TIPTOE * S.act_rise + (max(0, S.bl.heel[i] - 0.7 * max(lg.alpha, 0)) if human and i < 2 else 0)
+            al = lg.alpha + lg.up
             rot = al - (0 if lg.swing else lg.slope)
             ca, sa = math.cos(rot), math.sin(rot)
             up2 = 0 if lg.swing else lg.roll
@@ -1204,6 +1219,7 @@ def step_ground(S, ch, inp, st, terrain_w, dt, upper=None):
                 # and swings round to the body's new way in the air; people's toes point a little out
                 fy = clamp(wrap_pi(lg.hd - S.h), -0.9, 0.9) * lerp(0.5, 1, gp["moving"]) * (
                     (1 - S.air_b if lg.swing.air else 1 - smooth(0, 0.7, lg.swing.s)) if lg.swing else 1)
+                fy += (1 if ld["side"] > 0 else -1) * (S.bl.out[i].x if i < 2 else 0)
                 fo = fy + (1 if ld["side"] > 0 else -1) * lerp(0.12, 0.04, gp["run"]) * W["toes"] * abs(dx)
                 cf, sf = math.cos(fo), math.sin(fo)
                 ankle, heel, toe = ([b2[0] + (q[0] - b2[0]) * cf, q[1], b2[2] + (q[0] - b2[0]) * sf] for q in (ankle, heel, toe))
@@ -1316,7 +1332,7 @@ def step_ground(S, ch, inp, st, terrain_w, dt, upper=None):
         acc_lean = math.atan(S.a / G) * 0.55 * st["lean"]
         B = {"root": [S.x + ix, S.y, sway], "pitch": pitch, "gp": gp, "Tn": Tn0, "idle": idle, "P": P, "bank": bank_t, "sway0": sway0,
              "aim": to_l([aim[0], aim[1], aim[2] if len(aim) > 2 else S.pz]) if aim and not S.carry else None,
-             "to_l": to_l, "to_w": to_w, "terrain": terrain, "flex": flex,
+             "to_l": to_l, "to_w": to_w, "terrain": terrain, "ground": terrain_w, "flex": flex,
              "human": {"dx": dx, "psi": frac(S.phase + phases[0])} if human else None, "om": S.om,
              "drift": [mvl[0] + S.kv[0] * hc + S.kv[1] * hs, mvl[1] - S.kv[0] * hs + S.kv[1] * hc],
              "prep": clamp(-S.hop.x / (0.22 * h), 0, 1) if J and J.stage in ("prep", "push") else 0,

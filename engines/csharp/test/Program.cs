@@ -20,7 +20,7 @@ namespace ClioMotion.Test
         static readonly Event[] Tally = {
             Event.Fire, Event.Reload, Event.Loaded, Event.Throw, Event.Grab, Event.Putdown, Event.Punch, Event.Strike, Event.Land, Event.Jump,
             Event.Hit, Event.Drop, Event.Bite, Event.Pounce, Event.Pinch, Event.Sting, Event.Ink, Event.Grip, Event.Top, Event.Die, Event.Mount,
-            Event.Dismount, Event.Take, Event.Place, Event.Fall, Event.Bump, Event.Impact, Event.Splash, Event.Dart, Event.Pump, Event.Met, Event.Scabbard };
+            Event.Dismount, Event.Take, Event.Place, Event.Fall, Event.Bump, Event.Impact, Event.Splash, Event.Dart, Event.Pump, Event.Met, Event.Scabbard, Event.Work };
         static int bad;
 
         static double[] Nums(string[] w, int from, int n = -1)
@@ -178,6 +178,7 @@ namespace ClioMotion.Test
                 if (x[24] == 2) { var c = new double[9]; if (him.Coming(c) > 0) seen = c; if (seen != null) me.Parry(seen); else me.StopParry(); }
                 else { seen = null; if (x[24] != 0) me.Parry(new[] { x[25], x[26], x[27], x[28], x[29], x[30], x[31] * x[32], x[31] * x[33], x[31] * x[34] }, (Ward)(int)x[35]); else me.StopParry(); }
                 if (x.Length > 38) me.HoldSword((Stance)(int)x[38]);
+                if (x.Length > 57) { double[] Three(int at) => x[at] != 0 ? new[] { x[at + 1], x[at + 2], x[at + 3] } : null; if (x[39] == 2) me.Work(x[40], x[41], x[42], Three(43), x[47], x[52] != 0 ? x[53] : -1, Three(48), Three(54)); else if (x[39] == 1) me.Work(); else me.StopWork(); }
                 if (x[37] == 2) me.Near(him); else me.Near(x[37] != 0 ? things : null);
                 if (x[36] != 0) me.HitOn(v[8], v[9], v[10], x[36] == 1 ? Rod.Shield : x[36] == 2 ? Rod.Sword : Rod.None);
                 if (blow != null) { v = (double[])v.Clone(); v[7] = 1; Array.Copy(blow, 0, v, 8, 3); me.HitOn(blow[0], blow[1], blow[2], on); blow = null; }
@@ -289,6 +290,23 @@ namespace ClioMotion.Test
                 var ev = new int[Body.EventCount]; a.Events(ev);
                 Check(off == 0 && ev[(int)Event.Jump] == 1 && ev[(int)Event.Land] > 0 && a.X > 3 && a.Mode == Mode.Ground,
                       "named inputs: the same as the numbers (off by " + off + "); asked once, one jump (" + ev[(int)Event.Jump] + ")");
+            }
+
+            // a tree felled: where to stand for it, the blows, and the axe on his shoulder afterwards
+            using (var w = new Body("person"))
+            {
+                var at = new[] { 3.0, 0.8, -1.0 }; var into = new[] { 0.0, -0.35, -1.0 }; var place = new double[3]; var told = new double[15]; var spot = new double[9]; int hits = 0, swings = 0; double fast = 0, off = 0;
+                double far = w.WorkFrom(Kit.Axe, at, into, place); w.Place(place[0], place[1], place[2]); w.Kit = Kit.Axe; w.Armed = true;
+                bool none = !w.WorkSpot(spot); for (int i = 0; i < 120; i++) w.Step(1.0 / 60);
+                bool some = w.WorkSpot(spot, true); w.Work(at[0], at[1], at[2], into);
+                for (int i = 0; i < 600; i++)
+                {
+                    w.Step(1.0 / 60); if (!w.Worked(told)) continue;
+                    if ((ToolWork)(int)told[0] == ToolWork.Swing) swings++; else { hits++; fast = Math.Max(fast, told[9]); off = Math.Max(off, Math.Abs(told[3] - 3) + Math.Abs(told[4] - 0.8) + Math.Abs(told[5] + 1)); }
+                }
+                w.StopWork(); w.HoldSword(Stance.OnShoulder); for (int i = 0; i < 180; i++) w.Step(1.0 / 60);
+                Check(none && some && far > 0.3 && far < 1.5 && hits >= 3 && swings >= hits && fast > 7 && off < 1e-9 && !w.Worked(told) && told[1] == (int)Thing.Axe && w.WorkFrom(Kit.Sword, at, into, place) < 0,
+                      "a tree is felled: " + hits + " blows in ten seconds, the axe at " + fast.ToString("f1", CultureInfo.InvariantCulture) + " m/s");
             }
 
             // the skeleton from the library alone: names, parents, the template, the solid parts

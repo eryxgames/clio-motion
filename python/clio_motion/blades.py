@@ -6,15 +6,18 @@ A cut lies in a plane that has straight ahead in it and leans over to the right 
 blade turns from ``a`` to ``b`` and the arm, a little ahead of it, from ``arm[0]`` to ``arm[1]`` about ``c``, the hand ``r`` from there: so the edge
 goes first, all the way.  A thrust goes along its own line, ``way``.  ``wind``, ``cut``, ``back``: seconds to wind up, to cut, to come back;
 ``lands``: when it does, as a share of the cut.  He winds up with hips and shoulders (``hips``, ``turn``, ``lean``) and lets them go in that
-order; the hips go ``on`` with it and the right foot comes down that far ahead (``foot``).  ``room``: how far the shield gets out of the way;
+order; the hips go ``on`` with it and his foot comes down that far ahead (``foot``).  ``room``: how far the shield gets out of the way;
 ``low``: the same where the blow goes low.  A blow may have something it goes for (``target``), is stopped by what it meets on its way (``near``),
 and can be met by whoever sees it ``coming`` (``parry``).  ``up``: the blade rises, its edge first; ``bow``: how far the hands go round in front of his face on
 their way back (m); ``one``: with one hand.
 
 Each kind of sword has its own way (``BLADES``).  ``two``: held with both hands; ``cuts``: its blows (one it does not have is a slash); ``guards``: where it is held between them,
 by the name ``inp["stance"]`` gives (``hand``: forward, up, right of the point between his shoulders; ``way``: the blade's; ``over``: the axis it is raised about, which says
-where the edge is; ``lead`` 0: the right foot is in front, 1: the left; ``hips`` and ``turn`` as in a blow); ``ahead``: how far in front that foot is and how far behind the
-other, for either lead; ``heel``: how far the heel behind is up.  The ``sheath`` at the left hip: ``at``, its mouth, ``way``, down it, ``over``; ``pull``: how far the left hand
+where the edge is; ``lead`` 0: the right foot is in front, 1: the left; ``hips`` and ``turn`` as in a blow); ``feet``: how he stands: ``front``, how far ahead that foot is, ``back``, how far
+behind the other, ``wide``, how far each is further out than usual (m), ``out``, how far each is turned out, the front and the rear one, ``low``, how deep he is in his knees, ``heel``, how
+far the heel behind is up.  In a blow: ``leg``, the foot that goes with it (0: the right, for what comes from the right, 1: the left); ``load``, how far his weight goes back over the
+other one first (m); ``deep``, how low he is as it lands; ``side``, how far he leans over to the side it goes to (radians); ``follow``, how far the foot behind is drawn up after it, where
+that leg was in front already (m); ``hold``, how long he stays there before he goes back (s; it is part of ``back``).  The ``sheath`` at the left hip: ``at``, its mouth, ``way``, down it, ``over``; ``pull``: how far the left hand
 draws it back; ``out``: which way the hand goes that draws; ``roll``: ``over``, as the point comes free; ``via``: the way it points in between; ``hold``: the left hand is at its
 mouth; ``turn``: how far the shoulders come round to the hilt.  ``draw``, ``away``: seconds to draw it and to put it away."""
 
@@ -26,63 +29,80 @@ from . import weight
 from .kernel import TAU, clamp, decay, lerp, smooth, wrap_pi
 
 SWINGS = {
-    "slash": {"wind": 0.36, "cut": 0.46, "back": 0.46, "lands": 0.64, "plane": 0.85, "a": 2.25, "b": -1.05, "arm": [1.75, -0.85], "r": [0.34, 0.5, 0.4], "c": [0.04, -0.04, 0.1],
-              "hips": [-0.48, 0.42], "turn": [0.7, -0.48], "lean": [-0.05, 0.14], "on": 0.27, "foot": 0.42, "pole": [-0.3, -0.5, 1], "room": [-0.16, -0.02, -0.15, 0.36, 0.7], "low": [-0.04, 0.08, -0.24]},
-    "chop": {"wind": 0.4, "cut": 0.44, "back": 0.46, "lands": 0.68, "plane": 0.1, "a": 2.45, "b": -0.55, "arm": [1.95, -0.55], "r": [0.42, 0.51, 0.44], "c": [0.03, 0.02, 0.14],
-             "hips": [-0.28, 0.28], "turn": [0.32, -0.28], "lean": [-0.1, 0.2], "on": 0.28, "foot": 0.44, "pole": [0.2, -0.3, 1], "room": [-0.06, 0, -0.04, 0.36, 0.7]},
-    "backhand": {"wind": 0.36, "cut": 0.44, "back": 0.44, "lands": 0.62, "plane": -0.95, "a": 2.1, "b": -0.95, "arm": [1.55, -0.75], "r": [0.34, 0.5, 0.42], "c": [0.16, -0.06, 0.04],
-                 "hips": [0.34, -0.3], "turn": [-0.6, 0.42], "lean": [0.02, 0.12], "on": 0.23, "foot": 0.36, "pole": [0.2, -0.8, 0.8], "room": [0.07, -0.3, -0.05, 0, 0.27], "low": [-0.16, -0.42, -0.24]},
-    "thrust": {"wind": 0.32, "cut": 0.28, "back": 0.48, "lands": 0.85, "r": [0, 0.58, 0.58], "from": [-0.06, -0.1, 0.24], "way": [1, -0.02, -0.1],
-               "hips": [-0.34, 0.42], "turn": [0.45, -0.62], "lean": [-0.02, 0.2], "on": 0.36, "foot": 0.56, "pole": [-0.6, -0.8, 0.7], "room": [-0.08, 0, -0.08, 0.25, 0.5]},
+    "slash": {"wind": 0.36, "cut": 0.46, "back": 0.46, "lands": 0.64, "plane": 0.85, "a": 2.25, "b": -1.05, "arm": [1.75, -0.85], "r": [0.34, 0.5, 0.4],
+             "c": [0.04, -0.04, 0.1], "hips": [-0.62, 0.52], "turn": [0.8, -0.56], "lean": [-0.06, 0.18], "on": 0.3, "foot": 0.5, "leg": 0, "load": 0.08, "deep": 0.26,
+             "side": 0.1, "pole": [-0.3, -0.5, 1], "room": [-0.16, -0.02, -0.15, 0.36, 0.7], "low": [-0.04, 0.08, -0.24]},
+    "chop": {"wind": 0.4, "cut": 0.44, "back": 0.46, "lands": 0.68, "plane": 0.1, "a": 2.45, "b": -0.55, "arm": [1.95, -0.55], "r": [0.42, 0.51, 0.44],
+            "c": [0.03, 0.02, 0.14], "hips": [-0.46, 0.36], "turn": [0.44, -0.36], "lean": [-0.1, 0.24], "on": 0.31, "foot": 0.52, "leg": 0, "load": 0.08, "deep": 0.3,
+            "side": 0.03, "pole": [0.2, -0.3, 1], "room": [-0.06, 0, -0.04, 0.36, 0.7]},
+    "backhand": {"wind": 0.36, "cut": 0.44, "back": 0.44, "lands": 0.62, "plane": -0.95, "a": 2.1, "b": -0.95, "arm": [1.55, -0.75], "r": [0.34, 0.5, 0.42],
+                "c": [0.16, -0.06, 0.04], "hips": [0.4, -0.4], "turn": [-0.66, 0.5], "lean": [0.02, 0.16], "on": 0.27, "foot": 0.46, "leg": 1, "load": 0.06, "deep": 0.24,
+                "side": -0.09, "pole": [0.2, -0.8, 0.8], "room": [0.07, -0.3, -0.05, 0, 0.27], "low": [-0.16, -0.42, -0.24]},
+    "thrust": {"wind": 0.32, "cut": 0.28, "back": 0.48, "lands": 0.85, "r": [0, 0.58, 0.58], "from": [-0.06, -0.1, 0.24], "way": [1, -0.02, -0.1], "hips": [-0.52, 0.52],
+              "turn": [0.56, -0.7], "lean": [-0.03, 0.24], "on": 0.42, "foot": 0.7, "leg": 0, "load": 0.07, "deep": 0.28, "side": 0.02, "pole": [-0.6, -0.8, 0.7],
+              "room": [-0.08, 0, -0.08, 0.25, 0.5]},
 }
 
 CUTS = {
     "longsword": {
         "slash": {"wind": 0.36, "cut": 0.44, "back": 0.56, "lands": 0.62, "plane": 0.75, "a": 2.3, "b": -1, "arm": [1.5, -1.2], "r": [0.36, 0.44, 0.42],
-                 "c": [0.08, -0.02, 0.06], "hips": [-0.5, 0.4], "turn": [0.48, -0.4], "lean": [-0.04, 0.15], "on": 0.36, "foot": 0.58, "pole": [-0.2, -0.5, 0.9], "bow": 0.06},
+                 "c": [0.08, -0.02, 0.06], "hips": [-0.72, 0.58], "turn": [0.62, -0.5], "lean": [-0.1, 0.28], "on": 0.46, "foot": 0.78, "leg": 0, "load": 0.12, "deep": 0.42,
+                 "side": 0.16, "pole": [-0.2, -0.5, 0.9], "bow": 0.06},
         "chop": {"wind": 0.38, "cut": 0.42, "back": 0.56, "lands": 0.66, "plane": 0.08, "a": 2.45, "b": -0.5, "arm": [1.5, -0.95], "r": [0.45, 0.42, 0.44],
-                "c": [0.06, -0.02, 0.01], "hips": [-0.26, 0.24], "turn": [0.2, -0.18], "lean": [-0.08, 0.17], "on": 0.34, "foot": 0.56, "pole": [-0.2, -0.5, 0.9], "bow": 0.08},
+                "c": [0.06, -0.02, 0.01], "hips": [-0.54, 0.4], "turn": [0.36, -0.28], "lean": [-0.14, 0.34], "on": 0.46, "foot": 0.78, "leg": 0, "load": 0.12, "deep": 0.46,
+                "side": 0.02, "pole": [-0.2, -0.5, 0.9], "bow": 0.08},
         "backhand": {"wind": 0.36, "cut": 0.42, "back": 0.54, "lands": 0.62, "plane": -0.8, "a": 2.2, "b": -0.95, "arm": [1.45, -1.1], "r": [0.33, 0.42, 0.42],
-                    "c": [0.11, -0.02, 0.03], "hips": [0.32, -0.28], "turn": [-0.44, 0.36], "lean": [0, 0.13], "on": 0.28, "foot": 0.46, "pole": [0, -0.7, 0.8], "bow": 0.04},
-        "thrust": {"wind": 0.3, "cut": 0.26, "back": 0.52, "lands": 0.85, "r": [0, 0.34, 0.34], "from": [0.17, -0.2, 0.13], "way": [1, 0.08, -0.24], "hips": [-0.34, 0.36],
-                  "turn": [0.34, -0.28], "lean": [-0.02, 0.18], "on": 0.4, "foot": 0.62, "pole": [-0.5, -0.8, 0.6]},
+                    "c": [0.11, -0.02, 0.03], "hips": [0.44, -0.5], "turn": [-0.58, 0.46], "lean": [-0.03, 0.25], "on": 0.4, "foot": 0.66, "leg": 1, "load": 0.11, "deep": 0.4,
+                    "side": -0.16, "pole": [0, -0.7, 0.8], "bow": 0.04},
+        "thrust": {"wind": 0.3, "cut": 0.26, "back": 0.52, "lands": 0.85, "r": [0, 0.34, 0.34], "from": [0.17, -0.2, 0.13], "way": [1, 0.08, -0.24], "hips": [-0.58, 0.5],
+                  "turn": [0.48, -0.36], "lean": [-0.05, 0.3], "on": 0.5, "foot": 0.84, "leg": 0, "load": 0.1, "deep": 0.42, "side": 0.02, "pole": [-0.5, -0.8, 0.6]},
         "rise": {"wind": 0.4, "cut": 0.44, "back": 0.58, "lands": 0.55, "plane": -0.7, "up": True, "a": -2.2, "b": 1.25, "arm": [-1.3, 0.95], "r": [0.42, 0.44, 0.4],
-                "c": [0.09, -0.03, 0.02], "hips": [-0.42, 0.36], "turn": [0.42, -0.36], "lean": [0.06, 0.08], "on": 0.32, "foot": 0.54, "pole": [-0.4, -0.5, 0.8]},
+                "c": [0.09, -0.03, 0.02], "hips": [-0.64, 0.52], "turn": [0.6, -0.46], "lean": [0.2, 0.02], "on": 0.42, "foot": 0.7, "leg": 0, "load": 0.1, "deep": 0.16,
+                "side": -0.08, "pole": [-0.4, -0.5, 0.8]},
     },
     "katana": {
-        "slash": {"wind": 0.36, "cut": 0.3, "back": 0.66, "lands": 0.76, "plane": 0.52, "a": 2.25, "b": -0.22, "arm": [1.5, -1.05], "r": [0.37, 0.42, 0.45],
-                 "c": [0.08, -0.02, 0.04], "hips": [-0.28, 0.2], "turn": [0.26, -0.2], "lean": [-0.03, 0.12], "on": 0.32, "foot": 0.5, "pole": [-0.2, -0.5, 0.9], "bow": 0.07},
-        "chop": {"wind": 0.36, "cut": 0.28, "back": 0.7, "lands": 0.8, "plane": 0, "a": 2.36, "b": -0.08, "arm": [1.5, -0.88], "r": [0.44, 0.41, 0.43], "c": [0.06, -0.02, 0],
-                "hips": [-0.08, 0.06], "turn": [0.05, -0.04], "lean": [-0.04, 0.11], "on": 0.34, "foot": 0.52, "pole": [-0.2, -0.5, 0.9], "bow": 0.09},
-        "backhand": {"wind": 0.36, "cut": 0.3, "back": 0.66, "lands": 0.76, "plane": -0.52, "a": 2.2, "b": -0.22, "arm": [1.45, -1], "r": [0.33, 0.41, 0.44],
-                    "c": [0.11, -0.02, 0.03], "hips": [0.16, -0.14], "turn": [-0.24, 0.2], "lean": [-0.01, 0.11], "on": 0.3, "foot": 0.48, "pole": [0, -0.7, 0.8], "bow": 0.05},
-        "thrust": {"wind": 0.26, "cut": 0.2, "back": 0.6, "lands": 0.85, "r": [0, 0.25, 0.25], "from": [0.25, -0.24, 0.02], "way": [1, 0.12, -0.02], "hips": [-0.08, 0.1],
-                  "turn": [0.06, -0.08], "lean": [-0.02, 0.14], "on": 0.38, "foot": 0.56, "pole": [-0.4, -0.8, 0.5]},
-        "rise": {"wind": 0.4, "cut": 0.32, "back": 0.66, "lands": 0.55, "plane": -0.6, "up": True, "a": -2.25, "b": 1, "arm": [-1.3, 0.8], "r": [0.41, 0.42, 0.41],
-                "c": [0.09, -0.03, 0.01], "hips": [-0.24, 0.22], "turn": [0.34, -0.26], "lean": [0.06, 0.06], "on": 0.3, "foot": 0.48, "pole": [-0.4, -0.5, 0.8]},
-        "draw": {"wind": 0.78, "cut": 0.3, "back": 0.7, "lands": 0.62, "plane": -1.32, "a": 2.45, "b": -0.3, "arm": [1.15, -0.7], "r": [0.42, 0.5, 0.5],
-                "c": [0.08, 0.06, 0.06], "hips": [0.16, -0.24], "turn": [-0.22, 0.46], "lean": [0.05, 0.1], "on": 0.28, "foot": 0.46, "pole": [-0.2, -0.8, 0.7], "one": True},
+        "slash": {"wind": 0.36, "cut": 0.3, "back": 0.78, "lands": 0.76, "plane": 0.52, "a": 2.25, "b": -0.22, "arm": [1.5, -1.05], "r": [0.37, 0.42, 0.45],
+                 "c": [0.08, -0.02, 0.04], "hips": [-0.42, 0.28], "turn": [0.4, -0.28], "lean": [-0.04, 0.14], "on": 0.4, "foot": 0.62, "leg": 0, "load": 0.08, "deep": 0.36,
+                 "side": 0.07, "follow": 0.28, "hold": 0.14, "pole": [-0.2, -0.5, 0.9], "bow": 0.07},
+        "chop": {"wind": 0.36, "cut": 0.28, "back": 0.82, "lands": 0.8, "plane": 0, "a": 2.36, "b": -0.08, "arm": [1.5, -0.88], "r": [0.44, 0.41, 0.43], "c": [0.06, -0.02, 0],
+                "hips": [-0.16, 0.08], "turn": [0.1, -0.06], "lean": [-0.06, 0.14], "on": 0.42, "foot": 0.64, "leg": 0, "load": 0.08, "deep": 0.4, "side": 0, "follow": 0.3,
+                "hold": 0.14, "pole": [-0.2, -0.5, 0.9], "bow": 0.09},
+        "backhand": {"wind": 0.36, "cut": 0.3, "back": 0.78, "lands": 0.76, "plane": -0.52, "a": 2.2, "b": -0.22, "arm": [1.45, -1], "r": [0.33, 0.41, 0.44],
+                    "c": [0.11, -0.02, 0.03], "hips": [0.26, -0.22], "turn": [-0.38, 0.28], "lean": [-0.02, 0.13], "on": 0.38, "foot": 0.6, "leg": 0, "load": 0.06,
+                    "deep": 0.36, "side": -0.07, "follow": 0.26, "hold": 0.14, "pole": [0, -0.7, 0.8], "bow": 0.05},
+        "thrust": {"wind": 0.26, "cut": 0.2, "back": 0.72, "lands": 0.85, "r": [0, 0.25, 0.25], "from": [0.25, -0.24, 0.02], "way": [1, 0.12, -0.02], "hips": [-0.12, 0.12],
+                  "turn": [0.1, -0.1], "lean": [-0.03, 0.17], "on": 0.46, "foot": 0.7, "leg": 0, "load": 0.06, "deep": 0.36, "side": 0, "follow": 0.32, "hold": 0.14,
+                  "pole": [-0.4, -0.8, 0.5]},
+        "rise": {"wind": 0.4, "cut": 0.32, "back": 0.78, "lands": 0.55, "plane": -0.6, "up": True, "a": -2.25, "b": 1, "arm": [-1.3, 0.8], "r": [0.41, 0.42, 0.41],
+                "c": [0.09, -0.03, 0.01], "hips": [-0.4, 0.34], "turn": [0.5, -0.38], "lean": [0.12, 0.05], "on": 0.34, "foot": 0.56, "leg": 0, "load": 0.07, "deep": 0.16,
+                "side": -0.06, "follow": 0.24, "hold": 0.14, "pole": [-0.4, -0.5, 0.8]},
+        "draw": {"wind": 0.78, "cut": 0.3, "back": 0.82, "lands": 0.62, "plane": -1.32, "a": 2.45, "b": -0.3, "arm": [1.15, -0.7], "r": [0.42, 0.5, 0.5],
+                "c": [0.08, 0.06, 0.06], "hips": [0.22, -0.34], "turn": [-0.3, 0.56], "lean": [0.06, 0.12], "on": 0.34, "foot": 0.6, "leg": 0, "load": 0.05, "deep": 0.3,
+                "side": -0.07, "follow": 0.26, "hold": 0.14, "pole": [-0.2, -0.8, 0.7], "one": True},
     },
 }
 BLADES = {
-    "sword": {"two": False, "cuts": SWINGS, "ahead": [[-0.17, 0.13], [-0.17, 0.13]], "heel": 0, "draw": 0.85, "away": 1.1,
+    "sword": {"two": False, "cuts": SWINGS, "draw": 0.85, "away": 1.1,
+        "feet": {"front": 0.17, "back": 0.19, "wide": 0.04, "out": [0.02, 0.5], "low": 0.14, "heel": 0.05},
         "guards": None,
         "sheath": {"at": [0.03, -0.035, -0.17], "way": [-0.43, -0.9, 0], "over": [0, 0, 1], "pull": 0, "out": [0.45, 0.74, 0.5],
                    "roll": [0, 0, 1], "hold": 0, "turn": 0.22}},
-    "longsword": {"two": True, "cuts": CUTS["longsword"], "ahead": [[0.1, -0.12], [-0.17, 0.13]], "heel": 0.06, "draw": 1.15, "away": 1.7,
+    "longsword": {"two": True, "cuts": CUTS["longsword"], "draw": 1.15, "away": 1.7,
+        "feet": {"front": 0.21, "back": 0.27, "wide": 0.05, "out": [0.04, 0.75], "low": 0.19, "heel": 0.08},
         "guards": {
-            "middle": {"hand": [0.27, -0.26, 0.15], "way": [0.9, 0.4, -0.16], "over": [0, 0, 1], "lead": 1, "hips": -0.26, "turn": 0.16},
-            "high": {"hand": [0.13, 0.04, 0.2], "way": [-0.42, 0.9, 0.05], "over": [0, 0, 1], "lead": 1, "hips": -0.3, "turn": 0.26},
-            "beside": {"hand": [0.15, 0.24, 0.17], "way": [0.95, -0.18, -0.25], "over": [0, 1, 0], "lead": 1, "hips": -0.3, "turn": 0.3},
-            "low": {"hand": [0.35, -0.46, 0.02], "way": [0.8, -0.6, 0], "over": [0, 0, 1], "lead": 0, "hips": 0.04, "turn": 0},
+            "middle": {"hand": [0.27, -0.26, 0.15], "way": [0.9, 0.4, -0.16], "over": [0, 0, 1], "lead": 1, "hips": -0.46, "turn": 0.24},
+            "high": {"hand": [0.13, 0.04, 0.2], "way": [-0.42, 0.9, 0.05], "over": [0, 0, 1], "lead": 1, "hips": -0.54, "turn": 0.36},
+            "beside": {"hand": [0.15, 0.24, 0.17], "way": [0.95, -0.18, -0.25], "over": [0, 1, 0], "lead": 1, "hips": -0.56, "turn": 0.38},
+            "low": {"hand": [0.35, -0.46, 0.02], "way": [0.8, -0.6, 0], "over": [0, 0, 1], "lead": 0, "hips": 0.3, "turn": -0.12},
         },
         "sheath": {"at": [0.05, 0.05, -0.17], "way": [-0.71, -0.69, -0.12], "over": [0, 0, 1], "pull": 0.07, "out": [0.38, 0.78, 0.5],
                    "roll": [0, 0, 1], "via": {"way": [0.2, 0.35, -0.91], "over": [0, 1, 0]}, "hold": 1, "turn": 0.3}},
-    "katana": {"two": True, "cuts": CUTS["katana"], "ahead": [[0.12, -0.11], [-0.13, 0.12]], "heel": 0.12, "draw": 1.05, "away": 1.9,
+    "katana": {"two": True, "cuts": CUTS["katana"], "draw": 1.05, "away": 1.9,
+        "feet": {"front": 0.19, "back": 0.2, "wide": 0.01, "out": [0, 0.2], "low": 0.16, "heel": 0.22},
         "guards": {
             "middle": {"hand": [0.37, -0.3, 0], "way": [0.94, 0.34, 0], "over": [0, 0, 1], "lead": 0, "hips": 0, "turn": 0},
-            "high": {"hand": [0.1, 0.44, -0.01], "way": [-0.68, 0.72, 0.1], "over": [0, 0, 1], "lead": 1, "hips": -0.12, "turn": 0},
-            "beside": {"hand": [0.11, 0.1, 0.17], "way": [-0.5, 0.8, 0.22], "over": [0, 0, 1], "lead": 1, "hips": -0.34, "turn": 0.3},
+            "high": {"hand": [0.1, 0.44, -0.01], "way": [-0.68, 0.72, 0.1], "over": [0, 0, 1], "lead": 1, "hips": -0.24, "turn": 0.06},
+            "beside": {"hand": [0.11, 0.1, 0.17], "way": [-0.5, 0.8, 0.22], "over": [0, 0, 1], "lead": 1, "hips": -0.6, "turn": 0.4},
             "low": {"hand": [0.36, -0.42, 0], "way": [0.86, -0.5, 0], "over": [0, 0, 1], "lead": 0, "hips": 0, "turn": 0},
         },
         "sheath": {"at": [0.1, 0.03, -0.15], "way": [-0.88, -0.42, -0.2], "over": [0, 0, 1], "pull": 0.11, "out": [0.74, 0.36, 0.56],
@@ -113,6 +133,7 @@ def reach_of(ch, kit):
     K, D = BL["cuts"]["slash"], weight.thing(ch, kit)
     p, d, _n = cut_at(K, K["lands"])
     l = _add(p, _mul(d, D["body"] + 0.72 * (D["len"] - D["body"]) - D["grip"][0]))
+    l[0] += ch["torso"]["len"] * math.sin(K["lean"][1] + 0.42 * K["deep"])
     return math.sqrt(l[0] * l[0] + l[2] * l[2])
 
 
@@ -191,7 +212,7 @@ def drawn(S, BL, is_ready, ch, dt):
 class Blow:
     """What a blow does to hips and feet, and where everything was at the last step, for the next blow to begin there."""
 
-    __slots__ = ("q", "hy", "v", "f", "heel", "hy1", "x1", "v1", "l1", "f1", "u1", "k1", "rm", "pole", "fought", "blade", "one", "ward", "hip", "turn", "hold")
+    __slots__ = ("q", "hy", "v", "f", "heel", "hy1", "x1", "v1", "l1", "f1", "u1", "k1", "rm", "pole", "fought", "blade", "one", "ward", "hip", "turn", "hold", "fast", "out", "side", "at", "c1")
 
     def __init__(self, spring):
         self.q = spring()                                    # how much he stands ready for the next one, his left foot ahead
@@ -200,14 +221,18 @@ class Blow:
         self.f = [[0.0, 0.0], [0.0, 0.0]]                    # where each foot belongs from its usual place (right, left: forward, to the right)
         self.heel = [0.0, 0.0]
         self.rm, self.pole, self.fought, self.blade = [0.0, 0.0, 0.0], [0.0, 0.0, 0.0], 0.0, None
-        self.one = False                                     # the right foot's turn, and the left one waits
+        self.one = 0                                         # which foot's turn it is (1: the right one's, 2: the left one's), and the other one waits
+        self.fast = 1.0                                      # how fast that step is
+        self.out = [spring(), spring()]                      # how far each foot is turned out
+        self.side = 0.0                                      # his weight to the right
+        self.at = [0.0] * 4                                  # where the feet are sent: on the move not all at once
         self.ward = Ward(spring)
         self.hip, self.turn, self.hold = spring(), spring(), None      # the turn of hips and shoulders in his stance; where the blade is held
         self.rest()
 
     def rest(self):
         self.hy1 = self.x1 = self.v1 = self.l1 = self.f1 = self.u1 = self.k1 = 0.0
-        self.rm = [0.0, 0.0, 0.0]
+        self.rm, self.c1 = [0.0, 0.0, 0.0], [0.0, 0.0, 0.0]      # (c1: knees, lean to the side, weight to the side)
 
 
 class Ward:
@@ -369,6 +394,10 @@ def _towards(a, b, t):
     return _mul(c, 1 / (_len(c) or 1))
 
 
+def _gone(T, l, c):
+    return T["len"] * math.sin(l + 0.42 * c)
+
+
 def cut_at(K, s):
     """Where hand and blade are, ``s`` of the way through the cut (0..1): the hand from the point between his shoulders, the way the blade points, its back."""
     w = s * s * (3 - 2 * s)
@@ -394,7 +423,11 @@ def turn_to(d0, n0, d1, n1, s):
     if l < 1e-7:
         if c > 0:
             return list(d1), list(n1)
-        a, l = n0, 1.0
+        for a in (_add(d0, d1), _add(n0, n1), _add(r0, r1)):
+            l = _len(a)
+            if l >= 1e-3:
+                break
+        l = l or 1.0
     a = _mul(a, 1 / l)
 
     def by(v):
@@ -431,25 +464,29 @@ def ready(S, inp, AC, a, g, k, blade, dt, warding=None):
     """How he stands between two blows: a foot ahead, the hips turned away a little."""
     bl, BL = S.bl, blade_of(S)
     GD = BL["guards"].get(inp.get("stance")) or BL["guards"]["middle"] if BL and BL["guards"] else None
-    ahead = BL["ahead"][GD["lead"] if GD else 1] if BL else [-0.17, 0.13]
+    FE, ld = (BL or BLADES["sword"])["feet"], GD["lead"] if GD else 1
+    ahead, out = [FE["front"], -FE["back"]], [0.0, 0.0]
+    if ld:
+        ahead.reverse()
     swings = bool(a) and a["name"] == "swing"
     bl.fought = 2.4 if swings or warding else max(0, bl.fought - dt)
     if not swings or a["open"]:
         bl.q.step(1 if blade and (S.block.x > 0.2 or bl.fought > 0 or BL["two"]) else 0, 9 / k, 1, dt)
-    bl.hip.step(GD["hips"] if GD else -0.12, 9 / k, 1, dt)
+    bl.hip.step(GD["hips"] if GD else -0.30, 9 / k, 1, dt)
     bl.turn.step(GD["turn"] if GD else 0, 9 / k, 1, dt)
     AC["tw"] = bl.turn.x * bl.q.x
     if BL and 0 < S.draw_q < 1:                              # (his right shoulder comes round to the hilt)
         AC["tw"] -= BL["sheath"]["turn"] * smooth(0, 0.6 * AT_HILT, S.draw_q) * (1 - smooth(0.45, 0.88, S.draw_q))
-    bl.one = False
-    bl.v = 0.0
+    bl.one = 0
+    bl.fast = 1.0
+    bl.v = bl.side = 0.0
     bl.hy = bl.hip.x * bl.q.x - 0.18 * g
     bl.heel = [0.0, 0.0]
-    bl.f = [[ahead[0] * bl.q.x, 0.03 * bl.q.x], [ahead[1] * bl.q.x, -0.03 * bl.q.x]]
-    if BL and BL["heel"]:
-        bl.heel[1 if ahead[0] > 0 else 0] = BL["heel"] * bl.q.x
-    S.act_crouch = max(S.act_crouch, 0.10 * bl.q.x)
-    return ahead[0]
+    bl.f = [[ahead[0] * bl.q.x, FE["wide"] * bl.q.x], [ahead[1] * bl.q.x, -FE["wide"] * bl.q.x]]
+    bl.heel[1 - ld] = FE["heel"] * bl.q.x
+    S.act_crouch = max(S.act_crouch, FE["low"] * bl.q.x)
+    out[ld], out[1 - ld] = FE["out"][0] * bl.q.x, FE["out"][1] * bl.q.x
+    return ahead, out, FE
 
 
 def out_with_it(S, inp):
@@ -473,17 +510,18 @@ def begin(S, ch, st, swing, k, iai=False):
             "open": False, "stop": None, "s": 0.0, "due": None, "through": [], "target": list(swing["target"]) if swing.get("target") else None,
             "on": K["on"], "step": K["foot"], "yaw": S.twist.x, "tip": 0.0, "far": 0.0, "keep": 1,
             "still": S.standing, "from": (list(B[0]), list(B[1]), list(B[2])) if B else None, "y": 0.0, "prevTip": None,
-            "tw0": S.ac_tw or 0, "hy0": bl.hy1 if was else bl.hy, "x0": bl.x1, "v0": bl.v1, "l0": bl.l1, "foot": bl.f1, "u0": bl.u1, "rm": list(bl.rm), "k0": bl.k1, "pole": list(bl.pole)}
+            "tw0": S.ac_tw or 0, "hy0": bl.hy1 if was else bl.hy, "x0": bl.x1, "v0": bl.v1, "l0": bl.l1, "foot": bl.f1, "leg0": cut_of(was)["leg"] if was else 0, "c0": list(bl.c1) if was else [S.act_crouch, 0.0, 0.0], "u0": bl.u1, "rm": list(bl.rm), "k0": bl.k1, "pole": list(bl.pole)}
 
 
-def strike(S, a, AC, k, dt, track=None, ahead=-0.17):
+def strike(S, a, AC, k, dt, track, ahead, out, FE):
     """Load the rear leg, step, and let go from below upwards: the hips turn first, then the shoulders, then the arm, and last the blade.
     The foot comes down as the blade is at its fastest, and is what the blow is braked against."""
     bl, K = S.bl, cut_of(a)
     t1 = a["T"] = a["t"] / a["per"]
     w1, c1, e1, hit, T = course(a)
     still = a["keep"] = a["keep"] + ((1 if S.standing else 0.3) - a["keep"]) * decay(9 / k, dt) if a["still"] else 0.3
-    r1 = smooth(c1 + 0.04, e1, t1)
+    hold, gl = K.get("hold") or 0, K["leg"]
+    r1 = smooth(c1 + 0.04 + hold, e1, t1)
     a["open"] = t1 > (c1 if a["stop"] else c1 - 0.04 * K["cut"])      # the next one may begin
     a["dur"] = e1 * a["per"]
     if a["target"] and track and T < w1:
@@ -496,19 +534,33 @@ def strike(S, a, AC, k, dt, track=None, ahead=-0.17):
     AC["tw"] = lerp(lerp(lerp(a["tw0"], K["turn"][0], smooth(0, 0.95 * w1, T)), K["turn"][1], g2), 0, r1) + AC["tw"] * r1
     AC["lean"] = bl.l1 = lerp(lerp(lerp(a["l0"], K["lean"][0], smooth(0, w1, T)), K["lean"][1], g2), 0, r1)
     xw = bl.x1
-    x1 = lerp(lerp(a["x0"] + a["v0"] * T * (1 - smooth(0, 0.16, T)), -0.04 * still, smooth(0, w1 - 0.10, T)), a["on"] * still, g3)
+    x1 = lerp(lerp(a["x0"] + a["v0"] * T * (1 - smooth(0, 0.16, T)), -K["load"] * still, smooth(0, w1 - 0.10, T)), a["on"] * still, g3)
     bl.x1 = x1 * (1 - r1)
     bl.v1 = (bl.x1 - xw) / dt * a["per"]
     S.act_back = -bl.x1 * k
-    S.act_crouch = max(S.act_crouch, 0.10 + 0.08 * AC["hit"])
-    bl.heel[1] = bl.u1 = lerp(a["u0"] * (1 - smooth(0, 0.8 * w1, T)), 0.38 * still, g2) * (1 - r1)
-    bl.f1 = a["step"] if T > w1 - 0.09 and (t1 < c1 + 0.10 or (bl.f1 and S.legs[0].swing and t1 < e1)) else a["foot"] if T < w1 else 0
+    wy = K["side"]
+    for i, (v0, v1, v2) in enumerate(((FE["low"] + 0.05, K["deep"], S.act_crouch), (-0.7 * wy, wy, 0), (0.4 * wy * still, -0.15 * wy * still, 0))):
+        bl.c1[i] = lerp(lerp(lerp(a["c0"][i], v0, smooth(0, w1, T)), v1, g2), v2, r1)
+    S.act_crouch, AC["side"], bl.side = bl.c1
+    # (the foot that stays behind turns on its ball, its heel up and out, as the hips go round over it)
+    bl.u1 = lerp(a["u0"] * (1 - smooth(0, 0.8 * w1, T)), 0.46 * still, g2) * (1 - r1)
+    bl.heel[1 - gl] = max(bl.heel[1 - gl] * r1, bl.u1)
+    out[gl] = lerp(out[gl], 0.04, smooth(w1 - 0.10, w1 + 0.05, T) * (1 - r1))
+    out[1 - gl] = lerp(out[1 - gl], FE["out"][1], g1 * (1 - r1))
+    bl.f1 = a["step"] if T > w1 - 0.09 and (t1 < c1 + 0.10 + hold or (bl.f1 and S.legs[gl].swing and t1 < e1)) else a["foot"] if T < w1 and a["leg0"] == gl else 0
     if bl.f1 and a["still"]:
-        bl.f[0] = [bl.f1, 0.02]
-    bl.one = a["still"] and t1 < c1
+        bl.f[gl] = [bl.f1, -0.03 if gl else 0.03]
+    bl.one = gl + 1 if a["still"] and t1 < c1 else 0
+    # (the foot that was in front has gone on, and the other one is drawn up behind it, not past it; and goes back first)
+    if K.get("follow") and a["still"] and ahead[gl] > 0:
+        if T > hit - 0.02 and t1 < c1 + 0.12 + hold:
+            bl.f[1 - gl][0] += K["follow"]
+            bl.one, bl.fast = 2 - gl, 1.4
+        elif c1 < t1 < c1 + 0.38 + hold:
+            bl.one, bl.fast = 2 - gl, 1.4
     if a["go"] and a["still"] and t1 > c1:                   # (so far that the right foot is where it belongs in his stance, and the left one steps up past it)
         x = t1 - c1 - 0.04
-        bl.v = (a["step"] - ahead) * k * 6 * (x * (e1 - t1) / math.pow(e1 - c1 - 0.04, 3) if x > 0 and t1 < e1 else 0) / a["per"]
+        bl.v = (a["step"] - ahead[gl]) * k * 6 * (x * (e1 - t1) / math.pow(e1 - c1 - 0.04, 3) if x > 0 and t1 < e1 else 0) / a["per"]
 
 
 def shield_room(S, act):
@@ -617,11 +669,13 @@ def swung(S, ch, inp, dt, B, root, chest, u, f, tws, twd, twp, w, act, lag=None)
         cw, cc, ce, hit, _t = course(act)
         sweet = D["len"] - D["grip"][0] - 0.05 if K.get("way") else D["body"] + 0.72 * (D["len"] - D["body"]) - D["grip"][0]
         a9 = cut_at(K, K["lands"])
+        # (where his chest will have gone by then, over his hips)
+        gone = [_gone(T, K["lean"][1], K["deep"]) - _gone(T, bl.l1, bl.c1[0]), 0, T["len"] * (math.sin(bl.c1[1]) - math.sin(K["side"])) - 0.5 * (0.15 * K["side"] * act["keep"] + bl.c1[2]) * k1]
         v9 = _add([a9[0][0] + thick, a9[0][1], a9[0][2]], _mul(a9[1], sweet))
         if act["target"]:
             # what it takes to get there: how much of a step, how far up or down and round, and what the arm makes up for
             if t2 < cw:
-                tv, hx = _sub(B["to_l"](act["target"]), chest), math.sqrt(v9[0] * v9[0] + v9[1] * v9[1])
+                tv, hx = _sub(_sub(B["to_l"](act["target"]), chest), gone), math.sqrt(v9[0] * v9[0] + v9[1] * v9[1])
                 si = clamp(tv[1] / _len(v9), -0.8, 0.62)
                 tip = clamp(math.asin(clamp(_len(v9) * si / hx, -1, 1)) - math.atan2(v9[1], v9[0]), -0.8, 0.5)
                 v8 = [v9[0] * math.cos(tip) - v9[1] * math.sin(tip), 0, v9[2]]
@@ -647,7 +701,7 @@ def swung(S, ch, inp, dt, B, root, chest, u, f, tws, twd, twp, w, act, lag=None)
         act["s"] = max(act["s"], sn)
         ap, ad, an = cut(sn)
         if act["stop"]:                                      # (the body goes on a little; the hand does not)
-            ap = _sub(ap, [(bl.x1 - act["stop"]["x"]) * k1, 0, 0])
+            ap = _sub(ap, [(bl.x1 - act["stop"]["x"]) * k1 + _gone(T, bl.l1, bl.c1[0]) - act["stop"]["l"], 0, 0])
         if iai and t2 < cc:
             s5 = smooth(0, 0.30, sn)
             y0 = lerp(chest[1], act["y"], s5)
@@ -672,7 +726,7 @@ def swung(S, ch, inp, dt, B, root, chest, u, f, tws, twd, twp, w, act, lag=None)
                 p1[0] -= 1.2 * max(bl.x1, 0) * k1 * s2
             y0 = lerp(act["y"], chest[1], s2)
         if t2 < hit and not act["stop"]:                     # for whoever wants to meet it
-            a8, a7, on = cut(max(K["lands"] - 0.03, 0)), cut(K["lands"]), [(act["on"] * act["keep"] - bl.x1) * k1, 0, 0]
+            a8, a7, on = cut(max(K["lands"] - 0.03, 0)), cut(K["lands"]), _add(gone, [(act["on"] * act["keep"] - bl.x1) * k1, 0, 0])
             q7 = _add(_add(chest, _add(a7[0], _mul(a7[1], sweet))), on)
             q8 = _add(_add(chest, _add(a8[0], _mul(a8[1], sweet))), on)
             o7, l7 = B["to_w"](q7), _len(_sub(q7, q8)) or 1
@@ -840,7 +894,7 @@ def _meets(S, ch, near, B, act, K, cut, edge, sn, ke, D):
     S.events.append({"type": "met", "kind": act["kind"], "what": q.get("what") or "", "who": q.get("who"), "at": o0, "dir": _sub(o1, o0), "speed": speed,
                      "push": heavy * speed, "give": give})
     if give < 1:
-        act["stop"] = {"T": K["wind"] + s * K["cut"], "s": s, "give": give, "x": S.bl.x1}
+        act["stop"] = {"T": K["wind"] + s * K["cut"], "s": s, "give": give, "x": S.bl.x1, "l": _gone(ch["torso"], S.bl.l1, S.bl.c1[0])}
         return True
     act["through"].append(j)
     return False

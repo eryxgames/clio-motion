@@ -19,6 +19,7 @@ from .body import KITS, PROPS, kit_fits, kits_of, start_reload, upper_body
 from . import clips, mesh, native, rig
 from .blades import BLADES, SWINGS, coming, gap_of, muzzles, reach_of, shapes
 from .people import set_seed
+from .tools import TOOLS, work_from, work_spot
 from .weight import MANNERS, manner, thing
 from .ground import STYLE, State, create_state, pose_to_world, step_ground
 from .modes import (Ladder, dismount, enter_fly, enter_ladder, enter_swim, grab_ledge, leave_fly, leave_ladder, leave_swim, mount_up, place, stand, step, step_fly,
@@ -26,8 +27,8 @@ from .modes import (Ladder, dismount, enter_fly, enter_ladder, enter_swim, grab_
 from .kernel import (G, TAU, GaitState, Spring, clamp, decay, ease, frac, gait_params, idle_noise, idle_period,
                      ik2, lerp, lob, reach_chain, smooth, wrap_pi)
 
-__version__ = "0.45.0"
-__all__ = ["set_seed", "manner", "MANNERS", "thing", "shapes", "coming", "gap_of", "muzzles", "SWINGS", "BLADES", "reach_of", "rig", "clips", "mesh", "native", "G", "TAU", "GaitState", "STYLE", "Spring", "State", "characters", "kit_fits", "kits_of", "create_state", "step_ground", "step", "upper_body", "start_reload", "pose_to_world", "KITS", "PROPS", "Ladder", "enter_fly", "enter_ladder", "enter_swim", "grab_ledge", "leave_fly", "leave_ladder", "leave_swim", "place", "stand", "mount_up", "dismount",
+__version__ = "0.46.0"
+__all__ = ["set_seed", "manner", "MANNERS", "thing", "shapes", "coming", "gap_of", "muzzles", "SWINGS", "BLADES", "reach_of", "TOOLS", "work_from", "work_spot", "rig", "clips", "mesh", "native", "G", "TAU", "GaitState", "STYLE", "Spring", "State", "characters", "kit_fits", "kits_of", "create_state", "step_ground", "step", "upper_body", "start_reload", "pose_to_world", "KITS", "PROPS", "Ladder", "enter_fly", "enter_ladder", "enter_swim", "grab_ledge", "leave_fly", "leave_ladder", "leave_swim", "place", "stand", "mount_up", "dismount",
            "step_fly", "step_ladder", "step_ledge", "step_swim", "clamp", "decay", "ease", "frac", "gait_params",
            "idle_noise", "idle_period", "ik2", "lerp", "lob", "reach_chain", "smooth", "wrap_pi"]
 

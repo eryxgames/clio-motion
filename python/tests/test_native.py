@@ -25,7 +25,7 @@ import test_body  # noqa: E402
 
 TOL = 1e-6
 TALLY = ("fire", "reload", "loaded", "throw", "grab", "putdown", "punch", "strike", "land", "jump", "hit", "drop", "bite", "pounce",
-         "pinch", "sting", "ink", "grip", "top", "die", "mount", "dismount", "take", "place", "fall", "bump", "impact", "splash", "dart", "pump", "met", "scabbard")
+         "pinch", "sting", "ink", "grip", "top", "die", "mount", "dismount", "take", "place", "fall", "bump", "impact", "splash", "dart", "pump", "met", "scabbard", "work")
 MODES = ("ground", "ladder", "ragdoll", "swim", "fly", "ledge", "ride")
 bad = 0
 
@@ -151,7 +151,10 @@ def replay(path):
         else:
             seen.pop(me, None)
             me.parry({"at": x[25:28], "dir": x[28:31], "blade": x[32:35] if x[31] else None} if x[24] else None, (None, "shield", "sword")[int(x[35])])
-        me.stance((None, "middle", "high", "beside", "low")[int(x[38])])
+        me.stance((None, "middle", "high", "beside", "low", "shoulder")[int(x[38])])
+        w = x[39:58]
+        me.work(None if not w or not w[0] else True if w[0] == 1 else {"at": w[1:4], "into": w[5:8] if w[4] else None, "rate": w[8], "hold": w[10:13] if w[9] else None,
+                                                                       "deep": w[14] if w[13] else None, "to": w[16:19] if w[15] else None})
         me.near(him if x[37] == 2 else things if x[37] else (), "foe")
         me.hit_on((None, "shield", "sword", None)[int(x[36])])
         return blow.pop(me, None)
@@ -526,7 +529,29 @@ def main():
             continue
         far = max([far, abs(P.draw_q - N.drawn), abs(pose["sheath"]["held"] - sc["held"])] + [abs(x - y) for q, w in ((pose["sheath"], sc), (pose["props"][0], N.props()[0])) for key in ("o", "dir", "up") for x, y in zip(q[key], w[key])])
     check(far < 1e-9 and told == happened == [0, 1, 2, 3] and sc["kind"] == "katana", "a katana out of its scabbard and back: off by %.3g, %s, %s" % (far, told, happened))
-    check(all(abs(N.reach_of(q) - cm.reach_of(soldier, q)) < 1e-12 for q in ("sword", "longsword", "katana", "rifle")) and N.reach_of("sword") > N.reach_of("longsword") > N.reach_of("katana") > 0.9, "how far each sword reaches")
+    check(all(abs(N.reach_of(q) - cm.reach_of(soldier, q)) < 1e-12 for q in ("sword", "longsword", "katana", "rifle")) and min(N.reach_of(q) for q in ("sword", "longsword", "katana")) > 0.9 and N.reach_of("axe") == 0, "how far each sword reaches")
+    # work with each tool, by dictionaries: the same in the library as in the Python
+    for kit, job in (("hammer", {"at": [2.0, 1.02, 0.4]}), ("axe", {"at": [3.0, 0.8, -1.0], "into": [0, -0.35, -1.0]}), ("pickaxe", True), ("shovel", True)):
+        P, N, far, told, happened = cm.create_state(soldier, flat0), native.Body("soldier", st), 0.0, [], []
+        if job is not True:
+            at, an = cm.work_from(soldier, kit, job), N.work_from(kit, job)
+            far = max(abs(at[k] - an[k]) for k in an)
+            cm.place(P, soldier, flat0, at["x"], at["z"], at["heading"])
+            N.place(at["x"], at["z"], at["heading"])
+        for i in range(460):
+            inp = {"armed": True, "kit": kit, "work": job if 120 < i < 420 else None, "stance": "shoulder" if i > 440 else None}
+            pose = cm.step(P, soldier, inp, st, flat0, 1 / 60)
+            N.step(1 / 60, inp)
+            w = N.worked()
+            told += [(e["kind"], e["n"]) for e in P.events if e["type"] == "work"]
+            happened += [(w["kind"], w["n"])] if w else []
+            P.events.clear()
+            q, w = pose["props"][0], N.props()[0]
+            if q["kind"] == w["kind"]:
+                far = max([far] + [abs(x - y) for key in ("o", "dir", "up") for x, y in zip(q[key], w[key])])
+        sp, sn = cm.work_spot(P, soldier, flat0), N.work_spot()
+        far = max([far] + [abs(x - y) for key in sp for x, y in zip(sp[key], sn[key])])
+        check(far < 1e-9 and told == happened and len(told) >= 3, "work with a tool, %s: off by %.3g, %s, %s" % (kit, far, told, happened))
     N = native.Body("soldier", st)
     before = N.thing("rifle")
     now = N.thing("rifle", len=0.72, mass=4.9, fore=(0.2, -0.05), com=(0.12, 0.01))

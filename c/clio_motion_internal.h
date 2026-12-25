@@ -83,6 +83,15 @@ void cm_settle(cm_spring *s, double omega, double dt);                 /* back t
 double cm_heel_down(double a, double w);
 void cm_wear_sheath(const cm_state *S, const cm_character *ch, cm_pose *P);      /* the scabbard at the hip, where nobody has put it anywhere else */
 void cm_ease_pose(cm_state *S, const cm_character *ch, double dt, double k, int ev0, cm_pose *P);
+/* clio_motion_tools.c: work with a hammer, an axe, a pickaxe and a shovel */
+typedef struct { double lean, tw, side; int has_out; double out[2]; } cm_tool_act;
+typedef struct { double chest[3], u[3], f[3], side[3], sh[2][3], free_[3]; int over; } cm_tool_body;      /* his axes, where his shoulders are and where the free right hand would be, all as they are in the end; over: he carries it on his shoulder */
+typedef struct { cm_prop_pose w; double two, k; int has_left; double left[3], left_k; } cm_tool_hold;      /* two: how much the left hand is on it, k: how much he is at work; left: a place for the left hand */
+int cm_kit_tool(int kit);                      /* the tool of a kit, CM_PROP_..., or -1 */
+void cm_turn_to(const double d0[3], const double n0[3], const double d1[3], const double n1[3], double s, double d[3], double n[3]);
+void cm_work_begin(cm_state *S, const cm_character *ch, const cm_input *inp, const cm_bctx *B, double k);
+int cm_work_tick(cm_state *S, const cm_character *ch, const cm_input *inp, double dt, const cm_bctx *B, double k, cm_tool_act *AC);      /* 0: he has done with it */
+void cm_tool_held(cm_state *S, const cm_character *ch, const cm_tool_body *X, const cm_bctx *B, const cm_prop_pose *stow, double e, double dt, cm_tool_hold *O);
 double cm_kit_pace(const cm_state *s, const cm_character *ch);       /* how fast what is in the hand lets the body go: 0 for as fast as it likes */
 
 #endif

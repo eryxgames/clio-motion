@@ -102,6 +102,11 @@ public:
 	double drawn() const;
 	Dictionary scabbard() const;
 	double reach_of(int kit) const;
+	void work();
+	void work_at(const Dictionary &what);
+	void stop_work();
+	Dictionary stand_for(int kit, const Vector3 &at, const Vector3 &into, double ground) const;
+	Dictionary worked() const;
 	void strike(int kind, const Vector3 &at);
 	void near_body(const Ref<ClioMotionBody> &other, int who, const Transform3D &from);
 	void near_rods(Array rods);

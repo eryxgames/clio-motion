@@ -18,7 +18,7 @@ from __future__ import annotations
 
 import math
 
-from . import blades, people, weight
+from . import blades, people, tools, weight
 from .blades import BLADES, SWINGS
 from .ground import step_ground
 from .kernel import G, TAU, clamp, decay, idle_noise, ik2, lerp, lob, reach_chain, smooth, wrap_pi
@@ -63,6 +63,16 @@ PROPS = {
                   "kick": 0, "rise": 0, "rounds": 0, "reload": 0, "seat": 0},
     "katana": {"len": 1.04, "body": 0.30, "grip": [0.225, 0], "gripLow": [0.29, -0.036], "fore": [0.085, 0], "magA": [0.29, 0.036], "magB": [0.29, -0.036],
                "kick": 0, "rise": 0, "rounds": 0, "reload": 0, "seat": 0, "curve": 0.017},
+    # tools: they lie along their handle, which begins at 'o'; what hits is on the side their 'up' points away from, 'magA' to 'magB' the head from its back to
+    # there.  A shovel's blade is from 'body' to the end, and what is on it lies on the side of its 'up'.  'grip' and 'fore' are wherever the hands are on it just then (tools.py)
+    "hammer": {"len": 0.33, "body": 0.28, "grip": [0.07, 0], "gripLow": [0.10, -0.02], "fore": None, "magA": [0.315, 0.065], "magB": [0.315, -0.055],
+               "kick": 0, "rise": 0, "rounds": 0, "reload": 0, "seat": 0},
+    "axe": {"len": 0.86, "body": 0.76, "grip": [0.68, 0], "gripLow": [0.71, -0.02], "fore": [0.07, 0], "magA": [0.825, 0.055], "magB": [0.825, -0.115],
+            "kick": 0, "rise": 0, "rounds": 0, "reload": 0, "seat": 0},
+    "pickaxe": {"len": 0.90, "body": 0.81, "grip": [0.70, 0], "gripLow": [0.73, -0.02], "fore": [0.08, 0], "magA": [0.855, 0.27], "magB": [0.855, -0.29],
+                "kick": 0, "rise": 0, "rounds": 0, "reload": 0, "seat": 0},
+    "shovel": {"len": 1.22, "body": 0.94, "grip": [0.62, 0], "gripLow": [0.65, -0.02], "fore": [0.66, 0], "magA": [0, 0.055], "magB": [0, -0.055],
+               "kick": 0, "rise": 0, "rounds": 0, "reload": 0, "seat": 0},
 }
 # civil: a kit for people who are not soldiers (and only for them); it is in the hand whether or not weapons are asked for.
 # pace: the fastest it can be taken along, as a Froude number's root (1 is a hurried jog)
@@ -84,7 +94,10 @@ KITS = {"rifle": {"props": ["rifle"], "rate": 9}, "pistols": {"props": ["pistol"
         "rpg": {"props": ["launcher"], "rate": 0.5, "spin": 0.45, "pace": 0.85, "bodyKick": 1.3, "auto": True},
         "flamer": {"props": ["flamer"], "rate": 14, "pace": 0.80, "bodyKick": 0.02, "stream": True},
         "pistol": {"props": ["pistol"], "rate": 4, "both": True},     # one gun, both hands round its grip
-        "longsword": {"props": ["longsword"], "rate": 0, "melee": True}, "katana": {"props": ["katana"], "rate": 0, "melee": True}}
+        "longsword": {"props": ["longsword"], "rate": 0, "melee": True}, "katana": {"props": ["katana"], "rate": 0, "melee": True},
+        # tools, for soldiers and for everybody else: inp["work"], tools.py
+        "hammer": {"props": ["hammer"], "rate": 0, "melee": True, "tool": True}, "axe": {"props": ["axe"], "rate": 0, "melee": True, "tool": True},
+        "pickaxe": {"props": ["pickaxe"], "rate": 0, "melee": True, "tool": True}, "shovel": {"props": ["shovel"], "rate": 0, "melee": True, "tool": True}}
 
 
 def unload(w, ch=None):
@@ -97,8 +110,8 @@ def unload(w, ch=None):
 
 
 def kit_fits(ch, name):
-    """Any body that bears arms carries any weapon; people who are not soldiers carry their own things, and only those."""
-    return ch["mount"].get("type") == "held" and name in KITS and (not KITS[name].get("civil")) == (not ch["mount"].get("civil"))
+    """Any body that bears arms carries any weapon; people who are not soldiers carry their own things, and only those; tools are for everybody."""
+    return ch["mount"].get("type") == "held" and name in KITS and (KITS[name].get("tool", False) or (not KITS[name].get("civil")) == (not ch["mount"].get("civil")))
 
 
 def kits_of(ch):
@@ -202,6 +215,11 @@ def _stow_place(kind, k, root, u, f, zc):
         return {"o": [root[0] + 0.72 * u[0] - 0.25 * f[0], root[1] + 0.72 * u[1] - 0.25 * f[1]], "th": down, "z": zc + (0.11 if k == 0 else -0.11)}
     if kind in BLADES:          # in a scabbard on the left hip, point down and back
         return blades.stowed(kind, root, u, f)
+    if kind == "hammer":        # in a loop at the right hip, its head up
+        return {"o": [root[0] - 0.20 * u[0] - 0.03 * f[0], root[1] - 0.20 * u[1] - 0.03 * f[1]], "th": down + math.pi, "z": root[2] + 0.19}
+    if kind in tools.TOOLS:     # on the back, head up
+        q = 0.42 if kind == "shovel" else 0.18
+        return {"o": [root[0] - q * u[0] - 0.23 * f[0], root[1] - q * u[1] - 0.23 * f[1]], "th": down + math.pi, "z": zc + 0.05, "roll": 0 if kind == "shovel" else 0.5 * math.pi}
     if kind == "shield":        # slung on the back, face outwards
         return {"o": [root[0] + 0.10 * u[0] - 0.20 * f[0], root[1] + 0.10 * u[1] - 0.20 * f[1]], "th": down + math.pi, "z": zc}
     if kind == "case":          # let go of: against the right thigh
@@ -485,7 +503,7 @@ def _reach_for(S, ch, B, name, o, k):
 def _act_tick(S, ch, inp, st, dt, B):
     """Timed actions for upright characters.  Each one takes over the hands and adds to the lean, the turn of the
     torso and the crouch, while the legs carry on underneath."""
-    AC = {"lean": 0.0, "tw": 0.0, "ext": 0.0, "load": 0.0, "wind": 0.0, "hit": 0.0}
+    AC = {"lean": 0.0, "tw": 0.0, "side": 0.0, "ext": 0.0, "load": 0.0, "wind": 0.0, "hit": 0.0}
     a = S.act
     k = math.sqrt(ch["L"] / 0.92)
     ground = S.mode in ("ground", "ride")
@@ -499,7 +517,7 @@ def _act_tick(S, ch, inp, st, dt, B):
     S.act_crouch = 0.12 * g + 0.10 * clamp(S.block.x, 0, 1)
     S.act_back = 0.0
     S.act_rise = 0.0
-    lead = blades.ready(S, inp, AC, a, g, k, fights, dt, warding)
+    ahead, out_, FE = blades.ready(S, inp, AC, a, g, k, fights, dt, warding)      # (where his feet are, how far they are turned out)
     # swing = {"kind": "slash" | "chop" | "backhand" | "thrust" | "rise" | "draw", "pace": 1, "go": False, "target": [x, y, z]}: one blow; the next can follow as soon as
     # a cut is done (S.act["open"])
     swing = inp.get("swing")
@@ -546,7 +564,12 @@ def _act_tick(S, ch, inp, st, dt, B):
         # a punch may follow another before that one is quite finished: start from where the hands and shoulders are
         a = S.act = {"name": "punch", "kind": kind, "hand": pk2["hand"], "hit": pk2["hit"], "t": 0.0, "dur": pk2["dur"] * k, "done": False,
                      "target": list(pu["target"]) if pu.get("target") else None, "prev": None, "tw0": S.ac_tw or 0, "rel0": list(S.ho_rel) if S.ho_rel else None}
-    if a and a["name"] != "reload":
+    if inp.get("work") and idle and S.kit in tools.TOOLS and S.armed.x > 0.97 and S.standing and not S.carry and not S.item and g < 0.3:
+        a = S.act = tools.begin(S, ch, B, inp["work"], k)
+    if a and a["name"] == "work":
+        out_ = tools.tick(S, ch, inp, dt, B, AC, a, k) or out_
+        a = S.act
+    elif a and a["name"] != "reload":
         a["t"] += dt
         q = min(a["t"] / a["dur"], 1)
         name = a["name"]
@@ -596,7 +619,7 @@ def _act_tick(S, ch, inp, st, dt, B):
                 AC["lean"] = (a["th"] - 0.42 * a["c"]) * dn
             AC["tw"] = 0.5 * a["turn"] * out
         elif name == "swing":
-            blades.strike(S, a, AC, k, dt, inp.get("track"), lead)
+            blades.strike(S, a, AC, k, dt, inp.get("track"), ahead, out_, FE)
         elif name == "punch":
             track = inp.get("track")
             if track and q < 0.7 * a["hit"]:
@@ -633,6 +656,8 @@ def _act_tick(S, ch, inp, st, dt, B):
             if name == "putdown":
                 S.carry = None
             S.act = None
+    for i in range(2):
+        S.bl.out[i].step(out_[i] * (1 if S.standing else 1 - smooth(0.7, 1.5, S.v)), 16 / k, 1, dt)
     W = S.bl.ward
     S.ac_tw = AC["tw"] + 0.20 * W.b.x
     AC["tw"] += 0.20 * W.b.x - 0.12 * W.a.x
@@ -644,6 +669,37 @@ def _act_tick(S, ch, inp, st, dt, B):
     AC["tw"] += 0.35 * g
     AC["lean"] += (0.05 - 0.10 * clamp(S.block.x, 0, 1)) * g
     return AC
+
+
+def _free_arm(S, ch, st, B, legs, s, sh, lean, FL, cr):
+    """A hand with nothing in it: where the elbow and the hand are, from where the shoulder is.  ``cr``: the right arm's place in its swing (1: forward)."""
+    side, gp, A, hu, W0, hb, vn = 1 if s == 0 else -1, B["gp"], ch["arms"], B.get("human"), S.manner or weight.PLAIN, S.habit, S.vary_now
+    # nothing in the hand: the arm swings against the leg on its own side
+    th = -st["arm"] * (0.42 + 0.45 * gp["run"]) * gp["moving"] * S.legs[s].fwd + lean * 0.3 + 0.9 * S.air_b - 0.6 * B["prep"] - 0.6 * FL * S.flinch_dir
+    el = 0.22 + 1.25 * gp["run"] + 0.35 * max(0, th) + 0.3 * S.crouch + 0.4 * S.air_b + 0.6 * abs(FL)
+    ao = ai = 0.0
+    if hu:
+        # a person's arms: further back than forward, the elbow more bent behind; forward, the hand comes in; back, the elbow goes out
+        ca2, w1 = (cr if side > 0 else -cr), gp["moving"]
+        amp = st["arm"] * W0["arm"] * (1 + 0.18 * hb[people.ARM] + 0.12 * side * hb[people.ARM_SIDE] + 0.16 * vn[s + 2])
+        th = (w1 * (amp * lerp(0.40, 0.86, gp["run"]) * ca2 - lerp(0.06, 0.17, gp["run"])) + lean * lerp(0.3, 1, gp["run"]) + 0.9 * S.air_b - 0.6 * B["prep"] - 0.6 * FL * S.flinch_dir
+              + 0.035 * B["idle"] * idle_noise(S.t, B["P"], 7 + 2 * s))
+        el = (lerp(0.24 + w1 * (0.12 + 0.13 * ca2), 1.62 - 0.33 * ca2, gp["run"]) + (0.14 * hb[people.ELBOW] + 0.10 * side * hb[people.ELBOW_SIDE] + 0.12 * vn[4]) * (0.4 + 0.6 * gp["run"])
+              + 0.3 * S.crouch + 0.4 * S.air_b + 0.6 * abs(FL) + 0.04 * B["idle"] * idle_noise(S.t, B["P"], 8 + 2 * s) + W0["elbow"])
+        ao = lerp(0.13 + 0.04 * ca2 * w1, 0.31 - 0.12 * ca2, gp["run"]) + 0.06 * hb[people.OUT] + W0["out"]
+        ai = lerp(0.02 + 0.10 * ca2 * w1, 0.44 + 0.36 * ca2, gp["run"])
+    eb = [sh[0] + math.sin(th) * math.cos(ao) * A["upper"], sh[1] - math.cos(th) * math.cos(ao) * A["upper"], sh[2] + side * (math.sin(ao) * A["upper"] if hu else 0.03)]
+    free = [eb[0] + math.sin(th + el) * math.cos(ai) * A["lower"], eb[1] - math.cos(th + el) * math.cos(ai) * A["lower"], eb[2] - side * math.sin(ai) * A["lower"]]
+    # a hand that hangs beside the hip stays outside it, however the body leans over it
+    hz2, kz2 = legs[s]["hip"][2], 0.5 * (legs[s]["hip"][2] + legs[s]["knee"][2])
+    zh = max(hz2, kz2) if side > 0 else min(hz2, kz2)   # (the thigh goes out to the side in a side step)
+    zo = zh + side * (2 * (ch.get("thick") or 0.06) + 0.03)
+    wo = 1 - smooth(legs[s]["hip"][1] + 0.05, legs[s]["hip"][1] + 0.30, free[1])
+    if side * (zo - free[2]) > 0:
+        free[2] += wo * (zo - free[2])
+    if side * (zo - 0.02 * side - eb[2]) > 0:
+        eb[2] += wo * (zo - 0.02 * side - eb[2])
+    return eb, free
 
 
 def upper_body(S, ch, inp, st, dt, legs, B):
@@ -764,7 +820,7 @@ def upper_body(S, ch, inp, st, dt, legs, B):
 
     T, A, gp, kit, e = ch["torso"], ch["arms"], B["gp"], held_kit(S, ch), S.armed.x
     W0, LD, HD = S.manner or weight.PLAIN, S.load if felt > 0 else None, None
-    roll = LD.side if LD else 0
+    roll = (LD.side if LD else 0) - AC["side"]
     breath = 0.007 * ch["L"] * B["idle"] * math.sin(TAU * S.t / B["P"])
     chest = [root[0] + u[0] * T["len"], root[1] + u[1] * T["len"] + breath, root[2] - W0["chest"] * sway0 + bank * T["len"] + roll * T["len"]]
     hl = lean * 0.35 + 0.5 * FL * S.flinch_dir + (RC.n.x - 0.35 * RC.l.x if RC else 0)
@@ -881,7 +937,29 @@ def upper_body(S, ch, inp, st, dt, legs, B):
         if pt >= PUMP["home"] * pk and pt - dt < PUMP["home"] * pk:
             S.events.append({"type": "pump", "gun": 0, "way": 1})
     up *= 1 - (0.75 * away if SK and by1 else 0.35 * away)
-    if kit:
+    swing, TL = 0 if hu else st["arm"] * 0.2 * gp["moving"] * legs[0]["side"] * S.legs[0].fwd * (1 - 0.7 * e), None
+
+    def free_arm(s, sh):
+        """A hand with nothing in it: where the elbow and the hand are, from where the shoulder is."""
+        return _free_arm(S, ch, st, B, legs, s, sh, lean, FL, cr)
+    if kit and kit.get("tool"):
+        # a tool in the hand or at work: that is laid where his shoulders are in the end, and turned back here by as much as everything will be turned further below
+        t0, kind = _add(chest, _mul(u, -0.04)), kit["props"][0]
+
+        def stow(kd):
+            p = _stow_place(kd, 0, root, u, f, chest[2])
+            return prop_at(kd, p["o"], p["th"], p["z"], p.get("yaw") or 0, ch, 0, p.get("roll") or 0)
+        w, two, *TL = tools.held(S, ch, {
+            "chest": chest, "u": u, "f": twd(f, tws), "side": twd([0, 0, 1], tws), "sh": [_add(t0, twd([0, 0, T["shoulderW"]], tws)), _add(t0, twd([0, 0, -T["shoulderW"]], tws))],
+            "over": inp.get("stance") == "shoulder", "free": twp(free_arm(0, _add(t0, [0, 0, T["shoulderW"]]))[1], chest, tws), "turn": blades.turn_to, "stow": stow,
+            "by": lambda kd, o, d, n: blades.prop_by(kd, _add(o, _add(_mul(d, weight.thing(ch, kd)["grip"][0]), _mul(n, weight.thing(ch, kd)["grip"][1]))), d, n, ch)}, B, act, eP[0], dt)
+        for key in PROP_PTS:
+            if w[key]:
+                w[key] = twp(w[key], chest, -tws)
+        w["dir"], w["up"], w["stow"] = twd(w["dir"], -tws), twd(w["up"], -tws), 1 - eP[0]
+        eH[1] = two * eP[0]
+        props.append(w)
+    elif kit:
         for i, kind in enumerate(kit["props"]):
             rel = rs if an == "reload" and act["gun"] == i else -1
             Wi, slide = W + wq, 0
@@ -973,7 +1051,7 @@ def upper_body(S, ch, inp, st, dt, legs, B):
         hr1, hf = _sub(hold[1], s1), props[0]["dir"]
         hb0 = _dot(hr1, hf)
         hc = _dot(hr1, hr1) - math.pow(0.985 * (A["upper"] + A["lower"]), 2)
-        if hc > 0 and hb0 > 0:
+        if hc > 0 and hb0 > 0 and not TL:
             hs = hb0 - math.sqrt(max(hb0 * hb0 - hc, 0))
             hold[1] = _sub(hold[1], _mul(hf, min(hs, 0.6 * max(_dot(_sub(hold[1], hold[0]), hf), 0))))
     # the fore-end goes back and forward, and the hand with it
@@ -1164,6 +1242,8 @@ def upper_body(S, ch, inp, st, dt, legs, B):
             else:
                 hp3, hk3 = there, 1 - bk3
         HO[ih] = {"p": hp3, "k": hk3, "pole": [-0.3, -0.6, sd2 * 0.8] if tk and tk["at"][1] > chest[1] else [-0.5, -0.8, sd2 * 0.6]}
+    if TL and TL[1] and TL[1][1] > 0 and not HO[1]:           # (it holds what the hammer hits)
+        HO[1] = {"p": unturn(TL[1][0]), "k": TL[1][1] * eP[0], "pole": [-0.5, -0.8, -0.7]}
     if SC and SC["k"] > 0 and not HO[1]:                     # (no further than the arm is long, to which it comes gently)
         s7, m7, k7 = _add(chest, _sub([0, 0, -T["shoulderW"]], _mul(u, 0.04))), 0.92 * (A["upper"] + A["lower"]), 0.06 * (A["upper"] + A["lower"])
         sh7 = unturn(SC["hand"])
@@ -1193,7 +1273,6 @@ def upper_body(S, ch, inp, st, dt, legs, B):
         for i in range(2):
             if not HO[i] or not HO[i]["k"] > 0:
                 HO[i] = {"p": unturn(B["hands"][i]), "k": 1 - eH[i], "pole": [-0.2, -1, 0.5 if i == 0 else -0.5]}
-    swing = 0 if hu else st["arm"] * 0.2 * gp["moving"] * legs[0]["side"] * S.legs[0].fwd * (1 - 0.7 * e)
     arms = []
     for s in range(2):
         side = 1 if s == 0 else -1
@@ -1208,36 +1287,14 @@ def upper_body(S, ch, inp, st, dt, legs, B):
             sh = _add(sh, give[s])
         if SG[s]:
             sh = _add(sh, SG[s])
-        # nothing in the hand: the arm swings against the leg on its own side
-        th = -st["arm"] * (0.42 + 0.45 * gp["run"]) * gp["moving"] * S.legs[s].fwd + lean * 0.3 + 0.9 * S.air_b - 0.6 * B["prep"] - 0.6 * FL * S.flinch_dir
-        el = 0.22 + 1.25 * gp["run"] + 0.35 * max(0, th) + 0.3 * S.crouch + 0.4 * S.air_b + 0.6 * abs(FL)
-        ao = ai = 0.0
-        if hu:
-            # a person's arms: further back than forward, the elbow more bent behind; forward, the hand comes in; back, the elbow goes out
-            ca2, w1 = (cr if side > 0 else -cr), gp["moving"]
-            amp = st["arm"] * W0["arm"] * (1 + 0.18 * hb[people.ARM] + 0.12 * side * hb[people.ARM_SIDE] + 0.16 * vn[s + 2])
-            th = (w1 * (amp * lerp(0.40, 0.86, gp["run"]) * ca2 - lerp(0.06, 0.17, gp["run"])) + lean * lerp(0.3, 1, gp["run"]) + 0.9 * S.air_b - 0.6 * B["prep"] - 0.6 * FL * S.flinch_dir
-                  + 0.035 * B["idle"] * idle_noise(S.t, B["P"], 7 + 2 * s))
-            el = (lerp(0.24 + w1 * (0.12 + 0.13 * ca2), 1.62 - 0.33 * ca2, gp["run"]) + (0.14 * hb[people.ELBOW] + 0.10 * side * hb[people.ELBOW_SIDE] + 0.12 * vn[4]) * (0.4 + 0.6 * gp["run"])
-                  + 0.3 * S.crouch + 0.4 * S.air_b + 0.6 * abs(FL) + 0.04 * B["idle"] * idle_noise(S.t, B["P"], 8 + 2 * s) + W0["elbow"])
-            ao = lerp(0.13 + 0.04 * ca2 * w1, 0.31 - 0.12 * ca2, gp["run"]) + 0.06 * hb[people.OUT] + W0["out"]
-            ai = lerp(0.02 + 0.10 * ca2 * w1, 0.44 + 0.36 * ca2, gp["run"])
-        eb = [sh[0] + math.sin(th) * math.cos(ao) * A["upper"], sh[1] - math.cos(th) * math.cos(ao) * A["upper"], sh[2] + side * (math.sin(ao) * A["upper"] if hu else 0.03)]
-        free = [eb[0] + math.sin(th + el) * math.cos(ai) * A["lower"], eb[1] - math.cos(th + el) * math.cos(ai) * A["lower"], eb[2] - side * math.sin(ai) * A["lower"]]
-        # a hand that hangs beside the hip stays outside it, however the body leans over it
-        hz2, kz2 = legs[s]["hip"][2], 0.5 * (legs[s]["hip"][2] + legs[s]["knee"][2])
-        zh = max(hz2, kz2) if side > 0 else min(hz2, kz2)   # (the thigh goes out to the side in a side step)
-        zo = zh + side * (2 * (ch.get("thick") or 0.06) + 0.03)
-        wo = 1 - smooth(legs[s]["hip"][1] + 0.05, legs[s]["hip"][1] + 0.30, free[1])
-        if side * (zo - free[2]) > 0:
-            free[2] += wo * (zo - free[2])
-        if side * (zo - 0.02 * side - eb[2]) > 0:
-            eb[2] += wo * (zo - 0.02 * side - eb[2])
+        eb, free = free_arm(s, sh)
         hk = eH[s] if hold[s] else 0
         hand = _lerp3(free, hold[s], hk) if hold[s] else free
         pole = _lerp3([-1, -0.25, side * (lerp(0.2, 0.7, gp["run"]) if hu else 0.2)], [-0.5, -0.9, side * 0.6], hk)
         if sp0 and (s == 0 or (BL["two"] and hk > 0)):
             pole = _lerp3(pole, sp0[1 + s], sp0[0])
+        if TL and TL[0] > 0 and hold[s]:                     # (elbows out: his hands go over his head, too)
+            pole = _lerp3(pole, [-0.25, -0.35, side], TL[0] * hk)
         if HO[s] and HO[s]["k"] > 0:
             hand = _lerp3(hand, HO[s]["p"], HO[s]["k"])
             pole = _lerp3(pole, HO[s]["pole"], HO[s]["k"])
@@ -1299,12 +1356,12 @@ def upper_body(S, ch, inp, st, dt, legs, B):
     pose["chest"] = chest
     pose["head"] = head
     # the head: it goes round with the aim, not with the shoulders' swing, and looks where the person looks
-    ty = tws - bt - (0.85 * RC.t.x if RC else 0) - (0.85 * AC["tw"] if an in ("swing", "punch") else 0)
+    ty = tws - bt - (0.85 * RC.t.x if RC else 0) - (0.85 * AC["tw"] if BL or an in ("swing", "punch") else 0)
     hyw, hpt, eyw, ept = ty, gz, ty, gz
     if ch.get("human") and B.get("om") is not None:
         lk = inp.get("look")
         LK = people.look_tick(S, st, dt, {"run": gp["run"], "moving": gp["moving"], "om": S.om, "free": (1 - eh * S.aim_k) * (1 - gA) * (0.3 if an else 1), "from": head,
-                                          "target": B["to_l"](lk) if lk else None})
+                                          "target": B["to_l"](lk) if lk else B["to_l"](act["p"]["at"]) if an == "work" and act["on"] else None})
         hyw = ty - 0.84 * tg + LK.head[0].x
         hpt = gz + LK.head[1].x + 0.05 * hb[people.CHIN] + W0["chin"]
         eyw = ty - tg + LK.eye[0]

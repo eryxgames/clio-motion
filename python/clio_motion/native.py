@@ -22,6 +22,7 @@ the last one, so over a long time two bodies given the same inputs can come to s
 """
 from __future__ import annotations
 
+import math
 import os
 import sys
 from array import array
@@ -35,7 +36,7 @@ except ImportError:                     # pragma: no cover
 HERE = os.path.dirname(os.path.abspath(__file__))
 NAMES = {"win32": "clio_motion.dll", "darwin": "libclio_motion.dylib"}
 DIRS = []                               # more folders to look in (a program that fetches the library adds its own)
-NIN, NEV = 82, 44
+NIN, NEV = 82, 45
 _MANNER = {None: 0, "": 0, "man": 1, "woman": 2, "trained man": 3, "trained woman": 4}
 # where a thing's numbers lie among the twenty-six of cm_body_thing, and how many each has
 _THING = {"len": (0, 1), "body": (1, 1), "grip": (2, 2), "gripLow": (4, 2), "fore": (7, 2), "magA": (9, 2), "magB": (11, 2), "kick": (13, 1), "rise": (14, 1), "rounds": (15, 1), "reload": (16, 1),
@@ -43,7 +44,7 @@ _THING = {"len": (0, 1), "body": (1, 1), "grip": (2, 2), "gripLow": (4, 2), "for
 _HOLD = ("butt", "eye", "near", "each")      # and what a gun for the shoulder needs besides (cm_body_thing_hold)
 EVENTS = ("hit", "jump", "land", "fire", "reload", "loaded", "throw", "grab", "putdown", "punch", "strike", "drop", "bite",
           "pounce", "pinch", "sting", "ink", "grip", "top", "die", "mount", "dismount", "take", "place", "fall", "bump", "impact", "splash", "dart",
-          "knock", "thud", "rise", "set", "up", "fetched", "trip", "slip", "beat", "alight", "fold", "unfold", "pump", "met", "scabbard")
+          "knock", "thud", "rise", "set", "up", "fetched", "trip", "slip", "beat", "alight", "fold", "unfold", "pump", "met", "scabbard", "work")
 RODS = ("", "head", "trunk", "arm", "leg", "shield", "sword", "thing")      # what a blade can meet
 ITEMS = {"mushroom": 1, "teacup": 2, "book": 3, "apple": 4}
 MODES = ("ground", "ladder", "ragdoll", "swim", "fly", "ledge", "ride", "fall", "rise", "soar")
@@ -54,10 +55,12 @@ _WAY = {None: 0, "": 0, "sit": 1, "knees": 2}
 WINGS = {None: 0, "bat": 1, "dragon": 2, "feathers": 3}
 CALLS = {"enter_swim": 1, "leave_swim": 2, "enter_fly": 3, "leave_fly": 4, "enter_ladder": 5, "leave_ladder": 6, "grab_ledge": 7,
          "place": 8, "stand": 9, "dismount": 11, "take_off": 23, "land": 24}
-_KIT = {"rifle": 1, "pistols": 2, "sword": 3, "hands": 4, "case": 5, "trolley": 6, "chaingun": 7, "chainguns": 8, "shotgun": 9, "rpg": 10, "flamer": 11, "pistol": 12, "longsword": 13, "katana": 14}
+_KIT = {"rifle": 1, "pistols": 2, "sword": 3, "hands": 4, "case": 5, "trolley": 6, "chaingun": 7, "chainguns": 8, "shotgun": 9, "rpg": 10, "flamer": 11, "pistol": 12, "longsword": 13, "katana": 14,
+        "hammer": 15, "axe": 16, "pickaxe": 17, "shovel": 18}
 _PUNCH = {"jab": 1, "cross": 2, "hook": 3}
 _SWING = {"slash": 1, "chop": 2, "thrust": 3, "backhand": 4, "rise": 5, "draw": 6}
-_STANCE = {None: 0, "": 0, "middle": 1, "high": 2, "beside": 3, "low": 4}
+_STANCE = {None: 0, "": 0, "middle": 1, "high": 2, "beside": 3, "low": 4, "shoulder": 5}
+_WORK = (None, "swing", "hit", "dig", "lift", "throw")
 
 _lib = None                             # the loaded library; False when there is none, or it is off
 _why = "not looked for yet"
@@ -101,7 +104,8 @@ def _declare(lib):
             ("cm_body_strike_at", None, [P, D]), ("cm_body_near", None, [P, c.c_int, D]), ("cm_body_near_body", None, [P, P, c.c_int]), ("cm_body_shapes", c.c_int, [P, c.c_int, D, c.c_int]),
             ("cm_body_met", c.c_int, [P, D]), ("cm_body_coming", c.c_double, [P, D]), ("cm_body_parry", None, [P, D, c.c_int]), ("cm_body_hit_on", None, [P, c.c_int]),
             ("cm_body_stance", None, [P, c.c_int]), ("cm_body_scabbard", c.c_int, [P, D]), ("cm_body_drawn", c.c_double, [P]), ("cm_body_reach_of", c.c_double, [P, c.c_int]),
-            ("cm_body_item", c.c_int, [P, D]),
+            ("cm_body_item", c.c_int, [P, D]), ("cm_body_work", None, [P, D]), ("cm_body_work_spot", c.c_int, [P, c.c_int, D]), ("cm_body_worked", c.c_int, [P, D]),
+            ("cm_body_work_from", c.c_double, [P, c.c_int, D, D, c.c_double, c.c_double, c.c_double, D]),
             ("cm_body_rig", c.c_char_p, [P]), ("cm_body_joints", c.c_int, [P, D]), ("cm_body_moves", c.c_int, [P, D]),
             ("cm_body_joint_name", c.c_char_p, [P, c.c_int]), ("cm_body_joint_parent", c.c_int, [P, c.c_int]),
             ("cm_body_rest", c.c_int, [P, D]), ("cm_body_capsules", c.c_int, [P, D]),
@@ -201,7 +205,7 @@ def status():
 
 
 _KIT_SINCE = {"hands": (0, 26), "case": (0, 26), "trolley": (0, 26), "chaingun": (0, 28), "chainguns": (0, 28), "shotgun": (0, 29), "rpg": (0, 29), "flamer": (0, 29), "pistol": (0, 41),
-              "longsword": (0, 45), "katana": (0, 45)}
+              "longsword": (0, 45), "katana": (0, 45), "hammer": (0, 46), "axe": (0, 46), "pickaxe": (0, 46), "shovel": (0, 46)}
 
 
 def has_kit(kit):
@@ -395,7 +399,7 @@ class Body:
             if isinstance(sw, dict):
                 self.blows(sw.get("pace") or 1.0, sw.get("go"))
                 self.strike_at(sw.get("target"))
-            for key, does in (("near", self.near), ("parry", self.parry), ("stance", self.stance)):      # (these hold for as long as they are given)
+            for key, does in (("near", self.near), ("parry", self.parry), ("stance", self.stance), ("work", self.work)):      # (these hold for as long as they are given)
                 if inp.get(key):
                     does(inp[key])
                     self._said.add(key)
@@ -532,8 +536,47 @@ class Body:
         self.lib.cm_body_hit_on(self.ptr, {"shield": 1, "sword": 2}.get(what, 0))
 
     def stance(self, name=None):
-        """How a sword is held with both hands between blows, until this is said anew: ``middle``, ``high``, ``beside``, ``low``, or None: before him, and lower when he has stood for a while."""
+        """How a sword is held with both hands between blows, until this is said anew: ``middle``, ``high``, ``beside``, ``low``, or None: before him, and lower when he has stood for a while.
+        ``shoulder``: a tool is carried on the shoulder."""
         self.lib.cm_body_stance(self.ptr, _STANCE[name])
+
+    def work(self, what=None):
+        """Work with the tool in his hands (clio_motion/tools.py), until this is called with nothing: ``{"at", "into", "rate", "deep", "hold", "to"}``, or True: at something before him."""
+        if not what:
+            self.lib.cm_body_work(self.ptr, None)
+            return
+        v = (ctypes.c_double * 19)(1.0)
+        if what is not True:
+            v[0], v[1], v[2], v[3], v[8] = 2.0, *what["at"], what.get("rate") or 0.0
+            for i, key in ((4, "into"), (9, "hold"), (15, "to")):
+                if what.get(key):
+                    v[i], v[i + 1], v[i + 2], v[i + 3] = 1.0, *what[key]
+            if what.get("deep") is not None:
+                v[13], v[14] = 1.0, what["deep"]
+        self.lib.cm_body_work(self.ptr, v)
+
+    def work_spot(self, side=False):
+        """What he would work on if he is not told: ``at``, ``into``, ``to`` (``clio_motion.work_spot``), or None: he has no tool."""
+        v = (ctypes.c_double * 9)()
+        return {"at": v[0:3], "into": v[3:6], "to": v[6:9]} if self.lib.cm_body_work_spot(self.ptr, 1 if side else 0, v) else None
+
+    def work_from(self, kit, work, heading=0.0, ground=0.0):
+        """Where to stand for a piece of work with that tool: ``x``, ``z``, ``heading``, ``far`` (how far off that is: ``clio_motion.work_from``)."""
+        v, D3, deep = (ctypes.c_double * 3)(), ctypes.c_double * 3, work.get("deep")
+        far = self.lib.cm_body_work_from(self.ptr, _KIT[kit], D3(*work["at"]), D3(*work["into"]) if work.get("into") else None, -1.0 if deep is None else deep, heading or 0.0, ground, v)
+        return {"x": v[0], "z": v[1], "heading": v[2], "far": far}
+
+    def worked(self):
+        """What the tool did in the last step (``kind``: swing, hit, dig, lift, throw; ``tool``, ``n``, ``pos``, ``dir``, ``speed``, ``mass``; thrown: ``vel``, ``to``, ``falls``), or None."""
+        from .body import PROPS
+        v = (ctypes.c_double * 15)()
+        if not self.lib.cm_body_worked(self.ptr, v):
+            return None
+        o = {"kind": _WORK[int(v[0])], "tool": list(PROPS)[int(v[1])], "n": int(v[2]), "pos": v[3:6], "dir": v[6:9], "speed": v[9], "mass": v[10]}
+        if o["kind"] == "throw":
+            l = math.sqrt(sum(x * x for x in o["dir"])) or 1.0
+            o.update(vel=o["dir"], dir=[x / l for x in o["dir"]], to=v[11:14], falls=v[14])
+        return o
 
     def scabbard(self):
         """What his blade is drawn from: ``kind``, ``o`` (its mouth), ``dir``, ``up`` (the side the blade's back is on), ``end``, ``held`` (how much the left hand has it), or None."""

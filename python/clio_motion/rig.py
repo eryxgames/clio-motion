@@ -22,6 +22,8 @@ import json
 import math
 import os
 
+from .tools import TOOLS
+
 _rigs = None
 
 
@@ -128,6 +130,8 @@ def rig_for(ch, pose):
                    else "rpg" if "launcher" in kinds else "flamer" if "flamer" in kinds else "sword" if "sword" in kinds
                    else "longsword" if "longsword" in kinds else "katana" if "katana" in kinds
                    else ("pistols" if kinds.count("pistol") > 1 else "pistol") if "pistol" in kinds else "rifle")
+        if len(kinds) == 1 and kinds[0] in TOOLS:
+            kit = kinds[0]
         if kit != ch["mount"]["kit"]:
             name += "_" + kit
     return rigs()[name]
@@ -210,7 +214,7 @@ def joints(ch, pose, rig=None):
             nm = side_name("Weapon", k) if pistol else "Shield" if w["kind"] == "shield" else "Case" if civil else "Weapon"
             sv = _cross(w["dir"], w["up"])
             add(nm, "Hips", w["o"], w["muzzle"], sv)
-            if w["kind"] in ("sword", "longsword", "katana", "shield", "case", "trolley"):
+            if w["kind"] in ("sword", "longsword", "katana", "shield", "case", "trolley") or w["kind"] in TOOLS:
                 continue
             add(side_name("Magazine", k) if pistol else "Magazine", nm, w["magA"], w["magB"], sv)
             if w["kind"] == "shotgun":                           # the fore-end goes back and forward by itself
@@ -355,6 +359,8 @@ def _held_layers(pose):
             o["prop%d" % k] = ((2.1 if st else 3.1) if k == 0 else (-2.1 if st else -2.9), 3 if k == 0 else 1)
         elif w["kind"] in ("sword", "longsword", "katana"):
             o["prop%d" % k] = (-2.3 if st else 3.1, 3)
+        elif w["kind"] in TOOLS:
+            o["prop%d" % k] = (2.1 if st else 3.1, 3) if w["kind"] == "hammer" else (-0.5 if st else 3.1, 2 if st else 3)
         elif w["kind"] == "shield":
             o["prop%d" % k] = (-0.6 if st else -2.6, 1)
         elif w["kind"] == "case":

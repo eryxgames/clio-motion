@@ -256,6 +256,33 @@ namespace ClioMotion
             back = transform.TransformDirection(FromLibrary(v[7], v[8], v[9])); held = (float)v[13];
             return any;
         }
+        // ---- work with tools (their places in the scene)
+        /// <summary>He works at that point of the scene with the tool in his hands (Body.Kit = Kit.Hammer, Axe, Pickaxe or Shovel) until StopWork, as long as he stands.
+        /// into: which way the tool goes into it (down if not given); rate: blows in a second (0: as people do); deep: how deep it goes in (m; below 0: as it does); hold: where
+        /// his other hand holds what the hammer hits; to: where he throws what he digs up. Body.Work(): at something before him.</summary>
+        public void WorkAt(Vector3 at, Vector3? into = null, float rate = 0, float deep = -1, Vector3? hold = null, Vector3? to = null)
+        {
+            Vector3 p = transform.InverseTransformPoint(at);
+            Body.Work(p.z, p.y, p.x, into == null ? null : Three(transform.InverseTransformDirection(into.Value)), rate, deep, hold == null ? null : Three(transform.InverseTransformPoint(hold.Value)), to == null ? null : Three(transform.InverseTransformPoint(to.Value)));
+        }
+        public void StopWork() { Body.StopWork(); }
+        /// <summary>Where to stand for that, in the scene, and which way to face (degrees, in this object's space); place him there with
+        /// Place(transform.InverseTransformPoint(stand), yaw). ground: how high the floor is there, in this object's space. False: that is no tool.</summary>
+        public bool StandFor(Kit tool, Vector3 at, Vector3 into, out Vector3 stand, out float yawDegrees, float ground = 0)
+        {
+            var v = new double[3]; bool any = Body.WorkFrom(tool, Three(transform.InverseTransformPoint(at)), Three(transform.InverseTransformDirection(into)), v, -1, 0, ground) >= 0;
+            stand = transform.TransformPoint(FromLibrary(v[0], ground, v[1])); yawDegrees = (float)v[2] * Mathf.Rad2Deg;
+            return any;
+        }
+        /// <summary>What the tool did in the last step, in the scene: at what place, which way it goes (what is thrown: how fast), how fast the tool is (m/s) and what weighs that
+        /// much (kg): for sounds, chips and damage. False: nothing to tell.</summary>
+        public bool Worked(out ToolWork what, out Vector3 at, out Vector3 way, out float speed, out float mass)
+        {
+            var v = new double[15]; bool any = Body.Worked(v);
+            what = (ToolWork)(int)v[0]; at = transform.TransformPoint(FromLibrary(v[3], v[4], v[5])); way = transform.TransformDirection(FromLibrary(v[6], v[7], v[8])); speed = (float)v[9]; mass = (float)v[10];
+            return any;
+        }
+        static double[] Three(Vector3 p) { return new double[] { p.z, p.y, p.x }; }
         /// <summary>His blade can meet the other one: call it before every step (LateUpdate steps him). null: nobody.</summary>
         public void CanMeet(ClioMotionBody other, int who = 1)
         {
