@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.46.0
+
+Work with a hammer, an axe, a pickaxe and a shovel; and swords that begin in the feet.
+
+- **Four tools**, kits `hammer`, `axe`, `pickaxe` and `shovel`, for everybody who has hands: soldiers and people in plain clothes. `inp.work = {at, into, rate, deep, hold, to}`: he works there for as long as it is
+  given; `true`: at something before him. It needs `js/tools.js`.
+- **From the place that is hit, everything else follows**: how far he bends his back and his knees, how the handle lies as it lands, where his hands are. A nail on a low bench, one in a wall, a log on a block, a tree
+  from the side and a hole in the ground are the same few lines with other numbers.
+- **Each in its own way**: a hammer comes from the elbow, two blows a second or up to four, and the other hand holds what it hits; with an axe and a pickaxe the left hand stays at the end while the right one carries the head up and
+  slides down; a tree is felled with one foot well ahead and the hips going round; a shovel goes in, is prised loose, comes up with the legs, and throws where he is told.
+- `M.tools.from(ch, kit, {at, into}, heading)`: where to stand for it. `M.tools.spot`: what he would work on if he is not told. `inp.stance = 'shoulder'`: a tool is carried on the shoulder.
+- The event `work` (`kind`: `swing`, `hit`, `dig`, `lift`, `throw`): where, which way, how fast (m/s), with what weight, and what is thrown with its speed and the time it takes.
+- **How a swordsman stands**: each sword has its own feet: how far apart from front to back, how far to the side, how far each is turned out, how deep the knees, how high the heel behind. With a longsword the foot behind is turned well out and the hips are turned away; with a
+  katana both point ahead, close together, the heel behind off the floor.
+- **The whole body in a blow**: his weight goes back over the foot behind first; the hips and shoulders turn further; he sinks into the blow as it lands and leans over to the side it goes to; the foot that stays turns on its ball. A blow from the left
+  takes the left foot with it (longsword, sword).
+- **A katana's step**: the leading foot goes forward and the other one is drawn up behind it, not past it; he stays there for a moment, and goes back the same way.
+- Because of that the blows reach further: a slash lands 1.39 m from him with a longsword (1.17 before), 1.34 with a sword (1.19), 1.14 with a katana (0.99), without the step. They land as soon as before, and what they are aimed at is met as before.
+- **Model Stage**: the four tools, "At work", "On his shoulder", and what it is on: a bench or a wall, a log or a tree; the chips, the nail that goes in, two halves of a log, a hole and a heap. Films "The log is in the way", "It starts in the feet", "Two blows a second",
+  "Hard ground", "One heap becomes two". **Gait Bench**: the tools for soldiers and people.
+- Sound: a nail, a log, hard ground, a shovel going in and earth coming down (`nail`, `chop`, `pick`, `dig`, `earth`).
+- New clip `work`; tools as meshes to the core's measures in `js/props.js`; rigs for everybody with each tool, and templates for the soldier and the person (`soldier_axe`, `person_shovel` ...).
+- Mended: whoever was sent to another place in the middle of a step on the spot no longer leaps there; turning a thing over by exactly half a turn takes the short way over the top; the elbows of raised arms stay on one side.
+- C: `clio_motion_tools.c` (**add it to your build**), `CM_KIT_HAMMER` to `CM_KIT_SHOVEL`, `cm_input.work` and its fields, `CM_STANCE_SHOULDER`, `cm_work_from`, `cm_work_spot`, the event `CM_EV_WORK` (`CM_NEV` is 45), 140 numbers for the inputs (`CM_NIN9`); through the
+  flat interface `cm_body_work`, `cm_body_work_spot`, `cm_body_work_from`, `cm_body_worked`. **An array of things of your own (`cm_character.held`) now has `CM_PROPS` places, 17 where it was 13.** The same in Python, C#, Unity and Godot.
+- 207 recorded runs, eight of them new. Recorded again: those with a sword; what the others do is as it was.
+
 ## 0.45.0
 
 Two hands on the hilt, and out of the scabbard.

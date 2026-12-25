@@ -534,6 +534,43 @@ sword and shield it is 74.
 
 **Not yet.** Hands that cross or change places on a longsword's hilt, its second edge, the thumb on the flat; the katana's roll in the scabbard for a rising draw; sheathing with the back of the blade led along the left hand; kneeling forms; anything shorter or longer at the hip.
 
+## 21. It starts in the feet; and work with tools
+
+### Swords
+
+**Feet.** Section 20 gave each sword a lead foot; that was not enough to tell them apart from a distance. Now each has a stance of its own: how far each foot is before and behind, how far to the side, how far it is turned out, how deep the knees, how high the heel behind. For a katana the feet are 39 cm
+apart from front to back, both point ahead (the one behind 11 degrees out), and the heel behind is up by 13 degrees. In kendo 0.12 to 0.15 of a man's height was measured [82], 21 to 26 cm for one of 1.72 m; cutting schools stand wider, and so does ours, which has to look like something from across a room.
+For a longsword they are 48 cm apart, the foot behind turned out by 43 degrees and the hips turned away by 26; the old text says only which foot is in front and that a blow from the right takes the right foot with it [87]. The angles are ours, set by eye. A fencer's foot behind is
+turned out by 68 to 100 degrees by nature [73].
+
+**Steps.** With a longsword the foot on the side the blow comes from goes past the other one: a passing step, 1 m for the foot, 0.45 m for the hips. With a katana the leading foot goes ahead and the other one is drawn up behind it and never passes it, which kendo teaches as the plain step in every direction [89]. No measurement of such a step was found.
+
+**The whole body.** Before the foot leaves the ground the weight goes back over the other one by 5 to 12 cm. In a fencer's lunge that shift begins 0.4 s before the foot lifts, but is only half a centimetre [90]: ours is much larger than life, so that it can be seen. Then the foot, the hips (up to 74 degrees from behind to in front with a
+longsword), the shoulders, the arms, the blade. As it lands he is 6 to 11 cm lower than he stood (after a blow from below 2 to 3) and leans 20 to 24 degrees forward with a longsword, 11 to 15 with a sword or a katana; he leans over to the side the blow goes to; and the foot that stays turns on its ball with its heel up. The times are as they were: with a longer way for
+the hips the point goes up to 0.7 m/s faster, and a slash reaches 15 to 22 cm further.
+
+**What went wrong on the way.** A blow is aimed while it is being wound up, and where his chest will be as it lands is now further off, so the aim missed by 10 to 18 cm until it was reckoned in. A blade that had been stopped by a post was carried into it by the trunk. A foot sent to a new place in the middle of its step leapt there: it now
+lands where it is, or takes another step. Whoever set off in the middle of a blow had a foot at 14 m/s for one step of time; where the feet are sent now goes over from one to the other in half a second.
+
+### Tools
+
+**One place, and back from there.** The same idea as for a gun that is held or a cup that is taken: the thing says where it works and where it is held, and the body follows. A hammer's face, an axe's bit, a pick's point have to be at a given place, going a given way, at one moment. All ways to stand there are tried, knees by back by the
+angle of the handle, 3000 of them, each with a price: arms too long or too short, a bent back, bent knees, a handle that is not square to its way. The cheapest is taken. So a nail on a bench is hit standing, one half a metre over the ground with bent knees, and a wall and a tree need no code of their own. It is reckoned once for each new place. The rest of the
+blow is laid backwards from there: hands on an arc about the shoulders, the tool turning further than they do.
+
+**The hammer.** People asked to keep up with a beat hammer at up to 4 blows a second; at 1 they wait between blows and then swing at their usual pace [91]. So `rate` below what is usual makes him wait, and above it makes him lift less. We take two a second if nothing is said. The upward way is a full bell of speed, the downward one is cut off
+by the impact [91]. The best height for the work is 25 to 35 cm below the elbow [92]: that is where he looks for a nail if he is not told. The wrist turns by 70 degrees on the way [93]. The other hand holds what is hit.
+
+**Axe and pickaxe.** The left hand stays at the end of the handle; the right one starts close under the head, carries it up and slides down to the left one as it falls [94]. The distance is right when the bit just touches the cut with straight arms [95]. To fell a tree the head goes round level, and the hips with it. Of the pickaxe only
+teaching was found: straight back, bent far forward, short strokes, not over the head [96]. Heads of different weight are swung at nearly the same speed [97]; no number for it was found. Ours, 11 to 13 m/s, is a guess from the length of the way and its time.
+
+**The shovel.** 18 to 21 scoops a minute is what is advised for light loads, 15 for steady work, thrown a little over 1 m far and not over 1.3 m high [98]. Snow shovellers bend their trunk by 41 to 49 degrees [99]. Ours: 17.6 a minute, 3.2 kg, 60 degrees at the lowest, because the ground is lower than snow; thrown where he is told. Seven places of
+the hand and the shovel, with a smooth line through them: in, loosened, up, round, over. It is not yet pressed in with the foot, though everybody does that.
+
+**What went wrong on the way.** From the back into the hands and from the shoulder to the work a tool has to turn over by nearly half a circle, and which way is the shorter one changes from one step to the next. It is now turned from however it lies just then by the share that is left to do; so it cannot change its mind.
+
+**Not yet.** Kneeling; a foot on the shovel; a tool that sticks and is worked loose, more than hinted at; two people at one saw; a sledgehammer; a tool of your own model that says itself where it is held.
+
 ## Sources
 
 1. Fukuchi RK, Fukuchi CA, Duarte M (2017). A public dataset of running biomechanics and the effects of running
@@ -733,3 +770,17 @@ Tools and models named: [Meshy's rigging page](https://docs.meshy.ai/), [UniRig]
     [pdf](https://kendoargentina.org/wp-content/uploads/2025/04/ZNKR-Iai-Instructional-Considerations-2024-ENG.pdf) (teaching; read as an automatic account)
 87. Sigmund ain Ringeck, on the long sword, 15th century, in English by C. Trosclair. Wiktenauer. [page](https://wiktenauer.com/wiki/Sigmund_ain_Ringeck/Christian_Trosclair) (teaching)
 88. Two accounts of the draw in iaido: [Budo notes, Mae](https://rickardvh.github.io/budo-notes/iaido/znkr/mae.html); [Hyoho, Tosa 4](https://www.hyoho.com/Tosa4.html) (teaching; read as an automatic account)
+89. Kadono M (2026), 8th dan: footwork, a seminar. Kendo Jidai. [page](https://kendojidai.com/2026/03/30/intensive-ashi-sabaki-training-kadono-masato/) (teaching; read as an automatic account)
+90. Akbaş A, Marszałek W, Brachman A, Juras G (2023). Influence of target width and distance on postural adjustments in a fencing lunge. Journal of Human Kinetics.
+    [10.5114/jhk/161572](https://doi.org/10.5114/jhk/161572) (found through PubMed; read as an automatic account of its full text)
+91. Petrič T, Simpson CS, Ude A, Ijspeert AJ (2017). Hammering does not fit Fitts' law. Frontiers in Computational Neuroscience. [10.3389/fncom.2017.00045](https://doi.org/10.3389/fncom.2017.00045) (read as an automatic account of its full text)
+92. Chen YH, Chen YL (2018). An optimal effective working height for hammering tasks. Work. [10.3233/WOR-182791](https://doi.org/10.3233/WOR-182791) (not read in full)
+93. Leventhal EL, Moore DC, Akelman E, Wolfe SW, Crisco JJ (2010). Carpal and forearm kinematics during a simulated hammering task. The Journal of Hand Surgery. [10.1016/j.jhsa.2010.04.021](https://doi.org/10.1016/j.jhsa.2010.04.021)
+    (found through PubMed; read as an automatic account; positions held still, not a swing)
+94. USDA Forest Service, an axe manual, chapter 11: using an axe. [pdf](https://www.fs.usda.gov/t-d/pubs/pdfpubs/pdf18232812P/Part11a_UsingAnAx.pdf) (teaching; read as an automatic account)
+95. USDA Forest Service, Handtools for Trail Work: axes. [page](https://www.fs.usda.gov/t-d/pubs/htmlpubs/htm05232810/page05.htm) (teaching)
+96. USDA Forest Service, Handtools for Trail Work: grubbing tools. [page](https://www.fs.usda.gov/t-d/pubs/htmlpubs/htm05232810/page06.htm) (teaching)
+97. Widule CJ, Foley V, Demo G (1978). Dynamics of the axe swing. Ergonomics. [10.1080/00140137808931797](https://doi.org/10.1080/00140137808931797) (not read in full)
+98. Canadian Centre for Occupational Health and Safety. Shovelling. [page](https://www.ccohs.ca/oshanswers/ergonomics/shovel.html) (advice)
+99. McGorry RW, Dempsey PG, Leamon TB (2003). The effect of technique and shaft configuration in snow shoveling on physiologic, kinematic, kinetic and productivity variables. Applied Ergonomics.
+    [10.1016/S0003-6870(03)00033-4](https://doi.org/10.1016/S0003-6870%2803%2900033-4) (not read in full)

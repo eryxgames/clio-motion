@@ -24,7 +24,8 @@ made elsewhere (Meshy, Mixamo ...) dropped on the page walks at once.
 - Weapons as data: rifle, one pistol or two, sword and shield, longsword, katana; aiming, reload, block; a shot that goes through the whole body, and a stance against it.
 - Blows with a blade that begin at the ground: foot, hips, shoulders, arm, and the edge first, as fast as people are; five of them, one after another.
 - They go where they are aimed, what the blade meets stops it, and who sees one coming can ward it off with shield or blade.
-- Two hands on the hilt of a longsword or a katana, each with its own guards, feet and cuts; a blade drawn from its scabbard and put back, with a cut on its way out.
+- Two hands on the hilt of a longsword or a katana, each with its own guards, footwork and cuts, the whole body behind them; a blade drawn from its scabbard and put back, with a cut on its way out.
+- Work with a hammer, an axe, a pickaxe and a shovel, by soldiers and by people in plain clothes: told only what is hit and from which side, a body works out how to stand, bend and hold.
 - A gun's muzzles found on its model, one or many, or set by hand, and a flash out of the right one.
 - Hands: throwing, lifting and carrying a crate, a fighting stance and three punches.
 - Small things taken with one hand from wherever they are and put down again: a squat to the

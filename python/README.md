@@ -31,7 +31,7 @@ Inputs (all optional). Legs: `speed` (m/s), `crouch` (0..1), `steer` (-1..1) or 
 `move: [vx, vz]` (drift while standing), `pounce` (animals). Soldier: `aim: [x, y, z]`, `fire`,
 `armed`, `kit` ("rifle", "pistols", "sword", "chaingun", "chainguns", "shotgun", "rpg", "flamer", "pistol", since 0.45 "longsword" and "katana" for a soldier, a gunner and
 a commando - any of them carries any; "hands", "case", "trolley" for a person,
-a woman, a technician, a scientist and one in a hazmat suit, who have it in the hand whatever `armed` says), `reload`, `throw: {"target": [x, y, z]}`,
+a woman, a technician, a scientist and one in a hazmat suit, who have it in the hand whatever `armed` says; since 0.46 "hammer", "axe", "pickaxe" and "shovel" for all of them), `reload`, `throw: {"target": [x, y, z]}`,
 `pickup: {"at": [x, y, z], "heading": a, "size": {"d": .., "h": .., "w": ..}}`, `putdown`,
 `take: {"at": [x, y, z], "item": "mushroom" | "teacup" | "book" | "apple", "hand": 0 | 1}` and `place: {"at": [x, y, z]}`
 (something small, with one hand: a squat, a lean, a stretch or a hop, by where it is; `pose["item"]` while it is held),
@@ -42,6 +42,9 @@ a sword is held with both hands between blows), `near` (what the blade can meet:
 of your own), `parry` (`cm.coming(other)`: the blow to ward off), `hit: {"impulse": .., "on": "shield" | "sword"}`. The event `met` says what stopped a blade, `scabbard` (`way` 0 to 3) when one is drawn and put
 away; `S.draw_q` is how far, `pose["sheath"]` what it is drawn from, and `cm.reach_of(ch, kit)` how far away a slash lands. Animals: `bite`, `pinch`, `sting`, `grab` (each
 `{"target": [x, y, z]}` or `{}`), `ink`. They mean what they mean in `js/README.md`.
+
+Work with a tool, since 0.46: `work: {"at": [x, y, z], "into": .., "rate": .., "deep": .., "hold": .., "to": ..}`, or `True` for something before him; `stance: "shoulder"` carries it. `cm.work_from(ch, "axe", work)` says where to stand,
+`cm.work_spot(S, ch, terrain)` what he would work on, and the event `work` what the tool does. In the C library: `Body.work`, `work_from`, `work_spot()`, `worked()`, or `work` in the dictionary of `step`.
 
 Since 0.31: `step(S, ch, inp, style, terrain, dt, mount=None, water=None)` takes the water's surface as a function
 of the place (`water(x, z)` gives its height, or None where there is none). Inputs `dive` (a swimmer: metres under

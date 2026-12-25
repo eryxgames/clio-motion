@@ -10,6 +10,7 @@ No dependencies beyond Node.js.
 | `js/core.js` | The motion core: gait rules, foot planting, inverse kinematics, springs, turning, travel in any direction, sideways aim, props and kits, reload, sword and shield, grenade throw, crate carrying, fighting stance and punches, animal bodies (gallop, bending spine, tail chains, bite, pounce), arthropods, the octopus, swimming, flight, jump, idle, ladder, ledge grab, hit reactions, ragdoll. No rendering. |
 | `js/rig.js` | Character looks: the parts of each rig, their colours, draw order, joints and image slots. |
 | `js/bake.js` | Records clips and writes sprite sheets, glTF and CLIo sprite frames. Runs in Node and in a browser. |
+| `js/tools.js` | Work with a hammer, an axe, a pickaxe and a shovel. Adds itself to the core; without it there are no such kits. |
 | `js/fight.js` | Example game code: two characters in a fistfight, driven only through the core's inputs and events. |
 | `js/fence.js` | The same with sword and shield: two who keep their distance, step in, strike, see a blow coming, ward it off or go back, and answer. |
 | `js/model.js` | Moves a model made elsewhere on its own skeleton: measures the body, live poses, and clips written into the file. |
@@ -37,7 +38,8 @@ No dependencies beyond Node.js.
 Options: `--frames N` frames per looping clip (default 8), `--frame WxH` sprite frame size
 (default 64x64), `--clio-size N` height in pixels of the CLIo sprite (default 28),
 `--clio-view front|side` (default front, which is how CLIo's first-person levels show monsters),
-`--kit rifle|pistol|pistols|sword|longsword|katana` (soldier only; files for a kit other than the rifle are named `soldier_<kit>`).
+`--kit rifle|pistol|pistols|sword|longsword|katana` (soldier only; files for a kit other than the rifle are named `soldier_<kit>`),
+`--kit hammer|axe|pickaxe|shovel` (soldier and person).
 The clip list must include `idle`: it is the rest pose.
 
 ## Output, per character
@@ -84,6 +86,7 @@ facing forwards), `run` (trot for the quadruped), `sneak`, `jump`, `attack`, `hi
   is a slash, `chop`, `backhand` and `thrust` are the other blows, `block` brings the shield up, and
   there is no `reload`. A longsword and a katana have `rise`, a blow from below, instead of `block`. All three have `draw` and
   `sheathe`, and the katana `drawcut`.
+- With a tool (`--kit axe`) there is `work`, a loop from one blow, or one shovelful, to the next.
 - `guard` is the fighting stance (a loop). `jab`, `cross` and `hook` start and end in it and are
   recorded at 24 frames a second, since they are over in half a second.
 
@@ -223,15 +226,17 @@ ragdoll, a few percent) or a one-picture foot is bending at the toes (up to 8 de
   about 12 cm over rolling ground); wing, leg and tail bones keep their length; results at 30 and
   120 steps a second match. The dragon holds 5 m/s when asked to stop, and glides 95% of a dive.
   Shot down at 4 m it falls and lies on the ground.
-- Sword and shield: each blow lands 0.55 to 0.7 s after it is asked for; the point goes at 13 to 14.5 m/s (a
-  thrust at 5) and reaches 1.7 to 1.85 m in front; the edge is never more than 4 degrees off its way; hands stay on
+- Sword and shield: each blow lands 0.55 to 0.7 s after it is asked for; the point goes at 13 to 15 m/s (a
+  thrust at 5) and reaches 1.7 to 1.9 m in front; the edge is never more than 4 degrees off its way; hands stay on
   the grips; a slash sweeps 1.7 m across and a chop 0.2 m; a thrust stays within 2 cm of a straight line. The hips are at their fastest
   before the shoulders, these before the point; the front foot comes down within 0.09 s of the blow. Arm and blade pass
   the shield without touching. Striking at a walk works.
-- Two hands: the blows of a longsword land after 0.58 to 0.73 s, its point goes at 12.5 to 14 m/s and the blade turns at up to 650 degrees a second; a katana's land after 0.43 to 0.59 s, at 15 to 17 m/s
+- Two hands: the blows of a longsword land after 0.57 to 0.72 s, its point goes at 13 to 14.5 m/s and the blade turns at up to 650 degrees a second; a katana's land after 0.43 to 0.59 s, at 15 to 17 m/s
   and 940 degrees a second at most. The edge is within half a degree of its way; out of the scabbard it turns into it first, and is there when the cut lands. No hand is ever more than 6 mm off the hilt, in all guards, standing to running, at 30 and 120 steps a second, on a thick body
   as well. While a point is in the scabbard, blade and scabbard are in one line. In eight minutes of fights, two with sword and shield ward off 74 in 100 blows,
   with longswords 51, with katanas 46.
+- Tools: the hammer lands within 2 mm of a nail at 1 to 1.9 m, the axe within 2 cm on a log, both within 9 cm where he has to reach far (a tree from the side, a nail half a metre over the ground); on slopes and in thick armour the same. The hammer goes at 6 m/s, the axe at 12 to 13,
+  the pickaxe at 11. Hands stay within 1.2 cm of the handle, the handle goes past the belly, and called away in the middle of a blow he lets the tool down first. What a shovel throws comes down where it should.
 - Any direction: on five characters, at six directions, the body goes exactly the way asked, no
   planted foot slides, and the hips stay within 7% of standing height. Going from 3 m/s forwards
   to backwards takes 0.56 s to stop. On hills that vary both ways, feet of the soldier, the
@@ -308,7 +313,10 @@ slung on the back. With `kit: 'longsword'` or `'katana'` both hands are on the h
 - `armed` draws a blade and puts it away. `S.draw.q` tells how far: 0 at home, from 0.24 on it slides, from 0.70 on its point is free, 1 in the hand, or in both; only then can he strike. The event `scabbard` has `way`: 0 it begins to slide
   out, 1 the point is free, 2 the point goes in, 3 it is home. `pose.sheath` is what it is drawn from: `{o, dir, up, end, held}`, its mouth, the way it goes, the side the blade's back is on, its end, and how much the
   left hand has it.
-- `M.reachOf(ch, kit)`: how far from him a slash lands, without the step: 1.19 m with a sword in one hand, 1.17 with a longsword, 0.99 with a katana.
+- `M.reachOf(ch, kit)`: how far from him a slash lands, without the step: 1.34 m with a sword in one hand, 1.39 with a longsword, 1.14 with a katana.
+- `M.BLADES[kit].feet`: how he stands: `front` and `back`, how far each foot is before and behind, `wide`, how far to the side (m), `out`, how far the front and the rear one are turned out (radians), `low`, how deep he is in his knees, `heel`, how
+  far the one behind is up. In a blow (`.cuts`): `leg`, the foot that goes with it (0 the right, 1 the left), `load`, how far his weight goes back first (m), `deep` and `side`, how low he is as it lands and how far he leans over, `follow`, how far the
+  foot behind is drawn up, `hold`, how long he stays there.
 - `block: true`: the shield comes up and across in front of the face and chest (`S.block.x`).
 - `near`: what the blade can meet: rounded rods `{a, b, r, what, who, give}` in the world. `M.shapes(ch, pose, who)` gives somebody else as such rods. A post is one of your
   own: `{a: [2, 0, 0], b: [2, 1.8, 0], r: 0.05, what: 'post'}`. `give` says how much it gives way: 0, as steel and shields have it, throws the blade back, 0.15 is a body, 1 lets it through and
@@ -317,6 +325,24 @@ slung on the back. With `kit: 'longsword'` or `'katana'` both hands are on the h
   seconds; null when there is none). Keep the last one for as long as he should ward, and leave `parry` out for him to stop. `by: 'shield'` or `'sword'` overrides his choice. With both hands on the hilt it is
   always the blade.
 - `hit: {impulse, on: 'shield' | 'sword'}`: the other side of `met`: shield or sword is knocked aside, and he gets a part of it.
+
+Work with a tool (`js/tools.js`: `ClioTools(ClioMotion)` in a page, `require('./js/tools.js')(M)` in Node). `kit: 'hammer'`, `'axe'`, `'pickaxe'` or `'shovel'`, for soldiers and for everybody else; `armed` takes it in the hand and puts it
+back in a loop at the hip or on the back.
+
+    const at = [3, 0.72, 0], where = M.tools.from(ch, 'axe', { at });               // a log on a block, that is where to stand for it
+    M.place(S, ch, env, where.x, where.z, where.heading);
+    inp.kit = 'axe'; inp.armed = true; inp.work = { at };                              // from now on, until it is null
+    // S.events: { type: 'work', tool: 'axe', kind: 'hit', n: 3, pos, dir, speed: 11.8, mass: 2.2 }
+
+- `at`: what is hit; for a pickaxe and a shovel the ground. It may move: the next blow goes where it is then.
+- `into`: which way the tool goes into it. Left out, it is down. `[1, 0, 0]` is a nail in a wall; `[0, -0.35, -1]` a tree, from the side: he stands so that the way into it is to his left.
+- `rate`: blows in a second. Left out, a hammer does two, an axe and a pickaxe one in 1.7 to 1.9 s, a shovel is filled every 3.4 s. A hammer that is hurried is lifted less.
+- `deep`: how deep it goes in (m): a log that is split through and through is as high as that. `hold`: where the other hand holds what the hammer hits. `to`: where he throws what he digs up.
+- `work: true`: at something before him, as `M.tools.spot(S, ch, env)` gives it; `spot(S, ch, env, true)` is a nail in a wall, a tree.
+- He works only while he stands. Sent away in the middle of a blow he finishes it, or lets the tool down, and goes.
+- `stance: 'shoulder'`: an axe, a pickaxe or a shovel is carried on the shoulder.
+- `M.tools.TOOLS` has the numbers: where on it the work is done, where the hands are, how far arms and tool go up, times, feet. A heavier tool of your own (`ch.things`) is slower.
+- `ClioTools` also gives what the event `throw` needs for a lump of earth: `vel`, `to`, and `falls`, the seconds till it is there.
 
 Two who fight, in short (`js/fence.js` has all of it, with a mind for each):
 

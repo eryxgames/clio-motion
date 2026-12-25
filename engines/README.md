@@ -242,6 +242,22 @@ Since 0.45 there are a longsword (`Kit.Longsword`, Godot `set_kit(13)`) and a ka
 On a rig the scabbard is the bone `Scabbard`, under the hips; `templates/3d/soldier_longsword.glb` and `soldier_katana.glb` have it, and since this version `soldier_sword.glb` too: a model bound to the old one keeps working without it.
 The event `scabbard` (the 44th; in `Happened` its `over` is 0 it begins to slide out, 1 the point is free, 2 the point goes in, 3 it is home) is the one for its sounds. A sword can strike only when it is in the hand, or in both: a second or so after `Armed`.
 
+### Work with a tool
+
+Since 0.46 everybody can use a hammer, an axe, a pickaxe and a shovel (`Kit.Hammer` to `Kit.Shovel`, Godot `set_kit(15)` to `set_kit(18)`).
+
+| | Unity | Godot |
+|---|---|---|
+| where to stand for it | `StandFor(Kit.Axe, at, into, out stand, out yaw)`, then `Place(transform.InverseTransformPoint(stand), yaw)` | `stand_for(16, at, into)`: `at` and `yaw` for `place` |
+| work there, from now on | `WorkAt(at, into)`; `rate`, `deep`, `hold`, `to` if you like | `work_at({"at": at, "into": into})` |
+| at something before him | `Body.Work()` | `work()` |
+| and stop | `StopWork()` | `stop_work()` |
+| what the tool did in this step | `Worked(out what, out at, out way, out speed, out mass)` | `worked()`: a dictionary |
+| carry it on the shoulder | `Body.HoldSword(Stance.OnShoulder)` | `hold_sword(5)` |
+
+`into` is which way the tool goes into it: `Vector3.down` for a log or a nail on a bench, level for a wall, from the side for a tree. `Worked` is the place for sounds, chips and damage: speed (m/s) times mass (kg) is how hard it was.
+He works only while he stands still. In plain C# the same calls take numbers: `Body.Work(x, y, z, into)`, `WorkFrom`, `Worked`.
+
 ### Two who fight
 
 Since 0.44 a blow goes at a point, what the blade meets stops it, and who sees one coming can ward it off. For each of the two, before every step:

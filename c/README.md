@@ -191,6 +191,18 @@ Since 0.45 there are a longsword and a katana (`CM_KIT_LONGSWORD`, `CM_KIT_KATAN
 `way` 0 to 3, and `P.sheath` when `P.has_sheath` (`cm_body_scabbard(b, out14)`). `cm_reach_of(ch, kit)`, or `cm_body_reach_of(b, kit)`, is how far from him a slash lands. `CM_NEV` is 44, `cm_input_from_numbers_n` reads 121 numbers, and
 an array of things of your own (`ch.held`) needs `CM_PROPS` places: it had eleven, and has thirteen.
 
+Since 0.46 there are tools (`clio_motion_tools.c`: add it to your build), for everybody: `CM_KIT_HAMMER`, `CM_KIT_AXE`, `CM_KIT_PICKAXE`, `CM_KIT_SHOVEL`.
+
+    double at[3] = { 3, 0.72, 0 }, stand[3];              /* a log on a block */
+    cm_work_from(ch, CM_KIT_AXE, at, 0, -1, 0, 0, stand); /* where to stand for it: x, z, the heading */
+    cm_place(&S, ch, terrain, user, stand[0], stand[1], stand[2]);
+    in.kit = CM_KIT_AXE; in.armed = 1;
+    in.work = 2; memcpy(in.work_at, at, sizeof at);       /* 1: at something before him (cm_work_spot); work_has_into, work_into: which way the tool goes into it */
+    /* CM_EV_WORK: kind (CM_WORK_HIT ...), gun (the tool), hand (how manieth), pos, vel (which way), speed, hard (what weighs that much, kg); a throw: vel, point, last */
+
+Through the flat interface: `cm_body_work(b, nineteen)` (or `NULL`), `cm_body_work_spot`, `cm_body_work_from`, `cm_body_worked(b, out15)`; `cm_body_stance(b, CM_STANCE_SHOULDER)` carries a tool on the shoulder. `CM_NEV` is 45,
+`cm_input_from_numbers_n` reads 140 numbers, and an array of things of your own (`ch.held`) needs `CM_PROPS` places: it had thirteen, and has seventeen.
+
 Since 0.39 people fall, get up, trip and slip, and wear wings (`clio_motion_falls.c`, `clio_motion_wings.c`). It takes room beside
 the state, which you give and which stays where it is; a body without it is as it was.
 
