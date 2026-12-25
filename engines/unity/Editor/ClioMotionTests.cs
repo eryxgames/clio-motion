@@ -13,7 +13,8 @@
 // ground     bodies cross hills given to the library as a grid: no part under the ground, the lowest on it
 // colliders  the capsule colliders on the bones against where the pose has the solid parts
 // falls      people pushed over from all sides: which way they go, no part in the ground, up again; a box to trip over
-// blades     two with sword and shield, their objects turned any way: a blow is seen coming and stopped by the shield, or lands
+// blades     two with sword and shield, their objects turned any way: a blow is seen coming and stopped by the shield, or lands;
+//            a katana drawn with a cut, met by a longsword, and put away
 // flight     a person on wings: off the ground, round and down again, the wings' corners where the library has them
 using System;
 using System.Collections.Generic;
@@ -239,6 +240,25 @@ namespace ClioMotion
             }
             Ok(met[1] == Rod.Shield && met[0] == Rod.Head && off[0] < 0.25f && off[1] < 0.8f && seen > 0.3f && seen < 0.8f && knocked > 1e-4f,
                "blades: a blow is seen " + F(seen, "f2") + " s before it lands; warded off it meets the " + met[1] + ", and otherwise the " + met[0] + ", " + F(off[0] * 100, "f0") + " cm from where it was aimed");
+            // a katana out of its scabbard with a cut, a longsword in the way of the next one, and home again
+            var k = Make("soldier", Vector3.zero); var l = Make("soldier", Vector3.zero); l.transform.SetPositionAndRotation(new Vector3(0, 0, 1.7f), Quaternion.Euler(0, 180, 0));
+            k.Body.Kit = Kit.Katana; l.Body.Kit = Kit.Longsword; l.Body.Armed = true; l.Body.HoldSword(Stance.High); k.Body.Armed = false;
+            var ways = new List<int>(); var counts = new double[11 * 16]; Rod by = Rod.None; float gap = 0, drawn = 0; bool cut = false; Vector3 mouth = Vector3.zero, end, back; float held = 0, most = 0;
+            for (int f = 0; f < 800; f++)
+            {
+                if (f == 200) { k.Body.Armed = true; k.Body.Swing(Blow.Draw); }
+                if (f == 420) k.Strike(Blow.Chop, new Vector3(0, 1.62f, 1.7f));
+                if (f == 560) k.Body.Armed = false;
+                if (f > 300 && f < 560) k.CanMeet(l); else k.CanMeet(null);
+                k.StepAndPose(1 / Hz); if (f > 300 && !l.Parry(k)) l.StopParry();
+                if (k.Met(out Rod what, out int who, out Vector3 at, out Vector3 push)) { by = what; l.Struck(what, push); }
+                int many = k.Body.Happened(counts); for (int e = 0; e < many; e++) { if ((int)counts[11 * e] - 1 == (int)Event.Scabbard) ways.Add((int)counts[11 * e + 6]); if ((int)counts[11 * e] - 1 == (int)Event.Strike && ways.Count == 2) cut = true; }
+                if (k.Scabbard(out mouth, out end, out back, out held)) { gap = Mathf.Max(gap, Mathf.Abs(Vector3.Distance(mouth, end) - 0.77f)); most = Mathf.Max(most, held); }
+                drawn = Mathf.Max(drawn, (float)k.Body.Drawn); l.StepAndPose(1 / Hz);
+            }
+            Ok(cut && by == Rod.Sword && ways.Count == 4 && ways[0] == 0 && ways[1] == 1 && ways[2] == 2 && ways[3] == 3 && drawn == 1f && k.Body.Drawn == 0 && gap < 1e-4f && most > 0.99f && mouth.y > 0.8f && k.Body.ReachOf(Kit.Longsword) > k.Body.ReachOf(Kit.Katana),
+               "blades: a katana is drawn with a cut (" + cut + "), its next blow meets the longsword's " + by + ", and it goes home: " + string.Join(" ", ways) + ", drawn " + F(drawn, "f2") + ", then " + F((float)k.Body.Drawn, "f2"));
+            Clear(new[] { k, l });
         }
 
         static void Falls()

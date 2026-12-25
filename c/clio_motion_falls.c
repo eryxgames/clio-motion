@@ -122,7 +122,7 @@ void cm_blend_prop(const cm_prop_pose *a, const cm_prop_pose *b, double t, cm_pr
   o = memcpy(o, &r, sizeof r);
   b = &r;
   L3(o); L3(muzzle); L3(body); L3(grip); L3(grip_low); if (a->has_fore && b->has_fore) L3(fore); L3(mag_a); L3(mag_b); L3(dir); L3(up);
-  o->flash = cm_lerp(a->flash, b->flash, t); o->stow = cm_lerp(a->stow, b->stow, t);
+  o->flash = cm_lerp(a->flash, b->flash, t); o->stow = cm_lerp(a->stow, b->stow, t); if (a->meets > 0 && b->meets > 0) o->meets = cm_lerp(a->meets, b->meets, t);
 }
 void cm_blend_pose(const cm_pose *a, const cm_pose *b, double t, cm_pose *o) {
   int i, k;
@@ -132,6 +132,7 @@ void cm_blend_pose(const cm_pose *a, const cm_pose *b, double t, cm_pose *o) {
   L3(chest); L3(head); L3(gaze); L3(u); L3(f); L3(side);
   if (a->has_look && b->has_look) { L3(look); L3(hside); }
   if (a->has_ways && b->has_ways) { L3(hu); L3(cu); }
+  if (a->has_sheath && b->has_sheath) { L3(sheath.o); L3(sheath.dir); L3(sheath.up); L3(sheath.end); o->sheath.held = cm_lerp(a->sheath.held, b->sheath.held, t); }
   for (k = 0; k < b->base.legs && k < a->base.legs; k++) {
     const cm_leg_pose *la = &a->base.leg[k], *lb = &b->base.leg[k];
     cm_leg_pose *lo = &o->base.leg[k];
@@ -1478,6 +1479,7 @@ int cm_step(cm_state *S, const cm_character *ch, const cm_input *inp, const cm_s
   int ev0 = S->n_events, r;
   if (S->mode != CM_MODE_GROUND) S->recoil.on = 0;
   r = step_it(S, ch, inp, st, terrain, user, dt, pose);
+  if (!r && ch->kind == CM_BIPED) { cm_wear_sheath(S, ch, pose); if (S->has_last) cm_wear_sheath(S, ch, &S->last); }
   if (!r && st->ease > 0 && S->eased) cm_ease_pose(S, ch, dt, st->ease, ev0, pose);
   return r;
 }

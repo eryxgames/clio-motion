@@ -19,15 +19,16 @@ import clio_motion as cm  # noqa: E402
 from test_ground import ground, inputs as ground_inputs, steps_of  # noqa: E402
 
 TOL = 1e-6
-KITS = (None, "rifle", "pistols", "sword", "hands", "case", "trolley", "chaingun", "chainguns", "shotgun", "rpg", "flamer", "pistol")
+KITS = (None, "rifle", "pistols", "sword", "hands", "case", "trolley", "chaingun", "chainguns", "shotgun", "rpg", "flamer", "pistol", "longsword", "katana")
 PUNCHES = (None, "jab", "cross", "hook")
-SWINGS = (None, "slash", "chop", "thrust", "backhand")
+SWINGS = (None, "slash", "chop", "thrust", "backhand", "rise", "draw")
+STANCES = (None, "middle", "high", "beside", "low")
 TALLY = ("fire", "reload", "loaded", "throw", "grab", "putdown", "punch", "strike", "land", "jump", "hit", "drop", "bite", "pounce", "pinch", "sting", "ink",
-         "grip", "top", "die", "mount", "dismount", "take", "place", "fall", "bump", "impact", "splash", "dart", "pump", "met")
+         "grip", "top", "die", "mount", "dismount", "take", "place", "fall", "bump", "impact", "splash", "dart", "pump", "met", "scabbard")
 PARRIES = (None, "shield", "sword")
 STRUCK = (None, "shield", "sword", "body")
 ITEMS = (None, "mushroom", "teacup", "book", "apple")
-THINGS = ("rifle", "pistol", "sword", "shield", "case", "trolley", "chaingun", "sidegun", "shotgun", "launcher", "flamer")
+THINGS = ("rifle", "pistol", "sword", "shield", "case", "trolley", "chaingun", "sidegun", "shotgun", "launcher", "flamer", "longsword", "katana")
 MANNERS = (None, "man", "woman", "trained man", "trained woman")
 MODES = ("ground", "ladder", "ragdoll", "swim", "fly", "ledge", "ride")
 
@@ -104,6 +105,8 @@ def inputs(v):
             inp["hit"]["on"] = STRUCK[int(w[99])]
         if w[100]:
             inp["near"] = "foe" if w[100] > 1 else "things"
+    if len(w) > 101:
+        inp["stance"] = STANCES[int(w[101])]
     return inp
 
 

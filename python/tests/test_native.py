@@ -25,7 +25,7 @@ import test_body  # noqa: E402
 
 TOL = 1e-6
 TALLY = ("fire", "reload", "loaded", "throw", "grab", "putdown", "punch", "strike", "land", "jump", "hit", "drop", "bite", "pounce",
-         "pinch", "sting", "ink", "grip", "top", "die", "mount", "dismount", "take", "place", "fall", "bump", "impact", "splash", "dart", "pump", "met")
+         "pinch", "sting", "ink", "grip", "top", "die", "mount", "dismount", "take", "place", "fall", "bump", "impact", "splash", "dart", "pump", "met", "scabbard")
 MODES = ("ground", "ladder", "ragdoll", "swim", "fly", "ledge", "ride")
 bad = 0
 
@@ -151,6 +151,7 @@ def replay(path):
         else:
             seen.pop(me, None)
             me.parry({"at": x[25:28], "dir": x[28:31], "blade": x[32:35] if x[31] else None} if x[24] else None, (None, "shield", "sword")[int(x[35])])
+        me.stance((None, "middle", "high", "beside", "low")[int(x[38])])
         me.near(him if x[37] == 2 else things if x[37] else (), "foe")
         me.hit_on((None, "shield", "sword", None)[int(x[36])])
         return blow.pop(me, None)
@@ -206,9 +207,9 @@ def replay(path):
         if i % every == every - 1:
             want = wants[k]
             got = [tally[t] for t in TALLY] + [MODES.index(b.mode)]
-            if got != [int(x) for x in want[-33:-2]] + [int(want[-1])]:
+            if got != [int(x) for x in want[-2 - len(TALLY):-2]] + [int(want[-1])]:
                 wrong += 1
-                first = first or "sample %d: events and mode %s, expected %s" % (k, got, want[-33:])
+                first = first or "sample %d: events and mode %s, expected %s" % (k, got, want[-2 - len(TALLY):])
             if k in skel:
                 name, nj, nums = skel[k]
                 joints, moves = numbers_of(b.joints(), b.moves())
@@ -506,6 +507,26 @@ def main():
             N[1].step(1 / 60, two)
             far = max([far, abs(P[0].px - N[0].x), abs(P[1].px - N[1].x)] + [abs(x - y) for q, w in zip(poses[1]["props"], N[1].props()) for x, y in zip(q["dir"], w["dir"])])
     check(far < 1e-9 and len(mets) == 2 and all(m[0] == m[1] and m[2] < 1e-9 for m in mets) and mets[0][0] == "shield" and 0.3 < seen < 0.7, "a sword fight by dictionaries: %s, off by %.3g, seen %.2f s before" % (mets, far, seen))
+    # a katana drawn, with a cut out of the scabbard, held as he is told, and put away; and how far a longsword reaches
+    P, N, far, told, happened = cm.create_state(soldier, flat0), native.Body("soldier", st), 0.0, [], []
+    for i in range(640):
+        inp = {"armed": 120 < i < 460, "kit": "katana", "stance": "high" if i > 330 else None}
+        if i == 121:
+            inp["swing"] = {"kind": "draw"}
+        if i in (300, 420):
+            inp["swing"] = {"kind": "rise" if i == 420 else "chop"}
+        pose = cm.step(P, soldier, inp, st, flat0, 1 / 60)
+        N.step(1 / 60, inp)
+        told += [e["way"] for e in P.events if e["type"] == "scabbard"]
+        happened += [e["over"] for e in N.happened() if e["type"] == "scabbard"]
+        P.events.clear()
+        sc = N.scabbard()
+        if not pose["sheath"] or not sc:                     # (he had something else yet)
+            far = max(far, 0.0 if not pose["sheath"] and not sc else 1.0)
+            continue
+        far = max([far, abs(P.draw_q - N.drawn), abs(pose["sheath"]["held"] - sc["held"])] + [abs(x - y) for q, w in ((pose["sheath"], sc), (pose["props"][0], N.props()[0])) for key in ("o", "dir", "up") for x, y in zip(q[key], w[key])])
+    check(far < 1e-9 and told == happened == [0, 1, 2, 3] and sc["kind"] == "katana", "a katana out of its scabbard and back: off by %.3g, %s, %s" % (far, told, happened))
+    check(all(abs(N.reach_of(q) - cm.reach_of(soldier, q)) < 1e-12 for q in ("sword", "longsword", "katana", "rifle")) and N.reach_of("sword") > N.reach_of("longsword") > N.reach_of("katana") > 0.9, "how far each sword reaches")
     N = native.Body("soldier", st)
     before = N.thing("rifle")
     now = N.thing("rifle", len=0.72, mass=4.9, fore=(0.2, -0.05), com=(0.12, 0.01))

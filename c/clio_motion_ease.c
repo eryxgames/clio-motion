@@ -103,8 +103,8 @@ void cm_ease_pose(cm_state *S, const cm_character *ch, double dt, double k, int 
     return;
   }
   {
-    held_t held[CM_MAX_PROPS + 1];
-    v3 shift[2];
+    held_t held[CM_MAX_PROPS + 1], hs;
+    v3 shift[2], root0 = V(P->base.root), mouth = root0;
     int n_held = 0;
     pt(&N, P_ROOT, P->base.root, 0.05); pt(&N, P_CHEST, P->chest, 0.06); pt(&N, P_HEAD, P->head, 0.06);
     dir(&N, P_U, P->u, 0.15); if (P->has_ways) { dir(&N, P_HU, P->hu, 0.15); dir(&N, P_CU, P->cu, 0.15); }
@@ -126,6 +126,20 @@ void cm_ease_pose(cm_state *S, const cm_character *ch, double dt, double k, int 
       h->D = whole(part(&N, P_CARRY, h->d, 0.3, 20, snap)); h->U = whole(part(&N, P_CARRY + 1, h->u, 0.3, 20, snap)); h->G = part(&N, P_CARRY + 2, h->g, 0.10, 20, snap);
       h->U = whole(sub(h->U, mul(h->D, dot(h->U, h->D)))); h->S = cross(h->D, h->U); if (dot(h->S, h->s) < 0) h->S = mul(h->S, -1);
     }
+    /* a scabbard goes with the hips; as long as the blade's point is in it, with the blade, and so does the hand that holds it */
+    if (P->has_sheath) {
+      cm_sheath_pose *q = &P->sheath;
+      double a0 = 0;
+      hs.g = V(q->o); hs.d = V(q->dir); hs.u = V(q->up); hs.s = cross(hs.d, hs.u); hs.G = add(hs.g, sub(V(P->base.root), root0)); hs.D = hs.d; hs.U = hs.u; mouth = add(hs.g, mul(hs.d, 0.03));
+      if (P->n_props) { v3 y = sub(V(P->prop[0].muzzle), hs.g); a0 = dot(y, hs.d); a0 = cm_smooth(0, 0.15, a0) * (1 - cm_smooth(0.03, 0.08, len(sub(y, mul(hs.d, a0))))); }
+      if (a0 > 0) {
+        v3 m = moved(&held[0], hs.g);
+        hs.G = add(mul(hs.G, 1 - a0), mul(m, a0)); hs.D = whole(add(mul(hs.D, 1 - a0), mul(sub(moved(&held[0], add(hs.g, hs.d)), m), a0)));
+        hs.U = add(mul(hs.U, 1 - a0), mul(sub(moved(&held[0], add(hs.g, hs.u)), m), a0));
+      }
+      hs.U = whole(sub(hs.U, mul(hs.D, dot(hs.U, hs.D)))); hs.S = cross(hs.D, hs.U);
+      put(q->end, add(hs.G, mul(hs.D, len(sub(V(q->end), hs.g))))); put(q->o, hs.G); put(q->dir, hs.D); put(q->up, hs.U);
+    }
     for (i = 0; i < 2; i++) {
       cm_arm_pose *a = &P->arm[i];
       v3 h0 = V(a->hand), h, m = h0;
@@ -142,6 +156,7 @@ void cm_ease_pose(cm_state *S, const cm_character *ch, double dt, double k, int 
         d = fabs(fabs(dot(y, V(P->carry.side))) - P->carry.size[2] / 2) + fmax(0, fabs(dot(y, V(P->carry.f))) - P->carry.size[0] / 2) + fmax(0, fabs(dot(y, V(P->carry.u))) - P->carry.size[1] / 2);
         w = 1 - cm_clamp((d - 0.03) / 0.09, 0, 1); if (w > on) { on = w; m = moved(&held[n_held], h0); }
       }
+      if (P->has_sheath && P->sheath.held > 0 && i) { d = len(sub(h0, mouth)); w = 1 - cm_clamp((d - 0.03) / 0.09, 0, 1); if (w > on) { on = w; m = moved(&hs, h0); } }
       if (on > 0) h = add(mul(h, 1 - on), mul(m, on));
       put(a->hand, h); shift[i] = sub(h, h0);
     }

@@ -126,6 +126,7 @@ def rig_for(ch, pose):
         else:
             kit = ("chainguns" if "sidegun" in kinds else "chaingun" if "chaingun" in kinds else "shotgun" if "shotgun" in kinds
                    else "rpg" if "launcher" in kinds else "flamer" if "flamer" in kinds else "sword" if "sword" in kinds
+                   else "longsword" if "longsword" in kinds else "katana" if "katana" in kinds
                    else ("pistols" if kinds.count("pistol") > 1 else "pistol") if "pistol" in kinds else "rifle")
         if kit != ch["mount"]["kit"]:
             name += "_" + kit
@@ -200,13 +201,16 @@ def joints(ch, pose, rig=None):
         add("Spine", "Hips", mid, p["chest"], rt_u)
         hs, gzv = p.get("hside") or rt_u, p["gaze"]          # the head has its own right-hand side: it does not go round with the shoulders
         add("Head", "Spine", p["head"], _add(p["head"], [hs[1] * gzv[2] - hs[2] * gzv[1], hs[2] * gzv[0] - hs[0] * gzv[2], hs[0] * gzv[1] - hs[1] * gzv[0]]), hs)
+        sc = p.get("sheath")                                     # what a blade is drawn from, at the left hip
+        if sc and p.get("props") is not None:
+            add("Scabbard", "Hips", sc["o"], sc["end"], _cross(sc["dir"], sc["up"]))
         for k, w in enumerate(p.get("props") or ()):
             pistol = w["kind"] in ("pistol", "sidegun")          # one of a pair: its joints have a side
             civil = w["kind"] in ("case", "trolley")
             nm = side_name("Weapon", k) if pistol else "Shield" if w["kind"] == "shield" else "Case" if civil else "Weapon"
             sv = _cross(w["dir"], w["up"])
             add(nm, "Hips", w["o"], w["muzzle"], sv)
-            if w["kind"] in ("sword", "shield", "case", "trolley"):
+            if w["kind"] in ("sword", "longsword", "katana", "shield", "case", "trolley"):
                 continue
             add(side_name("Magazine", k) if pistol else "Magazine", nm, w["magA"], w["magB"], sv)
             if w["kind"] == "shotgun":                           # the fore-end goes back and forward by itself
@@ -349,7 +353,7 @@ def _held_layers(pose):
         st = w["stow"] > 0.5
         if w["kind"] in ("pistol", "sidegun"):
             o["prop%d" % k] = ((2.1 if st else 3.1) if k == 0 else (-2.1 if st else -2.9), 3 if k == 0 else 1)
-        elif w["kind"] == "sword":
+        elif w["kind"] in ("sword", "longsword", "katana"):
             o["prop%d" % k] = (-2.3 if st else 3.1, 3)
         elif w["kind"] == "shield":
             o["prop%d" % k] = (-0.6 if st else -2.6, 1)
@@ -359,6 +363,8 @@ def _held_layers(pose):
             o["prop%d" % k] = (-2.4, 1)
         else:
             o["prop%d" % k] = (-0.5 if st else 0.5, 2)
+    if pose.get("sheath"):
+        o["sheath"] = (-2.35, 3)
     if (pose.get("kind") or "") == "biped":
         gr = pose.get("grenade")
         o["grenade"] = (3.05 if gr and gr.get("held") else 2.2, 3)

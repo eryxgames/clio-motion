@@ -69,19 +69,20 @@ enum { CM_EV_HIT = 1, CM_EV_JUMP, CM_EV_LAND, CM_EV_FIRE, CM_EV_RELOAD, CM_EV_LO
        CM_EV_TAKE, CM_EV_PLACE, CM_EV_FALL, CM_EV_BUMP, CM_EV_IMPACT, CM_EV_SPLASH, CM_EV_DART,
        /* knocked down, up again, tripping and slipping, wings (clio_motion_falls.c, clio_motion_wings.c) */
        CM_EV_KNOCK, CM_EV_THUD, CM_EV_RISE, CM_EV_SET, CM_EV_UP, CM_EV_FETCHED, CM_EV_TRIP, CM_EV_SLIP, CM_EV_BEAT, CM_EV_ALIGHT, CM_EV_FOLD, CM_EV_UNFOLD, CM_EV_PUMP,
-       CM_EV_MET };
+       CM_EV_MET, CM_EV_SCABBARD };      /* scabbard: way 0 the blade begins to slide out, 1 its point is free, 2 the point goes in, 3 it is home */
 enum { CM_MODE_GROUND, CM_MODE_LADDER, CM_MODE_RAGDOLL, CM_MODE_SWIM, CM_MODE_FLY, CM_MODE_LEDGE, CM_MODE_RIDE, CM_MODE_FALL, CM_MODE_RISE, CM_MODE_SOAR };
 enum { CM_PART_HIP, CM_PART_BACK, CM_PART_SHOULDER, CM_PART_HEAD, CM_PART_ELBOW, CM_PART_HAND, CM_PART_KNEE, CM_PART_FOOT, CM_PART_GUN };      /* what meets the ground */
 #define CM_MAX_THINGS 64                       /* things that lie about, as far as one body looks out for them */
 enum { CM_MOUNT_HELD, CM_MOUNT_FIXED, CM_MOUNT_TURRET, CM_MOUNT_JAW };
 /* the last three kits are for people who are not soldiers (and only for them): nothing in the hands, a case, a case on wheels */
-enum { CM_KIT_NONE, CM_KIT_RIFLE, CM_KIT_PISTOLS, CM_KIT_SWORD, CM_KIT_HANDS, CM_KIT_CASE, CM_KIT_TROLLEY, CM_KIT_CHAINGUN, CM_KIT_CHAINGUNS, CM_KIT_SHOTGUN, CM_KIT_RPG, CM_KIT_FLAMER, CM_KIT_PISTOL };      /* any body that bears arms carries any weapon */
-enum { CM_PROP_RIFLE, CM_PROP_PISTOL, CM_PROP_SWORD, CM_PROP_SHIELD, CM_PROP_CASE, CM_PROP_TROLLEY, CM_PROP_CHAINGUN, CM_PROP_SIDEGUN, CM_PROP_SHOTGUN, CM_PROP_LAUNCHER, CM_PROP_FLAMER };
+enum { CM_KIT_NONE, CM_KIT_RIFLE, CM_KIT_PISTOLS, CM_KIT_SWORD, CM_KIT_HANDS, CM_KIT_CASE, CM_KIT_TROLLEY, CM_KIT_CHAINGUN, CM_KIT_CHAINGUNS, CM_KIT_SHOTGUN, CM_KIT_RPG, CM_KIT_FLAMER, CM_KIT_PISTOL, CM_KIT_LONGSWORD, CM_KIT_KATANA };      /* any body that bears arms carries any weapon */
+enum { CM_PROP_RIFLE, CM_PROP_PISTOL, CM_PROP_SWORD, CM_PROP_SHIELD, CM_PROP_CASE, CM_PROP_TROLLEY, CM_PROP_CHAINGUN, CM_PROP_SIDEGUN, CM_PROP_SHOTGUN, CM_PROP_LAUNCHER, CM_PROP_FLAMER, CM_PROP_LONGSWORD, CM_PROP_KATANA, CM_PROPS };
 enum { CM_ACT_NONE, CM_ACT_RELOAD, CM_ACT_THROW, CM_ACT_PICKUP, CM_ACT_PUTDOWN, CM_ACT_PUNCH, CM_ACT_SWING, CM_ACT_BITE, CM_ACT_PINCH, CM_ACT_STING, CM_ACT_GRAB, CM_ACT_TAKE, CM_ACT_PLACE };
 enum { CM_ITEM_NONE, CM_ITEM_MUSHROOM, CM_ITEM_TEACUP, CM_ITEM_BOOK, CM_ITEM_APPLE };      /* small things taken in one hand */
 enum { CM_BODY_BIPED, CM_BODY_MECH, CM_BODY_BEAST, CM_BODY_QUAD, CM_BODY_OCTO, CM_BODY_ARTHRO, CM_BODY_SPIDER, CM_BODY_FISH, CM_BODY_WORM, CM_BODY_BLOB };
 enum { CM_PUNCH_JAB = 1, CM_PUNCH_CROSS, CM_PUNCH_HOOK };
-enum { CM_SWING_SLASH = 1, CM_SWING_CHOP, CM_SWING_THRUST, CM_SWING_BACKHAND };
+enum { CM_SWING_SLASH = 1, CM_SWING_CHOP, CM_SWING_THRUST, CM_SWING_BACKHAND, CM_SWING_RISE, CM_SWING_DRAW };      /* rise: from below, with both hands on the hilt; draw: out of the scabbard (a katana) */
+enum { CM_STANCE_ANY, CM_STANCE_MIDDLE, CM_STANCE_HIGH, CM_STANCE_BESIDE, CM_STANCE_LOW };      /* how a sword is held with both hands between blows */
 enum { CM_GAIT_STANDING, CM_GAIT_WALK, CM_GAIT_RUN, CM_GAIT_TROT, CM_GAIT_GALLOP, CM_GAIT_JUMP, CM_GAIT_DOWN, CM_GAIT_RISING, CM_GAIT_FLYING, CM_GAIT_GLIDING, CM_GAIT_HANGING, CM_GAIT_COMING_DOWN };
 
 typedef struct { double fb, hb, toe, ah, heel_lift, strike; } cm_foot;
@@ -89,7 +90,7 @@ typedef struct { double fb, hb, toe, ah, heel_lift, strike; } cm_foot;
    far it is turned to the left and where along it the other hand is; how far the chest reaches to the front, and the hips and
    an arm to the side. rest: a gun for the shoulder; then that place is where the middle of its butt is (butt: how high that is on it)
    when it is aimed, and low its height when it is not. */
-typedef struct { double front, side; struct { int on; double x, y, z, yaw, fore; int rest; double butt, low; } at[11]; } cm_bulk;
+typedef struct { double front, side; struct { int on; double x, y, z, yaw, fore; int rest; double butt, low; } at[CM_PROPS]; } cm_bulk;
 /* A point of a body's surface that stands out: what it lies on when it lies, and what is kept out of the ground. part: 0 hips,
    1 chest, 2 head (x forward, y up, z right, from the middle of the hips, of the shoulders, of the head); 3 4 upper arms, 5 6
    forearms, 7 8 hands (x along, from the shoulder, the elbow, the wrist; right before left); 9 10 thighs, 11 12 shins (x along, y
@@ -173,7 +174,7 @@ typedef struct {
      eye); how far in front of the line of the back the hollow of the right shoulder is. Without them: as the stand-in has them */
   int has_nape, has_face, has_pocket; double nape[3], face[3], pocket;
 } cm_character;
-/* The built-in thing of a kind. Copy it into place CM_PROP_... of an array of eleven, change what differs (its length, its grips, its
+/* The built-in thing of a kind. Copy it into place CM_PROP_... of an array of CM_PROPS, change what differs (its length, its grips, its
    mass), leave the others with len 0, and point ch->held at the array. */
 int cm_thing_plain(int kind, cm_held *out);
 
@@ -182,7 +183,7 @@ int cm_character_count(void);
 const cm_character *cm_character_at(int i);
 const cm_character *cm_character_find(const char *id);
 
-typedef struct { int active, air, manual, early, has_start_w, has_tz, has_z0, has_tread; double s, rate, start[3], alpha0, roll0, on, tx, ty, tz, psi0, start_w[3], t_rem, z0, tread, hold[2]; int has_from, has_off; double from[4], off[4], off_a; } cm_swing;      /* from: where the foot was when the step changed its mind; off: what that is beside the new way */
+typedef struct { int active, air, manual, early, has_start_w, has_tz, has_z0, has_tread; double s, rate, start[3], alpha0, roll0, on, tx, ty, tz, psi0, start_w[3], t_rem, z0, tread, hold[2]; int has_from, has_off; double from[4], off[4], off_a; int has_was, was_standing, has_shy; double was[2], shy[2]; } cm_swing;      /* from: where the foot was when the step changed its mind; off: what that is beside the new way */
 typedef struct { double ball[3]; cm_swing swing; double alpha; cm_spring strike; int has_join; double join, slope, fwd, drop, ref_y, roll, turn; int has_w; double w[3], hd, psi, over, behind; } cm_leg_state;
 enum { CM_JUMP_NONE, CM_JUMP_PREP, CM_JUMP_PUSH, CM_JUMP_AIR, CM_JUMP_LAND };
 typedef struct { int stage, landed, pounce, struck, bumped, fell; double t, vy, y, v0, phi, acc, vx, top; } cm_jump;
@@ -209,9 +210,9 @@ typedef struct {
   double c, th, rise, hop, turn, tc, back, got, r, dmin; int has_got, aired, item;
   /* loading round by round: how many, how many are in, into an empty gun, broken off, when the hand goes back, where it was last */
   int n, k, empty, cut, has_at; double end, at[3];
-  /* a blow: how far it is in its own time (T), a second of which takes per; whether he goes on from it, and stood when it began; and from where hips,
+  /* a blow: with what (blade: CM_PROP_...); how far it is in its own time (T), a second of which takes per; whether he goes on from it, and stood when it began; and from where hips,
      shoulders, hand, blade and shield came */
-  int go, still, has_from; double T, per, y, hy0, x0, v0, l0, foot, u0, rm[3], k0, pole[3], from_p[3], from_d[3], from_n[3];
+  int blade, go, still, has_from; double T, per, y, hy0, x0, v0, l0, foot, u0, rm[3], k0, pole[3], from_p[3], from_d[3], from_n[3];
   /* the next one may begin; how much of the cut is done (s); how long the step (on, step), how far round, up and out it is laid for its target; stopped: when, where, by what
      that gives way, and how far on the hips were; what it has gone through; and where it will land, for whoever wants to meet it */
   int open, stopped, n_through, through[16], has_due; double s, on, step, yaw, tip, far_, keep, stop_T, stop_s, stop_give, stop_x, due_at[3], due_dir[3], due_blade[3], due_t;
@@ -237,6 +238,7 @@ typedef struct {
   int putdown, guard, block;
   int punch, has_punch_target, has_track; double punch_target[3], track[3];      /* CM_PUNCH_... */
   int swing, swing_go; double swing_pace;      /* CM_SWING_...; 1: he goes on from where it took him; how fast (0, 1: as fast as people are) */
+  int stance;                                  /* CM_STANCE_...: how a sword is held with both hands between blows (0: before him, and lower when he has stood for a while) */
   int has_swing_target; double swing_target[3];      /* what a blow should go through: he steps as far as that takes (track moves it until the cut begins) */
   /* what a blade can meet on its way: it is stopped there, and CM_EV_MET tells of it. They stay yours, and have to last as long as the step. */
   const cm_rod *near_; int n_near;
@@ -296,7 +298,10 @@ typedef struct { double shoulder[3], elbow[3], hand[3]; int side; } cm_arm_pose;
 /* A thing held in the hands. For a sword 'muzzle' is its point and 'body' where the blade starts. work: how far back a fore-end that is worked
    is now (m); load: 1 while the other hand has the round it is loaded with, which lies from mag_a to mag_b. bore: of a gun with barrels of its own (cm_held), the
    one the last shot went through; cm_muzzles gives their places. */
-typedef struct { int kind, has_fore; double o[3], muzzle[3], body[3], grip[3], grip_low[3], fore[3], mag_a[3], mag_b[3], dir[3], up[3], flash, stow, work, load; int has_bore, bore; } cm_prop_pose;
+typedef struct { int kind, has_fore; double o[3], muzzle[3], body[3], grip[3], grip_low[3], fore[3], mag_a[3], mag_b[3], dir[3], up[3], flash, stow, work, load; int has_bore, bore; double meets; } cm_prop_pose;      /* meets: how far a blade is put in the way of a blow */
+/* What a blade is drawn from, at the left hip: its mouth, the way it goes, the side the blade's back is on, its end; kind: whose it is (CM_PROP_...); held: how much the
+   left hand has it, at its mouth. */
+typedef struct { int kind; double o[3], dir[3], up[3], end[3], held; } cm_sheath_pose;
 #define CM_MAX_PROPS 4
 typedef struct { double c[3], f[3], u[3], side[3], size[3]; int held; } cm_carry_pose;
 typedef struct { double c[3]; int hand, kind; } cm_item_pose;
@@ -311,6 +316,7 @@ typedef struct {
   int has_look; double look[3], hside[3];      /* where the eyes look (gaze is the way the face points); the head's own right-hand side */
   cm_arm_pose arm[2];                          /* bipeds: right, left */
   int n_props; cm_prop_pose prop[CM_MAX_PROPS];      /* (more than two only while something lies on the ground that was dropped) */
+  int has_sheath; cm_sheath_pose sheath;
   int has_carry; cm_carry_pose carry;
   int has_item; cm_item_pose item;             /* a small thing in one hand */
   double grenade[3]; int grenade_held;
@@ -393,10 +399,10 @@ typedef struct cm_state {
   int carry, act;                              /* a crate is in hand or being handled; the action in progress (CM_ACT_...) */
   /* what a blow does to hips and feet: how much he stands ready for the next (q), the turn of the hips, how fast the body goes on, where each foot belongs
      from its usual place, how far the heels are up; the rest: as it was at the last step, for the next blow to begin there */
-  struct { cm_spring q; double hy, v, f[2][2], heel[2], hy1, x1, v1, l1, f1, u1, k1, rm[3], pole[3], fought; int has_blade; double p[3], d[3], n[3]; int one; } bl;
+  struct { cm_spring q; double hy, v, f[2][2], heel[2], hy1, x1, v1, l1, f1, u1, k1, rm[3], pole[3], fought; int has_blade; double p[3], d[3], n[3]; int one; cm_spring hip, turn; int has_hold; double hold_p[3], hold_d[3], hold_n[3]; } bl;
   /* what he does to meet a blow, with the shield (a) and with the blade (b): how much of it is there, where the blow comes; not while his own arm is in the way (free); where the two are for
      it; and what blows do to them (ja, jb) */
-  struct { cm_spring a, b, free_, ja[3], jb[3]; int has_at, has_blade, has_shield, has_sword; double at[3], dir[3], blade[3], so[3], sd[3], sn[3], p[3], d[3], n[3]; } ward;
+  struct { cm_spring a, b, free_, ja[3], jb[3]; int has_at, has_blade, has_shield, has_sword; double at[3], dir[3], blade[3], so[3], sd[3], sn[3], p[3], d[3], n[3], up[3]; int hang; } ward;
   double act_crouch, act_back, act_rise, hop_want;      /* what the action in progress asks of the legs: a squat, the hips back, up on the toes, a hop */
   int has_item, item_kind, item_hand, faced;   /* a small thing in one hand; stopped against a face */
   int has_item_pos; double item_pos[3];        /* where it was in the world at the last step */
@@ -404,6 +410,7 @@ typedef struct cm_state {
   cm_action action;
   cm_carry crate;
   cm_spring aim, twist, armed, kick[2], block;
+  double draw_q;                               /* a blade: 0 at home in its scabbard, 1 in the hand, or in both */
   double flash[2], cool, ac_tw, ho_rel[2][3];
   int gun, kit, ammo[2], has_ho_rel[2], bore[2], shot[2];      /* bore: the barrel that is next, shot: the one the last shot went through */
   cm_spring jaw;
@@ -625,6 +632,8 @@ int cm_start_reload(cm_state *s, const cm_character *ch, int asked);
 int cm_muzzles(const cm_character *ch, const cm_prop_pose *w, int all, double out[8][3]);
 /* A body as a blade meets it (see cm_rod): for cm_input.near_ of whoever strikes at it. who: goes into each. Returns how many (at most CM_MAX_RODS). */
 int cm_shapes(const cm_character *ch, const cm_pose *pose, int who, cm_rod *out);
+/* How far from him a slash with that kit lands, with the arm and without the step (m; 0: it has no blade): for whoever keeps his distance. */
+double cm_reach_of(const cm_character *ch, int kit);
 /* A blow that is on its way: where the blade will be as it lands, which way it goes there and the way it points; returns in how many seconds, or 0 if there is none (any more).
    The three go into the other one's cm_input.parry_at, parry_dir and parry_blade. */
 double cm_coming(const cm_state *S, double at[3], double dir[3], double blade[3]);
@@ -667,7 +676,7 @@ __asm__(".symver exp,exp@GLIBC_2.17"); __asm__(".symver pow,pow@GLIBC_2.17"); __
 __asm__(".symver log,log@GLIBC_2.17");
 #  endif
 #endif
-#define CM_VERSION "0.44.0"
+#define CM_VERSION "0.45.0"
 #define CM_NIN 82                                  /* how many numbers the inputs are */
 #define CM_NIN2 92                                 /* with the ones that came after 0.29 (cm_input_from_numbers_n) */
 #define CM_NIN3 94                                 /* and with the ones that came with 0.31: 92 dive (metres under the surface)  93 dart */
@@ -676,8 +685,9 @@ __asm__(".symver log,log@GLIBC_2.17");
 #define CM_NIN6 102                                /* and with 0.43: 100 swing_pace  101 swing_go */
 #define CM_NIN7 120                                /* and with 0.44: 102 has_swing_target  103 swing_target[3]  106 has_parry  107 parry_at[3]  110 parry_dir[3]  113 has_parry_blade
                                                       114 parry_blade[3]  117 parry_by  118 hit_on  119 (what is near: see cm_body_near) */
+#define CM_NIN8 121                                /* and with 0.45: 120 stance (CM_STANCE_...) */
 #define CM_NTHING 26                               /* how many numbers a thing is (cm_body_thing) */
-#define CM_NEV 43                                  /* how many kinds of event there are (CM_EV_... run from 1) */
+#define CM_NEV 44                                  /* how many kinds of event there are (CM_EV_... run from 1) */
 
 /* The inputs from CM_NIN numbers, in the order the recorded runs keep them (tools/golden.js: inputLine, inputLine3):
    0 speed  1 crouch  2 steer  3 a heading is given  4 heading  5 dir  6 jump (1 a full one, 0.3 to 1 that part of one)  7 a blow  8-10 its push  11 a drift
@@ -775,10 +785,19 @@ CM_API double cm_body_coming(const void *body, double out[9]);
 CM_API void cm_body_parry(void *body, const double *coming, int by);
 /* What the push of the next step (has_hit) falls on: 1 the shield, 2 the blade, 0 the body. */
 CM_API void cm_body_hit_on(void *body, int on);
+/* How a sword is held with both hands between blows, till it is said anew: CM_STANCE_... (0: before him, and lower when he has stood for a while). */
+CM_API void cm_body_stance(void *body, int stance);
 /* What is in the hands now and where, fourteen numbers each, at most n of them: kind (CM_PROP_...), its rear end (x y z), the way it points, its up,
    how far back its fore-end is, whether the other hand has a round for it, the flash at its muzzle, how much it is put away. Returns how many. In the
    world: x forward, y up, z right. */
 CM_API int cm_body_props(const void *body, double *out, int n);
+/* What a blade is drawn from: 0 if there is none, else 1 and out = whose it is (CM_PROP_...), its mouth (x y z), the way it goes, the side the blade's back is on, its end, and how
+   much the left hand has it. */
+CM_API int cm_body_scabbard(const void *body, double out[14]);
+/* How far a blade is drawn: 0 at home, from 0.24 on it slides, from 0.7 on its point is free, 1 in the hand (or both). */
+CM_API double cm_body_drawn(const void *body);
+/* How far from him a slash with that kit lands, without the step (cm_reach_of). */
+CM_API double cm_body_reach_of(const void *body, int kit);
 /* The small thing in a hand: 0 if there is none, else 1 and out = its place (x y z), the hand (0 right, 1 left), its kind. */
 CM_API int cm_body_item(const void *body, double out[5]);
 /* A call that changes what the body is doing, by the numbers the recorded runs use: 1 dive in (swim), 2 out of the
@@ -848,7 +867,8 @@ CM_API void cm_body_bulk(void *body, const double *b);
    (ahead, up, right). As js/model.js measures them (pocket, nape, face). NULL: as the stand-in has them. */
 CM_API void cm_body_head(void *body, const double *v);
 /* How many things it has dropped that still lie there. And what happened in the last step, eleven numbers for each event, at
-   most n of them: CM_EV_..., leg (-1: none), part (CM_PART_...), kind, hard, share, over, x y z, last. Returns how many. */
+   most n of them: CM_EV_..., leg (-1: none), part (CM_PART_...), kind, hard, share, over
+   (of a pump and a scabbard: its way), x y z, last. Returns how many. */
 CM_API int cm_body_lost(const void *body);
 CM_API int cm_body_happened(const void *body, double *out, int n);
 /* The wings that are worn: 0 for none, else 1 and out = corners, numbers in the index, fingers on each wing, kind. Their

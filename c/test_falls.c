@@ -52,6 +52,7 @@ static int flatten(const cm_state *S, const cm_pose *p, const cm_wings_now *w, c
   for (k = 0; k < 2; k++) { put3(v, &n, p->arm[k].shoulder); put3(v, &n, p->arm[k].elbow); put3(v, &n, p->arm[k].hand); v[n++] = p->press[k]; }
   for (k = 0; k < 2; k++) { const cm_leg_pose *l = &p->base.leg[k]; put3(v, &n, l->hip); put3(v, &n, l->knee); put3(v, &n, l->ankle); put3(v, &n, l->ball); put3(v, &n, l->heel); put3(v, &n, l->toe); v[n++] = l->planted; }
   v[n++] = p->n_props; for (k = 0; k < p->n_props; k++) { const cm_prop_pose *q = &p->prop[k]; v[n++] = q->kind; put3(v, &n, q->o); put3(v, &n, q->muzzle); put3(v, &n, q->grip); put3(v, &n, q->up); v[n++] = q->stow; }
+  v[n++] = p->has_sheath; if (p->has_sheath) { put3(v, &n, p->sheath.o); put3(v, &n, p->sheath.dir); put3(v, &n, p->sheath.up); put3(v, &n, p->sheath.end); }
   v[n++] = w ? 2 : 0;
   if (w) for (k = 0; k < 2; k++) {
     double a = 0, b = 0;

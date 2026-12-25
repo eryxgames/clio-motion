@@ -15,7 +15,7 @@ from .kernel import G, Spring, clamp, decay, lerp, smooth, wrap_pi
 # what the built-in things weigh (kg), what they are loaded with when full (feed), and where on them that weight is (com)
 WEIGHTS = {"rifle": (3.6, 0.5, [0.40, -0.03]), "pistol": (0.8, 0.2, [0.07, -0.03]), "sword": (1.2, 0, [0.27, 0]), "shield": (4.5, 0, [0.31, 0]), "case": (6, 0, [0.21, -0.17]),
            "trolley": (14, 0, [0.30, 0.11]), "chaingun": (15, 7, [0.42, -0.06]), "sidegun": (11, 5, [0.42, -0.06]), "shotgun": (3.3, 0.4, [0.42, -0.03]),
-           "launcher": (6.4, 2.6, [0.55, 0]), "flamer": (7, 2, [0.35, -0.04])}
+           "launcher": (6.4, 2.6, [0.55, 0]), "flamer": (7, 2, [0.35, -0.04]), "longsword": (1.5, 0, [0.355, 0]), "katana": (1.13, 0, [0.41, 0])}
 
 PLAIN = {"stride": 1, "hips": 1, "turn": 1, "sway": 1, "chest": 0.5, "twist": 1, "arm": 1, "width": 1, "toes": 1, "bounce": 1, "own": 1, "out": 0, "elbow": 0, "lean": 0, "chin": 0, "fist": 0}
 MANNERS = {

@@ -20,7 +20,7 @@ namespace ClioMotion.Test
         static readonly Event[] Tally = {
             Event.Fire, Event.Reload, Event.Loaded, Event.Throw, Event.Grab, Event.Putdown, Event.Punch, Event.Strike, Event.Land, Event.Jump,
             Event.Hit, Event.Drop, Event.Bite, Event.Pounce, Event.Pinch, Event.Sting, Event.Ink, Event.Grip, Event.Top, Event.Die, Event.Mount,
-            Event.Dismount, Event.Take, Event.Place, Event.Fall, Event.Bump, Event.Impact, Event.Splash, Event.Dart, Event.Pump, Event.Met };
+            Event.Dismount, Event.Take, Event.Place, Event.Fall, Event.Bump, Event.Impact, Event.Splash, Event.Dart, Event.Pump, Event.Met, Event.Scabbard };
         static int bad;
 
         static double[] Nums(string[] w, int from, int n = -1)
@@ -135,7 +135,7 @@ namespace ClioMotion.Test
                     if (i % every != every - 1) continue;
                     var want = wants[k];
                     bool same = (int)b.Mode == (int)want[want.Length - 1];
-                    for (int t = 0; t < Tally.Length; t++) same &= tally[(int)Tally[t]] == (int)want[want.Length - 33 + t];
+                    for (int t = 0; t < Tally.Length; t++) same &= tally[(int)Tally[t]] == (int)want[want.Length - 2 - Tally.Length + t];
                     if (!same) { wrong++; first = first ?? "sample " + k + ": events or mode"; }
                     if (skel.TryGetValue(k, out var sk))
                     {
@@ -177,6 +177,7 @@ namespace ClioMotion.Test
                 if (x[20] != 0) me.StrikeAt(x[21], x[22], x[23]); else me.StrikeAhead();
                 if (x[24] == 2) { var c = new double[9]; if (him.Coming(c) > 0) seen = c; if (seen != null) me.Parry(seen); else me.StopParry(); }
                 else { seen = null; if (x[24] != 0) me.Parry(new[] { x[25], x[26], x[27], x[28], x[29], x[30], x[31] * x[32], x[31] * x[33], x[31] * x[34] }, (Ward)(int)x[35]); else me.StopParry(); }
+                if (x.Length > 38) me.HoldSword((Stance)(int)x[38]);
                 if (x[37] == 2) me.Near(him); else me.Near(x[37] != 0 ? things : null);
                 if (x[36] != 0) me.HitOn(v[8], v[9], v[10], x[36] == 1 ? Rod.Shield : x[36] == 2 ? Rod.Sword : Rod.None);
                 if (blow != null) { v = (double[])v.Clone(); v[7] = 1; Array.Copy(blow, 0, v, 8, 3); me.HitOn(blow[0], blow[1], blow[2], on); blow = null; }

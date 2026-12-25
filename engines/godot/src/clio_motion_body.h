@@ -98,6 +98,10 @@ public:
 	PackedVector3Array muzzles(int i, bool all) const;
 	void blows(double pace, bool goes_on);
 	void swing(int kind);
+	void hold_sword(int stance);
+	double drawn() const;
+	Dictionary scabbard() const;
+	double reach_of(int kit) const;
 	void strike(int kind, const Vector3 &at);
 	void near_body(const Ref<ClioMotionBody> &other, int who, const Transform3D &from);
 	void near_rods(Array rods);

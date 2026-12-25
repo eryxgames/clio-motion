@@ -13,7 +13,8 @@
 # colliders  the body's solid parts as capsule shapes on the bones (for cloth, spring bones, hits): where the
 #            engine has them against where the pose has the parts
 # falls      people pushed over from all sides: which way they go, no joint in the ground, up again; a box to trip over
-# blades     two with sword and shield: a blow is seen coming and stopped by the shield, or lands
+# blades     two with sword and shield: a blow is seen coming and stopped by the shield, or lands; a katana drawn with a cut,
+#            met by a longsword, and put away
 # flight     a person on wings: off the ground, round and down again, with his wings as a mesh
 extends Node3D
 
@@ -391,6 +392,10 @@ func scene_falls() -> void:
 
 
 # ---------------------------------------------------------------- blades
+const EV_STRIKE := 10
+const EV_SCABBARD := 43
+
+
 func scene_blades() -> void:
 	var met := [0, 0]
 	var off := [9.0, 9.0]
@@ -422,6 +427,54 @@ func scene_blades() -> void:
 			b.step(1.0 / HZ)
 	ok(met[1] == 5 and met[0] == 1 and off[0] < 0.25 and seen > 0.3 and seen < 0.8,
 			"blades: a blow is seen %.2f s before it lands; warded off it meets %d (5: the shield), and otherwise %d (1: the head), %.0f cm from where it was aimed" % [seen, met[1], met[0], off[0] * 100.0])
+	# a katana out of its scabbard with a cut, a longsword in the way of the next one, and home again
+	var k := ClioMotionBody.new()
+	var l := ClioMotionBody.new()
+	k.setup("soldier")
+	l.setup("soldier")
+	k.set_kit(14)
+	l.set_kit(13)
+	k.set_armed(false)
+	l.set_armed(true)
+	l.hold_sword(2)
+	var opposite := Transform3D(Basis(Vector3.UP, PI), Vector3(0.0, 0.0, 1.7))
+	var ways := []
+	var by := 0
+	var drawn := 0.0
+	var held := 0.0
+	var cut := false
+	for f in 800:
+		if f == 200:
+			k.set_armed(true)
+			k.swing(6)
+		if f == 420:
+			k.strike(2, Vector3(0.0, 1.62, 1.7))
+		if f == 560:
+			k.set_armed(false)
+		if f > 300 and f < 560:
+			k.near_body(l, 1, opposite)
+		else:
+			k.near_body(null)
+		k.step(1.0 / HZ)
+		if f > 300 and not l.parry(k, 0, opposite.affine_inverse()):
+			l.stop_parry()
+		var m := k.met()
+		if not m.is_empty():
+			by = m["what"]
+			l.struck(m["what"], opposite.basis.inverse() * (m["push"] as Vector3))
+		var h := k.happened()
+		for e in h.size() / 11:
+			if int(h[11 * e]) - 1 == EV_SCABBARD:
+				ways.append(int(h[11 * e + 6]))
+			if int(h[11 * e]) - 1 == EV_STRIKE and ways.size() == 2:
+				cut = true
+		drawn = maxf(drawn, k.drawn())
+		var s := k.scabbard()
+		if not s.is_empty():
+			held = maxf(held, s["held"])
+		l.step(1.0 / HZ)
+	ok(cut and by == 6 and ways == [0, 1, 2, 3] and drawn == 1.0 and k.drawn() == 0.0 and held > 0.99 and k.reach_of(13) > k.reach_of(14),
+			"blades: a katana is drawn with a cut (%s), its next blow meets %d (6: the longsword), and it goes home: %s, drawn %.2f, then %.2f" % [cut, by, ways, drawn, k.drawn()])
 
 
 # ---------------------------------------------------------------- flight

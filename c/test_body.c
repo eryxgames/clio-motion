@@ -13,7 +13,7 @@
 #define MAXW 8
 #define MAXV 900
 #define MAXLINE 20000
-#define NIN 120
+#define NIN 121
 
 typedef struct { int n; double w[MAXW][4]; int wall; double wx, wh; int water; double level; int steps; double sx, rise, deep, top; } ground;
 static double surface(double x, double z, void *user) { (void)x; (void)z; return ((const ground *)user)->level; }
@@ -60,7 +60,7 @@ static void inputs(const double *v, cm_input *in) {
   in->dive = w[73]; in->dart = w[74] != 0;
   in->has_look = w[75] != 0; memcpy(in->look, w + 76, 3 * sizeof(double)); in->low = w[79]; in->pickup_mass = w[80]; in->swing_pace = w[81]; in->swing_go = w[82] != 0;
   w += 83;
-  in->has_swing_target = w[0] != 0; c3(in->swing_target, w + 1); in->has_parry = w[4] == 1; c3(in->parry_at, w + 5); c3(in->parry_dir, w + 8); in->has_parry_blade = w[11] != 0; c3(in->parry_blade, w + 12); in->parry_by = (int)w[15]; in->hit_on = (int)w[16];
+  in->has_swing_target = w[0] != 0; c3(in->swing_target, w + 1); in->has_parry = w[4] == 1; c3(in->parry_at, w + 5); c3(in->parry_dir, w + 8); in->has_parry_blade = w[11] != 0; c3(in->parry_blade, w + 12); in->parry_by = (int)w[15]; in->hit_on = (int)w[16]; in->stance = (int)w[18];
 }
 static void put3(double *v, int *n, const double *p) { v[(*n)++] = p[0]; v[(*n)++] = p[1]; v[(*n)++] = p[2]; }
 
@@ -129,10 +129,11 @@ static int flatten(const cm_pose *P, double *v) {
   for (i = 0; i < P->n_props; i++) {
     const cm_prop_pose *w = &P->prop[i];
     put3(v, &n, w->body); if (w->has_bore) v[n++] = w->bore; put3(v, &n, w->dir); v[n++] = w->flash; if (w->has_fore) put3(v, &n, w->fore);
-    put3(v, &n, w->grip); put3(v, &n, w->grip_low); v[n++] = w->load; put3(v, &n, w->mag_a); put3(v, &n, w->mag_b); put3(v, &n, w->muzzle); put3(v, &n, w->o); v[n++] = w->stow; put3(v, &n, w->up); v[n++] = w->work;
+    put3(v, &n, w->grip); put3(v, &n, w->grip_low); v[n++] = w->load; put3(v, &n, w->mag_a); put3(v, &n, w->mag_b); if (w->meets > 0) v[n++] = w->meets; put3(v, &n, w->muzzle); put3(v, &n, w->o); v[n++] = w->stow; put3(v, &n, w->up); v[n++] = w->work;
   }
   for (i = 0; i < P->n_reins; i++) { put3(v, &n, P->reins[i][0]); put3(v, &n, P->reins[i][1]); }
   put3(v, &n, P->base.root);
+  if (P->has_sheath) { put3(v, &n, P->sheath.dir); put3(v, &n, P->sheath.end); v[n++] = P->sheath.held; put3(v, &n, P->sheath.o); put3(v, &n, P->sheath.up); }
   if ((up || hd) && !P->climbing && !(b == CM_BODY_BIPED && P->swimming)) put3(v, &n, P->side);
   if (P->swimming) v[n++] = 1;
   if (!up && b != CM_BODY_SPIDER && !P->no_tail) put3(v, &n, P->tail);
@@ -149,7 +150,7 @@ static int tally_slot(int type) {
     case CM_EV_BITE: return 12; case CM_EV_POUNCE: return 13; case CM_EV_PINCH: return 14; case CM_EV_STING: return 15; case CM_EV_INK: return 16;
     case CM_EV_GRIP: return 17; case CM_EV_TOP: return 18; case CM_EV_DIE: return 19; case CM_EV_MOUNT: return 20; case CM_EV_DISMOUNT: return 21;
     case CM_EV_TAKE: return 22; case CM_EV_PLACE: return 23; case CM_EV_FALL: return 24; case CM_EV_BUMP: return 25; case CM_EV_IMPACT: return 26;
-    case CM_EV_SPLASH: return 27; case CM_EV_DART: return 28; case CM_EV_PUMP: return 29; case CM_EV_MET: return 30;
+    case CM_EV_SPLASH: return 27; case CM_EV_DART: return 28; case CM_EV_PUMP: return 29; case CM_EV_MET: return 30; case CM_EV_SCABBARD: return 31;
   }
   return -1;
 }
@@ -173,6 +174,7 @@ static double carried(const cm_event *e) {
     case CM_EV_DROP: return e->pos[0] + e->pos[1] + e->pos[2] + e->hd;
     case CM_EV_GRIP: return e->hand;
     case CM_EV_PUMP: return e->gun + e->way + e->kind;
+    case CM_EV_SCABBARD: return e->way;
     case CM_EV_MET: return e->pos[0] + e->pos[1] + e->pos[2] + e->vel[0] + e->vel[1] + e->vel[2] + e->speed + e->hard + e->over;
     case CM_EV_TAKE: case CM_EV_PLACE: return e->pos[0] + e->pos[1] + e->pos[2] + e->hand + e->kind;
     case CM_EV_BUMP: return e->x + e->y + e->z + e->over + e->speed;
@@ -233,7 +235,7 @@ static int play(const char *path, int *samples, double *worst) {
   char krig[64];
   FILE *f = fopen(path, "r");
   char id[64], name[64];
-  int hz, steps, every, i = 0, k, n, bad = 0, shown = 0, tally[31], pend = 0;
+  int hz, steps, every, i = 0, k, n, bad = 0, shown = 0, tally[32], pend = 0;
   rungs lr;
   cm_ladder ladder;
   ground g;
@@ -241,7 +243,7 @@ static int play(const char *path, int *samples, double *worst) {
   cm_input in, min, fin;
   static cm_state Sf; static cm_pose Pf; static cm_rod things[16]; static facing fc[2]; int n_things = 0, parry[2] = { 0, 0 }, near_kind[2] = { 0, 0 }, has_pf = 0, has_p = 0;      /* 0: he, 1: the other one */
   cm_style style = CM_STYLE;
-  static cm_character own; static cm_held held[11]; static double eased[100000];
+  static cm_character own; static cm_held held[CM_PROPS]; static double eased[100000];
   int seed = 0, manner = 0, changed = 0; double much = 1;
   long next_step = -1;
   double pending[NIN] = { 0 }, evsum = 0;
@@ -334,7 +336,7 @@ static int play(const char *path, int *samples, double *worst) {
       if (line[0] != 'p') { fclose(f); return -1; }
       nw = numbers(line + 1, v, MAXV) - 1;
       ng = flatten(&P, got);
-      for (k = 0; k < 31; k++) got[ng++] = tally[k];
+      for (k = 0; k < 32; k++) got[ng++] = tally[k];
       got[ng++] = evsum; got[ng++] = S.mode;
       (*samples)++;
       if (ng != nw || ng != (int)v[0]) { bad++; if (!shown++) printf("%s: sample at step %d has %d values, expected %d\n", id, i + 1, ng, nw); }

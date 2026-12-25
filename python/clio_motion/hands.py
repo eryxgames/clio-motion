@@ -104,8 +104,9 @@ def holds(pose, on_ledge=False):
             near(w.get("grip"), 0.05, "hook", fw)
         elif kd == "trolley":
             near(w.get("grip"), 0.05, "hook", inward)
-        elif kd == "sword":
-            near(w.get("grip"), 0.05, "grip", w["dir"])
+        elif kd in ("sword", "longsword", "katana"):
+            near(w.get("grip"), 0.05, "grip", w["dir"], 0)
+            near(w.get("fore"), 0.04, "grip", w["dir"], 1)
         elif kd == "shield":
             near(w.get("grip"), 0.05, "grip", w["up"])
         elif kd == "pistol" and w.get("fore"):               # one pistol in both hands: the left one round the right
@@ -119,6 +120,9 @@ def holds(pose, on_ledge=False):
             near(along(w, arms[1]["hand"]) if w.get("fore") else None, 0.04, "pump" if kd == "shotgun" else "cradle", outward)
             if w.get("load", 0) > 0:
                 near(w["magB"], 0.05, "pinch", w["up"], 1)
+    sc = pose.get("sheath")                                  # the other hand at a scabbard, just behind its mouth, the thumb up to the guard
+    if sc and sc["held"] > 0:
+        near([sc["o"][k] + 0.03 * sc["dir"][k] for k in range(3)], 0.05, "grip", [-x for x in sc["dir"]], 1)
     c = pose.get("carry")
     if c and c.get("held") is not False and c.get("size"):
         for k in (0, 1):

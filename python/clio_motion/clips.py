@@ -20,7 +20,7 @@ from __future__ import annotations
 
 import math
 
-from .blades import SWINGS
+from .blades import BLADES
 from .body import KITS, PUNCH
 from .ground import DIR_KEYS, STYLE, create_state
 from .kernel import G, idle_period, wrap_pi
@@ -57,14 +57,14 @@ def _base(ch):
     if ch.get("beast"):
         return ["idle", "walk", "run", "gallop", "sneak", "jump", "attack", "pounce", "hit", "turn", "die"]
     if ch["kind"] == "biped":
-        return ["idle", "walk", "run", "sneak", "jump", "attack", "reload", "chop", "backhand", "thrust", "block", "throw", "pickup", "carry", "putdown", "guard", "jab",
+        return ["idle", "walk", "run", "sneak", "jump", "attack", "reload", "chop", "backhand", "thrust", "rise", "block", "draw", "drawcut", "sheathe", "throw", "pickup", "carry", "putdown", "guard", "jab",
                 "cross", "hook", "hit", "turn", "climb", "hang", "climbup", "die"]
     return ["idle", "walk", "run", "sneak", "jump", "attack", "hit", "turn", "die"]
 
 
 def names(ch):
     """The clips a character can be asked for.  A few are still refused by ``record`` (None): gallop for one that
-    does not gallop, the sword's swings without the sword, reload with it."""
+    does not gallop, a blade's blows without one, reload with it."""
     if legless(ch):       # swimming or crawling slowly and fast, the bite, turning about, dying (a blob hops; a worm has one pace and no bite)
         if ch.get("blob"):
             return ["idle", "walk", "run", "jump", "attack", "turn", "die"]
@@ -97,7 +97,7 @@ def _flat(x, z):
 def record(ch, name, frames=8, fps=None, kit=None, style=None, armed=True, impulse=None, hit_impulse=None, dt=DT, seed=0, manner=None, much=1.0):
     """One clip: ``{"name", "frames", "duration", "loop", "speed", "travel", "rise", "ladder"}``, or None if the
     character has none of that name.  frames: how many poses a looping clip is cut into; fps: poses a second for a
-    clip played once (12; the punches 24).  kit: a soldier's weapons ("rifle", "pistols", "sword").  impulse: the
+    clip played once (12; the punches 24).  kit: a soldier's weapons ("rifle", "pistols", "sword", "longsword", "katana").  impulse: the
     blow that floors the body in "die" (in the world: the body faces +x), hit_impulse the one that staggers it in
     "hit".  dt: the step the core is run at (1/120 s, which is what the reference records at and what is checked;
     1/60 halves the work).  seed: one person's own ways of moving, the same in every stride (style["life"], which makes
@@ -184,7 +184,7 @@ def record(ch, name, frames=8, fps=None, kit=None, style=None, armed=True, impul
         run(1)
 
     def blow_time(kind):                                   # from its beginning till he stands as before
-        w = SWINGS[kind]
+        w = BLADES[S.kit]["cuts"][kind]
         return math.floor(20 * (w["wind"] + w["cut"] + w["back"]) * math.sqrt(ch["L"] / 0.92) + 0.5) / 20
 
     def once(key, value):
@@ -247,7 +247,7 @@ def record(ch, name, frames=8, fps=None, kit=None, style=None, armed=True, impul
             once("sting", {})
         elif ch.get("octo"):                               # an octopus's is an arm shot out to grab
             once("grab", {})
-        elif S.kit == "sword":
+        elif S.kit in BLADES:
             once("swing", {"kind": "slash"})
         elif KITS.get(S.kit, {}).get("spin") or KITS.get(S.kit, {}).get("stream"):      # the trigger is held: a chaingun's barrels come up, a launcher is steadied, a flamethrower streams
             inp["fire"] = True
@@ -255,12 +255,13 @@ def record(ch, name, frames=8, fps=None, kit=None, style=None, armed=True, impul
             inp["fire"] = True
             stp(DT)
             inp["fire"] = False
-        dur = blow_time("slash") if S.kit == "sword" else 1.0 if inp.get("fire") else 0.5
+        dur = blow_time("slash") if S.kit in BLADES else 1.0 if inp.get("fire") else 0.5
         out, loop = timed(dur, fps or 12), False
         inp["fire"] = False
-    elif name in ("chop", "backhand", "thrust", "block"):
-        # only with sword and shield: the other three blows, and the shield brought up and held
-        if S.kit != "sword":
+    elif name in ("chop", "backhand", "thrust", "rise", "block"):
+        # only with a blade: the other blows (from below with both hands on the hilt), and the shield brought up and held
+        BL = BLADES.get(S.kit)
+        if not BL or (BL["two"] if name == "block" else name not in BL["cuts"]):
             return None
         run(2)
         if name == "block":
@@ -270,6 +271,22 @@ def record(ch, name, frames=8, fps=None, kit=None, style=None, armed=True, impul
             once("swing", {"kind": name})
             dur = blow_time(name)
             out, loop = timed(dur, fps or 12), False
+    elif name in ("draw", "drawcut", "sheathe"):
+        # a blade out of its scabbard, that with a cut at once, and back into it
+        BL = BLADES.get(S.kit)
+        if not BL or (name == "drawcut" and "draw" not in BL["cuts"]):
+            return None
+        if name == "sheathe":
+            run(2)
+            inp["armed"] = False
+        else:
+            inp["armed"] = False
+            run(4)
+            inp["armed"] = True
+            if name == "drawcut":
+                once("swing", {"kind": "draw"})
+        out = until_done(lambda: not S.act and S.draw_q == (1 if inp["armed"] else 0), 2)
+        dur, loop = len(out) / (fps or 12), False
     elif name == "fly" or (name == "hover" and ch.get("fly")):
         # in the air: one wingbeat at cruising speed, or (for those that can) one hanging in place
         if not ch.get("fly"):

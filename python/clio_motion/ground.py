@@ -30,7 +30,7 @@ STYLE = {"bounce": 1.0, "stride": 1.0, "arm": 1.0, "lean": 1.0, "step": 1.0, "sn
 
 class Swing:
     """A foot in the air on its way to its next place."""
-    __slots__ = ("air", "s", "manual", "rate", "start", "alpha0", "tx", "ty", "tz", "psi0", "early", "start_w", "t_rem", "z0", "roll0", "on", "tread", "hold", "from_", "off", "off_a")
+    __slots__ = ("air", "s", "manual", "rate", "start", "alpha0", "tx", "ty", "tz", "psi0", "early", "start_w", "t_rem", "z0", "roll0", "on", "tread", "hold", "from_", "off", "off_a", "was", "shy")
 
     def __init__(self, start, alpha0, manual=False, rate=0.0, psi0=0.0, air=False, early=False, tx=None, ty=None, tz=None, roll0=0.0, on=0.0):
         self.roll0 = roll0
@@ -50,6 +50,7 @@ class Swing:
         self.psi0 = psi0
         self.from_ = self.off = None                        # where the foot was when the step changed its mind; what that is beside the new way
         self.off_a = 0.0
+        self.was = self.shy = None                          # (a step meant for standing, when he sets off in the middle of it)
         self.early = early
         self.start_w = None
         self.t_rem = 0.0
@@ -184,6 +185,7 @@ class State:
         self.aim = Spring()
         self.twist = Spring()
         self.armed = Spring(1.0)
+        self.draw_q = 1.0                                   # how far a blade is drawn (blades.py)
         self.kick = [Spring(), Spring()]
         self.flash = [0.0, 0.0]
         self.cool = 0.0
@@ -851,6 +853,15 @@ def step_ground(S, ch, inp, st, terrain_w, dt, upper=None):
                 sgz = 1 if ld["side"] > 0 else -1
                 rz += sgz * max(0, zmin + abs(lead * dz) - abs(rr[1]))
                 rz = max(rz, zmin) if sgz > 0 else min(rz, -zmin)
+            if human and sw.manual:                         # he sets off in the middle of a step that was meant for standing: its place goes over to the new one, and does not leap there
+                if sw.was and sw.was[2] and not standing:
+                    sw.shy = [sw.was[0] - rx, sw.was[1] - rz]
+                if sw.shy:
+                    rx += sw.shy[0]
+                    rz += sw.shy[1]
+                    fade = math.exp(-6 / Tn0 * dt)
+                    sw.shy = [sw.shy[0] * fade, sw.shy[1] * fade]
+                sw.was = (rx, rz, standing)
             tx = S.x + fwd * (dx * ch2 - dz * sh2) + rx * ca - rz * sa
             tz = fwd * (dx * sh2 + dz * ch2) + rx * sa + rz * ca
             if standing and mvs > 1e-4:                     # drifting: step to where the body is going

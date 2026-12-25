@@ -246,6 +246,16 @@ namespace ClioMotion
         // ---- two who fight (their objects anywhere in the scene, upright)
         /// <summary>A blow with the blade at a point of the scene.</summary>
         public void Strike(int kind, Vector3 at) { Vector3 p = transform.InverseTransformPoint(at); Body.StrikeAt(p.z, p.y, p.x); Body.Swing(kind); }
+        public void Strike(Blow kind, Vector3 at) { Strike((int)kind, at); }
+        /// <summary>What his blade is drawn from, in the scene: its mouth, its end, the side the blade's back is on, how much the left hand has it. False: there is none.
+        /// (A model on the rig has it as the bone Scabbard.)</summary>
+        public bool Scabbard(out Vector3 mouth, out Vector3 end, out Vector3 back, out float held)
+        {
+            var v = new double[14]; bool any = Body.Scabbard(v);
+            mouth = transform.TransformPoint(FromLibrary(v[1], v[2], v[3])); end = transform.TransformPoint(FromLibrary(v[10], v[11], v[12]));
+            back = transform.TransformDirection(FromLibrary(v[7], v[8], v[9])); held = (float)v[13];
+            return any;
+        }
         /// <summary>His blade can meet the other one: call it before every step (LateUpdate steps him). null: nobody.</summary>
         public void CanMeet(ClioMotionBody other, int who = 1)
         {

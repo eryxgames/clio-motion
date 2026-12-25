@@ -233,7 +233,7 @@ int main(void) {
     int i, r, k, n, ok = 1;
     v[24] = 1; v[25] = 1;
     for (r = 0; r < 2; r++) {
-      cm_body_init(p, "soldier", NULL); v[0] = 5; if (r) { cm_body_weight(p, 1, 70, 25, 12); check(cm_body_thing_now(p, 0, w) == 1 && w[18] == 3.6, "a thing's numbers can be read", "things"); w[18] = 14; check(cm_body_thing(p, 0, w) == 1 && cm_body_thing(p, 11, w) == 0, "and changed", "things"); }
+      cm_body_init(p, "soldier", NULL); v[0] = 5; if (r) { cm_body_weight(p, 1, 70, 25, 12); check(cm_body_thing_now(p, 0, w) == 1 && w[18] == 3.6, "a thing's numbers can be read", "things"); w[18] = 14; check(cm_body_thing(p, 0, w) == 1 && cm_body_thing(p, CM_PROPS, w) == 0, "and changed", "things"); }
       for (i = 0; i < 300; i++) cm_body_step(p, i ? NULL : v, 1.0 / 60);
       cm_body_state(p, st); sp[r] = st[3];
     }
@@ -254,7 +254,7 @@ int main(void) {
       int ev[CM_NEV], loaded = 0, pumps = 0;
       cm_body_init(p, "soldier", NULL); memset(v, 0, sizeof v); v[24] = 1; v[25] = 9; v[19] = 3; v[20] = 20; v[21] = 1.4;
       for (r = 0; r < 2; r++) {
-        if (r) { four[0] = NAN; four[2] = NAN; check(cm_body_thing_hold(p, 8, four) == 1 && cm_body_thing_hold(p, 11, four) == 0, "a gun's sights", "hold"); cm_body_bulk(p, thick); cm_body_head(p, head); }
+        if (r) { four[0] = NAN; four[2] = NAN; check(cm_body_thing_hold(p, 8, four) == 1 && cm_body_thing_hold(p, CM_PROPS, four) == 0, "a gun's sights", "hold"); cm_body_bulk(p, thick); cm_body_head(p, head); }
         for (i = 0; i < 300; i++) cm_body_step(p, i ? NULL : v, 1.0 / 60);
         n = cm_body_props(p, q, 4); check(n == 1 && q[0] == 8 && fabs(q[4]) > 0.99 && q[13] < 1e-3, "what is in his hands", "props"); if (r) y1 = q[2]; else y0 = q[2];
       }
@@ -298,6 +298,24 @@ int main(void) {
         cm_body_near(p, 0, NULL); free(o);
       }
       check(pumps >= 14 && fabs(most - 0.105) < 0.003, "the fore-end is worked", "pump"); check(loaded >= 7 && held > 60, "loaded round by round, two a second", "load");
+    }
+    /* a sword held with both hands: drawn from its scabbard, with a cut or without one; the hands on its hilt; how it is held */
+    for (r = 0; r < 2; r++) {
+      double q[14 * 4], h[14], g[3], hand[2][3] = { { 0 } }, high[2] = { 0, 0 }, line = 0, a, d; int ev[CM_NEV], kit = r ? CM_KIT_KATANA : CM_KIT_LONGSWORD, told = 0, cuts = 0, hj[2] = { -1, -1 }; cm_held D;
+      cm_thing_plain(r ? CM_PROP_KATANA : CM_PROP_LONGSWORD, &D);
+      cm_body_init(p, "soldier", NULL); memset(v, 0, sizeof v); v[25] = kit; for (i = 0; i < 300; i++) cm_body_step(p, v, 1.0 / 60);
+      check(cm_body_drawn(p) == 0 && cm_body_scabbard(p, h) == 1 && cm_body_props(p, q, 4) == 1 && q[0] == h[0] && q[13] > 0.99, "a sword at home in its scabbard", "scabbard");
+      cm_body_events_n(p, ev, CM_NEV); v[24] = 1; v[54] = r ? CM_SWING_DRAW : 0;
+      for (i = 0; i < 150; i++) {
+        cm_body_step(p, v, 1.0 / 60); v[54] = 0; cm_body_scabbard(p, h); cm_body_props(p, q, 4);
+        if (cm_body_drawn(p) < 0.7) { for (a = 0, k = 0; k < 3; k++) a += (h[1 + k] - q[1 + k]) * q[4 + k]; for (d = 0, k = 0; k < 3; k++) d += pow(h[1 + k] - q[1 + k] - a * q[4 + k], 2); line = fmax(line, sqrt(d)); }
+      }
+      cm_body_events_n(p, ev, CM_NEV); told = ev[CM_EV_SCABBARD - 1]; cuts = ev[CM_EV_STRIKE - 1]; n = cm_body_joints(p, j); for (k = 0; k < n; k++) for (i = 0; i < 2; i++) if (!strcmp(cm_body_joint_name(p, k), i ? "Hand_L" : "Hand_R")) hj[i] = k;
+      check(told == 2 && cuts == r && cm_body_drawn(p) == 1 && line < 0.004, r ? "a katana is drawn with a cut" : "a longsword is drawn", "scabbard");
+      for (i = 0; i < 2; i++) if (hj[i] >= 0) memcpy(hand[i], j + 12 * hj[i], sizeof hand[i]);
+      for (i = 0; i < 2; i++) { for (k = 0; k < 3; k++) g[k] = q[1 + k] + q[4 + k] * (i ? D.fore[0] : D.grip[0]) - hand[i][k]; check(hj[i] >= 0 && sqrt(g[0] * g[0] + g[1] * g[1] + g[2] * g[2]) < 0.02, "both hands are on the hilt", i ? "left" : "right"); }
+      for (k = 0; k < 2; k++) { cm_body_stance(p, k ? CM_STANCE_HIGH : CM_STANCE_LOW); for (i = 0; i < 90; i++) cm_body_step(p, v, 1.0 / 60); cm_body_props(p, q, 4); high[k] = q[5]; } check(high[1] > high[0] + 0.8, "held high and low", "stance");
+      check(cm_body_reach_of(p, kit) > 0.9 && cm_body_reach_of(p, CM_KIT_RIFLE) == 0, "how far it reaches", "reach");
     }
     free(p);
   }

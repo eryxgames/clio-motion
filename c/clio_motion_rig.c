@@ -24,7 +24,8 @@ const cm_rig *cm_rig_for(const cm_character *ch, const cm_pose *pose) {
     for (i = 0; i < pose->n_props; i++) if (pose->prop[i].kind == CM_PROP_PISTOL && kit != CM_KIT_SWORD) kit = pose->n_props > 1 ? CM_KIT_PISTOLS : CM_KIT_PISTOL; else if (pose->prop[i].kind == CM_PROP_SWORD) kit = CM_KIT_SWORD;
       else if (pose->prop[i].kind == CM_PROP_CASE) kit = CM_KIT_CASE; else if (pose->prop[i].kind == CM_PROP_TROLLEY) kit = CM_KIT_TROLLEY;
     for (i = 0; i < pose->n_props; i++) if (pose->prop[i].kind == CM_PROP_SIDEGUN) kit = CM_KIT_CHAINGUNS; else if (pose->prop[i].kind == CM_PROP_CHAINGUN) kit = CM_KIT_CHAINGUN;
-      else if (pose->prop[i].kind == CM_PROP_SHOTGUN) kit = CM_KIT_SHOTGUN; else if (pose->prop[i].kind == CM_PROP_LAUNCHER) kit = CM_KIT_RPG; else if (pose->prop[i].kind == CM_PROP_FLAMER) kit = CM_KIT_FLAMER;
+      else if (pose->prop[i].kind == CM_PROP_SHOTGUN) kit = CM_KIT_SHOTGUN; else if (pose->prop[i].kind == CM_PROP_LAUNCHER) kit = CM_KIT_RPG; else if (pose->prop[i].kind == CM_PROP_LONGSWORD) kit = CM_KIT_LONGSWORD; else if (pose->prop[i].kind == CM_PROP_KATANA) kit = CM_KIT_KATANA;
+      else if (pose->prop[i].kind == CM_PROP_FLAMER) kit = CM_KIT_FLAMER;
   }
   for (i = 0; i < cm_rig_count(); i++) { const cm_rig *r = cm_rig_at(i); if (!strcmp(r->id, ch->id) && r->kit == kit) return r; }
   return 0;
@@ -82,12 +83,13 @@ static void declare(const cm_character *c, const cm_pose *p, const cm_rig *rig, 
       if (p->has_ways) { add_dir(D, root, p->hu, u3); add(D, pa, pb, arm_left); add_dir(D, mid, p->cu, rtu); }
       else { add(D, root, p->chest, u3); add(D, pa, pb, 0); add(D, mid, p->chest, rtu); }
       { const double *hs = p->has_look ? p->hside : rtu; cross3(hs, p->gaze, t); add_dir(D, p->head, t, hs); }      /* the head has its own right-hand side: it does not go round with the shoulders */
+      if (p->has_sheath) { double sv[3]; cross3(p->sheath.dir, p->sheath.up, sv); add(D, p->sheath.o, p->sheath.end, sv); }      /* what a blade is drawn from */
       for (k = 0; k < p->n_props; k++) {
         const cm_prop_pose *w = &p->prop[k];
         double sv[3];
         cross3(w->dir, w->up, sv);
         add(D, w->o, w->muzzle, sv);
-        if (w->kind != CM_PROP_SWORD && w->kind != CM_PROP_SHIELD && w->kind != CM_PROP_CASE && w->kind != CM_PROP_TROLLEY) add(D, w->mag_a, w->mag_b, sv);      /* a firearm's magazine */
+        if (w->kind != CM_PROP_SWORD && w->kind != CM_PROP_SHIELD && w->kind != CM_PROP_CASE && w->kind != CM_PROP_TROLLEY && w->kind != CM_PROP_LONGSWORD && w->kind != CM_PROP_KATANA) add(D, w->mag_a, w->mag_b, sv);      /* a firearm's magazine */
         if (w->kind == CM_PROP_SHOTGUN) {      /* the fore-end goes back and forward by itself */
           double fa[3], fb[3];
           int j;
@@ -212,7 +214,7 @@ int cm_skeleton_step(const cm_character *ch, const cm_pose *pose, cm_skeleton *s
     int st = w->stow > 0.5;
     sk->held[k].on = 1;
     if (w->kind == CM_PROP_PISTOL || w->kind == CM_PROP_SIDEGUN) { sk->held[k].layer = k == 0 ? (st ? 2.1 : 3.1) : (st ? -2.1 : -2.9); sk->held[k].shade = k == 0 ? 3 : 1; }
-    else if (w->kind == CM_PROP_SWORD) { sk->held[k].layer = st ? -2.3 : 3.1; sk->held[k].shade = 3; }
+    else if (w->kind == CM_PROP_SWORD || w->kind == CM_PROP_LONGSWORD || w->kind == CM_PROP_KATANA) { sk->held[k].layer = st ? -2.3 : 3.1; sk->held[k].shade = 3; }
     else if (w->kind == CM_PROP_SHIELD) { sk->held[k].layer = st ? -0.6 : -2.6; sk->held[k].shade = 1; }
     else if (w->kind == CM_PROP_CASE) { sk->held[k].layer = 2.6; sk->held[k].shade = 3; }
     else if (w->kind == CM_PROP_TROLLEY) { sk->held[k].layer = -2.4; sk->held[k].shade = 1; }

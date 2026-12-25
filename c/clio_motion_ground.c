@@ -155,7 +155,7 @@ void cm_state_init(cm_state *s, const cm_character *ch, cm_terrain_fn terrain, v
   s->flinch_dir = -1;
   s->tv[0] = 1;
   s->legs = ch->legs;
-  s->armed.x = 1; s->ward.free_.x = 1;
+  s->armed.x = 1; s->draw_q = 1; s->ward.free_.x = 1;
   s->stride_k = 1; s->tread.many = 1; s->manner = CM_PLAIN;
   cm_set_minds(s, 0);
   cm_set_seed(s, 0);
@@ -611,6 +611,11 @@ void cm_ground_core(cm_state *S, const cm_character *ch, const cm_input *inp, co
         double zmin = 0.5 * foot_clear(ch), sgz = ld->side > 0 ? 1 : -1;
         rz += sgz * fmax(0, zmin + fabs(lead * dz) - fabs(rr[1]));
         rz = sgz > 0 ? fmax(rz, zmin) : fmin(rz, -zmin);
+      }
+      if (ch->human && sw->manual) {      /* he sets off in the middle of a step that was meant for standing: its place goes over to the new one, and does not leap there */
+        if (sw->has_was && sw->was_standing && !standing) { sw->has_shy = 1; sw->shy[0] = sw->was[0] - rx; sw->shy[1] = sw->was[1] - rz; }
+        if (sw->has_shy) { double fade = exp(-6 / Tn0 * dt); rx += sw->shy[0]; rz += sw->shy[1]; sw->shy[0] *= fade; sw->shy[1] *= fade; }
+        sw->has_was = 1; sw->was[0] = rx; sw->was[1] = rz; sw->was_standing = standing;
       }
       tx = S->x + fwd * (dx * ch2 - dz * sh2) + rx * ca - rz * sa; tz = fwd * (dx * sh2 + dz * ch2) + rx * sa + rz * ca;
       if (standing && mvs > 1e-4) { double ahead = t_rem + 0.09 * gp.Tn; tx += mvl[0] * ahead; tz += mvl[1] * ahead; }   /* drifting: step to where the body is going */

@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import math
 
-from .kernel import clamp
+from .kernel import clamp, smooth
 
 SNAP = {"fire": 0.85, "hit": 0.6, "knock": 0.6, "thud": 0.5, "die": 0.6, "strike": 0.5, "punch": 0.5, "trip": 0.3, "slip": 0.3, "impact": 0.4, "jump": 0.3}
 DIRS = frozenset(("gaze", "look", "hside", "u", "f", "dir", "axis", "up", "side", "t1", "t2", "hu", "cu", "across"))
@@ -227,6 +227,24 @@ def soften(S, ch, dt, k, ev0=0):
             cs = _mul(cs, -1)
         o["carry"] = dict(c, c=cc, f=cf, u=cu, side=cs)
         held.append((None, c, mover(c["c"], c["f"], c["u"], c["side"], cc, cf, cu, cs)))
+    # a scabbard goes with the hips; as long as the blade's point is in it, with the blade, and so does the hand that holds it
+    sc = P.get("sheath")
+    if sc:
+        so, sd, su, a0 = _add(sc["o"], _sub(o["root"], P["root"])), sc["dir"], sc["up"], 0
+        if P.get("props"):
+            y = _sub(P["props"][0]["muzzle"], sc["o"])
+            a0 = _dot(y, sd)
+            a0 = smooth(0, 0.15, a0) * (1 - smooth(0.03, 0.08, _len(_sub(y, _mul(sd, a0)))))
+        if a0 > 0:
+            move = held[0][2]
+            m = move(sc["o"])
+            so = _add(_mul(so, 1 - a0), _mul(m, a0))
+            sd = _unit(_add(_mul(sd, 1 - a0), _mul(_sub(move(_add(sc["o"], sc["dir"])), m), a0)))
+            su = _add(_mul(su, 1 - a0), _mul(_sub(move(_add(sc["o"], sc["up"])), m), a0))
+        su = _unit(_sub(su, _mul(sd, _dot(su, sd))))
+        o["sheath"] = dict(sc, o=so, dir=sd, up=su, end=_add(so, _mul(sd, _len(_sub(sc["end"], sc["o"])))))
+        if sc["held"] > 0:
+            held.append((None, None, mover(sc["o"], sc["dir"], sc["up"], _cross(sc["dir"], sc["up"]), so, sd, su, _cross(sd, su))))
     shift = [None, None]
     if P.get("arms"):
         arms = []
@@ -235,7 +253,9 @@ def soften(S, ch, dt, k, ev0=0):
             r["shoulder"], r["elbow"] = pt("sh" + str(i), a["shoulder"], 0.08), pt("el" + str(i), a["elbow"], 0.12)
             h, on, best = pt("ha" + str(i), a["hand"], 0.12), 0.0, None
             for p, box, move in held:
-                if box:
+                if not p and not box:                        # (the scabbard, just behind its mouth)
+                    d = _len(_sub(a["hand"], _add(sc["o"], _mul(sc["dir"], 0.03)))) if i else 1e9
+                elif box:
                     y, z = _sub(a["hand"], box["c"]), box["size"]
                     d = abs(abs(_dot(y, box["side"])) - z["w"] / 2) + max(0, abs(_dot(y, box["f"])) - z["d"] / 2) + max(0, abs(_dot(y, box["u"])) - z["h"] / 2)
                 else:

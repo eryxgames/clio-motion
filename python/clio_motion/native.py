@@ -35,7 +35,7 @@ except ImportError:                     # pragma: no cover
 HERE = os.path.dirname(os.path.abspath(__file__))
 NAMES = {"win32": "clio_motion.dll", "darwin": "libclio_motion.dylib"}
 DIRS = []                               # more folders to look in (a program that fetches the library adds its own)
-NIN, NEV = 82, 43
+NIN, NEV = 82, 44
 _MANNER = {None: 0, "": 0, "man": 1, "woman": 2, "trained man": 3, "trained woman": 4}
 # where a thing's numbers lie among the twenty-six of cm_body_thing, and how many each has
 _THING = {"len": (0, 1), "body": (1, 1), "grip": (2, 2), "gripLow": (4, 2), "fore": (7, 2), "magA": (9, 2), "magB": (11, 2), "kick": (13, 1), "rise": (14, 1), "rounds": (15, 1), "reload": (16, 1),
@@ -43,7 +43,7 @@ _THING = {"len": (0, 1), "body": (1, 1), "grip": (2, 2), "gripLow": (4, 2), "for
 _HOLD = ("butt", "eye", "near", "each")      # and what a gun for the shoulder needs besides (cm_body_thing_hold)
 EVENTS = ("hit", "jump", "land", "fire", "reload", "loaded", "throw", "grab", "putdown", "punch", "strike", "drop", "bite",
           "pounce", "pinch", "sting", "ink", "grip", "top", "die", "mount", "dismount", "take", "place", "fall", "bump", "impact", "splash", "dart",
-          "knock", "thud", "rise", "set", "up", "fetched", "trip", "slip", "beat", "alight", "fold", "unfold", "pump", "met")
+          "knock", "thud", "rise", "set", "up", "fetched", "trip", "slip", "beat", "alight", "fold", "unfold", "pump", "met", "scabbard")
 RODS = ("", "head", "trunk", "arm", "leg", "shield", "sword", "thing")      # what a blade can meet
 ITEMS = {"mushroom": 1, "teacup": 2, "book": 3, "apple": 4}
 MODES = ("ground", "ladder", "ragdoll", "swim", "fly", "ledge", "ride", "fall", "rise", "soar")
@@ -54,9 +54,10 @@ _WAY = {None: 0, "": 0, "sit": 1, "knees": 2}
 WINGS = {None: 0, "bat": 1, "dragon": 2, "feathers": 3}
 CALLS = {"enter_swim": 1, "leave_swim": 2, "enter_fly": 3, "leave_fly": 4, "enter_ladder": 5, "leave_ladder": 6, "grab_ledge": 7,
          "place": 8, "stand": 9, "dismount": 11, "take_off": 23, "land": 24}
-_KIT = {"rifle": 1, "pistols": 2, "sword": 3, "hands": 4, "case": 5, "trolley": 6, "chaingun": 7, "chainguns": 8, "shotgun": 9, "rpg": 10, "flamer": 11, "pistol": 12}
+_KIT = {"rifle": 1, "pistols": 2, "sword": 3, "hands": 4, "case": 5, "trolley": 6, "chaingun": 7, "chainguns": 8, "shotgun": 9, "rpg": 10, "flamer": 11, "pistol": 12, "longsword": 13, "katana": 14}
 _PUNCH = {"jab": 1, "cross": 2, "hook": 3}
-_SWING = {"slash": 1, "chop": 2, "thrust": 3, "backhand": 4}
+_SWING = {"slash": 1, "chop": 2, "thrust": 3, "backhand": 4, "rise": 5, "draw": 6}
+_STANCE = {None: 0, "": 0, "middle": 1, "high": 2, "beside": 3, "low": 4}
 
 _lib = None                             # the loaded library; False when there is none, or it is off
 _why = "not looked for yet"
@@ -99,6 +100,7 @@ def _declare(lib):
             ("cm_body_thing_bores", c.c_int, [P, c.c_int, c.c_int, D, c.c_int]), ("cm_body_muzzles", c.c_int, [P, c.c_int, c.c_int, D]), ("cm_body_blows", None, [P, c.c_double, c.c_int]),
             ("cm_body_strike_at", None, [P, D]), ("cm_body_near", None, [P, c.c_int, D]), ("cm_body_near_body", None, [P, P, c.c_int]), ("cm_body_shapes", c.c_int, [P, c.c_int, D, c.c_int]),
             ("cm_body_met", c.c_int, [P, D]), ("cm_body_coming", c.c_double, [P, D]), ("cm_body_parry", None, [P, D, c.c_int]), ("cm_body_hit_on", None, [P, c.c_int]),
+            ("cm_body_stance", None, [P, c.c_int]), ("cm_body_scabbard", c.c_int, [P, D]), ("cm_body_drawn", c.c_double, [P]), ("cm_body_reach_of", c.c_double, [P, c.c_int]),
             ("cm_body_item", c.c_int, [P, D]),
             ("cm_body_rig", c.c_char_p, [P]), ("cm_body_joints", c.c_int, [P, D]), ("cm_body_moves", c.c_int, [P, D]),
             ("cm_body_joint_name", c.c_char_p, [P, c.c_int]), ("cm_body_joint_parent", c.c_int, [P, c.c_int]),
@@ -198,7 +200,8 @@ def status():
     return _why
 
 
-_KIT_SINCE = {"hands": (0, 26), "case": (0, 26), "trolley": (0, 26), "chaingun": (0, 28), "chainguns": (0, 28), "shotgun": (0, 29), "rpg": (0, 29), "flamer": (0, 29), "pistol": (0, 41)}
+_KIT_SINCE = {"hands": (0, 26), "case": (0, 26), "trolley": (0, 26), "chaingun": (0, 28), "chainguns": (0, 28), "shotgun": (0, 29), "rpg": (0, 29), "flamer": (0, 29), "pistol": (0, 41),
+              "longsword": (0, 45), "katana": (0, 45)}
 
 
 def has_kit(kit):
@@ -392,7 +395,7 @@ class Body:
             if isinstance(sw, dict):
                 self.blows(sw.get("pace") or 1.0, sw.get("go"))
                 self.strike_at(sw.get("target"))
-            for key, does in (("near", self.near), ("parry", self.parry)):      # (these hold for as long as they are given)
+            for key, does in (("near", self.near), ("parry", self.parry), ("stance", self.stance)):      # (these hold for as long as they are given)
                 if inp.get(key):
                     does(inp[key])
                     self._said.add(key)
@@ -528,6 +531,24 @@ class Body:
         """What the push of the next step falls on: ``shield``, ``sword``, or the body."""
         self.lib.cm_body_hit_on(self.ptr, {"shield": 1, "sword": 2}.get(what, 0))
 
+    def stance(self, name=None):
+        """How a sword is held with both hands between blows, until this is said anew: ``middle``, ``high``, ``beside``, ``low``, or None: before him, and lower when he has stood for a while."""
+        self.lib.cm_body_stance(self.ptr, _STANCE[name])
+
+    def scabbard(self):
+        """What his blade is drawn from: ``kind``, ``o`` (its mouth), ``dir``, ``up`` (the side the blade's back is on), ``end``, ``held`` (how much the left hand has it), or None."""
+        from .body import PROPS
+        v = (ctypes.c_double * 14)()
+        if not self.lib.cm_body_scabbard(self.ptr, v):
+            return None
+        return {"kind": list(PROPS)[int(v[0])], "o": v[1:4], "dir": v[4:7], "up": v[7:10], "end": v[10:13], "held": v[13]}
+
+    drawn = property(lambda self: self.lib.cm_body_drawn(self.ptr), doc="How far a blade is drawn: 0 at home, from 0.24 on it slides, from 0.7 on its point is free, 1 in the hand (or both).")
+
+    def reach_of(self, kit):
+        """How far from him a slash with that kit lands, without the step (``clio_motion.reach_of``)."""
+        return self.lib.cm_body_reach_of(self.ptr, _KIT[kit])
+
     def muzzles(self, i=0, every=False):
         """Where the shots of the i-th thing in the hands come out, in the world: the ends of the barrels the last one went through, or of every one."""
         v = (ctypes.c_double * 24)()
@@ -660,10 +681,10 @@ class Body:
 
     def happened(self):
         """What happened in the last step: a dictionary each, with ``type``, ``pos`` and what else belongs to it (leg, part,
-        hard in m/s, share of the weight, over, last)."""
+        kind, hard in m/s, share of the weight, over, which of a pump and a scabbard is its way, last)."""
         v = (ctypes.c_double * (11 * 32))()
         n = self.lib.cm_body_happened(self.ptr, v, 32)
-        return [{"type": EVENTS[int(v[11 * i]) - 1], "leg": int(v[11 * i + 1]), "part": (RODS if int(v[11 * i]) == NEV else PARTS)[int(v[11 * i + 2])], "kind": int(v[11 * i + 3]), "hard": v[11 * i + 4],
+        return [{"type": EVENTS[int(v[11 * i]) - 1], "leg": int(v[11 * i + 1]), "part": (RODS if EVENTS[int(v[11 * i]) - 1] == "met" else PARTS)[int(v[11 * i + 2])], "kind": int(v[11 * i + 3]), "hard": v[11 * i + 4],
                  "share": v[11 * i + 5], "over": v[11 * i + 6], "pos": v[11 * i + 7: 11 * i + 10], "last": v[11 * i + 10]} for i in range(n)]
 
     def wear(self, kind=None, span=0.0):

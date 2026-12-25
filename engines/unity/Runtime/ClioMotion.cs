@@ -25,10 +25,10 @@ namespace ClioMotion
     {
         Hit = 0, Jump, Land, Fire, Reload, Loaded, Throw, Grab, Putdown, Punch, Strike, Drop, Bite, Pounce, Pinch, Sting, Ink,
         Grip, Top, Die, Mount, Dismount, Take, Place, Fall, Bump, Impact, Splash, Dart,
-        Knock, Thud, GetUp, SetDown, Up, Fetched, Trip, Slip, WingBeat, Alight, WingsFold, WingsUnfold, Pump, Met
+        Knock, Thud, GetUp, SetDown, Up, Fetched, Trip, Slip, WingBeat, Alight, WingsFold, WingsUnfold, Pump, Met, Scabbard
     }
 
-    public enum Kit { AsItIs = 0, Rifle, Pistols, Sword, Hands, Case, Trolley, Chaingun, Chainguns, Shotgun, Rpg, Flamer, Pistol }
+    public enum Kit { AsItIs = 0, Rifle, Pistols, Sword, Hands, Case, Trolley, Chaingun, Chainguns, Shotgun, Rpg, Flamer, Pistol, Longsword, Katana }
 
     public enum Item { None = 0, Mushroom, Teacup, Book, Apple }
 
@@ -41,16 +41,21 @@ namespace ClioMotion
 
     /// <summary>How somebody goes about walking, and the things that can be held.</summary>
     public enum Manner { Anybody = 0, Man, Woman, TrainedMan, TrainedWoman }
-    public enum Thing { Rifle = 0, Pistol, Sword, Shield, Case, Trolley, Chaingun, Sidegun, Shotgun, Launcher, Flamer }
+    public enum Thing { Rifle = 0, Pistol, Sword, Shield, Case, Trolley, Chaingun, Sidegun, Shotgun, Launcher, Flamer, Longsword, Katana }
 
     /// <summary>What a blade can meet; and what wards a blow off, or is struck by one.</summary>
     public enum Rod { None = 0, Head, Trunk, Arm, Leg, Shield, Sword, Thing }
     public enum Ward { AsItComes = 0, Shield, Sword }
 
+    /// <summary>The blows with a blade (Rise: from below, with both hands on the hilt; Draw: a katana out of its scabbard; a kind a sword does not have is a
+    /// slash), and how a sword is held with both hands between them.</summary>
+    public enum Blow { None = 0, Slash, Chop, Thrust, Backhand, Rise, Draw }
+    public enum Stance { AsItComes = 0, Middle, High, Beside, Low }
+
     public sealed class Body : IDisposable
     {
         public const int InputCount = 82;       // CM_NIN
-        public const int EventCount = 43;       // CM_NEV
+        public const int EventCount = 44;       // CM_NEV
         public const int MaxJoints = 56;
         public const int MaxParts = 64;
         const string Lib = "clio_motion";
@@ -120,6 +125,10 @@ namespace ClioMotion
         [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] static extern double cm_body_coming(IntPtr body, double[] numbers);
         [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] static extern void cm_body_parry(IntPtr body, double[] coming, int by);
         [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] static extern void cm_body_hit_on(IntPtr body, int on);
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] static extern void cm_body_stance(IntPtr body, int stance);
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] static extern int cm_body_scabbard(IntPtr body, double[] numbers);
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] static extern double cm_body_drawn(IntPtr body);
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] static extern double cm_body_reach_of(IntPtr body, int kit);
         [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] static extern void cm_body_head(IntPtr body, double[] seven);
 
         IntPtr mem, fallsRoom, wingsRoom;
@@ -218,8 +227,19 @@ namespace ClioMotion
         public void Reload() { Input[26] = 1; }
         public void Throw(double x, double y, double z) { Input[27] = 2; Input[28] = x; Input[29] = y; Input[30] = z; }
         public void Punch(int kind, double x, double y, double z) { Input[45] = kind; Input[46] = 1; Input[47] = x; Input[48] = y; Input[49] = z; }
-        /// <summary>One blow with the blade: 1 a slash, 2 a chop, 3 a thrust, 4 a backhand. The next one can follow as soon as a cut is done.</summary>
+        /// <summary>One blow with the blade: 1 a slash, 2 a chop, 3 a thrust, 4 a backhand, 5 from below (two hands), 6 out of the scabbard (a katana that is
+        /// put away: with Armed set in the same step). The next one can follow as soon as a cut is done.</summary>
         public void Swing(int kind) { Input[54] = kind; }
+        public void Swing(Blow kind) { Input[54] = (int)kind; }
+        /// <summary>How a sword is held with both hands between blows, until it is said anew (AsItComes: before him, and lower when he has stood for a while).</summary>
+        public void HoldSword(Stance how) { cm_body_stance(mem, (int)how); }
+        /// <summary>How far a blade is drawn: 0 at home, from 0.24 on it slides, from 0.7 on its point is free, 1 in the hand (or both). Armed draws it and puts it away.</summary>
+        public double Drawn => cm_body_drawn(mem);
+        /// <summary>What it is drawn from, fourteen numbers: whose it is (as Thing), its mouth (x, y, z), the way it goes, the side the blade's back is on, its end,
+        /// how much the left hand has it. False: there is none.</summary>
+        public bool Scabbard(double[] numbers) { if (numbers == null || numbers.Length < 14) throw new ArgumentException("room for fourteen numbers"); return cm_body_scabbard(mem, numbers) != 0; }
+        /// <summary>How far from him a slash with that kit lands, without the step (m): for whoever keeps his distance.</summary>
+        public double ReachOf(Kit kit) { return cm_body_reach_of(mem, (int)kit); }
         /// <summary>How the blows are done from now on: pace (1: as fast as people are), and whether he goes on from where one took him
         /// instead of stepping back.</summary>
         public void Blows(double pace = 1, bool goesOn = false) { cm_body_blows(mem, pace, goesOn ? 1 : 0); }
@@ -368,7 +388,7 @@ namespace ClioMotion
         /// <summary>How many things he has dropped that still lie there.</summary>
         public int Dropped => cm_body_lost(mem);
         /// <summary>What happened in the last step, eleven numbers for each: the event (as Event, plus one), leg, Part, kind,
-        /// how hard (m/s), share of the weight, over (1: more than he can catch), x, y, z, last (s). For sound and dust. Returns how many.</summary>
+        /// how hard (m/s), share of the weight, over (1: more than he can catch; of a pump and a scabbard: its way), x, y, z, last (s). For sound and dust. Returns how many.</summary>
         public int Happened(double[] numbers) { return cm_body_happened(mem, numbers, numbers.Length / 11); }
 
         /// <summary>A pair of wings (span in metres, tip to tip; 0: as fits), for a person or in place of a dragon's own.</summary>

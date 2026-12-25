@@ -391,7 +391,7 @@ def _stowed_props(S, ch, root, chest, u, f, zc):
         for i, kind in enumerate(kit["props"]):
             Hh = _b.hold_of(S, ch, kind)
             pl = _b._mix_place(_b._stow_place(kind, i, root, u, f, zc), _b._ready_place(kind, i, chest, u, f, 0, 0, ch, False, Hh), S.armed.x)
-            w = _b.prop_at(kind, pl["o"], pl["th"], pl["z"], pl.get("yaw") or 0, ch, Hh["fore"] if Hh else 0)
+            w = _b.prop_at(kind, pl["o"], pl["th"], pl["z"], pl.get("yaw") or 0, ch, Hh["fore"] if Hh else 0, pl.get("roll") or 0)
             w["stow"] = 1 - S.armed.x
             if not S.ammo[i] > 0:
                 _b.unload(w, ch)
@@ -759,6 +759,7 @@ def step(S, ch, inp, st, terrain, dt, mount=None, water=None):
         S.recoil = None
     ev0 = len(S.events)
     pose = step_it(S, ch, inp, st, terrain, dt, mount, water)
+    blades.worn(S, ch, pose)
     ease = st.get("ease") or 0
     if ease > 0:
         from .eased import soften

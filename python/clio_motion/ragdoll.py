@@ -286,7 +286,7 @@ def _rag_pose(S, ch):
                     w = _b.prop_at(bp["kind"], s0, math.atan2(m0[1] - s0[1], m0[0] - s0[0]), s0[2], 0, ch)
                 else:
                     pl = _b._stow_place(bp["kind"], k, r, u, f, c[2])
-                    w = _b.prop_at(bp["kind"], pl["o"], pl["th"], pl["z"], 0, ch)
+                    w = _b.prop_at(bp["kind"], pl["o"], pl["th"], pl["z"], pl.get("yaw") or 0, ch, 0, pl.get("roll") or 0)
                     w["stow"] = 1
                 props.append(w)
             pose["props"] = props

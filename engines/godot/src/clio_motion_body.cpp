@@ -260,11 +260,48 @@ void ClioMotionBody::blows(double pace, bool goes_on) {
 	cm_body_blows(mem, pace, goes_on ? 1 : 0);
 }
 
-// One blow with the blade (1 a slash, 2 a chop, 3 a thrust, 4 a backhand), straight ahead.
+// One blow with the blade (1 a slash, 2 a chop, 3 a thrust, 4 a backhand, 5 from below with both hands on the hilt, 6 out of the scabbard: a katana
+// that is put away, with set_armed(true) in the same step), straight ahead.
 void ClioMotionBody::swing(int kind) {
 	ERR_FAIL_NULL(mem);
 	cm_body_strike_at(mem, nullptr);
 	input[54] = kind;
+}
+
+// How a sword is held with both hands between blows, until it is said anew: 0 before him, and lower when he has stood for a while, 1 middle, 2 high,
+// 3 beside the head, 4 low.
+void ClioMotionBody::hold_sword(int stance) {
+	ERR_FAIL_NULL(mem);
+	cm_body_stance(mem, stance);
+}
+
+// How far a blade is drawn: 0 at home, from 0.24 on it slides, from 0.7 on its point is free, 1 in the hand (or both). set_armed draws it and puts it away.
+double ClioMotionBody::drawn() const {
+	ERR_FAIL_NULL_V(mem, 0);
+	return cm_body_drawn(mem);
+}
+
+// What it is drawn from (empty: nothing): kind (whose it is), at (its mouth), end, dir, up (the side the blade's back is on), held (how much the left
+// hand has it). A model on the rig has it as the bone Scabbard.
+Dictionary ClioMotionBody::scabbard() const {
+	Dictionary d;
+	ERR_FAIL_NULL_V(mem, d);
+	double v[14];
+	if (cm_body_scabbard(mem, v)) {
+		d["kind"] = int(v[0]);
+		d["at"] = to_godot(v[1], v[2], v[3]);
+		d["dir"] = to_godot(v[4], v[5], v[6]);
+		d["up"] = to_godot(v[7], v[8], v[9]);
+		d["end"] = to_godot(v[10], v[11], v[12]);
+		d["held"] = v[13];
+	}
+	return d;
+}
+
+// How far from him a slash with that kit lands, without the step (metres).
+double ClioMotionBody::reach_of(int kit) const {
+	ERR_FAIL_NULL_V(mem, 0);
+	return cm_body_reach_of(mem, kit);
 }
 
 // Two who fight. A blow at a point.
@@ -818,6 +855,10 @@ void ClioMotionBody::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("blows", "pace", "goes_on"), &ClioMotionBody::blows, DEFVAL(1.0), DEFVAL(false));
 	ClassDB::bind_method(D_METHOD("swing", "kind"), &ClioMotionBody::swing);
 	ClassDB::bind_method(D_METHOD("strike", "kind", "at"), &ClioMotionBody::strike);
+	ClassDB::bind_method(D_METHOD("hold_sword", "stance"), &ClioMotionBody::hold_sword);
+	ClassDB::bind_method(D_METHOD("drawn"), &ClioMotionBody::drawn);
+	ClassDB::bind_method(D_METHOD("scabbard"), &ClioMotionBody::scabbard);
+	ClassDB::bind_method(D_METHOD("reach_of", "kit"), &ClioMotionBody::reach_of);
 	ClassDB::bind_method(D_METHOD("near_body", "other", "who", "from"), &ClioMotionBody::near_body, DEFVAL(1), DEFVAL(Transform3D()));
 	ClassDB::bind_method(D_METHOD("near_rods", "rods"), &ClioMotionBody::near_rods);
 	ClassDB::bind_method(D_METHOD("shapes", "who"), &ClioMotionBody::shapes, DEFVAL(0));

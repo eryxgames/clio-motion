@@ -81,6 +81,7 @@ void cm_stand_to(cm_state *S, const cm_character *ch, const cm_input *inp, const
 extern const cm_manner CM_PLAIN;
 void cm_settle(cm_spring *s, double omega, double dt);                 /* back to nothing without swinging, worked out exactly */
 double cm_heel_down(double a, double w);
+void cm_wear_sheath(const cm_state *S, const cm_character *ch, cm_pose *P);      /* the scabbard at the hip, where nobody has put it anywhere else */
 void cm_ease_pose(cm_state *S, const cm_character *ch, double dt, double k, int ev0, cm_pose *P);
 double cm_kit_pace(const cm_state *s, const cm_character *ch);       /* how fast what is in the hand lets the body go: 0 for as fast as it likes */
 
