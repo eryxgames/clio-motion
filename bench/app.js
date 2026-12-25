@@ -1,7 +1,7 @@
 // Copyright 2026 Daniel Sandner. Licensed under the Apache License, Version 2.0 (see LICENSE). SPDX-License-Identifier: Apache-2.0
 (function () {
   'use strict';
-  var M = MotionCore, R = GaitRig, B = GaitBake(M, R), G = M.G, Winged = ClioWinged(M, ClioWings(M)), Ease = ClioEase(M);
+  var M = MotionCore, Tools = ClioTools(M), R = GaitRig, B = GaitBake(M, R), G = M.G, Winged = ClioWinged(M, ClioWings(M)), Ease = ClioEase(M);
   function $(id) { return document.getElementById(id); }
   function clamp(x, a, b) { return x < a ? a : x > b ? b : x; }
 
@@ -18,7 +18,7 @@
     ch: boot.ch || 'soldier', speed: boot.speed != null ? boot.speed : 1.4, crouch: boot.crouch || 0, terrain: boot.terrain || 'rough',
     ladder: false, armed: boot.armed !== false, view: boot.view || 'side', fps: boot.fps || 0, overlays: boot.overlays !== false,
     preset: boot.preset || 'neutral', style: boot.style || { bounce: 1, stride: 1, arm: 1, lean: 1, step: 1, snap: 0.3, life: 1 }, who: boot.who || 7, manner: boot.manner || '',
-    paused: false, slow: false, down: false, steer: 0, heading: null, dir: 0, stance: '', kit: M.KITS[boot.kit] ? boot.kit : 'rifle', joints: boot.joints !== false
+    paused: false, slow: false, down: false, steer: 0, heading: null, dir: 0, stance: '', work: true, shoulder: false, kit: M.KITS[boot.kit] ? boot.kit : 'rifle', joints: boot.joints !== false
   };
   if (!M.CHARACTERS[set.ch]) set.ch = 'soldier';
   if (set.style.life == null) set.style.life = 1; if (set.style.ease == null) set.style.ease = 1; if (set.style.weight == null) set.style.weight = 1;
@@ -372,13 +372,20 @@
     $('kKept').textContent = crowd.cyc ? crowd.cyc.keys.length + ' moments, ' + (crowd.cyc.bytes / 1024).toFixed(0) + ' kB' : 'a state each';
   }
 
+  // what he works on, as plain as he is: a board with a nail, a log on a block, a heap
+  function workPrims(out, a) {
+    var p = a.p.at, i = a.p.into, k = ch.L / 0.92, wood = '#a87b4a', bark = '#6b5442', iron = '#c3c9cf', earth = '#6b5139', hc = Math.cos(S.h), hs = Math.sin(S.h); function at(f, u, s) { return [p[0] + (hc * f - hs * s) * k, p[1] + u * k, p[2] + (hs * f + hc * s) * k]; } function put(A, B, r, col, ly) { out.push({ a: A, b: B, r: r * k, col: col, g: 'work', ly: ly == null ? 2.6 : ly, sh: 2 }); }
+    if (a.tool === 'hammer') { put(at(0, 0, 0), at(0, -0.05, 0), 0.006, iron, 2.7); put(at(-0.14, -0.09, 0), at(0.16, -0.09, 0), 0.035, wood); } else if (a.tool === 'axe') { if (a.stage !== 2) put(at(0, -0.09, 0), at(0, -0.24, 0), 0.085, wood, 2.65); put(at(0, -0.50, 0), [p[0], p[1] - 0.72 * k + 0.17 * k, p[2]], 0.17, bark); }
+    else if (a.tool === 'shovel') { put(at(-0.05, -0.02, 0), at(0.22, -0.02, 0), 0.09, earth, 0.2); } else put(at(-0.06, -0.03, 0), at(0.08, -0.03, 0), 0.05, earth, 0.2);
+  }
   function simStep(dt) {
     if (F) { fightStep(dt); return; }
     var busy = wantPick || wantPut;
+    var tool = (M.KITS[set.kit] || {}).tool, works = tool && set.work && !busy && S.kit === set.kit; if (works && set.speed > 0.05) works = false;
     if (!set.armed && blade() && blade().cuts.draw && (firing || fireOnce) && S.draw.q <= 0 && freeHands()) { set.armed = true; swingOnce = { kind: 'draw' }; syncUI(); }      // (out of the scabbard, and that is the blow)
     var inp = { speed: busy ? 0 : set.speed, crouch: set.crouch, aim: aimWorld(), fire: firing || fireOnce, armed: set.armed, kit: set.kit, reload: reloadOnce, jump: jumpOnce, die: dieOnce, hit: hitOnce,
       steer: set.steer, heading: set.steer ? null : set.heading, dir: set.dir * Math.PI / 180, climb: climbOnce || (S.mode === 'ledge' && jumpOnce), drop: dropOnce, guard: guardOn, punch: punchOnce, throw: throwOnce,
-      stance: blade() && blade().two ? set.stance : null,
+      stance: blade() && blade().two ? set.stance : tool && set.shoulder ? 'shoulder' : null, work: works || null,
       swing: swingOnce || (blade() && set.armed && (firing || fireOnce) ? { kind: S.act && S.act.name === 'swing' && S.act.kind !== 'backhand' ? 'backhand' : 'slash' } : null), block: S.kit === 'sword' && blockHeld,
       bite: (ch.beast || ((ch.fish || ch.worm || ch.blob) && fireOnce)) && (firing || fireOnce) && !(rider && riderArmed) ? { target: aimWorld() } : null, pounce: pounceOnce,
       pinch: ch.arthro && ch.arthro.claw && (firing || fireOnce) ? { target: aimWorld() } : null,
@@ -733,6 +740,7 @@
         R.cratePrims(lists[0], { c: crateObj.pos, f: [hc, 0, hs], u: [0, 1, 0], side: [-hs, 0, hc], size: M.CRATE });
       }
     }
+    if (!F && S.act && S.act.name === 'work') workPrims(lists[0], S.act);
     if (crowd && !F && crowd.ch === ch.id) lists = lists.concat(crowdLists(proj));
     var tDraw = performance.now();
     lists.sort(function (m, n) { return m.depth - n.depth; }).forEach(function (pr) { drawPrims(ctx, proj, P.ppm, pr, R.SPRITE[ch.id].dz, 1.5, TOK.outline, keep, rider || crowd ? null : partsOf(ch.id)); });
@@ -997,7 +1005,7 @@
       'Unreal: import the .glb through Interchange as a skeletal mesh with its animations.',
       'The die clip is a recorded ragdoll fall. It plays once and ends lying still.',
       'hit is a stagger from a blow from the front; turn is a half turn on the spot and ends facing the other way.',
-      'With sword and shield (--kit sword on the command line), attack is a slash, chop, backhand and thrust are the other blows, and block brings the shield up. With both hands on the hilt (--kit longsword or --kit katana) rise is a cut from below.',
+      'With sword and shield (--kit sword on the command line), attack is a slash, chop, backhand and thrust are the other blows, and block brings the shield up. With both hands on the hilt (--kit longsword or --kit katana) rise is a cut from below. With a tool (--kit hammer, axe, pickaxe or shovel) work is one blow, or one shovelful, after another.',
       'back, left and right are walking backwards and stepping sideways while facing forwards; each clip is in place, with its speed in the atlas.',
       'hang is hanging from a ledge and climbup the climb onto it; both are in place, and the atlas gives how far climbup moves the body (metres forwards, metresUp).',
       'reload starts with empty magazines and reloads every weapon of the kit in turn.',
@@ -1124,6 +1132,7 @@
     $('holdSeg').hidden = !biped || civil; press($('armedOn'), set.armed); press($('armedOff'), !set.armed);
     $('kitSeg').hidden = !biped; $('reload').hidden = !biped || civil; $('ammoNote').hidden = !biped || civil || !!(M.KITS[set.kit] || {}).melee; $('fire').hidden = civil;
     [].forEach.call($('kitSeg').children, function (b) { b.hidden = !M.kitFits(ch, b.dataset.kit); press(b, b.dataset.kit === set.kit); b.disabled = set.ladder || set.down; });
+    var tl = biped && (M.KITS[set.kit] || {}).tool; $('atWork').hidden = !tl; $('shoulder').hidden = !tl || tl === 'hammer'; press($('atWork'), !!set.work && set.speed <= 0.05); press($('shoulder'), !!set.shoulder); if (tl) $('fire').hidden = $('reload').hidden = true;
     $('fire').disabled = set.ladder || set.down || (biped && !set.armed && !(blade(set.kit) && blade(set.kit).cuts.draw)) || civil;
     $('reload').disabled = set.ladder || set.down || !set.armed;
     [].forEach.call($('dirSeg').children, function (b) { press(b, +b.dataset.dir === set.dir); b.disabled = set.ladder || set.down || !!F || (S && (S.mode === 'swim' || S.mode === 'fly')); });
@@ -1295,7 +1304,8 @@
   steerHold($('steerL'), -1); steerHold($('steerR'), 1);
   $('armedOn').addEventListener('click', function () { set.armed = true; syncUI(); });
   $('armedOff').addEventListener('click', function () { set.armed = false; syncUI(); });
-  $('kitSeg').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b || b.disabled) return; set.kit = b.dataset.kit; set.armed = true; clearStrip(); syncUI(); });
+  $('kitSeg').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b || b.disabled) return; set.kit = b.dataset.kit; set.armed = true; if ((M.KITS[set.kit] || {}).tool) { set.work = true; set.speed = 0; } clearStrip(); syncUI(); });
+  $('atWork').addEventListener('click', function () { set.work = !(set.work && set.speed <= 0.05); if (set.work) set.speed = 0; syncUI(); }); $('shoulder').addEventListener('click', function () { set.shoulder = !set.shoulder; syncUI(); });
   $('stanceSeg').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b || b.disabled) return; set.stance = b.dataset.g; syncUI(); });
   $('reload').addEventListener('click', function () { reloadOnce = true; });
   $('throw').addEventListener('click', throwNow);

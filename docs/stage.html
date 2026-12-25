@@ -70,7 +70,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
   <button class="btn" id="bones" aria-pressed="false">Show the bones</button>
   <h2 id="filmPart">Video</h2>
   <div class="pair"><button class="btn" id="film" aria-pressed="false">Make a video</button></div>
-  <div class="seg" id="ideas" role="group" aria-label="Ready-made videos"><button data-v="life">Life off, life on</button><button data-v="skin">Under the skin</button><button data-v="five">Five of them</button><button class="people" data-v="hands">A hand</button><button data-v="run">Slow run</button><button class="people" data-v="fall">Knocked down</button><button class="people" data-v="up">Up again</button><button class="people" data-v="wings">On wings</button><button class="people" data-v="trip">Trips</button><button class="people" data-v="slip">Slips</button><button class="people" data-v="walks">Two walks</button><button class="people" data-v="weight">A weight</button><button class="people" data-v="arms">Aims and fires</button><button class="people" data-v="shot">A shot</button><button class="people" data-v="sights">Takes aim</button><button class="people" data-v="load">Round by round</button><button class="people" data-v="blade">Three cuts</button><button class="people" data-v="cut">A cut, slow</button><button class="people" data-v="post">At a post</button><button class="people" data-v="duel">A sword fight</button><button class="people" data-v="draw">Out of the scabbard</button><button class="people" data-v="both">Both hands</button><button class="people" data-v="cross">Longsword, katana</button></div>
+  <div class="seg" id="ideas" role="group" aria-label="Ready-made videos"><button data-v="life">Life off, life on</button><button data-v="skin">Under the skin</button><button data-v="five">Five of them</button><button class="people" data-v="hands">A hand</button><button data-v="run">Slow run</button><button class="people" data-v="fall">Knocked down</button><button class="people" data-v="up">Up again</button><button class="people" data-v="wings">On wings</button><button class="people" data-v="trip">Trips</button><button class="people" data-v="slip">Slips</button><button class="people" data-v="walks">Two walks</button><button class="people" data-v="weight">A weight</button><button class="people" data-v="arms">Aims and fires</button><button class="people" data-v="shot">A shot</button><button class="people" data-v="sights">Takes aim</button><button class="people" data-v="load">Round by round</button><button class="people" data-v="blade">Three cuts</button><button class="people" data-v="cut">A cut, slow</button><button class="people" data-v="post">At a post</button><button class="people" data-v="duel">A sword fight</button><button class="people" data-v="draw">Out of the scabbard</button><button class="people" data-v="both">Both hands</button><button class="people" data-v="cross">Longsword, katana</button><button class="people" data-v="step">The step in a cut</button><button class="people" data-v="log">Splits a log</button><button class="people" data-v="tree">Fells a tree</button><button class="people" data-v="nail">Drives a nail</button><button class="people" data-v="pick">With a pickaxe</button><button class="people" data-v="dig">Digs</button></div>
   <div id="filmMore" hidden>
     <div class="seg" id="shape" role="group" aria-label="Shape"><button data-v="4:5">Feed 4:5</button><button data-v="9:16">Story 9:16</button><button data-v="16:9">Wide 16:9</button></div>
     <label class="field"><span>Headline</span><input type="text" id="head" maxlength="60"></label>
@@ -151,9 +151,10 @@ a { color: inherit; text-decoration-color: var(--accent); }
   <p class="soft">Every sound is set off by the movement: a foot that lands or lifts, a breath in step, a blow. The step comes first; Body, Breath and Place say how much of the rest is heard. A video gets the sound that is set here. Steps are made with <a href="https://eigensoundlab.github.io/ballistic/">Ballistic Foley Lab</a>; nothing is a recording.</p>
   <div class="people">
   <h2>In the hands</h2>
-  <div class="seg" id="kit" role="group" aria-label="In the hands"><button data-v="hands">Nothing</button><button data-v="case">A case</button><button data-v="trolley">A case on wheels</button><button data-v="rifle">A rifle</button><button data-v="pistol">A pistol</button><button data-v="pistols">Two pistols</button><button data-v="shotgun">A shotgun</button><button data-v="rpg">A launcher</button><button data-v="chaingun">A chaingun</button><button data-v="sword">Sword and shield</button><button data-v="longsword">A longsword</button><button data-v="katana">A katana</button></div>
+  <div class="seg" id="kit" role="group" aria-label="In the hands"><button data-v="hands">Nothing</button><button data-v="case">A case</button><button data-v="trolley">A case on wheels</button><button data-v="rifle">A rifle</button><button data-v="pistol">A pistol</button><button data-v="pistols">Two pistols</button><button data-v="shotgun">A shotgun</button><button data-v="rpg">A launcher</button><button data-v="chaingun">A chaingun</button><button data-v="sword">Sword and shield</button><button data-v="longsword">A longsword</button><button data-v="katana">A katana</button><button data-v="hammer">A hammer</button><button data-v="axe">An axe</button><button data-v="pickaxe">A pickaxe</button><button data-v="shovel">A shovel</button></div>
   <div class="pair" id="armsRow"><button class="btn" id="aim" aria-pressed="false">Aim</button><button class="btn" id="fire">Fire</button><button class="btn" id="reload">Reload</button></div>
   <div class="pair" id="bladeRow" hidden><button class="btn" id="slash">Slash</button><button class="btn" id="backhand">Backhand</button><button class="btn" id="chop">Chop</button><button class="btn" id="thrust">Thrust</button><button class="btn" id="rise">From below</button><button class="btn" id="draw">Draw and cut</button><button class="btn" id="shield" aria-pressed="false">Shield up</button><button class="btn" id="goOn" aria-pressed="false">Goes on forward</button><button class="btn" id="home" aria-pressed="false">In its scabbard</button></div>
+  <div id="toolRow" hidden><div class="pair"><button class="btn" id="atWork" aria-pressed="false">At work</button><button class="btn" id="shoulder" aria-pressed="false">On the shoulder</button></div><div class="seg" id="site" role="group" aria-label="What he works on"><button data-v="">On a bench</button><button data-v="side">In a wall</button></div><div class="row"><label for="tempo">Tempo</label><input type="range" id="tempo" min="0.5" max="1.8" step="0.05"><output id="tempoOut" for="tempo"></output></div></div>
   <div id="stanceRow" hidden><h3 id="stanceHead">He holds it</h3><div class="seg" id="stance" role="group" aria-labelledby="stanceHead"><button data-v="">In front</button><button data-v="high">High</button><button data-v="beside">Beside his head</button><button data-v="low">Low</button></div></div>
   <div id="foeRow" hidden><h3 id="foeHead">He strikes at</h3><div class="seg" id="foe" role="group" aria-labelledby="foeHead"><button data-v="">The air</button><button data-v="post">A post</button><button data-v="duel">An opponent</button></div><p class="soft" id="foeSay" hidden>Two of him, each with his own mind. They keep their distance, step in, strike, ward off and answer. What a blade meets stops it.</p><div id="foeKitRow" hidden><h3 id="foeKitHead">The other one has</h3><div class="seg" id="foeKit" role="group" aria-labelledby="foeKitHead"><button data-v="">The same</button><button data-v="sword">Sword and shield</button><button data-v="longsword">A longsword</button><button data-v="katana">A katana</button></div></div></div>
   <div class="row" id="kickRow"><label for="kick">Kick</label><input type="range" id="kick" min="0" max="3" step="0.05"><output id="kickOut" for="kick"></output></div>
@@ -651,7 +652,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
       px: 0, pz: 0, h: 0, om: 0, kv: [0, 0], bank: sp(0), side: sp(0), flinch: sp(0), flinchDir: -1, local: null, ladFrame: null,
       twist: sp(0), kit: ch.mount.kit || null, ammo: ch.mount.kit ? fullAmmo(ch.mount.kit, ch) : null, act: null,
       jaw: sp(0), gal: 0, galWant: false, chains: {}, vl: null, tv: [1, 0],
-      guard: sp(0), block: sp(0), stance: sp(0), carry: null, mv: [0, 0], actCrouch: 0, actBack: 0, acTw: 0, bl: noBlow(), draw: { q: 1 }, blHy: 0, blX: 0, blV: 0, blL: 0, blF: 0, blR: [0, 0, 0], blK: 0, blU: 0, blP: [0, 0, 0], fought: 0, blade: null, ward: wardNow(), hoRel: [null, null],
+      guard: sp(0), block: sp(0), stance: sp(0), carry: null, mv: [0, 0], actCrouch: 0, actBack: 0, acTw: 0, bl: noBlow(), draw: { q: 1 }, blHy: 0, blX: 0, blV: 0, blL: 0, blF: 0, blR: [0, 0, 0], blK: 0, blU: 0, blP: [0, 0, 0], blC: [0, 0, 0], blAt: [0, 0, 0, 0], toolUp: 0, toolLies: null, fought: 0, blade: null, ward: wardNow(), hoRel: [null, null],
       item: null, actRise: 0, hopWant: 0, brace: sp(0), braceH: 0, stun: 0, faced: false, wade: 0, swim: null,
       tread: { edges: [], deep: 0, rise: 0, many: 1, way: 0, slope: 0, on: 0, push: 0, off: 0 }, seed: 0, rng: 0, habit: {}, vary: [], varyNow: [], look: null, rest: null, strideK: 1, aimK: 0, aimUp: 0, back: sp(0), hold: null, tall: 0
     };
@@ -666,7 +667,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
   // the slope under a foot; across the edge of a step there is none: the foot is flat on one side of it
   function slopeAt(terrain, x, w) { var a = terrain(x + w), b = terrain(x - w), d = a - b; return Math.abs(d) > 2 * w || Math.abs(d) > 0.25 * w && Math.abs(terrain(x) - 0.5 * (a + b)) > 0.45 * Math.abs(d) ? 0 : clamp(Math.atan2(d, 2 * w), -0.45, 0.45); }
   // a foot that leaves the ground is tilted as it stood there: with the ground
-  function tilt(lg) { var a = lg.alpha = lg.alpha - lg.slope; lg.slope = 0; return a; }
+  function tilt(lg) { var a = lg.alpha = lg.alpha - lg.slope + (lg.up || 0); lg.slope = 0; lg.up = 0; return a; }
 
   // ------------------------------------------------------- ground movement
   function stepGround(S, ch, inp, st, env, dt) {
@@ -880,7 +881,8 @@ a { color: inherit; text-decoration-color: var(--accent); }
     // fighting stance: the feet stand staggered, one ahead and one behind, while on guard
     spring(S.stance, standing && ch.fight && S.guard.x > 0.5 ? 1 : 0, 14, 1, dt);
     var stK = ch.fight ? clamp(S.stance.x, 0, 1) : 0, RC = st.weight > 0 && ch.human ? standTo(S, ch, inp, st, dt, standing) : (S.recoil = null), stR = RC ? RC.w.x * (1 - stK) * L / 0.92 : 0;
-    var BF = standing && ch.human ? S.bl.f : null, bK = L / 0.92;
+    if (ch.human) for (i = 0; i < 4; i++) { var bq = i >> 1, br = i & 1; S.blAt[i] += (S.bl.f[bq][br] - S.blAt[i]) * (standing ? 1 : decay(7 / Tn0, dt)); }      // (on the move a foot is not sent elsewhere all at once)
+    var BF = ch.human ? [[S.blAt[0], S.blAt[1]], [S.blAt[2], S.blAt[3]]] : null, bK = L / 0.92 * (standing ? 1 : 1 - smooth(0.4, 1.3, S.v));      // (on guard he goes slowly with the same foot ahead all the time)
     function restOf(k) { var r0 = ch.legs[k].rest, so = stK > 0 ? ch.fight.stance[k] : null; return so ? [r0[0] + stK * so[0], r0[1] + stK * so[1]] : ch.human ? [r0[0] + EASY * Math.max(S.tall, 0) * (1 - gp.moving) + stR * (k ? 0.17 : -0.20) + (BF ? BF[k][0] * bK : 0), r0[1] + stR * (k ? -1 : 1) * (0.04 + 0.05 * (RC ? RC.hip : 0)) + (BF ? BF[k][1] * bK : 0)] : r0; }
     // feet are remembered in the world: find where each one is in the body's frame this step
     for (i = 0; i < S.legs.length; i++) {
@@ -937,6 +939,9 @@ a { color: inherit; text-decoration-color: var(--accent); }
         lg.swing = { s: 0, psi0: Math.min(psi, 0.97) - (ch.human ? dt / gp.period : 0), start: lg.ball.slice(), alpha0: tilt(lg), roll0: lg.roll || 0, on: (lg.turn || 0) * (1 - gp.duty) * gp.period / gp.Tn, manual: false, rate: 0, ty: lg.ball[1] };
         if (stairs > 0) feel(S, terrain, L);
       }
+      if (BF && standing && lg.swing && lg.swing.manual) {      // sent somewhere else in the middle of a step: it takes another one from where the foot is
+        if (lg.swing.to != null && Math.abs(BF[i][0] - lg.swing.to) > 0.1 && lg.swing.s > 0.25) lg.w = null, lg.swing = { s: 0, psi0: 0, start: lg.ball.slice(), alpha0: tilt(lg), manual: true, rate: lg.swing.rate, tx: lg.ball[0], ty: lg.ball[1], tz: lg.ball[2] }; lg.swing.to = BF[i][0];
+      }
       var sw = lg.swing;
       if (sw) {
         var done = false;
@@ -966,7 +971,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
           rz = sgz > 0 ? Math.max(rz, zmin) : Math.min(rz, -zmin);
         }
         if (ch.human && sw.manual) {      // he sets off in the middle of a step that was meant for standing: its place goes over to the new one, and does not leap there
-          if (sw.was && sw.was[2] && !standing) sw.shy = [sw.was[0] - rx, sw.was[1] - rz]; if (sw.shy) { rx += sw.shy[0]; rz += sw.shy[1]; var fade = Math.exp(-6 / Tn0 * dt); sw.shy = [sw.shy[0] * fade, sw.shy[1] * fade]; } sw.was = [rx, rz, standing];
+          if (sw.was && !standing && (sw.was[2] || Math.abs(sw.was[0] - rx - (sw.shy ? sw.shy[0] : 0)) > 0.06 * L)) sw.shy = [sw.was[0] - rx, sw.was[1] - rz]; if (sw.shy) { rx += sw.shy[0]; rz += sw.shy[1]; var fade = Math.exp(-6 / Tn0 * dt); sw.shy = [sw.shy[0] * fade, sw.shy[1] * fade]; } sw.was = [rx, rz, standing];
         }
         var tx = S.x + fwd * (dx * ch2 - dz * sh2) + rx * ca - rz * sa, tz = fwd * (dx * sh2 + dz * ch2) + rx * sa + rz * ca;
         if (standing && mvs > 1e-4) { var ahead = tRem + 0.09 * gp.Tn; tx += mvl[0] * ahead; tz += mvl[1] * ahead; }   // drifting: step to where the body is going
@@ -1073,7 +1078,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
       var worst = -1, worstD = 0.09 * L, offs = [];
       for (i = 0; i < S.legs.length; i++) {
         var bl = S.legs[i].ball, rs = restOf(i);
-        var off = Math.sqrt(Math.pow(bl[0] - (S.x + rs[0]), 2) + Math.pow(bl[2] - rs[1], 2)) + 0.2 * L * Math.abs(wrapPi(S.h - S.legs[i].hd)); if (i && S.bl.one) off = 0;      // (in a blow it is the right foot's turn, and the other one waits)
+        var off = Math.sqrt(Math.pow(bl[0] - (S.x + rs[0]), 2) + Math.pow(bl[2] - rs[1], 2)) + 0.2 * L * Math.abs(wrapPi(S.h - S.legs[i].hd)); if (S.bl.one && S.bl.one !== i + 1) off = 0;      // (in a blow it is one foot's turn, and the other one waits)
         offs.push(off);
         if (off > worstD + (worst < 0 ? 0 : 1e-9 * L)) { worstD = off; worst = i; }
       }
@@ -1083,7 +1088,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
         var grp = (ch.gait.run || ch.gait.walk).phases;
         if (i !== worst && (offs[i] < 0.045 * L || Math.abs(wrapPi(TAU * (grp[i] - grp[worst]))) > 0.1)) continue;
         lg = S.legs[i];
-        lg.swing = { s: 0, psi0: 0, start: lg.ball.slice(), alpha0: tilt(lg), manual: true, rate: 1 / ((0.17 - 0.05 * clamp(mvs / (0.5 * mvMax), 0, 1)) * gp.Tn), tx: lg.ball[0], ty: lg.ball[1], tz: lg.ball[2] };
+        lg.swing = { s: 0, psi0: 0, start: lg.ball.slice(), alpha0: tilt(lg), manual: true, rate: S.bl.fast / ((0.17 - 0.05 * clamp(mvs / (0.5 * mvMax), 0, 1)) * gp.Tn), tx: lg.ball[0], ty: lg.ball[1], tz: lg.ball[2] };
       }
     }
 
@@ -1121,7 +1126,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
     var idle = (1 - gp.moving) * (J ? 0 : 1) * (1 - (st.still || 0)), P = idlePeriod(ch);
     var ix = 0.012 * L * idle * idleNoise(S.t, P, 1.0) - (S.actBack || 0) + (RC ? RC.b.x : 0), iy = -0.008 * L * idle * (1 + idleNoise(S.t, P, 3.0));
     if (S.actRise && ch.legs[0].foot) iy += S.actRise * ch.legs[0].foot.fb * Math.sin(TIPTOE);      // up on the toes
-    sway += 0.03 * L * idle * idleNoise(S.t, P, 2.0);
+    sway += 0.03 * L * idle * idleNoise(S.t, P, 2.0) + (ch.human ? S.bl.side * L / 0.92 : 0);
     // a person who stands about rests on one leg, then on the other: the hips go over it and tip down on the side that is let go
     if (life > 0 && standing && !J && !S.act) {
       var W0 = S.rest; W0.t += dt;
@@ -1176,7 +1181,8 @@ a { color: inherit; text-decoration-color: var(--accent); }
           lg.turn = ch.human ? clamp((lg.alpha - was) / dt * gp.Tn, 0, 15) : 0;      // how fast it tips, for the swing to go on with
           lg.roll = ch.human ? F.toe * toeRoll(behind, most) * gp.moving * (1 - gp.run) : 0;
         }
-        var al = lg.alpha + (lg.swing ? 0 : TIPTOE * (S.actRise || 0) + (ch.human && i < 2 ? S.bl.heel[i] : 0)), rot = al - (lg.swing ? 0 : lg.slope);
+        lg.up = lg.swing ? 0 : TIPTOE * (S.actRise || 0) + (ch.human && i < 2 ? Math.max(0, S.bl.heel[i] - 0.7 * Math.max(lg.alpha, 0)) : 0);      // (up on his toes for something, and not twice as far where the heel is up already)
+        var al = lg.alpha + lg.up, rot = al - (lg.swing ? 0 : lg.slope);
         var ca = Math.cos(rot), sa = Math.sin(rot);
         var up2 = lg.swing ? 0 : lg.roll, b2 = [ball[0] + (up2 ? F.toe - Math.sqrt(F.toe * F.toe - up2 * up2) : 0), ball[1] + (F.fb + F.hb) * Math.sin(heelDown(-al, lg.swing && !lg.swing.air ? 0.25 * smooth(0, 0.2, lg.swing.s) * (1 - smooth(0.85, 1, lg.swing.s)) : 0)) + up2, ball[2]];   // toes up: pivot on the heel
         ankle = [b2[0] - F.fb * ca + F.ah * sa, b2[1] + F.fb * sa + F.ah * ca, b2[2]];
@@ -1188,6 +1194,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
         if (ch.human) {
           /* the foot keeps the way it was put down while the body turns over it, and swings round to the body's new way in the air; people's toes point a little out */
           fy = wrapPi(lg.hd - S.h); fy = clamp(fy, -0.9, 0.9) * lerp(0.5, 1, gp.moving) * (lg.swing ? lg.swing.air ? 1 - S.airB : 1 - smooth(0, 0.7, lg.swing.s) : 1);
+          fy += (ld.side > 0 ? 1 : -1) * (i < 2 ? S.bl.out[i].x : 0);
           var fo = fy + (ld.side > 0 ? 1 : -1) * lerp(0.12, 0.04, gp.run) * W.toes * Math.abs(dx), cf = Math.cos(fo), sf = Math.sin(fo);
           ankle = [b2[0] + (ankle[0] - b2[0]) * cf, ankle[1], b2[2] + (ankle[0] - b2[0]) * sf]; heel = [b2[0] + (heel[0] - b2[0]) * cf, heel[1], b2[2] + (heel[0] - b2[0]) * sf]; toe = [b2[0] + (toe[0] - b2[0]) * cf, toe[1], b2[2] + (toe[0] - b2[0]) * sf];
         }
@@ -1277,7 +1284,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
     S.local = upperBody(S, ch, inp, st, dt, legs, {
       root: [S.x + ix, S.y, sway], pitch: pitch, gp: gp, Tn: Tn0, idle: idle, P: P, bank: bankT, sway0: sway0,
       aim: inp.aim && !S.carry ? toL([inp.aim[0], inp.aim[1], inp.aim.length > 2 ? inp.aim[2] : S.pz]) : null,
-      toL: toL, toW: toW, terrain: terrain, flex: flex,
+      toL: toL, toW: toW, terrain: terrain, env: env, flex: flex,
       human: ch.human ? { dx: dx, psi: frac(S.phase + gp.phases[0]) } : null, om: S.om,
       drift: [mvl[0] + S.kv[0] * hc + S.kv[1] * hs, mvl[1] - S.kv[0] * hs + S.kv[1] * hc],
       prep: J && (J.stage === 'prep' || J.stage === 'push') ? clamp(-S.hop.x / (0.22 * h), 0, 1) : 0,
@@ -1325,7 +1332,13 @@ a { color: inherit; text-decoration-color: var(--accent); }
     // swords for two hands: 'grip' is the right hand behind the guard, 'fore' the left one at the end of the hilt, 'magA' to 'magB' the guard. A katana has one
     // edge, on the side its 'up' points away from, and is bent a little, its point upwards (curve: how deep, m)
     longsword: { mass: 1.5, com: [0.355, 0], len: 1.16, body: 0.26, grip: [0.205, 0], gripLow: [0.25, -0.09], fore: [0.075, 0], magA: [0.25, 0.11], magB: [0.25, -0.11], kick: 0, rise: 0, rounds: 0, reload: 0, seat: 0 },
-    katana: { mass: 1.13, com: [0.41, 0], len: 1.04, body: 0.30, grip: [0.225, 0], gripLow: [0.29, -0.036], fore: [0.085, 0], magA: [0.29, 0.036], magB: [0.29, -0.036], kick: 0, rise: 0, rounds: 0, reload: 0, seat: 0, curve: 0.017 }
+    katana: { mass: 1.13, com: [0.41, 0], len: 1.04, body: 0.30, grip: [0.225, 0], gripLow: [0.29, -0.036], fore: [0.085, 0], magA: [0.29, 0.036], magB: [0.29, -0.036], kick: 0, rise: 0, rounds: 0, reload: 0, seat: 0, curve: 0.017 },
+    // tools: they lie along their handle, which begins at 'o'; what hits is on the side their 'up' points away from, 'magA' to 'magB' the head from its back to there. A shovel's blade is from 'body' to
+    // the end, and what is on it lies on the side of its 'up'. 'grip' and 'fore' are wherever the hands are on it just then (js/tools.js)
+    hammer: { mass: 0.68, com: [0.24, 0], len: 0.33, body: 0.28, grip: [0.07, 0], gripLow: [0.10, -0.02], fore: null, magA: [0.315, 0.065], magB: [0.315, -0.055], kick: 0, rise: 0, rounds: 0, reload: 0, seat: 0 },
+    axe: { mass: 2.2, com: [0.66, -0.02], len: 0.86, body: 0.76, grip: [0.68, 0], gripLow: [0.71, -0.02], fore: [0.07, 0], magA: [0.825, 0.055], magB: [0.825, -0.115], kick: 0, rise: 0, rounds: 0, reload: 0, seat: 0 },
+    pickaxe: { mass: 3.0, com: [0.70, -0.01], len: 0.90, body: 0.81, grip: [0.70, 0], gripLow: [0.73, -0.02], fore: [0.08, 0], magA: [0.855, 0.27], magB: [0.855, -0.29], kick: 0, rise: 0, rounds: 0, reload: 0, seat: 0 },
+    shovel: { mass: 1.8, com: [0.76, 0], len: 1.22, body: 0.94, grip: [0.62, 0], gripLow: [0.65, -0.02], fore: [0.66, 0], magA: [0, 0.055], magB: [0, -0.055], kick: 0, rise: 0, rounds: 0, reload: 0, seat: 0 }
   };
   // civil: a kit for people who are not soldiers (and only for them); it is in the hand whether or not weapons are asked for.
   // pace: the fastest it can be taken along, as a Froude number's root (1 is a hurried jog)
@@ -1340,9 +1353,11 @@ a { color: inherit; text-decoration-color: var(--accent); }
     shotgun: { props: ['shotgun'], rate: 1.4, bodyKick: 0.9 }, rpg: { props: ['launcher'], rate: 0.5, spin: 0.45, pace: 0.85, bodyKick: 1.3, auto: true },
     flamer: { props: ['flamer'], rate: 14, pace: 0.80, bodyKick: 0.02, stream: true },
     pistol: { props: ['pistol'], rate: 4, both: true },      // one gun, both hands round its grip
-    longsword: { props: ['longsword'], rate: 0, melee: true, blade: 'longsword' }, katana: { props: ['katana'], rate: 0, melee: true, blade: 'katana' } };
-  // Any body that bears arms carries any weapon; people who are not soldiers carry their own things, and only those.
-  function kitFits(ch, name) { return ch.mount.type === 'held' && !!KITS[name] && !KITS[name].civil === !ch.mount.civil; }
+    longsword: { props: ['longsword'], rate: 0, melee: true, blade: 'longsword' }, katana: { props: ['katana'], rate: 0, melee: true, blade: 'katana' },
+    // tools, for soldiers and for everybody else (any): inp.work, js/tools.js
+    hammer: { props: ['hammer'], rate: 0, melee: true, tool: 'hammer', any: true }, axe: { props: ['axe'], rate: 0, melee: true, tool: 'axe', any: true }, pickaxe: { props: ['pickaxe'], rate: 0, melee: true, tool: 'pickaxe', any: true }, shovel: { props: ['shovel'], rate: 0, melee: true, tool: 'shovel', any: true } };
+  // Any body that bears arms carries any weapon; people who are not soldiers carry their own things, and only those; tools are for everybody.
+  function kitFits(ch, name) { return ch.mount.type === 'held' && !!KITS[name] && (KITS[name].any ? !!api.tools : !KITS[name].civil === !ch.mount.civil); }
   // the kits a character can carry; none for one that holds nothing in its hands
   function kitsOf(ch) { return ch.mount.type === 'held' ? Object.keys(KITS).filter(function (k) { return kitFits(ch, k); }) : []; }
   /* Blows with a blade. A cut lies in a plane that has straight ahead in it and leans over to the right by plane (radians; less than nothing: to the left).
@@ -1355,44 +1370,47 @@ a { color: inherit; text-decoration-color: var(--accent); }
      from when till when; low: the same where the blow goes low. up: the blade rises, its edge first; bow: how far the hands go round in front of his face on
      their way back (m); one: with one hand. */
   var SWINGS = {
-    slash: { wind: 0.36, cut: 0.46, back: 0.46, lands: 0.64, plane: 0.85, a: 2.25, b: -1.05, arm: [1.75, -0.85], r: [0.34, 0.50, 0.40], c: [0.04, -0.04, 0.10], hips: [-0.48, 0.42], turn: [0.70, -0.48], lean: [-0.05, 0.14], on: 0.27, foot: 0.42, pole: [-0.3, -0.5, 1], room: [-0.16, -0.02, -0.15, 0.36, 0.70], low: [-0.04, 0.08, -0.24] },
-    chop: { wind: 0.40, cut: 0.44, back: 0.46, lands: 0.68, plane: 0.10, a: 2.45, b: -0.55, arm: [1.95, -0.55], r: [0.42, 0.51, 0.44], c: [0.03, 0.02, 0.14], hips: [-0.28, 0.28], turn: [0.32, -0.28], lean: [-0.10, 0.20], on: 0.28, foot: 0.44, pole: [0.2, -0.3, 1], room: [-0.06, 0, -0.04, 0.36, 0.70] },
-    backhand: { wind: 0.36, cut: 0.44, back: 0.44, lands: 0.62, plane: -0.95, a: 2.10, b: -0.95, arm: [1.55, -0.75], r: [0.34, 0.50, 0.42], c: [0.16, -0.06, 0.04], hips: [0.34, -0.30], turn: [-0.60, 0.42], lean: [0.02, 0.12], on: 0.23, foot: 0.36, pole: [0.2, -0.8, 0.8], room: [0.07, -0.30, -0.05, 0, 0.27], low: [-0.16, -0.42, -0.24] },
-    thrust: { wind: 0.32, cut: 0.28, back: 0.48, lands: 0.85, r: [0, 0.58, 0.58], from: [-0.06, -0.10, 0.24], way: [1, -0.02, -0.10], hips: [-0.34, 0.42], turn: [0.45, -0.62], lean: [-0.02, 0.20], on: 0.36, foot: 0.56, pole: [-0.6, -0.8, 0.7], room: [-0.08, 0, -0.08, 0.25, 0.50] }
+    slash: { wind: 0.36, cut: 0.46, back: 0.46, lands: 0.64, plane: 0.85, a: 2.25, b: -1.05, arm: [1.75, -0.85], r: [0.34, 0.50, 0.40], c: [0.04, -0.04, 0.10], hips: [-0.62, 0.52], turn: [0.80, -0.56], lean: [-0.06, 0.18], on: 0.3, foot: 0.5, leg: 0, load: 0.08, deep: 0.26, side: 0.10, pole: [-0.3, -0.5, 1], room: [-0.16, -0.02, -0.15, 0.36, 0.70], low: [-0.04, 0.08, -0.24] },
+    chop: { wind: 0.40, cut: 0.44, back: 0.46, lands: 0.68, plane: 0.10, a: 2.45, b: -0.55, arm: [1.95, -0.55], r: [0.42, 0.51, 0.44], c: [0.03, 0.02, 0.14], hips: [-0.46, 0.36], turn: [0.44, -0.36], lean: [-0.10, 0.24], on: 0.31, foot: 0.52, leg: 0, load: 0.08, deep: 0.3, side: 0.03, pole: [0.2, -0.3, 1], room: [-0.06, 0, -0.04, 0.36, 0.70] },
+    backhand: { wind: 0.36, cut: 0.44, back: 0.44, lands: 0.62, plane: -0.95, a: 2.10, b: -0.95, arm: [1.55, -0.75], r: [0.34, 0.50, 0.42], c: [0.16, -0.06, 0.04], hips: [0.40, -0.40], turn: [-0.66, 0.50], lean: [0.02, 0.16], on: 0.27, foot: 0.46, leg: 1, load: 0.06, deep: 0.24, side: -0.09, pole: [0.2, -0.8, 0.8], room: [0.07, -0.30, -0.05, 0, 0.27], low: [-0.16, -0.42, -0.24] },
+    thrust: { wind: 0.32, cut: 0.28, back: 0.48, lands: 0.85, r: [0, 0.58, 0.58], from: [-0.06, -0.10, 0.24], way: [1, -0.02, -0.10], hips: [-0.52, 0.52], turn: [0.56, -0.70], lean: [-0.03, 0.24], on: 0.42, foot: 0.7, leg: 0, load: 0.07, deep: 0.28, side: 0.02, pole: [-0.6, -0.8, 0.7], room: [-0.08, 0, -0.08, 0.25, 0.50] }
   };
   /* Each kind of sword has its own way (BLADES). two: held with both hands; cuts: its blows, by the same names (one it does not have is a slash); guards: where it is held between
      them, by the name inp.stance gives: hand (forward, up, right of the point between his shoulders), way (the blade's), over (the axis it is raised about: says where the
-     edge is), lead (0: the right foot is in front, 1: the left), hips and turn (as in a blow). ahead: how far in front that foot is and how far behind the other (m), for
-     either lead; heel: how far the heel behind is up (radians).
+     edge is), lead (0: the right foot is in front, 1: the left), hips and turn (as in a blow). feet: how he stands: front, how far ahead that foot is, back, how far
+     behind the other, wide, how far each is further out than usual (m), out, how far each is turned out, the front and the rear one (radians), low, how deep he is in his knees, heel, how far the
+     heel behind is up (radians).
+     In a blow: leg, the foot that goes with it (0: the right, for what comes from the right, 1: the left); load, how far his weight goes back over the other one first (m); deep, how low he is as it
+     lands; side, how far he leans over to the side it goes to (radians); follow, how far the foot behind is drawn up after it, where that leg was in front already (m); hold, how long he stays there before he goes back (s; it is part of back).
      sheath: at the left hip: at, its mouth (forward, up and right of the hips), way, down it, over; pull: how far the left hand draws it back; out: which way the hand goes
      that draws, roll: over, as the point comes free; draw, away: seconds to draw it and to put it away; hold: 1, the left hand is at its mouth */
   var CUTS = {
     longsword: {
-      slash: { wind: 0.36, cut: 0.44, back: 0.56, lands: 0.62, plane: 0.75, a: 2.30, b: -1.00, arm: [1.50, -1.20], r: [0.36, 0.44, 0.42], c: [0.08, -0.02, 0.06], hips: [-0.50, 0.40], turn: [0.48, -0.40], lean: [-0.04, 0.15], on: 0.36, foot: 0.58, pole: [-0.2, -0.5, 0.9], bow: 0.06 },
-      chop: { wind: 0.38, cut: 0.42, back: 0.56, lands: 0.66, plane: 0.08, a: 2.45, b: -0.50, arm: [1.50, -0.95], r: [0.45, 0.42, 0.44], c: [0.06, -0.02, 0.01], hips: [-0.26, 0.24], turn: [0.20, -0.18], lean: [-0.08, 0.17], on: 0.34, foot: 0.56, pole: [-0.2, -0.5, 0.9], bow: 0.08 },
-      backhand: { wind: 0.36, cut: 0.42, back: 0.54, lands: 0.62, plane: -0.80, a: 2.20, b: -0.95, arm: [1.45, -1.10], r: [0.33, 0.42, 0.42], c: [0.11, -0.02, 0.03], hips: [0.32, -0.28], turn: [-0.44, 0.36], lean: [0, 0.13], on: 0.28, foot: 0.46, pole: [0, -0.7, 0.8], bow: 0.04 },
-      thrust: { wind: 0.30, cut: 0.26, back: 0.52, lands: 0.85, r: [0, 0.34, 0.34], from: [0.17, -0.20, 0.13], way: [1, 0.08, -0.24], hips: [-0.34, 0.36], turn: [0.34, -0.28], lean: [-0.02, 0.18], on: 0.40, foot: 0.62, pole: [-0.5, -0.8, 0.6] },
-      rise: { wind: 0.40, cut: 0.44, back: 0.58, lands: 0.55, plane: -0.70, up: true, a: -2.20, b: 1.25, arm: [-1.30, 0.95], r: [0.42, 0.44, 0.40], c: [0.09, -0.03, 0.02], hips: [-0.42, 0.36], turn: [0.42, -0.36], lean: [0.06, 0.08], on: 0.32, foot: 0.54, pole: [-0.4, -0.5, 0.8] }
+      slash: { wind: 0.36, cut: 0.44, back: 0.56, lands: 0.62, plane: 0.75, a: 2.30, b: -1.00, arm: [1.50, -1.20], r: [0.36, 0.44, 0.42], c: [0.08, -0.02, 0.06], hips: [-0.72, 0.58], turn: [0.62, -0.50], lean: [-0.10, 0.28], on: 0.46, foot: 0.78, leg: 0, load: 0.12, deep: 0.42, side: 0.16, pole: [-0.2, -0.5, 0.9], bow: 0.06 },
+      chop: { wind: 0.38, cut: 0.42, back: 0.56, lands: 0.66, plane: 0.08, a: 2.45, b: -0.50, arm: [1.50, -0.95], r: [0.45, 0.42, 0.44], c: [0.06, -0.02, 0.01], hips: [-0.54, 0.40], turn: [0.36, -0.28], lean: [-0.14, 0.34], on: 0.46, foot: 0.78, leg: 0, load: 0.12, deep: 0.46, side: 0.02, pole: [-0.2, -0.5, 0.9], bow: 0.08 },
+      backhand: { wind: 0.36, cut: 0.42, back: 0.54, lands: 0.62, plane: -0.80, a: 2.20, b: -0.95, arm: [1.45, -1.10], r: [0.33, 0.42, 0.42], c: [0.11, -0.02, 0.03], hips: [0.44, -0.50], turn: [-0.58, 0.46], lean: [-0.03, 0.25], on: 0.40, foot: 0.66, leg: 1, load: 0.11, deep: 0.40, side: -0.16, pole: [0, -0.7, 0.8], bow: 0.04 },
+      thrust: { wind: 0.30, cut: 0.26, back: 0.52, lands: 0.85, r: [0, 0.34, 0.34], from: [0.17, -0.20, 0.13], way: [1, 0.08, -0.24], hips: [-0.58, 0.50], turn: [0.48, -0.36], lean: [-0.05, 0.30], on: 0.50, foot: 0.84, leg: 0, load: 0.10, deep: 0.42, side: 0.02, pole: [-0.5, -0.8, 0.6] },
+      rise: { wind: 0.40, cut: 0.44, back: 0.58, lands: 0.55, plane: -0.70, up: true, a: -2.20, b: 1.25, arm: [-1.30, 0.95], r: [0.42, 0.44, 0.40], c: [0.09, -0.03, 0.02], hips: [-0.64, 0.52], turn: [0.60, -0.46], lean: [0.20, 0.02], on: 0.42, foot: 0.70, leg: 0, load: 0.10, deep: 0.16, side: -0.08, pole: [-0.4, -0.5, 0.8] }
     },
     katana: {
-      slash: { wind: 0.36, cut: 0.30, back: 0.66, lands: 0.76, plane: 0.52, a: 2.25, b: -0.22, arm: [1.50, -1.05], r: [0.37, 0.42, 0.45], c: [0.08, -0.02, 0.04], hips: [-0.28, 0.20], turn: [0.26, -0.20], lean: [-0.03, 0.12], on: 0.32, foot: 0.50, pole: [-0.2, -0.5, 0.9], bow: 0.07 },
-      chop: { wind: 0.36, cut: 0.28, back: 0.70, lands: 0.80, plane: 0, a: 2.36, b: -0.08, arm: [1.50, -0.88], r: [0.44, 0.41, 0.43], c: [0.06, -0.02, 0], hips: [-0.08, 0.06], turn: [0.05, -0.04], lean: [-0.04, 0.11], on: 0.34, foot: 0.52, pole: [-0.2, -0.5, 0.9], bow: 0.09 },
-      backhand: { wind: 0.36, cut: 0.30, back: 0.66, lands: 0.76, plane: -0.52, a: 2.20, b: -0.22, arm: [1.45, -1.00], r: [0.33, 0.41, 0.44], c: [0.11, -0.02, 0.03], hips: [0.16, -0.14], turn: [-0.24, 0.20], lean: [-0.01, 0.11], on: 0.30, foot: 0.48, pole: [0, -0.7, 0.8], bow: 0.05 },
-      thrust: { wind: 0.26, cut: 0.20, back: 0.60, lands: 0.85, r: [0, 0.25, 0.25], from: [0.25, -0.24, 0.02], way: [1, 0.12, -0.02], hips: [-0.08, 0.10], turn: [0.06, -0.08], lean: [-0.02, 0.14], on: 0.38, foot: 0.56, pole: [-0.4, -0.8, 0.5] },
-      rise: { wind: 0.40, cut: 0.32, back: 0.66, lands: 0.55, plane: -0.60, up: true, a: -2.25, b: 1.00, arm: [-1.30, 0.80], r: [0.41, 0.42, 0.41], c: [0.09, -0.03, 0.01], hips: [-0.24, 0.22], turn: [0.34, -0.26], lean: [0.06, 0.06], on: 0.30, foot: 0.48, pole: [-0.4, -0.5, 0.8] },
-      draw: { wind: 0.78, cut: 0.30, back: 0.70, lands: 0.62, plane: -1.32, a: 2.45, b: -0.30, arm: [1.15, -0.70], r: [0.42, 0.50, 0.50], c: [0.08, 0.06, 0.06], hips: [0.16, -0.24], turn: [-0.22, 0.46], lean: [0.05, 0.10], on: 0.28, foot: 0.46, pole: [-0.2, -0.8, 0.7], one: true }
+      slash: { wind: 0.36, cut: 0.30, back: 0.78, lands: 0.76, plane: 0.52, a: 2.25, b: -0.22, arm: [1.50, -1.05], r: [0.37, 0.42, 0.45], c: [0.08, -0.02, 0.04], hips: [-0.42, 0.28], turn: [0.40, -0.28], lean: [-0.04, 0.14], on: 0.40, foot: 0.62, leg: 0, load: 0.08, deep: 0.36, side: 0.07, follow: 0.28, hold: 0.14, pole: [-0.2, -0.5, 0.9], bow: 0.07 },
+      chop: { wind: 0.36, cut: 0.28, back: 0.82, lands: 0.80, plane: 0, a: 2.36, b: -0.08, arm: [1.50, -0.88], r: [0.44, 0.41, 0.43], c: [0.06, -0.02, 0], hips: [-0.16, 0.08], turn: [0.10, -0.06], lean: [-0.06, 0.14], on: 0.42, foot: 0.64, leg: 0, load: 0.08, deep: 0.40, side: 0, follow: 0.30, hold: 0.14, pole: [-0.2, -0.5, 0.9], bow: 0.09 },
+      backhand: { wind: 0.36, cut: 0.30, back: 0.78, lands: 0.76, plane: -0.52, a: 2.20, b: -0.22, arm: [1.45, -1.00], r: [0.33, 0.41, 0.44], c: [0.11, -0.02, 0.03], hips: [0.26, -0.22], turn: [-0.38, 0.28], lean: [-0.02, 0.13], on: 0.38, foot: 0.60, leg: 0, load: 0.06, deep: 0.36, side: -0.07, follow: 0.26, hold: 0.14, pole: [0, -0.7, 0.8], bow: 0.05 },
+      thrust: { wind: 0.26, cut: 0.20, back: 0.72, lands: 0.85, r: [0, 0.25, 0.25], from: [0.25, -0.24, 0.02], way: [1, 0.12, -0.02], hips: [-0.12, 0.12], turn: [0.10, -0.10], lean: [-0.03, 0.17], on: 0.46, foot: 0.70, leg: 0, load: 0.06, deep: 0.36, side: 0, follow: 0.32, hold: 0.14, pole: [-0.4, -0.8, 0.5] },
+      rise: { wind: 0.40, cut: 0.32, back: 0.78, lands: 0.55, plane: -0.60, up: true, a: -2.25, b: 1.00, arm: [-1.30, 0.80], r: [0.41, 0.42, 0.41], c: [0.09, -0.03, 0.01], hips: [-0.40, 0.34], turn: [0.50, -0.38], lean: [0.12, 0.05], on: 0.34, foot: 0.56, leg: 0, load: 0.07, deep: 0.16, side: -0.06, follow: 0.24, hold: 0.14, pole: [-0.4, -0.5, 0.8] },
+      draw: { wind: 0.78, cut: 0.30, back: 0.82, lands: 0.62, plane: -1.32, a: 2.45, b: -0.30, arm: [1.15, -0.70], r: [0.42, 0.50, 0.50], c: [0.08, 0.06, 0.06], hips: [0.22, -0.34], turn: [-0.30, 0.56], lean: [0.06, 0.12], on: 0.34, foot: 0.6, leg: 0, load: 0.05, deep: 0.3, side: -0.07, follow: 0.26, hold: 0.14, pole: [-0.2, -0.8, 0.7], one: true }
     }
   };
   var BLADES = {
-    sword: { two: false, cuts: SWINGS, guards: null, ahead: [[-0.17, 0.13], [-0.17, 0.13]], heel: 0,
+    sword: { two: false, cuts: SWINGS, guards: null, feet: { front: 0.17, back: 0.19, wide: 0.04, out: [0.02, 0.50], low: 0.14, heel: 0.05 },
       sheath: { at: [0.03, -0.035, -0.17], way: [-0.43, -0.90, 0], over: [0, 0, 1], pull: 0, out: [0.45, 0.74, 0.50], roll: [0, 0, 1], hold: 0, turn: 0.22 }, draw: 0.85, away: 1.10 },
-    longsword: { two: true, cuts: CUTS.longsword, ahead: [[0.10, -0.12], [-0.17, 0.13]], heel: 0.06, guards: {
-        middle: { hand: [0.27, -0.26, 0.15], way: [0.90, 0.40, -0.16], over: [0, 0, 1], lead: 1, hips: -0.26, turn: 0.16 }, high: { hand: [0.13, 0.04, 0.20], way: [-0.42, 0.90, 0.05], over: [0, 0, 1], lead: 1, hips: -0.30, turn: 0.26 },
-        beside: { hand: [0.15, 0.24, 0.17], way: [0.95, -0.18, -0.25], over: [0, 1, 0], lead: 1, hips: -0.30, turn: 0.30 }, low: { hand: [0.35, -0.46, 0.02], way: [0.80, -0.60, 0], over: [0, 0, 1], lead: 0, hips: 0.04, turn: 0 } },
+    longsword: { two: true, cuts: CUTS.longsword, feet: { front: 0.21, back: 0.27, wide: 0.05, out: [0.04, 0.75], low: 0.19, heel: 0.08 }, guards: {
+        middle: { hand: [0.27, -0.26, 0.15], way: [0.90, 0.40, -0.16], over: [0, 0, 1], lead: 1, hips: -0.46, turn: 0.24 }, high: { hand: [0.13, 0.04, 0.20], way: [-0.42, 0.90, 0.05], over: [0, 0, 1], lead: 1, hips: -0.54, turn: 0.36 },
+        beside: { hand: [0.15, 0.24, 0.17], way: [0.95, -0.18, -0.25], over: [0, 1, 0], lead: 1, hips: -0.56, turn: 0.38 }, low: { hand: [0.35, -0.46, 0.02], way: [0.80, -0.60, 0], over: [0, 0, 1], lead: 0, hips: 0.30, turn: -0.12 } },
       sheath: { at: [0.05, 0.05, -0.17], way: [-0.71, -0.69, -0.12], over: [0, 0, 1], pull: 0.07, out: [0.38, 0.78, 0.50], roll: [0, 0, 1], via: { way: [0.20, 0.35, -0.91], over: [0, 1, 0] }, hold: 1, turn: 0.30 }, draw: 1.15, away: 1.70 },
-    katana: { two: true, cuts: CUTS.katana, ahead: [[0.12, -0.11], [-0.13, 0.12]], heel: 0.12, guards: {
-        middle: { hand: [0.37, -0.30, 0], way: [0.94, 0.34, 0], over: [0, 0, 1], lead: 0, hips: 0, turn: 0 }, high: { hand: [0.10, 0.44, -0.01], way: [-0.68, 0.72, 0.10], over: [0, 0, 1], lead: 1, hips: -0.12, turn: 0 },
-        beside: { hand: [0.11, 0.10, 0.17], way: [-0.50, 0.80, 0.22], over: [0, 0, 1], lead: 1, hips: -0.34, turn: 0.30 }, low: { hand: [0.36, -0.42, 0], way: [0.86, -0.50, 0], over: [0, 0, 1], lead: 0, hips: 0, turn: 0 } },
+    katana: { two: true, cuts: CUTS.katana, feet: { front: 0.19, back: 0.20, wide: 0.01, out: [0, 0.20], low: 0.16, heel: 0.22 }, guards: {
+        middle: { hand: [0.37, -0.30, 0], way: [0.94, 0.34, 0], over: [0, 0, 1], lead: 0, hips: 0, turn: 0 }, high: { hand: [0.10, 0.44, -0.01], way: [-0.68, 0.72, 0.10], over: [0, 0, 1], lead: 1, hips: -0.24, turn: 0.06 },
+        beside: { hand: [0.11, 0.10, 0.17], way: [-0.50, 0.80, 0.22], over: [0, 0, 1], lead: 1, hips: -0.60, turn: 0.40 }, low: { hand: [0.36, -0.42, 0], way: [0.86, -0.50, 0], over: [0, 0, 1], lead: 0, hips: 0, turn: 0 } },
       sheath: { at: [0.10, 0.03, -0.15], way: [-0.88, -0.42, -0.20], over: [0, 0, 1], pull: 0.11, out: [0.74, 0.36, 0.56], roll: [-0.50, 0.10, 0.85], hold: 1, turn: 0.26 }, draw: 1.05, away: 1.90 }
   };
   // of the time it takes to draw: the hand is at the hilt, the point is free
@@ -1401,7 +1419,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
   function cutOf(a) { return (BLADES[a.blade] || BLADES.sword).cuts[a.kind]; }
   function outOf(q) { return smooth(0.22, 0.95, q); }      // how far it counts as drawn
   // how far from him a slash lands, with the arm and without the step (m): for whoever keeps his distance
-  function reachOf(ch, kit) { var bn = KITS[kit] && KITS[kit].blade; if (!bn) return 0; var K = BLADES[bn].cuts.slash, D = thing(ch, bn), q = cutAt(K, K.lands), l = add(q.p, mul(q.d, D.body + 0.72 * (D.len - D.body) - D.grip[0])); return Math.sqrt(l[0] * l[0] + l[2] * l[2]); }
+  function reachOf(ch, kit) { var bn = KITS[kit] && KITS[kit].blade; if (!bn) return 0; var K = BLADES[bn].cuts.slash, D = thing(ch, bn), q = cutAt(K, K.lands), l = add(q.p, mul(q.d, D.body + 0.72 * (D.len - D.body) - D.grip[0])); var g = ch.torso.len * Math.sin(K.lean[1] + 0.42 * K.deep); return Math.sqrt((l[0] + g) * (l[0] + g) + l[2] * l[2]); }
   // where hand and blade are, s of the way through the cut (0..1): the hand from that point between his shoulders, the way the blade points, its back
   function cutAt(K, s) {
     var w = s * s * (3 - 2 * s), r = s < K.lands ? lerp(K.r[0], K.r[1], smooth(0, K.lands, s)) : lerp(K.r[1], K.r[2], smooth(K.lands, 1, s));
@@ -1451,7 +1469,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
   // s of the way from one bearing (d, n: two directions at right angles) to another, the short way round
   function turnTo(d0, n0, d1, n1, s) {
     var r0 = cross(d0, n0), r1 = cross(d1, n1), c = clamp((dot(d0, d1) + dot(n0, n1) + dot(r0, r1) - 1) / 2, -1, 1), a = mul(add(add(cross(d0, d1), cross(n0, n1)), cross(r0, r1)), 0.5), l = len(a), an = s * Math.atan2(l, c);
-    if (l < 1e-7) { if (c > 0) return [d1.slice(), n1.slice()]; a = n0; l = 1; } a = mul(a, 1 / l);
+    if (l < 1e-7) { if (c > 0) return [d1.slice(), n1.slice()]; a = add(d0, d1); l = len(a); if (l < 1e-3) { a = add(n0, n1); l = len(a); } if (l < 1e-3) { a = add(r0, r1); l = len(a) || 1; } } a = mul(a, 1 / l);
     function by(v) { var q = dot(a, v) * (1 - Math.cos(an)); return add(add(mul(v, Math.cos(an)), mul(cross(a, v), Math.sin(an))), mul(a, q)); } return [by(d0), by(n0)];
   }
   function thing(ch, kind) {
@@ -1503,6 +1521,8 @@ a { color: inherit; text-decoration-color: var(--accent); }
       var Q = homeOf(BLADES[kind], thing(null, kind), root, u, f, [0, 0, 1], 0.17), h = Math.sqrt(Q.d[0] * Q.d[0] + Q.d[2] * Q.d[2]), th = Math.atan2(Q.d[1], -h), yw = Math.atan2(Q.d[2], -Q.d[0]), n0 = [-Math.sin(th) * Math.cos(yw), Math.cos(th), Math.sin(th) * Math.sin(yw)], r0 = cross(Q.d, n0);
       return { o: [Q.o[0], Q.o[1]], th: th, z: Q.o[2], yaw: yw, roll: Math.atan2(dot(Q.n, r0), dot(Q.n, n0)) };
     }
+    if (kind === 'hammer') return { o: [root[0] - 0.20 * u[0] - 0.03 * f[0], root[1] - 0.20 * u[1] - 0.03 * f[1]], th: down + Math.PI, z: root[2] + 0.19 };      // in a loop at the right hip, its head up
+    if (kind === 'axe' || kind === 'pickaxe' || kind === 'shovel') return { o: [root[0] - (kind === 'shovel' ? 0.42 : 0.18) * u[0] - 0.23 * f[0], root[1] - (kind === 'shovel' ? 0.42 : 0.18) * u[1] - 0.23 * f[1]], th: down + Math.PI, z: zc + 0.05, roll: kind === 'shovel' ? 0 : 0.5 * Math.PI };      // on the back, head up
     if (kind === 'shield') return { o: [root[0] + 0.10 * u[0] - 0.20 * f[0], root[1] + 0.10 * u[1] - 0.20 * f[1]], th: down + Math.PI, z: zc };             // slung on the back, face outwards
     if (kind === 'case') return { o: [root[0] - 0.12 * u[0] - 0.21 * f[0], root[1] - 0.12 * u[1] - 0.21 * f[1]], th: Math.atan2(f[1], f[0]), z: root[2] + 0.20 };    // let go of: against the right thigh
     if (kind === 'trolley') return { o: [root[0] - 0.80 * u[0] - 0.34 * f[0], root[1] - 0.80 * u[1] - 0.34 * f[1]], th: down + Math.PI, z: zc + 0.22 };            // let go of: standing behind
@@ -1725,8 +1745,8 @@ a { color: inherit; text-decoration-color: var(--accent); }
     }
     return H;
   }
-  function noBlow() { return { q: sp(0), hy: 0, v: 0, f: [[0, 0], [0, 0]], heel: [0, 0], one: false, hip: sp(0), turn: sp(0), hold: null }; }
-  function calm(S) { S.bl = noBlow(); S.blHy = S.blX = S.blV = S.blL = S.blF = S.blK = S.blU = S.fought = 0; S.blR = [0, 0, 0]; S.blP = [0, 0, 0]; S.blade = null; S.ward = wardNow(); }      // no blow in him any more
+  function noBlow() { return { q: sp(0), hy: 0, v: 0, f: [[0, 0], [0, 0]], heel: [0, 0], out: [sp(0), sp(0)], side: 0, one: 0, fast: 1, hip: sp(0), turn: sp(0), hold: null }; }
+  function calm(S) { S.bl = noBlow(); S.blHy = S.blX = S.blV = S.blL = S.blF = S.blK = S.blU = S.fought = 0; S.blR = [0, 0, 0]; S.blP = [0, 0, 0]; S.blC = [0, 0, 0]; S.blAt = [0, 0, 0, 0]; S.blade = null; S.ward = wardNow(); }      // no blow in him any more
   function within(x, most) { return most * Math.tanh(x / most); }
 
   // ------------------------------------------- manners
@@ -1805,7 +1825,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
     J[0].v += 1.3 * (i[0] * c + (i[2] || 0) * s); J[1].v += 1.3 * (i[1] || 0); J[2].v += 1.3 * (-i[0] * s + (i[2] || 0) * c); return [0.3 * i[0], 0, 0.3 * (i[2] || 0)];
   }
   function actTick(S, ch, inp, dt, B, st) {
-    var AC = { lean: 0, tw: 0, ext: 0, load: 0 }, a = S.act, k = Math.sqrt(ch.L / 0.92), q, c, sz;
+    var AC = { lean: 0, tw: 0, ext: 0, load: 0, side: 0 }, a = S.act, k = Math.sqrt(ch.L / 0.92), q, c, sz;
     var ground = S.mode === 'ground' || S.mode === 'ride', idle = !a && ground && !S.jump;
     spring(S.guard, inp.guard && !S.carry && !S.item && ground && !(a && a.name === 'throw') ? 1 : 0, 16, 1, dt);
     /* inp.parry = { at, dir, blade, by }: a blow comes to that place, going that way, with a blade that points so (M.coming gives all three). It is met before it
@@ -1819,10 +1839,11 @@ a { color: inherit; text-decoration-color: var(--accent); }
     S.actCrouch = 0.12 * g + 0.10 * clamp(S.block.x, 0, 1); S.actBack = 0; S.actRise = 0;
     /* What a blow does to the feet and hips (bl): hy the hips' turn (right side forward), f where each foot belongs from its usual place (right, left: forward,
        to the right), q how much he stands ready for the next one, with his left foot ahead; v how fast the body goes on (m/s), where it does not come back. */
-    var bl = S.bl, blade = BL && S.armed.x > 0.5 && ground && !S.carry && !S.jump, SW, GD = BL && BL.guards ? BL.guards[inp.stance] || BL.guards.middle : null, FT = BL ? BL.ahead[GD ? GD.lead : 1] : [-0.17, 0.13];
+    var bl = S.bl, blade = BL && S.armed.x > 0.5 && ground && !S.carry && !S.jump, SW, GD = BL && BL.guards ? BL.guards[inp.stance] || BL.guards.middle : null, FE = (BL || BLADES.sword).feet, ld = GD ? GD.lead : 1, FT = ld ? [-FE.back, FE.front] : [FE.front, -FE.back], OT = [0, 0];
     S.fought = a && a.name === 'swing' || ward ? 2.4 : Math.max(0, (S.fought || 0) - dt); if (!a || a.name !== 'swing' || a.open) spring(bl.q, blade && (S.block.x > 0.2 || S.fought > 0 || BL.two) ? 1 : 0, 9 / k, 1, dt);
-    spring(bl.hip, GD ? GD.hips : -0.12, 9 / k, 1, dt); spring(bl.turn, GD ? GD.turn : 0, 9 / k, 1, dt); AC.tw = bl.turn.x * bl.q.x; if (BL && S.draw.q > 0 && S.draw.q < 1) AC.tw -= BL.sheath.turn * smooth(0, 0.6 * AT_HILT, S.draw.q) * (1 - smooth(0.45, 0.88, S.draw.q));      // (his right shoulder comes round to the hilt)
-    bl.one = false; bl.v = 0; bl.hy = bl.hip.x * bl.q.x - 0.18 * g; bl.heel = [0, 0]; bl.f = [[FT[0] * bl.q.x, 0.03 * bl.q.x], [FT[1] * bl.q.x, -0.03 * bl.q.x]]; if (BL && BL.heel) bl.heel[FT[0] > 0 ? 1 : 0] = BL.heel * bl.q.x; S.actCrouch = Math.max(S.actCrouch, 0.10 * bl.q.x);
+    spring(bl.hip, GD ? GD.hips : -0.30, 9 / k, 1, dt); spring(bl.turn, GD ? GD.turn : 0, 9 / k, 1, dt); AC.tw = bl.turn.x * bl.q.x; if (BL && S.draw.q > 0 && S.draw.q < 1) AC.tw -= BL.sheath.turn * smooth(0, 0.6 * AT_HILT, S.draw.q) * (1 - smooth(0.45, 0.88, S.draw.q));      // (his right shoulder comes round to the hilt)
+    bl.one = 0; bl.fast = 1; bl.v = 0; bl.side = 0; bl.hy = bl.hip.x * bl.q.x - 0.18 * g; bl.heel = [0, 0]; bl.f = [[FT[0] * bl.q.x, FE.wide * bl.q.x], [FT[1] * bl.q.x, -FE.wide * bl.q.x]]; bl.heel[ld ? 0 : 1] = FE.heel * bl.q.x; S.actCrouch = Math.max(S.actCrouch, FE.low * bl.q.x);
+    OT[ld] = FE.out[0] * bl.q.x; OT[1 - ld] = FE.out[1] * bl.q.x;
     /* inp.swing = { kind: 'slash' | 'chop' | 'backhand' | 'thrust', pace: 1, go: false, target: [x, y, z] }: one blow with the blade. The next one can follow as soon as the cut is done
        (S.act.open), and begins where that one ended. target: what it should go through; he steps as far as that takes, and inp.track moves it until the cut begins. pace: how fast (1: as fast as people are); go: he goes on from where it took him instead of
        stepping back. The 'strike' event gives the blade (hilt and point) as it lands. */
@@ -1830,7 +1851,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
     if (inp.swing && BL && (S.draw.q > (BL.two ? 0.97 : 0.75) && S.armed.x > 0.8 || iai) && ground && !S.carry && !S.jump && (!a || (a.name === 'swing' && a.open))) {
       var bn0 = KITS[S.kit].blade, sk0 = BL.cuts[inp.swing.kind] && (iai || inp.swing.kind !== 'draw') ? inp.swing.kind : 'slash', pc = clamp(inp.swing.pace || 1, 0.3, 3), lag = Math.pow(swinging(ch, S, 0, bn0) / 0.138, 0.27); SW = BL.cuts[sk0];      // (what is harder to turn is slower: notes/life-and-models.md)
       a = S.act = { name: 'swing', kind: sk0, blade: bn0, t: 0, T: 0, per: k * lerp(1, clamp(lag, 0.7, 1.8), st.weight || 0) / pc, dur: 0, done: false, live: false, open: false, stop: null, s: 0, due: null, through: [], go: !!inp.swing.go, target: inp.swing.target ? inp.swing.target.slice() : null, on: SW.on, step: SW.foot, yaw: S.twist.x, tip: 0, far: 0, still: S.standing, keep: 1, from: S.blade ? { p: S.blade.p.slice(), d: S.blade.d.slice(), n: S.blade.n.slice() } : null, y: 0,
-        tw0: S.acTw || 0, hy0: a ? S.blHy : bl.hy, x0: S.blX || 0, v0: S.blV || 0, l0: S.blL || 0, foot: S.blF || 0, u0: S.blU || 0, rm: S.blR.slice(), k0: S.blK, pole: S.blP.slice() };
+        tw0: S.acTw || 0, hy0: a ? S.blHy : bl.hy, x0: S.blX || 0, v0: S.blV || 0, l0: S.blL || 0, foot: S.blF || 0, leg0: a ? cutOf(a).leg : 0, u0: S.blU || 0, rm: S.blR.slice(), k0: S.blK, pole: S.blP.slice(), c0: a ? S.blC.slice() : [S.actCrouch, 0, 0] };
       a.dur = (SW.wind + SW.cut + SW.back) * a.per; wd.b.x = wd.b.v = 0;      // (it begins where the blade is, wherever that was put)
     }
     if (inp.throw && idle && !S.carry && !S.item && g < 0.3) a = S.act = { name: 'throw', t: 0, dur: 1.25 * k, done: false, target: inp.throw.target ? inp.throw.target.slice() : null };
@@ -1857,7 +1878,9 @@ a { color: inherit; text-decoration-color: var(--accent); }
       a = S.act = { name: 'punch', kind: kind, hand: pk.hand, hit: pk.hit, t: 0, dur: pk.dur * k, done: false, target: inp.punch.target ? inp.punch.target.slice() : null, prev: null,
         tw0: S.acTw || 0, rel0: S.hoRel ? S.hoRel.slice() : null };
     }
-    if (a && a.name !== 'reload') {
+    if (inp.work && idle && S.kit && KITS[S.kit].tool && S.armed.x > 0.97 && S.standing && !S.carry && !S.item && g < 0.3 && api.tools) a = S.act = api.tools.begin(S, ch, B, inp.work, k, B.env);      // (js/tools.js)
+    if (a && a.name === 'work') { api.tools.tick(S, ch, inp, dt, B, AC, a, k); if (AC.out) OT = AC.out; a = S.act; }
+    else if (a && a.name !== 'reload') {
       a.t += dt; q = Math.min(a.t / a.dur, 1);
       if (a.name === 'throw') {
         // wind up turning away and leaning back, then whip round and through
@@ -1896,15 +1919,18 @@ a { color: inherit; text-decoration-color: var(--accent); }
       } else if (a.name === 'swing') {
         /* Load the rear leg, step, and let go from below upwards: the hips turn first, then the shoulders, then the arm, and last the blade.
            The foot comes down as the blade is at its fastest, and is what the blow is braked against. */
-        a.T = a.t / a.per; SW = cutOf(a); var co = course(a), Tq = co.T, w1 = co.w, c1 = co.c, e1 = co.e, hit = co.hit, still = a.keep = a.still ? a.keep + ((S.standing ? 1 : 0.3) - a.keep) * decay(9 / k, dt) : 0.3, r1 = smooth(c1 + 0.04, e1, a.T); a.open = a.T > (a.stop ? c1 : c1 - 0.04 * SW.cut); a.dur = e1 * a.per; if (a.target && inp.track && Tq < w1) a.target = inp.track.slice();
+        a.T = a.t / a.per; SW = cutOf(a); var co = course(a), Tq = co.T, w1 = co.w, c1 = co.c, e1 = co.e, hit = co.hit, still = a.keep = a.still ? a.keep + ((S.standing ? 1 : 0.3) - a.keep) * decay(9 / k, dt) : 0.3, hd = SW.hold || 0, r1 = smooth(c1 + 0.04 + hd, e1, a.T); a.open = a.T > (a.stop ? c1 : c1 - 0.04 * SW.cut); a.dur = e1 * a.per; if (a.target && inp.track && Tq < w1) a.target = inp.track.slice();
         var g1 = smooth(w1 - 0.12, hit - 0.09, Tq), g2 = smooth(w1 - 0.05, hit + 0.02, Tq), g3 = smooth(w1 - 0.14, hit + 0.02, Tq);
         function way(v0, v) { return lerp(lerp(lerp(v0, v[0], smooth(0, 0.8 * w1, Tq)), v[1], g1), 0, r1); }
         a.live = Tq > w1 + 0.25 * SW.cut && a.T < c1 && !a.stop; AC.hit = g2 * (1 - r1); AC.wind = smooth(0, w1, Tq) * (1 - g2);
         bl.hy = S.blHy = way(a.hy0, SW.hips) + bl.hy * r1; AC.tw = lerp(lerp(lerp(a.tw0, SW.turn[0], smooth(0, 0.95 * w1, Tq)), SW.turn[1], g2), 0, r1) + AC.tw * r1; AC.lean = S.blL = lerp(lerp(lerp(a.l0, SW.lean[0], smooth(0, w1, Tq)), SW.lean[1], g2), 0, r1);
-        var xw = S.blX, x1 = lerp(lerp(a.x0 + a.v0 * Tq * (1 - smooth(0, 0.16, Tq)), -0.04 * still, smooth(0, w1 - 0.10, Tq)), a.on * still, g3); S.blX = x1 * (1 - r1); S.blV = (S.blX - xw) / dt * a.per; S.actBack = -S.blX * k; S.actCrouch = Math.max(S.actCrouch, 0.10 + 0.08 * AC.hit);
-        bl.heel[1] = S.blU = lerp(a.u0 * (1 - smooth(0, 0.8 * w1, Tq)), 0.38 * still, g2) * (1 - r1);
-        S.blF = Tq > w1 - 0.09 && (a.T < c1 + 0.10 || S.blF && S.legs[0].swing && a.T < e1) ? a.step : Tq < w1 ? a.foot : 0; if (S.blF && a.still) bl.f[0] = [S.blF, 0.02]; bl.one = a.still && a.T < c1;
-        if (a.go && a.still && a.T > c1) bl.v = (a.step - FT[0]) * k * 6 * (a.T - c1 - 0.04 > 0 && a.T < e1 ? (a.T - c1 - 0.04) * (e1 - a.T) / Math.pow(e1 - c1 - 0.04, 3) : 0) / a.per;      // (so far that the right foot is where it belongs in his stance, and the left one steps up past it)
+        var xw = S.blX, gl = SW.leg, x1 = lerp(lerp(a.x0 + a.v0 * Tq * (1 - smooth(0, 0.16, Tq)), -SW.load * still, smooth(0, w1 - 0.10, Tq)), a.on * still, g3); S.blX = x1 * (1 - r1); S.blV = (S.blX - xw) / dt * a.per; S.actBack = -S.blX * k; function low(i, v0, v1, v2) { return S.blC[i] = lerp(lerp(lerp(a.c0[i], v0, smooth(0, w1, Tq)), v1, g2), v2, r1); }
+        S.actCrouch = low(0, FE.low + 0.05, SW.deep, S.actCrouch); AC.side = low(1, -0.7 * SW.side, SW.side, 0); bl.side = low(2, 0.4 * SW.side * still, -0.15 * SW.side * still, 0);
+        // (the foot that stays behind turns on its ball, its heel up and out, as the hips go round over it)
+        S.blU = lerp(a.u0 * (1 - smooth(0, 0.8 * w1, Tq)), 0.46 * still, g2) * (1 - r1); bl.heel[1 - gl] = Math.max(bl.heel[1 - gl] * r1, S.blU); OT[gl] = lerp(OT[gl], 0.04, smooth(w1 - 0.10, w1 + 0.05, Tq) * (1 - r1)); OT[1 - gl] = lerp(OT[1 - gl], FE.out[1], g1 * (1 - r1));
+        S.blF = Tq > w1 - 0.09 && (a.T < c1 + 0.10 + hd || S.blF && S.legs[gl].swing && a.T < e1) ? a.step : Tq < w1 && a.leg0 === gl ? a.foot : 0; if (S.blF && a.still) bl.f[gl] = [S.blF, gl ? -0.03 : 0.03]; bl.one = a.still && a.T < c1 ? gl + 1 : 0;
+        if (SW.follow && a.still && FT[gl] > 0 && Tq > hit - 0.02 && a.T < c1 + 0.12 + hd) { bl.f[1 - gl][0] += SW.follow; bl.one = 2 - gl; bl.fast = 1.4; } else if (SW.follow && a.still && FT[gl] > 0 && a.T > c1 && a.T < c1 + 0.38 + hd) { bl.one = 2 - gl; bl.fast = 1.4; }      // (the foot that was in front has gone on, and the other one is drawn up behind it, not past it; and goes back first)
+        if (a.go && a.still && a.T > c1) bl.v = (a.step - FT[gl]) * k * 6 * (a.T - c1 - 0.04 > 0 && a.T < e1 ? (a.T - c1 - 0.04) * (e1 - a.T) / Math.pow(e1 - c1 - 0.04, 3) : 0) / a.per;      // (so far that the right foot is where it belongs in his stance, and the left one steps up past it)
       } else if (a.name === 'punch') {
         if (inp.track && q < 0.7 * a.hit) a.target = inp.track.slice();        // still on its way out: follow the target
         // from below upwards here, too: the hips are ahead of the shoulders, and these of the fist; the heel behind comes up
@@ -1923,7 +1949,8 @@ a { color: inherit; text-decoration-color: var(--accent); }
       }
       if (a.t >= a.dur || (a.got != null && a.t - a.got >= a.back)) { if (a.name === 'putdown') S.carry = null; S.act = null; }
     }
-    S.acTw = AC.tw + 0.20 * wd.b.x; AC.tw += 0.20 * wd.b.x - 0.12 * wd.a.x; AC.lean -= 0.03 * (wd.a.x + wd.b.x); if (!a || a.name !== 'swing') { S.blHy = S.blX = S.blV = S.blL = S.blF = S.blK = S.blU = 0; S.blR = [0, 0, 0]; }
+    for (q = 0; q < 2; q++) spring(bl.out[q], OT[q] * (S.standing ? 1 : 1 - smooth(0.7, 1.5, S.v)), 16 / k, 1, dt);
+    S.acTw = AC.tw + 0.20 * wd.b.x; AC.tw += 0.20 * wd.b.x - 0.12 * wd.a.x; AC.lean -= 0.03 * (wd.a.x + wd.b.x); if (!a || a.name !== 'swing') { S.blHy = S.blX = S.blV = S.blL = S.blF = S.blK = S.blU = 0; S.blR = [0, 0, 0]; S.blC = [0, 0, 0]; }
     if (S.carry) AC.lean -= 0.08 * S.carry.ca;                 // lean back against the load
     AC.tw += 0.35 * g; AC.lean += (0.05 - 0.10 * clamp(S.block.x, 0, 1)) * g;
     return AC;
@@ -2140,7 +2167,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
     }
 
     if (ch.kind === 'biped') {
-      var T = ch.torso, A = ch.arms, gp = B.gp, kit = heldKit(S, ch), e = S.armed.x, i, W0 = S.manner || PLAIN, LD = S.load && st.weight > 0 ? S.load : null, HD = null, roll = LD ? LD.side : 0;
+      var T = ch.torso, A = ch.arms, gp = B.gp, kit = heldKit(S, ch), e = S.armed.x, i, W0 = S.manner || PLAIN, LD = S.load && st.weight > 0 ? S.load : null, HD = null, roll = (LD ? LD.side : 0) - AC.side;
       var breath = 0.007 * ch.L * B.idle * Math.sin(TAU * S.t / B.P);
       var chest = [root[0] + u[0] * T.len, root[1] + u[1] * T.len + breath, root[2] - W0.chest * sway0 + bank * T.len + roll * T.len];
       var hl = lean * 0.35 + 0.5 * FL * S.flinchDir + (RC ? RC.n.x - 0.35 * RC.l.x : 0);
@@ -2193,6 +2220,34 @@ a { color: inherit; text-decoration-color: var(--accent); }
       if (an === 'throw') { tk = smooth(0, 0.16, q) * (1 - smooth(0.82, 1, q)); eH[0] = e * (1 - tk); if (kit && kit.props[0] === 'pistol') eP[0] = eH[0]; }
       tk0 = tk; if (kit && kit.both) eH[1] = smooth(0.45, 1, eP[0]);      // the other hand meets it on its way up
 
+      // a hand with nothing in it: where the elbow and the hand are, from where the shoulder is
+      var swing = hu ? 0 : st.arm * 0.2 * gp.moving * legs[0].side * S.legs[0].fwd * (1 - 0.7 * e);
+      function freeArm(s, sh) {
+        var side = s === 0 ? 1 : -1;
+        // nothing in the hand: the arm swings against the leg on its own side
+        var th = -st.arm * (0.42 + 0.45 * gp.run) * gp.moving * S.legs[s].fwd + lean * 0.3 + 0.9 * S.airB - 0.6 * B.prep - 0.6 * FL * S.flinchDir;
+        var el = 0.22 + 1.25 * gp.run + 0.35 * Math.max(0, th) + 0.3 * S.crouch + 0.4 * S.airB + 0.6 * Math.abs(FL);
+        var ao = 0, ai = 0;
+        if (hu) {
+          /* A person's arms. They swing further back than forward; the elbow is more bent behind than in front; going
+             forward the hand comes in towards the middle, going back the elbow goes out. ao: the upper arm out to the
+             side, ai: the forearm in (radians). No two swings are quite alike (S.varyNow), nor the two arms (habit). */
+          var ca2 = side > 0 ? cr : -cr, w1 = gp.moving, amp = st.arm * W0.arm * (1 + 0.18 * hb.arm + 0.12 * side * hb.armSide + 0.16 * vn[s + 2]);
+          th = w1 * (amp * lerp(0.40, 0.86, gp.run) * ca2 - lerp(0.06, 0.17, gp.run)) + lean * lerp(0.3, 1, gp.run) + 0.9 * S.airB - 0.6 * B.prep - 0.6 * FL * S.flinchDir
+            + 0.035 * B.idle * idleNoise(S.t, B.P, 7 + 2 * s);
+          el = lerp(0.24 + w1 * (0.12 + 0.13 * ca2), 1.62 - 0.33 * ca2, gp.run) + (0.14 * hb.elbow + 0.10 * side * hb.elbowSide + 0.12 * vn[4]) * (0.4 + 0.6 * gp.run)
+            + 0.3 * S.crouch + 0.4 * S.airB + 0.6 * Math.abs(FL) + 0.04 * B.idle * idleNoise(S.t, B.P, 8 + 2 * s) + W0.elbow;
+          ao = lerp(0.13 + 0.04 * ca2 * w1, 0.31 - 0.12 * ca2, gp.run) + 0.06 * hb.out + W0.out; ai = lerp(0.02 + 0.10 * ca2 * w1, 0.44 + 0.36 * ca2, gp.run);
+        }
+        var eb = [sh[0] + Math.sin(th) * Math.cos(ao) * A.upper, sh[1] - Math.cos(th) * Math.cos(ao) * A.upper, sh[2] + side * (hu ? Math.sin(ao) * A.upper : 0.03)];
+        var free = [eb[0] + Math.sin(th + el) * Math.cos(ai) * A.lower, eb[1] - Math.cos(th + el) * Math.cos(ai) * A.lower, eb[2] - side * Math.sin(ai) * A.lower];
+        // a hand that hangs beside the hip stays outside it, however the body leans over it
+        var zh = side > 0 ? Math.max(legs[s].hip[2], 0.5 * (legs[s].hip[2] + legs[s].knee[2])) : Math.min(legs[s].hip[2], 0.5 * (legs[s].hip[2] + legs[s].knee[2]));      // (the thigh goes out to the side in a side step)
+        var zo = zh + side * (2 * (ch.thick || 0.06) + 0.03), wo = 1 - smooth(legs[s].hip[1] + 0.05, legs[s].hip[1] + 0.30, free[1]);
+        if (side * (zo - free[2]) > 0) free[2] += wo * (zo - free[2]);
+        if (side * (zo - 0.02 * side - eb[2]) > 0) eb[2] += wo * (zo - 0.02 * side - eb[2]);
+        return { eb: eb, free: free };
+      }
       var props = [], hold = [null, null], SG = [null, null], sp0 = null, SC = null;      // SC: the scabbard, and the left hand at it
       /* The sword in a blow. Its way is laid where he faces, and not where his shoulders have turned to by then (they are turned
          further below, all together: here it is turned back by as much). Between blows this only keeps in mind where it is. */
@@ -2232,11 +2287,12 @@ a { color: inherit; text-decoration-color: var(--accent); }
           if (dq < FREE) { p1 = at3; d1 = d3; n1 = n3; } else if (!iaid) { var x4 = smooth(FREE, 1, dq), t4 = turnTo(d3, n3, d1, n1, x4); if (Qs.via) { var vd = mul(ax2(Qs.via.way), 1 / len(Qs.via.way)), vn = cross(ax2(Qs.via.over), vd), v5, v6; vn = mul(vn, 1 / len(vn)); v5 = turnTo(d3, n3, vd, vn, x4); v6 = turnTo(vd, vn, d1, n1, x4); t4 = turnTo(v5[0], v5[1], v6[0], v6[1], x4); } p1 = add(lerp3(at3, p1, x4), [0.05 * Math.sin(Math.PI * x4), 0, 0]); d1 = t4[0]; n1 = t4[1]; }
         }
         if (an === 'swing') {
-          K = cutOf(act); t2 = act.T; var co = course(act), sweet = K.way ? Dw.len - Dw.grip[0] - 0.05 : Dw.body + 0.72 * (Dw.len - Dw.body) - Dw.grip[0], a9 = cutAt(K, K.lands), v9 = add([a9.p[0] + thick, a9.p[1], a9.p[2]], mul(a9.d, sweet));
+          K = cutOf(act); t2 = act.T; var co = course(act), sweet = K.way ? Dw.len - Dw.grip[0] - 0.05 : Dw.body + 0.72 * (Dw.len - Dw.body) - Dw.grip[0], a9 = cutAt(K, K.lands), gone = function (l, c) { return T.len * Math.sin(l + 0.42 * c); }, gone9 = [gone(K.lean[1], K.deep) - gone(S.blL, S.blC[0]), 0, T.len * (Math.sin(S.blC[1]) - Math.sin(K.side)) - 0.5 * (0.15 * K.side * act.keep + S.blC[2]) * k1], v9 =      // (gone9: where his chest will have gone by then, over his hips)
+            add([a9.p[0] + thick, a9.p[1], a9.p[2]], mul(a9.d, sweet));
           if (act.target) {
             // what it takes to get there: how much of a step, how far up or down and round, and what the arm makes up for
             if (t2 < K.wind) {
-              var tv = sub(B.toL(act.target), chest), hx = Math.sqrt(v9[0] * v9[0] + v9[1] * v9[1]), si = clamp(tv[1] / len(v9), -0.8, 0.62), tip = clamp(Math.asin(clamp(len(v9) * si / hx, -1, 1)) - Math.atan2(v9[1], v9[0]), -0.8, 0.5), v8 = [v9[0] * Math.cos(tip) - v9[1] * Math.sin(tip), 0, v9[2]], vf = S.v * Math.cos(inp.dir || 0) + S.mv[0] * Math.cos(S.h) + S.mv[1] * Math.sin(S.h);
+              var tv = sub(sub(B.toL(act.target), chest), gone9), hx = Math.sqrt(v9[0] * v9[0] + v9[1] * v9[1]), si = clamp(tv[1] / len(v9), -0.8, 0.62), tip = clamp(Math.asin(clamp(len(v9) * si / hx, -1, 1)) - Math.atan2(v9[1], v9[0]), -0.8, 0.5), v8 = [v9[0] * Math.cos(tip) - v9[1] * Math.sin(tip), 0, v9[2]], vf = S.v * Math.cos(inp.dir || 0) + S.mv[0] * Math.cos(S.h) + S.mv[1] * Math.sin(S.h);
               var on9 = act.on * act.keep, near9 = Math.max(tv[0] - (on9 - S.blX) * k1, 0.2), yw9 = clamp(wrapPi(Math.atan2(tv[2], near9) - Math.atan2(v8[2], v8[0])), -0.9, 0.9), need = (Math.sqrt(tv[0] * tv[0] + tv[2] * tv[2]) - len(v8) - vf * (co.hit - t2) * act.per) / k1 + S.blX, go9 = clamp(need / act.keep, -0.06, 0.52), kq9 = act.due ? decay(14, dt) : 1;
               act.on += (go9 - act.on) * kq9; act.step = K.foot + 1.1 * (act.on - K.on); act.far += (clamp((need - go9 * act.keep) * k1, -0.14, 0.05) - act.far) * kq9; act.tip += (tip - act.tip) * kq9; act.yaw += (yw9 - act.yaw) * (act.due ? kq9 : 0.2);
             }
@@ -2263,16 +2319,16 @@ a { color: inherit; text-decoration-color: var(--accent); }
               // (as heavy as the sword is there, turned about the hand, and what comes along of the arm)
               var o0 = B.toW(pm), o1 = B.toW(add(pm, mul(vm, 1 / vl))), heavy = K.way ? Dw.mass + 2 : clamp(swinging(ch, S, 0, kb) / (arm * arm), 0.1, 3) + 0.6;
               S.events.push({ type: 'met', kind: act.kind, what: qm.what || '', who: qm.who, at: o0, dir: sub(o1, o0), speed: speed, push: heavy * speed, give: give9 });
-              if (give9 < 1) { act.stop = { T: K.wind + met.s * K.cut, s: met.s, give: give9, x: S.blX }; co = course(act); sn = cutTo(act, t2); } else act.through.push(met.j);
+              if (give9 < 1) { act.stop = { T: K.wind + met.s * K.cut, s: met.s, give: give9, x: S.blX, l: gone(S.blL, S.blC[0]) }; co = course(act); sn = cutTo(act, t2); } else act.through.push(met.j);
             }
           }
-          act.s = Math.max(act.s, sn); var at = cut(sn); if (act.stop) at.p = sub(at.p, [(S.blX - act.stop.x) * k1, 0, 0]);      // (the body goes on a little; the hand does not)
+          act.s = Math.max(act.s, sn); var at = cut(sn); if (act.stop) at.p = sub(at.p, [(S.blX - act.stop.x) * k1 + gone(S.blL, S.blC[0]) - act.stop.l, 0, 0]);      // (the body goes on a little; the hand does not)
           if (iaid && t2 < co.c) { var s5 = smooth(0, 0.30, sn), w5 = turnTo(DR.d, DR.n, at.d, at.n, s5); y0 = lerp(chest[1], act.y, s5); if (t2 >= K.wind) { p1 = lerp3(DR.p, at.p, s5); d1 = w5[0]; n1 = w5[1]; } }
           else if (t2 < K.wind) { if (!act.from) act.from = { p: p1, d: d1, n: n1 }; s2 = smooth(0, K.wind, t2); var F0 = act.from, w1 = turnTo(F0.d, F0.n, at.d, at.n, s2); p1 = lerp3(F0.p, at.p, s2); if (K.bow) p1[0] += K.bow * Math.sin(Math.PI * s2); d1 = w1[0]; n1 = w1[1]; }
           else if (t2 < co.c) { p1 = at.p; d1 = at.d; n1 = at.n; y0 = act.y; }
           else { s2 = smooth(co.c, co.e, t2); var held = two && !!act.stop, w2 = turnTo(at.d, at.n, d1, n1, held ? s2 * s2 : s2); p1 = lerp3(at.p, p1, s2); if (held) p1[0] -= 1.2 * Math.max(S.blX, 0) * k1 * s2; d1 = w2[0]; n1 = w2[1]; y0 = lerp(act.y, chest[1], s2); }      // (what stopped it is still there: the hands come back before the body does)
           if (t2 < co.hit && !act.stop) {      // for whoever wants to meet it
-            var a8 = cut(Math.max(K.lands - 0.03, 0)), a7 = cut(K.lands), on7 = (act.on * act.keep - S.blX) * k1, q7 = add(add(chest, add(a7.p, mul(a7.d, sweet))), [on7, 0, 0]), q8 = add(add(chest, add(a8.p, mul(a8.d, sweet))), [on7, 0, 0]), o7 = B.toW(q7), l7 = len(sub(q7, q8)) || 1;
+            var a8 = cut(Math.max(K.lands - 0.03, 0)), a7 = cut(K.lands), on7 = add(gone9, [(act.on * act.keep - S.blX) * k1, 0, 0]), q7 = add(add(chest, add(a7.p, mul(a7.d, sweet))), on7), q8 = add(add(chest, add(a8.p, mul(a8.d, sweet))), on7), o7 = B.toW(q7), l7 = len(sub(q7, q8)) || 1;
             act.due = { at: o7, dir: mul(sub(o7, B.toW(q8)), 1 / l7), blade: sub(B.toW(add(q7, a7.d)), o7), t: (co.hit - t2) * act.per };
           } else act.due = null;
           p1 = add(p1, [0, y0 - chest[1], 0]);
@@ -2320,6 +2376,13 @@ a { color: inherit; text-decoration-color: var(--accent); }
         var gs = add(w.grip, off), s1 = add(chest, sub([0, 0, -T.shoulderW], mul(u, 0.04))), r1 = sub(gs, s1), l1 = len(r1), l8 = 0.88 * (A.upper + A.lower), l7 = 0.07 * (A.upper + A.lower); if (l1 > l8) gs = add(s1, mul(r1, (l8 + l7 * (1 - Math.exp((l8 - l1) / l7))) / l1));      // (no further than the arm is long)
         return propBy('shield', gs, d, n, ch);
       }
+      // a tool in the hand or at work (js/tools.js): that is laid where his shoulders are in the end, and turned back here by as much as everything will be turned further below
+      function tooled() {
+        var t0 = mul(u, -0.04), X = { chest: chest, u: u, f: twd(f, tws), side: twd([0, 0, 1], tws), sh: [add(add(chest, t0), twd([0, 0, T.shoulderW], tws)), add(add(chest, t0), twd([0, 0, -T.shoulderW], tws))], over: inp.stance === 'shoulder',
+          free: twp(freeArm(0, add(add(chest, t0), [0, 0, T.shoulderW])).free, chest, tws), turn: turnTo, by: function (kind, o, d, n) { var D = thing(ch, kind); return propBy(kind, add(o, add(mul(d, D.grip[0]), mul(n, D.grip[1]))), d, n, ch); },
+          stow: function (kind) { var p = stowPlace(kind, 0, root, u, f, chest[2]); return propAt(kind, p.o, p.th, p.z, p.yaw, 0, ch, p.roll); } };
+        var H = api.tools.held(S, ch, X, B, act, eP[0], dt), w = H.w; PROP_PTS.forEach(function (q) { if (w[q]) w[q] = twp(w[q], chest, -tws); }); w.dir = twd(w.dir, -tws); w.up = twd(w.up, -tws); w.stow = 1 - eP[0]; eH[1] = H.two * eP[0]; return H;
+      }
       // a fore-end is worked between shots: back, which throws the empty case out, and forward again
       var P0 = kit && kit.props.length ? thing(ch, kit.props[0]) : null, wk = 0;
       if (P0 && P0.pump && S.cool > 0 && an !== 'reload' && e > 0.5) {
@@ -2329,7 +2392,8 @@ a { color: inherit; text-decoration-color: var(--accent); }
       up *= 1 - (SK && act && act.n ? 0.75 * away : 0.35 * away);
       // what is in the hands is behind when they move off, and goes on when they stop
       if (LD && kit && kit.props.length && S.mode === 'ground') HD = holdOn(S, ch, st, dt, B.toW(chest), S.h + S.twist.x, heft(ch, S, 0, kit.props[0]), kit.civil ? 0 : S.aimK);
-      if (kit) for (i = 0; i < kit.props.length; i++) {
+      var TL = null; if (kit) for (i = 0; i < kit.props.length; i++) {
+        if (kit.tool && api.tools) { TL = tooled(); props.push(TL.w); continue; }
         var kind = kit.props[i], rel = an === 'reload' && act.gun === i ? rs : -1, Wi = W + wq, place, slide = 0;
         if ((kind === 'rifle' || kind === 'shotgun' || kind === 'launcher') && rel >= 0) Wi = act.n ? lerp(Wi, -0.12, 0.85 * away) : Wi - 0.32 * away;          // muzzle dips while the hand is away
         if (wk) Wi -= 0.02 * wk;
@@ -2386,7 +2450,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
       // a gun longer in the front than his arms are: the other hand takes it nearer, as far out as it reaches
       if (props.length === 1 && hold[1]) {
         var s1 = [chest[0] - 0.04 * u[0] + give[1][0], chest[1] - 0.04 * u[1] + give[1][1], chest[2] - T.shoulderW + give[1][2]], hr1 = sub(hold[1], s1), hf = props[0].dir, hb0 = dot(hr1, hf), hc = dot(hr1, hr1) - Math.pow(0.985 * (A.upper + A.lower), 2), hd2 = hb0 * hb0 - hc;
-        if (hc > 0 && hb0 > 0) { var hs = hb0 - Math.sqrt(Math.max(hd2, 0)); hold[1] = sub(hold[1], mul(hf, Math.min(hs, 0.6 * Math.max(dot(sub(hold[1], hold[0]), hf), 0)))); }
+        if (hc > 0 && hb0 > 0 && !TL) { var hs = hb0 - Math.sqrt(Math.max(hd2, 0)); hold[1] = sub(hold[1], mul(hf, Math.min(hs, 0.6 * Math.max(dot(sub(hold[1], hold[0]), hf), 0)))); }
       }
       // the fore-end goes back and forward, and the hand with it
       if (wk && hold[1]) { props[0].work = P0.pump * wk; hold[1] = sub(hold[1], mul(props[0].dir, props[0].work)); props[0].fore = hold[1]; }
@@ -2498,6 +2562,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
         HO[ih] = { p: hp3, k: hk3, pole: tk && tk.at[1] > chest[1] ? [-0.3, -0.6, sd2 * 0.8] : [-0.5, -0.8, sd2 * 0.6] };
       }
 
+      if (TL && TL.left && TL.left.k > 0 && !HO[1]) HO[1] = { p: unturn(TL.left.p), k: TL.left.k * eP[0], pole: [-0.5, -0.8, -0.7] };      // (it holds what the hammer hits)
       if (SC && SC.k > 0 && !HO[1]) {      // (no further than the arm is long, to which it comes gently)
         var sh7 = unturn(SC.hand), s7 = add(chest, sub([0, 0, -T.shoulderW], mul(u, 0.04))), r7 = sub(sh7, s7), l7 = len(r7) || 1, m7 = 0.92 * (A.upper + A.lower), k7 = 0.06 * (A.upper + A.lower); if (l7 > m7) sh7 = add(s7, mul(r7, (m7 + k7 * (1 - Math.exp((m7 - l7) / k7))) / l7));
         HO[1] = { p: lerp3(sh7, props[0].fore, SC.j), k: SC.k, pole: lerp3([-0.7, -0.4, -0.8], [-0.5, -0.9, -0.6], SC.j) };
@@ -2509,7 +2574,6 @@ a { color: inherit; text-decoration-color: var(--accent); }
       var wu = smooth(0.55, 0.85, S.wade);
       if (wu > 0.01) for (i = 0; i < 2; i++) if (!hold[i] && !HO[i]) { sd2 = i === 0 ? 1 : -1; HO[i] = { p: fromChest(0.16 + 0.06 * Math.sin(TAU * S.phase + i * Math.PI), -0.04, sd2 * 0.30), k: wu, pole: [-0.4, -0.5, sd2 * 0.9] }; }
       if (B.hands) for (i = 0; i < 2; i++) if (!HO[i] || !(HO[i].k > 0)) HO[i] = { p: unturn(B.hands[i]), k: 1 - eH[i], pole: [-0.2, -1, i === 0 ? 0.5 : -0.5] };      // reins or handles, unless the hand is busy
-      var swing = hu ? 0 : st.arm * 0.2 * gp.moving * legs[0].side * S.legs[0].fwd * (1 - 0.7 * e);
       var arms = [];
       for (var s = 0; s < 2; s++) {
         var side = s === 0 ? 1 : -1;
@@ -2517,32 +2581,12 @@ a { color: inherit; text-decoration-color: var(--accent); }
         if (SK) sh = add(sh, give[s]);
         if (SG[s]) sh = add(sh, SG[s]);
         if (RC && kit && !kit.melee) { var gv = props.length > 1 ? 0.25 * S.kick[s].x : (s ? 0.15 : kit.both ? 0.25 : 0.6) * S.kick[0].x; sh[0] += gv * f[0]; sh[1] += gv * f[1]; }      // (and the shoulder goes back with the butt)
-        // nothing in the hand: the arm swings against the leg on its own side
-        var th = -st.arm * (0.42 + 0.45 * gp.run) * gp.moving * S.legs[s].fwd + lean * 0.3 + 0.9 * S.airB - 0.6 * B.prep - 0.6 * FL * S.flinchDir;
-        var el = 0.22 + 1.25 * gp.run + 0.35 * Math.max(0, th) + 0.3 * S.crouch + 0.4 * S.airB + 0.6 * Math.abs(FL);
-        var ao = 0, ai = 0;
-        if (hu) {
-          /* A person's arms. They swing further back than forward; the elbow is more bent behind than in front; going
-             forward the hand comes in towards the middle, going back the elbow goes out. ao: the upper arm out to the
-             side, ai: the forearm in (radians). No two swings are quite alike (S.varyNow), nor the two arms (habit). */
-          var ca2 = side > 0 ? cr : -cr, w1 = gp.moving, amp = st.arm * W0.arm * (1 + 0.18 * hb.arm + 0.12 * side * hb.armSide + 0.16 * vn[s + 2]);
-          th = w1 * (amp * lerp(0.40, 0.86, gp.run) * ca2 - lerp(0.06, 0.17, gp.run)) + lean * lerp(0.3, 1, gp.run) + 0.9 * S.airB - 0.6 * B.prep - 0.6 * FL * S.flinchDir
-            + 0.035 * B.idle * idleNoise(S.t, B.P, 7 + 2 * s);
-          el = lerp(0.24 + w1 * (0.12 + 0.13 * ca2), 1.62 - 0.33 * ca2, gp.run) + (0.14 * hb.elbow + 0.10 * side * hb.elbowSide + 0.12 * vn[4]) * (0.4 + 0.6 * gp.run)
-            + 0.3 * S.crouch + 0.4 * S.airB + 0.6 * Math.abs(FL) + 0.04 * B.idle * idleNoise(S.t, B.P, 8 + 2 * s) + W0.elbow;
-          ao = lerp(0.13 + 0.04 * ca2 * w1, 0.31 - 0.12 * ca2, gp.run) + 0.06 * hb.out + W0.out; ai = lerp(0.02 + 0.10 * ca2 * w1, 0.44 + 0.36 * ca2, gp.run);
-        }
-        var eb = [sh[0] + Math.sin(th) * Math.cos(ao) * A.upper, sh[1] - Math.cos(th) * Math.cos(ao) * A.upper, sh[2] + side * (hu ? Math.sin(ao) * A.upper : 0.03)];
-        var free = [eb[0] + Math.sin(th + el) * Math.cos(ai) * A.lower, eb[1] - Math.cos(th + el) * Math.cos(ai) * A.lower, eb[2] - side * Math.sin(ai) * A.lower];
-        // a hand that hangs beside the hip stays outside it, however the body leans over it
-        var zh = side > 0 ? Math.max(legs[s].hip[2], 0.5 * (legs[s].hip[2] + legs[s].knee[2])) : Math.min(legs[s].hip[2], 0.5 * (legs[s].hip[2] + legs[s].knee[2]));      // (the thigh goes out to the side in a side step)
-        var zo = zh + side * (2 * (ch.thick || 0.06) + 0.03), wo = 1 - smooth(legs[s].hip[1] + 0.05, legs[s].hip[1] + 0.30, free[1]);
-        if (side * (zo - free[2]) > 0) free[2] += wo * (zo - free[2]);
-        if (side * (zo - 0.02 * side - eb[2]) > 0) eb[2] += wo * (zo - 0.02 * side - eb[2]);
+        var fa9 = freeArm(s, sh), eb = fa9.eb, free = fa9.free;
         var hk = hold[s] ? eH[s] : 0;
         var hand = hold[s] ? lerp3(free, hold[s], hk) : free;
         var pole = lerp3(hu ? [-1, -0.25, side * lerp(0.2, 0.7, gp.run)] : [-1, -0.25, side * 0.2], [-0.5, -0.9, side * 0.6], hk);
         if (sp0 && (s === 0 || BL.two && hk > 0)) pole = lerp3(pole, s ? sp0.left : sp0.pole, sp0.k);
+        if (TL && TL.k > 0 && hold[s]) pole = lerp3(pole, [-0.25, -0.35, side], TL.k * hk);      // (elbows out: his hands go over his head, too)
         if (HO[s] && HO[s].k > 0) { hand = lerp3(hand, HO[s].p, HO[s].k); pole = lerp3(pole, HO[s].pole, HO[s].k); }
         var kj = ik2(sh, hand, A.upper, A.lower, pole);
         arms.push({ shoulder: sh, elbow: kj.mid, hand: kj.end, side: side });
@@ -2581,9 +2625,9 @@ a { color: inherit; text-decoration-color: var(--accent); }
       var gz = W * 0.6 * (ch.human ? eh : e) * (1 - gA) + 0.3 * B.idle * idleNoise(S.t, B.P, 5.0) - (act && act.n ? 0.30 * away : 0);
       /* The head: it goes round with the aim, not with the shoulders' swing (a sixth of that is left in it), and looks
          where the person looks. pose.gaze is the way the face points, pose.look where the eyes do. */
-      var LK = null, ty = tws - bt - (RC ? 0.85 * RC.t.x : 0) - (an === 'swing' || an === 'punch' ? 0.85 * AC.tw : 0), hyw = ty, hpt = gz, eyw = ty, ept = gz;
+      var LK = null, ty = tws - bt - (RC ? 0.85 * RC.t.x : 0) - (BL || an === 'swing' || an === 'punch' ? 0.85 * AC.tw : 0), hyw = ty, hpt = gz, eyw = ty, ept = gz;
       if (ch.human && B.om != null) {
-        LK = lookTick(S, ch, inp, st, dt, { run: gp.run, moving: gp.moving, om: S.om, free: (1 - eh * S.aimK) * (1 - gA) * (an ? 0.3 : 1), from: head, target: inp.look ? B.toL(inp.look) : null });
+        LK = lookTick(S, ch, inp, st, dt, { run: gp.run, moving: gp.moving, om: S.om, free: (1 - eh * S.aimK) * (1 - gA) * (an ? 0.3 : 1), from: head, target: inp.look ? B.toL(inp.look) : an === 'work' && act.on ? B.toL(act.p.at) : null });
         hyw = ty - 0.84 * tg + LK.head[0].x; hpt = gz + LK.head[1].x + 0.05 * hb.chin + W0.chin; eyw = ty - tg + LK.eye[0]; ept = gz + LK.eye[1];
       }
       pose.chest = chest; pose.head = head; pose.gaze = twd([Math.cos(hpt), Math.sin(hpt), 0], hyw); pose.look = twd([Math.cos(ept), Math.sin(ept), 0], eyw); pose.hside = twd([0, 0, 1], hyw);
@@ -4059,6 +4103,223 @@ a { color: inherit; text-decoration-color: var(--accent); }
 </script>
 <script>
 // Copyright 2026 Daniel Sandner. Licensed under the Apache License, Version 2.0 (see LICENSE). SPDX-License-Identifier: Apache-2.0
+/* CLIo Motion - work with tools: hammer, axe, pickaxe and shovel
+   A tool has a place where it works (the hammer's face, the bit, the point), a hand that stays and one that slides, and a way of its own. All a blow
+   needs to be told is what is worked on (at) and which way the tool goes into it (into): how far he bends his back and his knees for that, how the handle
+   lies as it lands and where his hands are then follows from there, as it does where he takes something from a shelf (reachFor in js/core.js). From
+   that one place the blow is laid backwards: the hands go up on an arc about the shoulders (a hammer: about the elbow), the tool turns further than
+   they do, and on the way down it comes after them and overtakes them. A right hand near the head carries an axe up and slides down to the other
+   one as it falls. Numbers and where they are from: notes/life-and-models.md, 21.
+
+     var Tools = ClioTools(ClioMotion);                                       // kits 'hammer', 'axe', 'pickaxe', 'shovel', for everybody who has hands
+     inp.kit = 'axe'; inp.armed = true;                                       // in the hand; inp.stance = 'shoulder': he carries it on his shoulder
+     inp.work = { at: [x, y, z], into: [0, -1, 0], rate, hold, deep, to }         // for as long as this is given he works there, standing; or true, for something before him
+         at     what is hit; the ground where he digs
+         into   which way the tool goes into it: down on a log or a nail, level into a wall or a tree (down, if not given)
+         rate   blows in a second (else as people do, and slower with a heavier tool)
+         deep   how deep it goes in (m; through a log and to the block under it: as much as that is high)
+         hold   where his other hand holds what the hammer hits; to: where he throws what he digs up
+     Tools.from(ch, 'axe', { at, into }, heading)                             // where to stand for that: { x, z, heading }
+     Tools.spot(S, ch, env, side)                                             // what inp.work = true means for him: { at, into, to }; side: a nail in a wall, a tree
+     S.events: { type: 'work', tool, kind: 'swing' (it starts down) | 'hit' | 'dig' | 'lift' | 'throw', n, pos, dir, speed (m/s), mass, vel (what is thrown), falls (s) }  */
+(function (root, make) { if (typeof module === 'object' && module.exports) module.exports = make(); else root.ClioTools = make(); })(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+  function add(a, b) { return [a[0] + b[0], a[1] + b[1], a[2] + b[2]]; }
+  function sub(a, b) { return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; }
+  function mul(a, k) { return [a[0] * k, a[1] * k, a[2] * k]; }
+  function mad(a, b, k) { return [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k]; }
+  function dot(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
+  function cross(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
+  function len(a) { return Math.sqrt(dot(a, a)); }
+  function unit(a) { var l = len(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }
+  function clamp(x, a, b) { return x < a ? a : x > b ? b : x; }
+  function lerp(a, b, t) { return a + (b - a) * t; }
+  function lerp3(a, b, t) { return [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)]; }
+  function smooth(a, b, x) { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }
+
+  /* at: where on it the work is done (along it from its end, up); left: the hand that stays (from the end, m; null: it holds the work instead), far and near: the right
+     hand as it lands and while it carries the head up; high: and at the top; carry: where it has it when it is only carried, hang: how the tool lies then (radians, up);
+     up, down, stay: seconds; arc: how far the arms go up, turn: how far the tool turns (radians), rise: how far out the hands are at the top, of what they are as it
+     lands, fold: how much nearer on the way there; snap: how much of the hands' speed is left as it lands; out: how far the tool leans out to the side at the top, past his shoulder; bite: how deep it goes in (m); tilt: how far the handle may be
+     from square to its way; want: how far out the arms should be, of their length; bow, sink: how far his back and his knees go into it at least; top: knees and back at the top; most: the most he bends his knees; feet as in BLADES */
+  var TOOLS = {
+    hammer: { at: [0.315, -0.055], left: null, far: 0.07, near: 0.07, high: 0.07, carry: 0.07, hang: -0.45, up: 0.32, down: 0.18, stay: 0, arc: 1.05, turn: 1.95, rise: 1, fold: 0, snap: 0.55, out: 0.55, bite: 0, tilt: 0.35, skew: 0.35, want: 0.82, bow: 0.16, sink: 0.08, top: [0.04, 0.02], most: 1.4, feet: { front: 0.10, back: 0.11, wide: 0.02, out: [0.05, 0.40] } },
+    axe: { at: [0.825, -0.115], left: 0.07, far: 0.21, near: 0.62, high: 0.34, carry: 0.68, hang: 0.10, up: 1.00, down: 0.36, stay: 0.50, arc: 1.95, turn: 2.35, rise: 0.80, fold: 0.26, snap: 0.30, bite: 0.045, tilt: 0.60, skew: 0.35, want: 0.84, bow: 0.42, sink: 0.28, top: [0, -0.14], most: 0.8, feet: { front: 0.04, back: 0.05, wide: 0.12, out: [0.15, 0.15] } },
+    pickaxe: { at: [0.855, -0.29], left: 0.08, far: 0.24, near: 0.58, high: 0.36, carry: 0.70, hang: 0.08, up: 0.85, down: 0.36, stay: 0.40, arc: 1.65, turn: 1.95, rise: 0.82, fold: 0.24, snap: 0.30, bite: 0.09, tilt: 0.95, skew: 0.12, want: 0.84, bow: 0.60, sink: 0.30, top: [0.08, 0.02], most: 0.7, feet: { front: 0.14, back: 0.16, wide: 0.10, out: [0.05, 0.35] } },
+    shovel: { at: [1.22, 0], left: 0.44, far: 0.05, near: 0.05, carry: 0.62, hang: -0.06, time: 3.4, bite: 0.17, tilt: 0.70, skew: 0.2, want: 0.55, bow: 0.55, sink: 0.30, top: [0.05, 0.06], most: 0.7, feet: { front: 0.24, back: 0.22, wide: 0.07, out: [0.10, 0.60] }, load: 3.2 }
+  };
+  var BACK = 0.30, ARM = 0.90, NECK = 0.04;      // (as in reachFor: how much of a bend the hips take back; how far an arm goes, less than there, as it is swung; how far the shoulders are below the chest's point)
+
+  return function install(M) {
+    // the middle between his shoulders with his knees bent by c and his back by th, in his own frame
+    function mid(S, ch, c, th) { var Ts = ch.torso.len - NECK; return [S.x + Ts * Math.sin(th) * (1 - BACK), S.gRef.x + ch.rootHeight * (1 - ch.crouchDrop * c) + Ts * Math.cos(th), 0]; }
+    /* The plane of a blow: into, which way the tool goes; e, the way from his hands to the work as far as it is square to that, a little upwards where that can be
+       (a nail in a wall is hit with the hammer upright); from: whence he swings */
+    function plane(S, ch, L, at, into) {
+      var m = mid(S, ch, 0.1, 0.25), a, up = [0, 1, 0]; if (L.left == null) m[2] += ch.torso.shoulderW; a = sub(at, m); a = mad(a, into, -dot(a, into)); up = mad(up, into, -dot(up, into)); return unit(mad(a, up, 0.6));
+    }
+    // how the tool lies as it lands: its rear end (o), the way it points (d), its back (n)
+    function landed(D, L, at, into, e, dl, deep) {
+      var c = Math.cos(dl), s = Math.sin(dl), d = add(mul(e, c), mul(into, s)), n = sub(mul(e, s), mul(into, c)), p = mad(at, into, deep); return { o: mad(mad(p, d, -L.at[0]), n, -L.at[1]), d: d, n: n };
+    }
+    function dug(L, at, into, dl, deep) { var e = unit([1, 0, 0].map(function (x, i) { return x - into[i] * into[0]; })), d = unit(add(add(mul(into, Math.cos(dl)), mul(e, Math.sin(dl))), [0, 0, -0.18])), p = mad(at, into, deep); return { o: mad(p, d, -L.at[0]), d: d, n: unit([-d[1] * d[0], d[0] * d[0] + d[2] * d[2], -d[1] * d[2]]) }; }      // (its upper end is beside him and not before him: it points a little to the left)
+    /* Of all the ways to stand there and hit it the one that costs least: a bent back, bent knees, a handle that is not square to its way, arms that are too long or too short. */
+    function plan(S, ch, name, at, into, deep) {
+      var L = TOOLS[name], D = M.thing(ch, name), T = ch.torso, thick = ch.bulk ? Math.max(0, ch.bulk.front - 0.12) : 0, Ra = ARM * (ch.arms.upper + ch.arms.lower), best = null, e = plane(S, ch, L, at, into), i, j, k; if (deep == null) deep = L.bite;
+      // how far a hand is before him, at its height
+      function before(h, m, th) { var Ts = T.len - NECK, y = Ts * Math.cos(th), q = clamp((h[1] - m[1]) / y + 1, 0, 1); return h[0] - (m[0] - Ts * Math.sin(th) * (1 - q)); }
+      for (k = 0; k <= 7; k++) {
+        var dl = L.tilt * k / 7, w = L.time ? dug(L, at, into, dl, deep) : landed(D, L, at, into, e, dl, deep), hr = mad(w.o, w.d, L.far), hl = L.left == null ? null : mad(w.o, w.d, L.left);
+        for (i = 0; i <= 14; i++) for (j = 0; j <= 24; j++) {
+          var c = 0.1 * i, th = 0.05 * j; if (c > L.most || th < 0.2 * c) continue;
+          var m = mid(S, ch, c, th), r = len(sub(hr, [m[0], m[1], m[2] + T.shoulderW])), q = hl ? len(sub(hl, [m[0], m[1], m[2] - T.shoulderW])) : L.want * Ra;
+          var cost = 40 * (Math.max(r - Ra, 0) + Math.max(q - Ra, 0)) + 4 * (Math.max(L.want * Ra - r, 0) + Math.max(L.want * Ra - q, 0)) + 20 * ((L.time ? 0 : Math.max(0.20 + thick - before(hr, m, th), 0)) + (hl ? Math.max(0.22 + thick - before(hl, m, th), 0) : 0)) + c * (1 + 0.3 * c) + 0.6 * th * (1 + 0.8 * th) + 2.5 * Math.max(L.bow - th, 0) + 2.5 * Math.max(L.sink - c, 0) + L.skew * dl * (1 + dl);
+          if (!best || cost < best.cost) best = { cost: cost, c: c, th: th, dl: dl };
+        }
+      }
+      return best;
+    }
+    function planned(S, ch, B, name, at, into, deep) { var a = B.toL(at), p = plan(S, ch, name, a, unit(sub(B.toL(add(at, into)), a)), deep); return { at: at.slice(), into: into.slice(), deep: deep, c: p.c, th: p.th, dl: p.dl }; }
+    function mixed(a, b, t) { return t >= 1 ? b : { at: lerp3(a.at, b.at, t), into: unit(lerp3(a.into, b.into, t)), deep: lerp(a.deep, b.deep, t), c: lerp(a.c, b.c, t), th: lerp(a.th, b.th, t), dl: lerp(a.dl, b.dl, t) }; }
+
+    // a body that stands on level ground at a place of its own, for asking where to stand
+    function still(ch, y) { return { x: 0, gRef: { x: y || 0 } }; }
+    /* Where to stand for a piece of work: { x, z, heading, cost }. heading: which way he would rather face; what is hit from the side (a tree) is before him, and the way into it to his left. */
+    function from(ch, name, o, heading, ground) {
+      var L = TOOLS[name], S = still(ch, ground || 0), into = unit(o.into || down(name)), h = heading || 0, flat = Math.sqrt(into[0] * into[0] + into[2] * into[2]), best = null, x, c, s, z = L.left == null ? ch.torso.shoulderW : 0;
+      if (flat > 0.5) h = L.left == null ? Math.atan2(into[2], into[0]) : L.time ? h : Math.atan2(into[0], -into[2]);
+      c = Math.cos(h); s = Math.sin(h); var il = L.time ? [Math.sqrt(1 - into[1] * into[1]), into[1], 0] : [into[0] * c + into[2] * s, into[1], -into[0] * s + into[2] * c];
+      for (x = 0.24; x <= 1.5; x += 0.02) { var p = plan(S, ch, name, [x, o.at[1], z], il, o.deep), cost = p.cost + 0.5 * Math.abs(x - (L.bite > 0.05 ? 0.7 : 0.6)); if (!best || cost < best.cost - 1e-9) best = { cost: cost, x: x }; }
+      return { x: o.at[0] - best.x * c + z * s, z: o.at[2] - best.x * s - z * c, heading: h, cost: best.cost, far: best.x };
+    }
+    function down(name) { return TOOLS[name].time ? [0.42, -0.9, 0] : [0, -1, 0]; }
+    // what he works on if he is not told: a nail on a bench, a log on a block, the ground before him
+    function spot(S, ch, env, name, side) {
+      var L = TOOLS[name], T = ch.torso, k = ch.L / 0.92, c = Math.cos(S.h), s = Math.sin(S.h), g = S.gRef.x, dir = side ? L.left == null ? [1, 0, 0] : unit([0, -0.45, -1]) : null, y = side ? (L.left == null ? 1.36 : 0.78) * k : name === 'hammer' ? ch.rootHeight + T.len - NECK - ch.arms.upper - 0.30 * k : name === 'axe' ? 0.72 * k : 0, into = dir || down(name), f = from(ch, name, { at: [0, y, 0], into: dir && L.left != null ? [dir[2] * -1, dir[1], 0] : into }, 0), z = L.left == null ? T.shoulderW : 0, x = f.far;
+      function w(a, b) { return [S.px + a * c - b * s, 0, S.pz + a * s + b * c]; } var at = w(x, z), to = w(0.35 * k, -1.9 * k); at[1] = y > 0 ? g + y : env.terrain(at[0], at[2]); to[1] = env.terrain(to[0], to[2]);
+      return { at: at, into: unit([into[0] * c - into[2] * s, into[1], into[0] * s + into[2] * c]), to: to };
+    }
+
+    // ------------------------------------------------- the time of it
+    function begin(S, ch, B, W, k, env) {
+      var name = M.KITS[S.kit].tool, L = TOOLS[name], D = M.thing(ch, name), o = W === true ? spot(S, ch, env, name) : W, c = Math.cos(S.h), s = Math.sin(S.h), dn = down(name), into = o.into ? unit(o.into) : [dn[0] * c, dn[1], dn[0] * s];
+      var p = planned(S, ch, B, name, o.at, into, o.deep != null ? o.deep : L.bite); return { name: 'work', tool: name, kit: S.kit, t: 0, dur: 1e9, done: false, on: true, w: 0, stage: 0, x: 0, n: 0, amp: name === 'hammer' ? 0.55 : 0.9, p0: p, p1: p, p: p, hold: o.hold ? o.hold.slice() : null, to: o.to ? o.to.slice() : null, slow: Math.pow(D.was ? D.mass / D.was : 1, 0.27) * k, hit: null, prev: null, vel: [0, 0, 0], sh: 0, st: 0, load: 0, lies: null };
+    }
+    function secs(a, L, W) {      // of the three parts of a blow, for so many in a second
+      var T = [L.up * a.slow, L.down * a.slow, L.stay * a.slow], all = T[0] + T[1] + T[2], r = W && W.rate; if (!r) return T; var want = clamp(1 / r, 0.22, 8); if (want >= all) return [T[0], T[1], T[2] + want - all];
+      T[2] = Math.max(0, T[2] - (all - want)); all = T[0] + T[1] + T[2]; if (want < all) { var q = want / all; T[0] *= q; T[1] *= q; T[2] *= q; } return T;
+    }
+    function tick(S, ch, inp, dt, B, AC, a, k) {
+      var L = TOOLS[a.tool], W = inp.work, ok = !!W && S.standing && S.kit === a.kit && !!(inp.armed || ch.mount.civil) && !S.jump, bl = S.bl, q; a.t += dt;
+      if (!ok && a.on && (!S.standing || !(a.stage === 1 && a.x > 0.25) || L.time)) a.on = false;
+      a.w = clamp(a.w + (a.on ? dt / (0.55 * k) : -dt / ((S.standing ? 0.55 : 0.28) * k)), 0, 1); if (!a.on && a.w <= 0) { S.act = null; return; }
+      var w = smooth(0, 1, a.w), F = L.feet, on = a.on ? 1 : 0;
+      if (W && W !== true) { a.to = W.to ? W.to.slice() : a.to; a.hold = W.hold ? W.hold.slice() : null; }
+      function renew() {      // the next one goes where the work is now
+        a.p0 = a.p1; if (!a.on || !W || W === true) return; var i1 = W.into ? unit(W.into) : a.p1.into, d1 = W.deep != null ? W.deep : L.bite; if (len(sub(W.at, a.p1.at)) + len(sub(i1, a.p1.into)) + Math.abs(d1 - a.p1.deep) > 0.002) a.p1 = planned(S, ch, B, a.tool, W.at, i1, d1);
+      }
+      var c, th, tw, hy, side = 0, lat, sb, sp, sl;
+      if (L.time) {
+        var T0 = (W && W.rate ? clamp(1 / W.rate, 1.6, 12) : L.time * a.slow); q = a.x; a.x += dt / T0; if (a.x >= 1) { a.x -= 1; a.n++; renew(); }
+        a.p = mixed(a.p0, a.p1, smooth(0.80, 1, a.x)); if (a.x < 0.5) a.p = a.p1; [['dig', 0.13], ['lift', 0.42], ['throw', 0.70]].forEach(function (e) { if (a.on && (q < e[1] || q > a.x) && a.x >= e[1] && a.x < e[1] + 0.2 && a.w > 0.6) a.hit = e[0]; });
+        if (a.hit === 'dig') a.load = 1; var J = scoop(S, ch, B, a, L); c = J[6]; th = J[7]; tw = J[8]; hy = -0.45 * tw; AC.lean += w * (th - 0.42 * c);
+      } else {
+        var T = secs(a, L, W), i; a.x += (a.on ? a.n || a.w > 0.7 || a.x > 0 ? 1 : 0 : a.stage === 0 ? -1.3 : a.stage === 1 ? 1 : 0) * dt / T[a.stage]; a.x = Math.max(a.x, 0);      // (first he puts it to where it is to go, and then he lifts it; called away, he lets it down again the way it came)
+        for (i = 0; i < 3 && a.x >= 1; i++) {
+          var over = (a.x - 1) * T[a.stage]; if (a.stage === 1) { a.n++; if (a.w > 0.6) a.hit = 'hit'; a.stage = 2; } else if (a.stage === 0) { a.stage = 1; if (a.w > 0.6) a.hit = 'swing'; } else a.stage = 0;
+          if (a.stage === 2 && T[2] < 1e-6) a.stage = 0; if (a.stage === 0) { renew(); a.amp = a.tool === 'hammer' ? clamp(0.36 + 1.64 * (T[0] + T[1] - 0.25), 0.3, 1) : 1; } a.x = over / Math.max(T[a.stage], 1e-6);
+        }
+        q = clamp(a.x, 0, 1); var ease = q * q * (3 - 2 * q), P2;
+        if (a.stage === 0) { P2 = L.left == null ? Math.sin(0.5 * Math.PI * q) : q * q * q * (10 - 15 * q + 6 * q * q); a.sh = P2; a.st = L.left == null ? Math.sin(0.5 * Math.PI * Math.min(1, 1.12 * q)) : smooth(0, 0.96, q); sb = smooth(0.08, 1, q); sp = smooth(0.15, 0.95, q); a.p = mixed(a.p0, a.p1, ease); }
+        else if (a.stage === 1) { a.sh = 1 - ((1 - L.snap) * ease + L.snap * Math.pow(q, 1.7)); a.st = 1 - Math.pow(q, 2.5); sb = 1 - smooth(0, 0.80, q); sp = 1 - smooth(0, 0.62, q); sl = 1 - smooth(0, 0.48, q); a.p = a.p1; }
+        else { a.sh = a.st = sb = sp = 0; a.p = a.p1; } if (sl == null) sl = sb;      // (his back takes a moment to follow, so it is asked for sooner)
+        var il = sub(B.toL(add(a.p.at, a.p.into)), B.toL(a.p.at)); lat = L.left == null ? 0 : clamp(-il[2], -1, 1); c = lerp(a.p.c, L.top[0], sb * a.amp); th = lerp(a.p.th, L.top[1] + 0.15 * Math.abs(lat), sl * a.amp);
+        tw = lerp(-0.18 * lat, L.left == null ? 0.22 : 0.85 * lat + 0.16, sb * a.amp); hy = lerp(0.30 * lat + (L.left == null ? 0.06 : 0), L.left == null ? -0.10 : -0.62 * lat - 0.10, sp * a.amp); side = lat * lerp(0.03, -0.06, sb);
+        AC.lean += w * (th - 0.42 * c); if (L.left != null) S.actRise = Math.max(S.actRise, 0.16 * w * sb * (1 - Math.abs(lat)));
+      }
+      S.actCrouch = Math.max(S.actCrouch, w * c); S.actBack = w * BACK * (ch.torso.len - NECK) * Math.sin(Math.max(th, 0)); AC.tw += w * tw; AC.side += w * side; bl.hy += w * hy; bl.side = -0.05 * w * (lat || 0) * (sb == null ? 0 : lerp(1, -1, sb));
+      // (a tree is felled with one foot well ahead, and his weight goes over from the right one to the left)
+      var wide = Math.abs(lat || 0); bl.f = [[-on * (F.back + 0.10 * wide), on * F.wide], [on * (F.front + 0.12 * wide), -on * F.wide]]; bl.fast = 1; AC.out = [on * lerp(F.out[1], 0.5, wide), on * F.out[0]]; bl.heel = [L.left == null ? 0 : 0.35 * w * wide * (1 - (sb || 0)), 0];
+    }
+
+    // ------------------------------------------------- where it is
+    /* One shovelful: the right hand (3), how the shovel points (up; to the left is less than nothing), how it is turned about itself, knees, back, turn of the shoulders, by a line through these places,
+       in his own frame. In with the foot and the arms, prised loose, up with the legs and a straighter back, round, and off. */
+    function scoop(S, ch, B, a, L) {
+      var at = B.toL(a.p.at), into = unit(sub(B.toL(add(a.p.at, a.p.into)), at)), k = ch.L / 0.92, w = dug(L, at, into, a.p.dl, a.p.deep), g = mad(w.o, w.d, L.far), p = Math.asin(clamp(w.d[1], -1, 1)), y0 = Math.atan2(w.d[2], w.d[0]), hip = S.gRef.x + ch.rootHeight, to = a.to ? B.toL(a.to) : [S.x + 0.35 * k, 0, -1.9 * k], yt = clamp(Math.atan2(to[2], to[0] - S.x), -1.9, 1.9), c = a.p.c, th = a.p.th, X = S.x;
+      var up = mad(g, w.d, -0.20), K = [
+        [0, up[0], up[1], up[2], p, y0, 0, 0.75 * c, 0.80 * th, 0],
+        [0.13, g[0], g[1], g[2], p, y0, 0, c, th, 0],
+        [0.24, g[0] - 0.03 * k, g[1] - 0.14 * k, g[2], p + 0.34, y0, 0, c, th, 0],
+        [0.44, X + 0.10 * k, hip + 0.06 * k, 0.24 * k, -0.50, 0.30 * yt, 0, 0.55 * c, 0.62 * th, 0.18 * yt],
+        [0.60, X + 0.17 * k, hip + 0.12 * k, 0.22 * k, -0.26, 0.66 * yt, 0, 0.30 * c, 0.40 * th, 0.42 * yt],
+        [0.70, X + 0.22 * k, hip + 0.10 * k, 0.18 * k, 0.12, 0.92 * yt, -0.15, 0.25 * c, 0.34 * th, 0.60 * yt],
+        [0.78, X + 0.22 * k, hip + 0.10 * k, 0.17 * k, 0.20, 1.00 * yt, -0.75, 0.30 * c, 0.36 * th, 0.64 * yt]], n = K.length, x = a.x, i = n - 1, o = [], j, h;
+      while (i > 0 && x < K[i][0]) i--; function key(m) { var q = ((m % n) + n) % n, r = K[q].slice(); r[0] += m < 0 ? -1 : m >= n ? 1 : 0; return r; }
+      var k0 = key(i - 1), k1 = key(i), k2 = key(i + 1), k3 = key(i + 2), H = k2[0] - k1[0], t = (x - k1[0]) / H, t2 = t * t, t3 = t2 * t;
+      for (j = 1; j < 10; j++) { var m1 = (k2[j] - k0[j]) / (k2[0] - k0[0]), m2 = (k3[j] - k1[j]) / (k3[0] - k1[0]); if ((k2[j] - k1[j]) * (k1[j] - k0[j]) <= 0) m1 = 0; if ((k3[j] - k2[j]) * (k2[j] - k1[j]) <= 0) m2 = 0; o.push((2 * t3 - 3 * t2 + 1) * k1[j] + (t3 - 2 * t2 + t) * H * m1 + (3 * t2 - 2 * t3) * k2[j] + (t3 - t2) * H * m2); }
+      return o;
+    }
+    // the tool at work, in his frame: where the right hand has it (h), its bearing, the hands along it. now: the middle between his shoulders as it is
+    function working(S, ch, B, a, now) {
+      var L = TOOLS[a.tool], D = M.thing(ch, a.tool), p = a.p;
+      if (L.time) { var J = scoop(S, ch, B, a, L), cp = Math.cos(J[3]), sp = Math.sin(J[3]), cy = Math.cos(J[4]), sy = Math.sin(J[4]), d1 = [cp * cy, sp, cp * sy], n1 = [-sp * cy, cp, -sp * sy], r1 = cross(d1, n1); return { g: [J[0], J[1], J[2]], d: d1, n: add(mul(n1, Math.cos(J[5])), mul(r1, Math.sin(J[5]))), h: L.far, left: lerp(L.left, L.left - 0.08, smooth(0.44, 0.7, a.x) * (1 - smooth(0.8, 1, a.x))) }; }
+      var at = B.toL(p.at), into = unit(sub(B.toL(add(p.at, p.into)), at)), up = mul(into, -1), e = plane(S, ch, L, at, into), v = cross(e, up), dl = p.dl + (a.stage === 2 && L.left != null ? 0.09 * Math.sin(2 * Math.PI * a.x) * Math.sin(Math.PI * a.x) : 0), w = landed(D, L, at, into, e, dl, p.deep), ref = L.left == null ? L.far : L.left, m0 = mid(S, ch, p.c, p.th), P0 = mad(w.o, w.d, ref);
+      var Q = L.left == null ? mad(P0, e, -0.95 * ch.arms.lower) : m0, r = sub(P0, Q), ra = dot(r, e), rb = dot(r, up), rc = dot(r, v), f1 = L.arc * a.amp * a.sh, f2 = L.turn * a.amp * a.st, rho = lerp(1, L.rise, a.sh) * (a.stage === 0 ? 1 - L.fold * Math.sin(Math.PI * clamp(a.x, 0, 1)) : 1);
+      function rot(q, f) { var x = dot(q, e), y = dot(q, up), z = dot(q, v), c = Math.cos(f), s = Math.sin(f); return add(add(mul(e, x * c - y * s), mul(up, x * s + y * c)), mul(v, z)); }
+      var P = add(add(Q, mul(rot(add(add(mul(e, ra), mul(up, rb)), mul(v, rc)), f1), rho)), mul(sub(now, m0), smooth(0, 0.35, a.sh))), d = rot(w.d, f2), n = rot(w.n, f2), h = a.stage === 0 ? lerp(lerp(L.far, L.near, smooth(0.02, 0.42, a.x)), L.high, smooth(0.45, 1, a.x)) : a.stage === 1 ? lerp(L.high, L.far, smooth(0.05, 0.85, a.x)) : L.far;
+      if (L.out) { P = mad(P, v, 0.12 * L.out * a.amp * a.sh); d = unit(mad(d, v, L.out * a.amp * a.st)); n = unit(mad(n, d, -dot(n, d))); }
+      return { g: mad(P, d, h - ref), d: d, n: n, h: h, left: L.left };
+    }
+    /* From one bearing (d0, n0) to another as w goes from 0 to 1, and back: it turns from however it lies just then (m, null at first), by as much as is left to do in
+       the time that is left; so it does not matter that the two move meanwhile, or lie the opposite way round, where there is no telling which way is the shorter. */
+    function over(X, m, w, d0, n0, d1, n1) {
+      if (w <= 0) return { d: d0, n: n0, w: 0 }; if (w >= 1) return { d: d1, n: n1, w: 1 }; var b = !m ? X.turn(d0, n0, d1, n1, w) : w >= m.w ? X.turn(m.d, m.n, d1, n1, (w - m.w) / (1 - m.w)) : X.turn(m.d, m.n, d0, n0, 1 - w / m.w); return { d: b[0], n: b[1], w: w };
+    }
+    /* The tool in the hand, on the shoulder, at work, and on its way between those. X: { chest, u, f, side: his axes, free: where the free right hand would be, sh: where the shoulders are (right, left), all as they are in the end;
+       by, stow, turn: from the core }. Gives { w: the tool, k: how much he is at work, two: how much the left hand is on it, left: a place for the left hand, or null } */
+    function held(S, ch, X, B, act, e, dt) {
+      var name = M.KITS[S.kit].tool, L = TOOLS[name], D = M.thing(ch, name), a = act && act.name === 'work' && act.tool === name ? act : null, k = ch.L / 0.92, Ra = 0.965 * (ch.arms.upper + ch.arms.lower), thick = ch.bulk ? Math.max(0, ch.bulk.front - 0.12) : 0, w = a ? smooth(0, 1, a.w) : 0, i;
+      // carried: it hangs from the hand and goes with it
+      var fw = X.free[0] - X.sh[0][0], pt = L.hang + 0.9 * fw, g = X.free, d = unit([Math.cos(pt), Math.sin(pt), -0.10]), n = [-Math.sin(pt), Math.cos(pt), 0], h = L.carry, left = null, two = 0; n = unit(mad(n, d, -dot(n, d)));
+      S.toolUp += ((X.over ? 1 : 0) - S.toolUp) * (1 - Math.exp(-6 / k * dt)); if (name !== 'hammer' && S.toolUp > 0.001) {      // or lies on the shoulder, and the hand holds its end down
+        var s = smooth(0, 1, S.toolUp), c = add(X.sh[0], add(mul(X.u, 0.075 + (ch.bulk ? 0.05 : 0)), mul(X.side, -0.03))), g2 = add(X.sh[0], add(add(mul(X.f, 0.25 * k + thick), mul(X.u, -0.15 * k)), mul(X.side, -0.03))), d2 = unit(sub(c, g2)), n2 = name === 'shovel' ? mul(X.u, -1) : mad(mul(X.side, -1), X.u, 0.25), b2; n2 = unit(mad(n2, d2, -dot(n2, d2))); b2 = X.turn(d, n, d2, n2, s); g = lerp3(g, g2, s); g = add(g, mul(X.f, 0.12 * Math.sin(Math.PI * s))); d = b2[0]; n = b2[1]; h = lerp(h, name === 'shovel' ? 0.36 : 0.22, s);
+      }
+      if (a) {
+        var now = mul(add(X.sh[0], X.sh[1]), 0.5), p = working(S, ch, B, a, now), b;
+        b = a.lies = over(X, a.lies, w, d, n, p.d, p.n); g = lerp3(g, p.g, w); if (w < 1) g = add(g, mul(X.f, 0.10 * Math.sin(Math.PI * w))); d = b.d; n = b.n; h = lerp(h, p.h, w); left = p.left;
+        two = left == null ? 0 : smooth(0.35, 0.95, a.w);
+        // the end of the handle goes past his belly, not through it
+        if (left != null && !L.time) { var e1 = sub(mad(g, d, -h), X.chest), a1 = dot(e1, X.u), a2 = 0.135 * k + thick - dot(e1, X.f), a3 = w * (1 - smooth(0.0, 0.25, a1)); if (a2 > -0.05) g = mad(g, X.f, a3 * (a2 > 0.05 ? a2 : 5 * (a2 + 0.05) * (a2 + 0.05))); }
+        // the hand that slides takes hold nearer where it does not reach as far as it would
+        if (left != null && !L.time) { var o1 = mad(g, d, -h), v1 = sub(o1, X.sh[0]), b1 = dot(v1, d), c1 = dot(v1, v1) - 0.86 * Ra * Ra, q1 = b1 * b1 - c1, m1 = Math.max(Math.sqrt(Math.max(q1, 0) + 0.0225) - 0.15 - b1, left + 0.12), x1 = h - m1; if (x1 > -0.04) { h -= w * (x1 > 0.04 ? x1 : 6.25 * (x1 + 0.04) * (x1 + 0.04)); g = mad(o1, d, h); } }
+        // no further from either shoulder than the arm is long: the whole of it comes nearer, gently
+        for (i = 0; i < 8; i++) { var s1 = i & 1, on = s1 ? two : smooth(0, 0.4, a.w); if (s1 && left == null) continue; var q = mad(g, d, s1 ? left - h : 0), r = sub(q, X.sh[s1]), l = len(r), l0 = 0.93 * Ra, l1 = 0.07 * Ra; if (l > l0) g = mad(g, r, -on * (l - l0 - l1 * (1 - Math.exp((l0 - l) / l1))) / l); }
+      }
+      e = clamp(e / 0.96, 0, 1); if (e < 1) { var st = X.stow(name), b3 = S.toolLies = over(X, S.toolLies, e, st.dir, st.up, d, n); g = lerp3(mad(st.o, st.dir, h), g, e); d = b3.d; n = b3.n; } else S.toolLies = null;
+      var o = mad(g, d, -h), W = X.by(name, o, d, n); W.grip = g.slice(); W.fore = left == null ? null : mad(o, d, left); W.load = a && L.time && a.load ? 1 : 0;
+      if (a) told(S, B, a, L, D, W, dt);
+      return { w: W, two: two, k: w, left: L.left == null && a ? { p: B.toL(a.hold || beside(S, a)), k: w } : null };
+    }
+    function beside(S, a) { var c = Math.cos(S.h), s = Math.sin(S.h), p = a.p, i = p.into, r = [-s, 0, c]; r = unit(mad(r, i, -dot(r, i))); return add(p.at, add(mul(r, -0.13), mul(i, -0.02))); }      // (his left hand on the work, a hand's breadth from the nail)
+    // what the work does, for whoever listens
+    function told(S, B, a, L, D, W, dt) {
+      var pt = B.toW(add(W.o, add(mul(W.dir, L.at[0]), mul(W.up, L.at[1])))), v = a.vel, l = len(v);
+      if (a.hit) {
+        var ev = { type: 'work', tool: a.tool, kind: a.hit, n: a.n, pos: a.hit === 'hit' || a.hit === 'dig' ? a.p.at.slice() : pt.slice(), dir: a.hit === 'hit' ? unit(a.p.into) : l > 1e-6 ? mul(v, 1 / l) : [0, -1, 0], speed: l, mass: a.hit === 'lift' || a.hit === 'throw' ? L.load : D.mass };
+        if (a.hit === 'throw') { var bc = B.toW(mad(W.o, W.dir, L.at[0] - 0.13)); ev.pos = bc; ev.to = a.to ? a.to.slice() : null; ev.vel = M.lob(bc, a.to || B.toW([S.x + 0.35, S.gRef.x, -1.9]), 6); ev.falls = (ev.vel[1] + Math.sqrt(Math.max(0, ev.vel[1] * ev.vel[1] + 19.62 * (bc[1] - (ev.to ? ev.to[1] : S.gRef.x))))) / 9.81; a.load = 0; }
+        S.events.push(ev); a.hit = null;
+      }
+      a.vel = a.prev ? mul(sub(pt, a.prev), 1 / dt) : [0, 0, 0]; a.prev = pt;
+    }
+
+    var out = { TOOLS: TOOLS, begin: begin, tick: tick, held: held, from: from, spot: function (S, ch, env, side) { var kt = M.KITS[S.kit]; return kt && kt.tool ? spot(S, ch, env, kt.tool, side) : null; }, plan: plan }; M.tools = out; return out;
+  };
+});
+
+</script>
+<script>
+// Copyright 2026 Daniel Sandner. Licensed under the Apache License, Version 2.0 (see LICENSE). SPDX-License-Identifier: Apache-2.0
 /* Rig drawing data. Turns a pose from the motion core into a list of simple parts
    (capsules and balls), grouped by body part so that draw order is stable.
    No DOM: the bench page, the software rasteriser and the glTF writer all use this list. */
@@ -4474,6 +4735,15 @@ a { color: inherit; text-decoration-color: var(--accent); }
           cap(w.o, w.body, 0.018, '#2b3a55', { part: 'weapon', end: w.muzzle });
           cap(w.magA, w.magB, 0.012, '#b98a3a', { of: 'weapon' });
           for (kn = 0; kn < 4; kn++) cap(kb(kn / 4), kb((kn + 1) / 4), kn === 3 ? 0.012 : 0.016, '#c9ced6', { of: 'weapon', sq: kn < 3 });
+          return;
+        }
+        if (w.kind === 'hammer' || w.kind === 'axe' || w.kind === 'pickaxe' || w.kind === 'shovel') {      // tools: a handle of wood, and what is at the end of it
+          G('prop' + k, stowed ? w.kind === 'hammer' ? 2.1 : -0.5 : 3.1, stowed && w.kind !== 'hammer' ? 2 : 3); var ash = '#b08a55', iron = '#7b838b', on = function (x, y) { return add(w.o, add(mul(w.dir, x), mul(w.up, y))); };
+          cap(w.o, w.kind === 'shovel' ? w.body : w.muzzle, w.kind === 'hammer' ? 0.014 : 0.017, ash, { part: 'weapon', end: w.muzzle });
+          if (w.kind === 'hammer') cap(w.magA, w.magB, 0.016, iron, { of: 'weapon' });
+          else if (w.kind === 'axe') { cap(w.magA, on(0.825, -0.05), 0.030, iron, { of: 'weapon', sq: true }); cap(on(0.785, -0.095), on(0.870, -0.095), 0.022, '#c9ced6', { of: 'weapon', sq: true }); }
+          else if (w.kind === 'pickaxe') { cap(w.magA, on(0.872, 0), 0.017, iron, { of: 'weapon' }); cap(on(0.872, 0), w.magB, 0.015, iron, { of: 'weapon' }); }
+          else { cap(w.magA, w.magB, 0.014, ash, { of: 'weapon' }); cap(w.body, mix(w.body, w.muzzle, 0.62), 0.075, iron, { of: 'weapon', sq: true }); cap(mix(w.body, w.muzzle, 0.55), mix(w.body, w.muzzle, 0.85), 0.050, iron, { of: 'weapon' }); }
           return;
         }
         if (w.kind === 'shield') {
@@ -5036,7 +5306,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
     // bodies with no legs: swimming or crawling slowly and fast, the bite, turning about, dying (a blob hops; a worm has one pace and no bite)
     function clipNames(ch) { if (legless(ch)) return ch.blob ? ['idle', 'walk', 'run', 'jump', 'attack', 'turn', 'die'] : ch.worm && !ch.worm.strike ? ['idle', 'walk', 'turn', 'die'] : ['idle', 'walk', 'run', 'attack', 'turn', 'die']; return clipNamesLegged(ch); }
     function clipNamesLegged(ch) { var n = clipBase(ch).filter(function (c) { return c !== 'sting' || ch.tail; }), at; n.splice(n.indexOf('walk') + 1, 0, 'back', 'left', 'right'); at = n.indexOf('hit'); if (ch.fly) n.splice(at, 0, 'fly'); if (ch.fly && ch.fly.hover) n.splice(at + 1, 0, 'hover'); return n; }
-    function clipBase(ch) { return ch.octo ? ['idle', 'walk', 'sneak', 'attack', 'swim', 'hover', 'hit', 'turn', 'die'] : ch.arthro ? ['idle', 'walk', 'run', 'sneak', 'attack', 'sting', 'hit', 'turn', 'die'] : ch.beast ? ['idle', 'walk', 'run', 'gallop', 'sneak', 'jump', 'attack', 'pounce', 'hit', 'turn', 'die'] : ch.kind === 'biped' ? ['idle', 'walk', 'run', 'sneak', 'jump', 'attack', 'reload', 'chop', 'backhand', 'thrust', 'rise', 'block', 'draw', 'drawcut', 'sheathe', 'throw', 'pickup', 'carry', 'putdown', 'guard', 'jab', 'cross', 'hook', 'hit', 'turn', 'climb', 'hang', 'climbup', 'die'] : ['idle', 'walk', 'run', 'sneak', 'jump', 'attack', 'hit', 'turn', 'die']; }
+    function clipBase(ch) { return ch.octo ? ['idle', 'walk', 'sneak', 'attack', 'swim', 'hover', 'hit', 'turn', 'die'] : ch.arthro ? ['idle', 'walk', 'run', 'sneak', 'attack', 'sting', 'hit', 'turn', 'die'] : ch.beast ? ['idle', 'walk', 'run', 'gallop', 'sneak', 'jump', 'attack', 'pounce', 'hit', 'turn', 'die'] : ch.kind === 'biped' ? ['idle', 'walk', 'run', 'sneak', 'jump', 'attack', 'reload', 'chop', 'backhand', 'thrust', 'rise', 'block', 'draw', 'drawcut', 'sheathe', 'work', 'throw', 'pickup', 'carry', 'putdown', 'guard', 'jab', 'cross', 'hook', 'hit', 'turn', 'climb', 'hang', 'climbup', 'die'] : ['idle', 'walk', 'run', 'sneak', 'jump', 'attack', 'hit', 'turn', 'die']; }
 
     // ------------------------------------------------------------ recording
     // Every clip is recorded in place (the forward travel is removed) on flat ground.
@@ -5096,7 +5366,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
         while (frames.length < 40 && tail < 2) { frames.push(grab()); for (var j = 0; j < per; j++) step(DT); if (ch.blob) { if (S.blob.air > 0.5) flown = true; if (flown && S.blob.air < 0.5) tail += 0.34; } else if (!S.jump) tail++; }
         dur = frames.length / fps; loop = false;
       } else if (name === 'attack') {
-        if (ch.mount.civil) return null;                                     // people in plain clothes have no weapon to attack with (they have fists: guard, jab, cross, hook)
+        if (ch.mount.civil || S.kit && M.KITS[S.kit].tool) return null;      // people in plain clothes have no weapon to attack with (they have fists: guard, jab, cross, hook)
         inp.aim = [1e4, 0]; run(2); inp.aim = [1e4, S.y + 0.3 * ch.L]; run(1);
         if (ch.beast || legless(ch)) { inp.bite = {}; step(DT); inp.bite = null; }          // an animal's attack is its bite
         else if (ch.arthro && ch.arthro.claw) { inp.pinch = {}; step(DT); inp.pinch = null; }  // a scorpion's is its claw, a mantis's both forelegs
@@ -5117,6 +5387,11 @@ a { color: inherit; text-decoration-color: var(--accent); }
         var bs = M.KITS[S.kit] && M.KITS[S.kit].blade; if (!bs || name === 'drawcut' && !M.BLADES[bs].cuts.draw) return null;
         if (name === 'sheathe') { run(2); inp.armed = false; } else { inp.armed = false; run(4); inp.armed = true; if (name === 'drawcut') { inp.swing = { kind: 'draw' }; step(DT); inp.swing = null; } }
         frames = untilDone(function () { return !S.act && S.draw.q === (inp.armed ? 1 : 0); }, 2); dur = frames.length / (o.fps || 12); loop = false;
+      } else if (name === 'work') {
+        // at work with a tool, from one blow (or one shovelful) to the next
+        if (!M.tools || !S.kit || !M.KITS[S.kit].tool) return null;
+        run(1); inp.work = o.work || true; var wa = function () { var a = S.act, r = a && a.stage === 0 && a.n >= 2 ? a.n : -1; return r; }, w0, wg = 0; while (wa() < 0 && wg++ < 4000) step(DT); w0 = wa(); dur = 0; var x9 = S.act ? S.act.x : 0; if (w0 < 0) return null;
+        while (S.act && S.act.n === w0 && wg++ < 8000) { step(DT); dur += DT; } while (S.act && !(S.act.stage === 0 && S.act.x >= x9 && S.act.n > w0) && wg++ < 9000) { step(DT); dur += DT; } N = Math.max(N, Math.round(dur * (o.fps || 12))); frames = cycle(dur);
       } else if (name === 'fly' || (name === 'hover' && ch.fly)) {
         // in the air: one wingbeat at cruising speed, or (for those that can) one hanging in place
         if (!ch.fly) return null;
@@ -5769,13 +6044,14 @@ a { color: inherit; text-decoration-color: var(--accent); }
     // The kits a character's clips and templates are kept with (as files; any kit it can carry is recorded and made when asked
     // for): all of a person's, every weapon for the soldier, and for the other bodies that bear arms the one they come with -
     // the weapons' own joints are the soldier's. [null] for a character that carries none.
-    function kitsKept(ch) { return ch.mount.type !== 'held' ? [null] : ch.mount.civil || ch.id === 'soldier' ? M.kitsOf(ch) : [ch.mount.kit]; }
+    function kitsKept(ch) { return ch.mount.type !== 'held' ? [null] : ch.mount.civil || ch.id === 'soldier' ? M.kitsOf(ch).filter(function (k) { return !M.KITS[k].tool || ch.id === 'soldier' || ch.id === 'person'; }) : [ch.mount.kit]; }      // (tools: one soldier's and one other person's)
     function kitOf(ch, pose) {
       if (ch.mount.type !== 'held' || !pose.props) return null;
       var kinds = pose.props.map(function (w) { return w.kind; }), kit = kinds.indexOf('sword') >= 0 ? 'sword' : kinds.indexOf('longsword') >= 0 ? 'longsword' : kinds.indexOf('katana') >= 0 ? 'katana' : kinds.indexOf('pistol') >= 0 ? (kinds.length > 1 ? 'pistols' : 'pistol') : 'rifle';
       if (kinds.indexOf('sidegun') >= 0) kit = 'chainguns'; else if (kinds.indexOf('chaingun') >= 0) kit = 'chaingun';
       else if (kinds.indexOf('shotgun') >= 0) kit = 'shotgun'; else if (kinds.indexOf('launcher') >= 0) kit = 'rpg'; else if (kinds.indexOf('flamer') >= 0) kit = 'flamer';
       if (ch.mount.civil) kit = kinds.indexOf('case') >= 0 ? 'case' : kinds.indexOf('trolley') >= 0 ? 'trolley' : 'hands';      // a person who is not a soldier
+      if (kinds.length === 1 && M.KITS[kinds[0]] && M.KITS[kinds[0]].tool) kit = kinds[0];
       return kit === ch.mount.kit ? null : kit;
     }
     var rigs = {};
@@ -5865,7 +6141,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
       var o = {};
       (pose.props || []).forEach(function (w, k) {
         var st = w.stow > 0.5;
-        o['prop' + k] = w.kind === 'pistol' || w.kind === 'sidegun' ? [k === 0 ? (st ? 2.1 : 3.1) : (st ? -2.1 : -2.9), k === 0 ? 3 : 1] : M.BLADES[w.kind] ? [st ? -2.3 : 3.1, 3] : w.kind === 'shield' ? [st ? -0.6 : -2.6, 1] : w.kind === 'case' ? [2.6, 3] : w.kind === 'trolley' ? [-2.4, 1] : [st ? -0.5 : 0.5, 2];
+        o['prop' + k] = w.kind === 'pistol' || w.kind === 'sidegun' ? [k === 0 ? (st ? 2.1 : 3.1) : (st ? -2.1 : -2.9), k === 0 ? 3 : 1] : M.BLADES[w.kind] || M.KITS[w.kind] && M.KITS[w.kind].tool && w.kind === 'hammer' ? [st ? w.kind === 'hammer' ? 2.1 : -2.3 : 3.1, 3] : M.KITS[w.kind] && M.KITS[w.kind].tool ? [st ? -0.5 : 3.1, st ? 2 : 3] : w.kind === 'shield' ? [st ? -0.6 : -2.6, 1] : w.kind === 'case' ? [2.6, 3] : w.kind === 'trolley' ? [-2.4, 1] : [st ? -0.5 : 0.5, 2];
       });
       if (pose.sheath) o.sheath = [-2.35, 3];
       if (pose.kind === 'biped') o.grenade = [pose.grenade && pose.grenade.held ? 3.05 : 2.2, 3];
@@ -7478,7 +7754,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
 (function (root, make) { if (typeof module === 'object' && module.exports) module.exports = make(); else root.ClioProps = make(); })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
   function lin(h) { return [16, 8, 0].map(function (s) { return Math.pow((h >> s & 255) / 255, 2.2); }); }
-  var STEEL = lin(0x5b6168), DARK = lin(0x26292c), BLACK = lin(0x17191b), POLY = lin(0x35393a), OLIVE = lin(0x4d5640), SAND = lin(0x8d8266), WOOD = lin(0x6a4427), BRASS = lin(0xb08a45), BLADE = lin(0xc3c9cf), LEATHER = lin(0x4a2f20), TAN = lin(0x7c5433), RED = lin(0xb5402a), WHITE = lin(0xd9d6cc), CASE = lin(0x3b5058), GLASS = lin(0x3f8fa8), EDGE = lin(0xe6ebef), LACQUER = lin(0x1c1a22), CORD = lin(0x2b3a55), RAY = lin(0xcfc8b4);
+  var STEEL = lin(0x5b6168), DARK = lin(0x26292c), BLACK = lin(0x17191b), POLY = lin(0x35393a), OLIVE = lin(0x4d5640), SAND = lin(0x8d8266), WOOD = lin(0x6a4427), BRASS = lin(0xb08a45), BLADE = lin(0xc3c9cf), LEATHER = lin(0x4a2f20), TAN = lin(0x7c5433), RED = lin(0xb5402a), WHITE = lin(0xd9d6cc), CASE = lin(0x3b5058), GLASS = lin(0x3f8fa8), EDGE = lin(0xe6ebef), LACQUER = lin(0x1c1a22), CORD = lin(0x2b3a55), RAY = lin(0xcfc8b4), ASH = lin(0xb08a55), EARTH = lin(0x5b4330), EARTH2 = lin(0x6b5139);
 
   function shape() { return { p: [], n: [], c: [], i: [] }; }
   // a flat face, its corners in order seen from outside; every face has corners of its own, so that edges stay sharp
@@ -7506,6 +7782,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
     [[prof[0], -1], [prof[prof.length - 1], 1]].forEach(function (E) { if (E[0][1] < 1e-4) return; var ring = []; for (i = 0; i < m; i++) ring.push(spot(E[0][0], E[0][1], 2 * Math.PI * i / m * E[1])); face(s, ring, col); });
   }
   function tube(s, a, b, r, col, many) { round(s, a, b, [[0, r], [1, r]], col, many); }
+  function lump(s, c, r, col, k) { box(s, [-r, -0.72 * r, -r], [r, 0.72 * r, r], 0.55 * r, col, function (p) { var w = 1 + 0.16 * Math.sin(37 * p[0] + 2 * k) + 0.14 * Math.sin(41 * p[2] + 3 * k + 25 * p[1]); return [c[0] + p[0] * w, c[1] + p[1] * w, c[2] + p[2] * w]; }); }
   function ball(s, c, r, col) { var p = [], k; for (k = 0; k <= 8; k++) p.push([k / 8, r * Math.sin(Math.PI * k / 8) || 0]); round(s, [c[0] - r, c[1], c[2]], [c[0] + r, c[1], c[2]], p, col, 14); }
   // a grip that leans: from its top to its foot
   function grip(s, a, b, w, t, col) { var d = [b[0] - a[0], b[1] - a[1]], L = Math.sqrt(d[0] * d[0] + d[1] * d[1]), x = [d[0] / L, d[1] / L]; box(s, [0, -w / 2, -t / 2], [L, w / 2, t / 2], 0.3 * t, col, function (q) { var wide = 1 + 0.12 * Math.cos(5 * q[0] / L); return [a[0] + x[0] * q[0] - x[1] * q[1] * wide, a[1] + x[1] * q[0] + x[0] * q[1] * wide, q[2]]; }); }
@@ -7546,6 +7823,28 @@ a { color: inherit; text-decoration-color: var(--accent); }
       box(s, [0.296, -0.0175, -0.0048], [0.322, 0.0165, 0.0048], 0.0012, BRASS); round(s, [0.289, 0, 0], [0.2955, 0, 0], [[0, 0.036], [0.2, 0.0385], [0.8, 0.0385], [1, 0.036]], DARK, 26);
       var h = function (x) { return SLOPE * (x - 0.29); }, oval = function (p) { return [p[0], h(p[0]) + p[1], p[2]]; }; box(s, [0.012, -0.0165, -0.0115], [0.280, 0.0165, 0.0115], 0.0060, RAY, oval); for (k = 0; k < 13; k++) { var x0 = 0.016 + 0.0200 * k; [[-1, 1], [1, -1]].forEach(function (g) { box(s, [x0, -0.0178, -0.0126], [x0 + 0.0078, 0.0178, 0.0126], 0.0050, CORD, function (p) { return oval([p[0] + g[0] * 0.32 * p[1] * (p[2] > 0 ? 1 : -1) + 0.0, p[1], p[2]]); }); }); } box(s, [0.278, -0.0190, -0.0135], [0.290, 0.0190, 0.0135], 0.0055, DARK, oval); box(s, [0.000, -0.0185, -0.0130], [0.018, 0.0185, 0.0130], 0.0060, DARK, oval); box(s, [0.150, -0.0070, 0.0122], [0.182, 0.0010, 0.0146], 0.0010, BRASS, oval);
     },
+    // tools: along their handle, what hits on the side 'up' points away from
+    hammer: function (s, D) {
+      box(s, [0.0, -0.0155, -0.0115], [0.302, 0.0155, 0.0115], 0.006, ASH, function (p) { var u = p[0] / 0.30, w = 0.80 + 0.35 * Math.pow(Math.abs(u - 0.62) / 0.62, 1.6) - (u > 0.9 ? 0.25 : 0); return [p[0], p[1] * w, p[2] * w]; });
+      box(s, [0.298, -0.022, -0.0135], [0.330, 0.024, 0.0135], 0.005, STEEL); round(s, [0.314, -0.020, 0], [0.314, -0.057, 0], [[0, 0.0110], [0.35, 0.0105], [0.45, 0.0145], [0.92, 0.0145], [1, 0.0125]], STEEL, 14);
+      [-1, 1].forEach(function (g) { for (var k = 0; k < 4; k++) { var y = 0.022 + 0.0125 * k; box(s, [0.300, y - 0.001, g > 0 ? 0.0016 : -0.0120], [0.327 - 0.004 * k, y + 0.0135, g > 0 ? 0.0120 : -0.0016], 0.0015, STEEL, function (p) { var q = Math.max(0, p[1] - 0.02); return [p[0] - 5.2 * q * q - 0.10 * q, p[1], p[2] * (1 - 2.5 * q) + g * 0.05 * q]; }); } });
+    },
+    axe: function (s, D) {
+      // the handle: oval, a little bent, thicker at its end; the head: a wedge that widens to its bit
+      var f = function (p) { var u = p[0] / 0.86, w = 0.86 + 0.42 * Math.pow(1 - u, 6) + 0.12 * u; return [p[0], p[1] * w + 0.030 * Math.sin(Math.PI * u) * (1 - u) - 0.012 * Math.pow(1 - u, 4), p[2] * (0.92 + 0.10 * w)]; }, N = 9, k; for (k = 0; k < N; k++) box(s, [0.868 * k / N - (k ? 0.003 : 0), -0.0185, -0.0120], [0.868 * (k + 1) / N + 0.003, 0.0185, 0.0120], 0.0065, ASH, f);
+      wedge(s, [[0.788, 0.058], [0.862, 0.058], [0.860, 0.010], [0.866, -0.030], [0.892, -0.108], [0.8840, -0.1165], [0.772, -0.1165], [0.768, -0.108], [0.786, -0.030], [0.790, 0.010]], function (y) { return y > -0.03 ? 0.0165 : 0.0165 * (y + 0.1165) / 0.0865 + 0.0008; }, STEEL, 7, EDGE);
+    },
+    pickaxe: function (s, D) {
+      box(s, [0.0, -0.0175, -0.0130], [0.905, 0.0175, 0.0130], 0.0065, ASH, function (p) { var u = p[0] / 0.90; return [p[0], p[1] * (0.86 + 0.55 * u * u * u), p[2] * (0.92 + 0.30 * u * u * u)]; }); box(s, [0.826, -0.036, -0.0225], [0.890, 0.036, 0.0225], 0.007, STEEL);
+      var N = 9, k, g, mid = function (y) { return 0.872 - 0.21 * y * y; }; for (g = -1; g <= 1; g += 2) for (k = 0; k < N; k++) (function (g, k) { var y0 = 0.030 + 0.265 * k / N, y1 = 0.030 + 0.265 * (k + 1) / N, w = function (y) { return g < 0 ? 0.0155 * (1 - Math.pow((y - 0.03) / 0.28, 1.5)) + 0.0010 : 0.0150 * (1 - 0.72 * (y - 0.03) / 0.265); }, z = function (y) { return g < 0 ? 0.0145 * (1 - Math.pow((y - 0.03) / 0.28, 1.5)) + 0.0010 : 0.0145 + 0.045 * (y - 0.03); };
+        box(s, [-1, y0 - (k ? 0.001 : 0), -1], [1, y1 + 0.001, 1], 0, STEEL, function (p) { return g > 0 ? [mid(p[1]) + p[0] * w(p[1]), p[1], p[2] * z(p[1])] : [mid(p[1]) - p[0] * w(p[1]), -p[1], p[2] * z(p[1])]; }); })(g, k);
+    },
+    shovel: function (s, D, m) {
+      tube(s, [0.03, 0, 0], [0.965, 0, 0], 0.0155, ASH, 14); round(s, [0.86, 0, 0], [1.0, 0, 0], [[0, 0.0175], [0.7, 0.0185], [1, 0.0120]], DARK, 14); tube(s, [0.006, 0, -0.062], [0.006, 0, 0.062], 0.0140, ASH, 12); [-1, 1].forEach(function (g) { box(s, [0.004, -0.008, g * 0.056 - 0.006], [0.105, 0.008, g * 0.056 + 0.006], 0.003, DARK, function (p) { return [p[0], p[1], p[2] * (1 - 5.6 * Math.max(0, p[0] - 0.02))]; }); });
+      // the blade: hollow above, its shoulders square, its end round
+      var U = 10, V = 9, u, v, P = function (i, j, b) { var z = 2 * i / U - 1, t = j / V, w = 0.112 * (1 + 0.10 * t) * (t > 0.55 ? Math.sqrt(Math.max(0, 1 - Math.pow((t - 0.55) / 0.52, 2.4))) : 1), x = 0.945 + 0.275 * t; return [x, -0.022 + 0.030 * z * z + 0.020 * (1 - t) * (1 - z * z) * (t < 0.3 ? 1 - t / 0.3 : 0) - (b ? 0.0022 : 0), z * w]; };
+      for (u = 0; u < U; u++) for (v = 0; v < V; v++) { face(s, [P(u, v), P(u + 1, v), P(u + 1, v + 1), P(u, v + 1)], STEEL); face(s, [P(u, v, 1), P(u, v + 1, 1), P(u + 1, v + 1, 1), P(u + 1, v, 1)], v > 6 ? BLADE : STEEL); } for (u = 0; u < U; u++) face(s, [P(u, 0, 1), P(u + 1, 0, 1), P(u + 1, 0), P(u, 0)], DARK);
+    },
     shield: function (s, D) {
       // a board bent about its long axis; it faces the way 'up' points away from
       var W = 0.23, H = D.len, U = 6, V = 10, t = 0.010, u, v, bend = function (z) { return -0.062 + 0.062 * (z / W) * (z / W); };
@@ -7583,6 +7882,11 @@ a { color: inherit; text-decoration-color: var(--accent); }
       grip(s, [0.10, -0.040], [0.078, -0.170], 0.040, 0.030, POLY); guard(s, 0.115, 0.175, -0.076, -0.044, DARK); grip(s, [0.40, -0.030], [0.40, -0.140], 0.034, 0.030, POLY); round(s, [0.01, -0.01, 0], [-0.09, -0.10, 0], [[0, 0.017], [1, 0.017]], BLACK, 10);
     }
   };
+  // a flat thing with this outline (x, y), as thick at every height as half says; the edge (corner n to the next) is ground
+  function wedge(s, q, half, col, n, edge) {
+    var N = q.length, k, a = function (i, g) { var p = q[(i + N) % N]; return [p[0], p[1], g * half(p[1])]; }, c = [0.825, -0.03]; for (k = 0; k < N; k++) [1, -1].forEach(function (g) { var f = [[c[0], c[1], g * half(c[1])], a(k, g), a(k + 1, g)]; face(s, g > 0 ? f.reverse() : f, col); });
+    for (k = 0; k < N; k++) face(s, [a(k, 1), a(k, -1), a(k + 1, -1), a(k + 1, 1)].reverse(), k >= n - 2 && k <= n ? edge : col);
+  }
   // a straight blade with two edges, above and below: from a on, its point begins at b and ends at e; w, c: half as wide there; t: half as thick
   function blade2(s, a, b, e, w, c, t) { [[1, 1], [1, -1], [-1, 1], [-1, -1]].forEach(function (g) { var f = [[a, 0, t * g[1]], [b, 0, t * 0.7 * g[1]], [b, c * g[0], 0], [a, w * g[0], 0]], p = [[b, 0, t * 0.7 * g[1]], [e, 0, 0], [b, c * g[0], 0]]; face(s, g[0] * g[1] > 0 ? f : f.reverse(), BLADE); face(s, g[0] * g[1] > 0 ? p : p.reverse(), BLADE); }); }
   // how a katana is bent: its middle line, x behind the guard. 17 mm deep, and its point a little above the line of the hilt
@@ -7607,17 +7911,32 @@ a { color: inherit; text-decoration-color: var(--accent); }
     launcher: function (s, L) { round(s, [0, 0, 0], [L, 0, 0], [[0, 0.040], [0.45, 0.046], [0.62, 0.046], [0.85, 0.026], [1, 0.006]], SAND, 18); },
     flamer: function (s, L) { round(s, [-0.012, 0, 0], [L + 0.02, 0, 0], [[0, 0.018], [0.10, 0.040], [0.88, 0.040], [1, 0.020]], RED, 18); round(s, [0.4 * L, 0, 0], [0.4 * L + 0.012, 0, 0], [[0, 0.0415], [1, 0.0415]], BLACK, 18); }
   }; MAG.sidegun = MAG.chaingun;
+  // what lies on a shovel: a heap of earth, in the shovel's own space
+  MAG.shovel = function (s) { [[1.03, 0.010, 0.012, 0.070], [1.075, -0.022, 0.016, 0.066], [1.10, 0.034, 0.006, 0.058], [1.135, 0.0, 0.002, 0.050], [1.00, -0.045, 0.002, 0.044]].forEach(function (q, i) { lump(s, [q[0], q[2], q[1]], q[3], i % 2 ? EARTH : EARTH2, i); }); };
   var UP = { rifle: 0.012, pistol: 0.020 };      // so that the grip, and not what is above it, fills the hand
   function clamp(x) { return x < 0 ? 0 : x > 1 ? 1 : x; }
   // what lies about, to be fallen over: x along the way, y up, z across, on the ground at the middle; size: [deep, high, wide]
   var LIES = { log: { size: [0.20, 0.20, 1.7] }, kerb: { size: [0.16, 0.11, 1.8] }, crate: { size: [0.44, 0.30, 0.66] }, stone: { size: [0.24, 0.13, 0.34] } }, WET = { ice: { r: 1.0, friction: 0.05 }, puddle: { r: 0.9, friction: 0.12 } };
-  var BARK = lin(0x5a4636), RING = lin(0xb08d62), PLANK = lin(0x9a7648), PLANK2 = lin(0x86653c), ROCK = lin(0x7d7f7a), CONC = lin(0x9b9d98), ICE = lin(0x6f8f9c), WATER = lin(0x4f6a72);
+  var BARK = lin(0x5a4636), BARK2 = lin(0x8f6f49), EARTH3 = lin(0x3d2c1f), RING = lin(0xb08d62), PLANK = lin(0x9a7648), PLANK2 = lin(0x86653c), ROCK = lin(0x7d7f7a), CONC = lin(0x9b9d98), ICE = lin(0x6f8f9c), WATER = lin(0x4f6a72);
   function blot(s, r, y, col, wave) { var n = 40, k, at = s.p.length / 3; s.p.push(0, y, 0); s.n.push(0, 1, 0); s.c.push(col[0], col[1], col[2]); for (k = 0; k <= n; k++) { var a = 2 * Math.PI * k / n, q = r * (1 + wave * (0.5 * Math.sin(3 * a + 0.6) + 0.3 * Math.sin(5 * a + 2) + 0.2 * Math.sin(8 * a))); s.p.push(q * Math.cos(a), y, q * Math.sin(a)); s.n.push(0, 1, 0); s.c.push(col[0], col[1], col[2]); } for (k = 0; k < n; k++) s.i.push(at, at + 2 + k, at + 1 + k); }
+  // half a billet, split down its middle: its flat side at x = 0, the round one behind it
+  function halved(s, h, r) { var n = 10, k, P = function (i, y) { var a = Math.PI * i / n; return [-r * Math.sin(a), y, -r * Math.cos(a)]; }, lo = [], hi = []; for (k = 0; k < n; k++) face(s, [P(k, 0), P(k, h), P(k + 1, h), P(k + 1, 0)], BARK); for (k = 0; k <= n; k++) { hi.push(P(k, h)); lo.push(P(n - k, 0)); } face(s, hi.reverse(), RING); face(s, lo.reverse(), RING); face(s, [[0, 0, -r], [0, 0, r], [0, h, r], [0, h, -r]].reverse(), ASH); }
   var SCENE = {
     log: function (s) { round(s, [0, 0.10, -0.85], [0, 0.10, 0.85], [[0, 0.094], [0.01, 0.102], [0.3, 0.098], [0.55, 0.104], [0.8, 0.097], [0.99, 0.102], [1, 0.094]], BARK, 18); [-1, 1].forEach(function (g) { round(s, [0, 0.10, g * 0.845], [0, 0.10, g * 0.853], [[0, 0.088], [1, 0.088]], RING, 18); round(s, [0, 0.10, g * 0.85], [0, 0.10, g * 0.856], [[0, 0.050], [1, 0.050]], BARK, 14); }); round(s, [0.03, 0.15, 0.30], [0.10, 0.25, 0.34], [[0, 0.026], [1, 0.017]], BARK, 9); },
     kerb: function (s) { box(s, [-0.08, 0, -0.90], [0.08, 0.11, -0.302], 0.012, CONC); box(s, [-0.08, 0, -0.298], [0.08, 0.11, 0.298], 0.012, CONC); box(s, [-0.08, 0, 0.302], [0.08, 0.11, 0.90], 0.012, CONC); },
     crate: function (s) { var x = 0.22, z = 0.33, k; for (k = 0; k < 3; k++) { [-1, 1].forEach(function (g) { box(s, [g * x - 0.010, 0.012 + 0.096 * k, -z], [g * x + 0.010, 0.100 + 0.096 * k, z], 0.003, k % 2 ? PLANK : PLANK2); box(s, [-x, 0.012 + 0.096 * k, g * z - 0.010], [x, 0.100 + 0.096 * k, g * z + 0.010], 0.003, k % 2 ? PLANK2 : PLANK); }); } for (k = 0; k < 4; k++) box(s, [-x + 0.112 * k, 0.284, -z], [-x + 0.104 + 0.112 * k, 0.300, z], 0.003, k % 2 ? PLANK : PLANK2); [[-1, -1], [-1, 1], [1, -1], [1, 1]].forEach(function (g) { box(s, [g[0] * (x - 0.02) - 0.02, 0, g[1] * (z - 0.02) - 0.02], [g[0] * (x - 0.02) + 0.02, 0.29, g[1] * (z - 0.02) + 0.02], 0.003, PLANK2); }); },
     stone: function (s) { box(s, [-0.12, -0.02, -0.17], [0.12, 0.13, 0.17], 0.045, ROCK, function (q) { return [q[0] * (1 - 0.7 * q[1]) + 0.12 * q[2] * q[1], q[1] * (1 - 0.45 * q[2]), q[2] * (1 - 0.8 * q[1])]; }); },
+    // what tools are used on: a bench with a nail in it ('nail' by itself), a chopping block, a log on it and the two halves of one, a stump of a tree, a heap and a hole
+    bench: function (s) { box(s, [-0.24, 0.71, -0.55], [0.24, 0.755, 0.55], 0.006, PLANK); [[-0.19, -0.48], [0.19, -0.48], [-0.19, 0.48], [0.19, 0.48]].forEach(function (q) { box(s, [q[0] - 0.035, 0, q[1] - 0.035], [q[0] + 0.035, 0.715, q[1] + 0.035], 0.005, PLANK2); }); box(s, [-0.185, 0.60, -0.50], [0.185, 0.70, -0.46], 0.004, PLANK2); box(s, [-0.185, 0.60, 0.46], [0.185, 0.70, 0.50], 0.004, PLANK2); box(s, [-0.05, 0.755, -0.30], [0.05, 0.795, 0.30], 0.004, ASH); },
+    nail: function (s) { tube(s, [0, -0.045, 0], [0, 0.055, 0], 0.0022, BLADE, 8); round(s, [0, 0.053, 0], [0, 0.0570, 0], [[0, 0.0062], [1, 0.0062]], BLADE, 10); },
+    block: function (s) { round(s, [0, 0, 0], [0, 0.40, 0], [[0, 0.270], [0.12, 0.245], [0.9, 0.238], [1, 0.232]], BARK, 22); round(s, [0, 0.398, 0], [0, 0.404, 0], [[0, 0.222], [1, 0.222]], RING, 22); round(s, [0, 0.4035, 0], [0, 0.4055, 0], [[0, 0.120], [1, 0.120]], BARK2, 20); round(s, [0, 0.405, 0], [0, 0.4065, 0], [[0, 0.112], [1, 0.112]], RING, 20); },
+    billet: function (s) { round(s, [0, 0, 0], [0, 0.32, 0], [[0, 0.092], [0.02, 0.098], [0.98, 0.095], [1, 0.090]], BARK, 18); round(s, [0, 0.318, 0], [0, 0.3225, 0], [[0, 0.086], [1, 0.086]], RING, 18); round(s, [0, 0.322, 0], [0, 0.3235, 0], [[0, 0.046], [1, 0.046]], BARK2, 16); round(s, [0, 0.323, 0], [0, 0.3245, 0], [[0, 0.041], [1, 0.041]], RING, 16); },
+    half: function (s) { halved(s, 0.32, 0.096); },
+    heap: function (s) { var k; for (k = 0; k < 26; k++) { var a = 2.4 * k, r = 0.055 * Math.sqrt(k), h = 0.30 * Math.exp(-r * r / 0.05); lump(s, [r * 1.5 * Math.cos(a), 0.55 * h, r * 1.5 * Math.sin(a)], 0.09 + 0.05 * Math.sin(5 * k + 1) * Math.sin(5 * k + 1), k % 3 ? EARTH : EARTH2, k); } },
+    wall: function (s) { var k; for (k = 0; k < 9; k++) box(s, [0, 0.02 + 0.25 * k, -0.62], [0.035, 0.265 + 0.25 * k, 0.62], 0.004, k % 2 ? PLANK : PLANK2); [-0.55, 0, 0.55].forEach(function (z) { box(s, [0.035, 0, z - 0.04], [0.115, 2.27, z + 0.04], 0.004, PLANK2); }); },
+    pit: function (s) { blot(s, 0.34, 0.004, EARTH, 0.16); blot(s, 0.22, 0.007, EARTH3, 0.12); }, chip: function (s) { box(s, [-0.035, -0.006, -0.018], [0.035, 0.006, 0.018], 0.002, ASH, function (p) { return [p[0], p[1] * (1 - 9 * Math.max(p[0], 0)) + 3 * p[0] * p[0], p[2]]; }); },
+    clod: function (s) { [[0, 0, 0, 0.060], [0.05, 0.01, 0.03, 0.045], [-0.045, 0, 0.02, 0.040], [0.0, 0.03, -0.045, 0.040]].forEach(function (q, i) { lump(s, [q[0], q[1], q[2]], q[3], i % 2 ? EARTH2 : EARTH, i); }); },
+    tree: function (s) { round(s, [0, -0.02, 0], [0, 3.2, 0], [[0, 0.30], [0.03, 0.225], [0.08, 0.190], [0.5, 0.165], [1, 0.140]], BARK, 22); [[0.3, 0.05], [2.2, 0.04], [4.1, 0.05]].forEach(function (q) { round(s, [0.14 * Math.cos(q[0]), 0.20, 0.14 * Math.sin(q[0])], [0.46 * Math.cos(q[0]), -0.03, 0.46 * Math.sin(q[0])], [[0, 0.08], [1, 0.03]], BARK, 10); }); },
     ice: function (s) { blot(s, 1.0, 0.004, ICE, 0.10); }, puddle: function (s) { blot(s, 0.9, 0.004, WATER, 0.14); }
   };
 
@@ -7634,7 +7953,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
       var out = []; if (sheath && mesh(sheath.kind) && mesh(sheath.kind).sheath) out.push({ kind: sheath.kind, part: 'sheath', m: at(sheath.o, sheath.dir, sheath.up) }); (props || []).forEach(function (w) {
         var q = mesh(w.kind); if (!q) return; out.push({ kind: w.kind, part: 'main', m: at(w.o, w.dir, w.up) });
         if (q.fore) out.push({ kind: w.kind, part: 'fore', m: at([0, 1, 2].map(function (k) { return w.o[k] - w.dir[k] * (w.work || 0); }), w.dir, w.up) });
-        if (q.mag && w.magA && w.magB) { var d = [0, 1, 2].map(function (k) { return w.magB[k] - w.magA[k]; }); if (d[0] * d[0] + d[1] * d[1] + d[2] * d[2] > 1e-6 && (w.kind !== 'shotgun' || w.load > 0)) out.push({ kind: w.kind, part: 'mag', m: at(w.magA, d, Math.abs(d[0] * w.dir[0] + d[1] * w.dir[1] + d[2] * w.dir[2]) > 0.9 * Math.sqrt(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]) ? w.up : w.dir) }); }
+        if (q.mag && w.magA && w.magB) { var d = [0, 1, 2].map(function (k) { return w.magB[k] - w.magA[k]; }); if (d[0] * d[0] + d[1] * d[1] + d[2] * d[2] > 1e-6 && (w.kind !== 'shotgun' && w.kind !== 'shovel' || w.load > 0)) out.push({ kind: w.kind, part: 'mag', m: w.kind === 'shovel' ? at(w.o, w.dir, w.up) : at(w.magA, d, Math.abs(d[0] * w.dir[0] + d[1] * w.dir[1] + d[2] * w.dir[2]) > 0.9 * Math.sqrt(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]) ? w.up : w.dir) }); }
       }); return out;
     }
     function scene(kind) { if (made['.' + kind]) return made['.' + kind]; var s = shape(); SCENE[kind](s); return made['.' + kind] = done(s); }
@@ -7856,6 +8175,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
       else if (w.kind === 'trolley') near(w.grip, 0.05, 'hook', inward);
       else if (w.kind === 'sword') near(w.grip, 0.05, 'grip', w.dir, 0);
       else if (w.kind === 'longsword' || w.kind === 'katana') { near(w.grip, 0.05, 'grip', w.dir, 0); near(w.fore, 0.04, 'grip', w.dir, 1); }
+      else if (w.kind === 'hammer' || w.kind === 'axe' || w.kind === 'pickaxe' || w.kind === 'shovel') { near(w.grip, 0.05, 'grip', w.dir, 0); if (w.fore) near(w.fore, 0.05, 'grip', w.dir, 1); }
       else if (w.kind === 'shield') near(w.grip, 0.05, 'grip', w.up);
       else if (w.kind === 'pistol' && w.fore) { near(w.grip, 0.04, 'trigger', w.up, 0); near(w.fore, 0.04, 'support', w.up, 1); }
       else if (w.kind === 'chaingun') { near(w.grip, 0.04, 'trigger', w.up, 0); near(w.fore, 0.04, 'grip', [-w.dir[0], -w.dir[1], -w.dir[2]], 1); }      // the bar over its barrels, from above
@@ -9919,6 +10239,12 @@ var StageFilm = function (a) {
     draw: { set: { seed: 7, speed: 0, n: 1, kit: 'katana', slow: false, close: false, goOn: false, shield: false, home: true }, cam: [-0.62, 0.06, 3.95], f: { shot: 'stage', turn: 'sway', secs: 8, act: 'draw', head: 'Drawn, and that is the cut', sub: 'One hand pulls the scabbard back, the other the blade.' } },
     both: { set: { seed: 7, speed: 0, n: 1, kit: 'longsword', slow: false, close: false, goOn: false, shield: false }, cam: [0.62, 0.07, 4.9], f: { shot: 'stage', turn: 'sway', secs: 8, act: 'blows', head: 'Two hands on one hilt', sub: 'Heavier, so it starts later and goes on longer.' } },
     cross: { set: { seed: 6, speed: 0, n: 1, kit: 'longsword', foeKit: 'katana', slow: false, close: false, goOn: false, shield: false, foe: 'duel' }, cam: [1.30, 0.07, 5.0], f: { shot: 'stage', turn: 'sway', secs: 14, act: 'duel', head: 'Longsword against katana', sub: 'Without a shield, the blade has to do both.' } },
+    log: { set: { seed: 7, kit: 'axe', site: '', speed: 0, n: 1, slow: false, close: false, work: true, shoulder: false, tempo: 1, foe: '' }, cam: [0.95, 0.08, 4.6], f: { shot: 'stage', turn: 'sway', secs: 9, act: 'none', head: 'The log is in the way', sub: 'One hand slides down the handle as the axe falls.' } },
+    tree: { set: { seed: 7, kit: 'axe', site: 'side', speed: 0, n: 1, slow: false, close: false, work: true, shoulder: false, tempo: 1, foe: '' }, cam: [0.62, 0.06, 4.8], f: { shot: 'stage', turn: 'sway', secs: 9, act: 'none', head: 'It starts in the feet', sub: 'Weight, hips, shoulders, arms, and last the axe.' } },
+    nail: { set: { seed: 7, kit: 'hammer', site: '', speed: 0, n: 1, slow: false, close: false, work: true, shoulder: false, tempo: 1, foe: '' }, cam: [0.80, 0.10, 3.5], f: { shot: 'stage', turn: 'sway', secs: 8, act: 'none', head: 'Two blows a second', sub: 'The elbow lifts the hammer. The rest is weight.' } },
+    pick: { set: { seed: 7, kit: 'pickaxe', site: '', speed: 0, n: 1, slow: false, close: false, work: true, shoulder: false, tempo: 1, foe: '' }, cam: [1.05, 0.08, 4.6], f: { shot: 'stage', turn: 'sway', secs: 9, act: 'none', head: 'Hard ground', sub: 'How far he bends follows from where the point has to go.' } },
+    dig: { set: { seed: 7, kit: 'shovel', site: '', speed: 0, n: 1, slow: false, close: false, work: true, shoulder: false, tempo: 1, foe: '' }, cam: [0.70, 0.10, 4.6], f: { shot: 'stage', turn: 'sway', secs: 11, act: 'none', head: 'One heap becomes two', sub: 'Dig, turn, throw: the back does the least it can.' } },
+    step: { set: { seed: 7, speed: 0, n: 1, kit: 'katana', slow: true, close: false, goOn: false, shield: false, foe: '', stance: '' }, cam: [1.10, 0.06, 4.7], f: { shot: 'stage', turn: 'sway', secs: 7, act: 'blows', head: 'The step is half the cut', sub: 'One foot goes, the other is drawn up behind it.' } },
     slip: { set: { seed: 3, speed: 1.5, n: 1, kit: 'hands', slow: false, close: false, way: 'wet', heed: 0, blow: { push: 220, from: 'front', at: 'chest', out: false, up: true, way: '', pace: 1.1 } }, cam: [1.05, 0.12], f: { shot: 'stage', turn: 'sway', secs: 10, act: 'none', head: 'Mind the ice', sub: 'The floor holds less than the step asks of it.' } }
   };
   var f = { on: false, shot: 'stage', shape: '4:5', secs: 8, loop: true, turn: 'still', title: 'lab', ground: 'light', act: 'none', head: '', sub: '', source: true, sound: true }, over = $('over'), og = over.getContext('2d'), at = null, busy = null, made = null, idea = 'stage', spare = document.createElement('canvas').getContext('2d');
@@ -9998,7 +10324,7 @@ var StageFilm = function (a) {
       else a.paint(who[i], a.set.show, v, r, { cell: cell[i] });
     });
   }
-  function middle(who) { var s = a.scale(), x = 0, y = 0, z = 0, n = who.length; if (a.set.close && who[0].hand) return who[0].hand.slice(); who.forEach(function (p) { x += p.x / n; y += p.y / n; z += p.z / n; }); if (n > 1 && a.set.foe === 'duel') { var two = a.midst(who); x = two[0]; z = two[1]; } return [x + (f.act === 'blows' ? 0.42 * s : f.act === 'draw' ? 0.28 * s : 0), y + (0.89 - 0.32 * a.set.crouch + (n === 1 ? 0.95 * Math.max(0, 1 - a.cam.dist / 3.6) : 0)) * a.tall() * s, z]; }      // (nearer: the upper half of him; with a blade: he and the room it needs)
+  function middle(who) { var s = a.scale(), x = 0, y = 0, z = 0, n = who.length; if (a.set.close && who[0].hand) return who[0].hand.slice(); who.forEach(function (p) { x += p.x / n; y += p.y / n; z += p.z / n; }); if (n > 1 && a.set.foe === 'duel') { var two = a.midst(who); x = two[0]; z = two[1]; } return [x + (f.act === 'blows' ? 0.42 * s : a.tooled() && a.set.work && a.set.speed < 0.05 ? 0.45 * s : f.act === 'draw' ? 0.28 * s : 0), y + (0.89 - 0.32 * a.set.crouch + (n === 1 ? 0.95 * Math.max(0, 1 - a.cam.dist / 3.6) : 0)) * a.tall() * s, z]; }      // (nearer: the upper half of him; with a blade: he and the room it needs)
 
   // ------------------------------------------------------------- on the page, before the film is made
   function place() { var st = a.cv.parentElement, s = SHAPES[f.shape], w = st.clientWidth, h = st.clientHeight, k = Math.min((w - 16) / s.w, (h - 16) / s.h), W = Math.round(s.w * k), H = Math.round(s.h * k); [a.cv, over].forEach(function (c) { c.style.width = W + 'px'; c.style.height = H + 'px'; c.style.left = Math.round((w - W) / 2) + 'px'; c.style.top = Math.round((h - H) / 2) + 'px'; }); return [W, H]; }
@@ -10030,7 +10356,7 @@ var StageFilm = function (a) {
   }
   // the simulated part: for each panel its people and its camera, frame by frame
   async function simulate(tell, stop) {
-    var ps = panels(), want = Math.round(f.secs * FPS), seam = Math.round((a.set.speed > 0 ? 1.0 : 0.8) * FPS), dt = (a.set.slow ? 0.25 : 1) / FPS, act = a.set.foe === 'duel' && a.bladed() ? 'duel' : f.act === 'duel' || a.set.slow && !/^(knock|shot|blows|draw)$/.test(f.act) ? 'none' : f.act, fades = f.loop && (act === 'knock' || act === 'duel' || act === 'soar' || a.set.way || !(a.flat() && a.set.steer === 0)), exact = f.loop && !fades, logs = [], step = dt / Math.sqrt(a.scale()), free = exact && act === 'none' ? Math.round(1.2 * FPS) : 0, all = [], N = 0, i, k, n;
+    var ps = panels(), want = Math.round(f.secs * FPS), seam = Math.round((a.set.speed > 0 ? 1.0 : 0.8) * FPS), dt = (a.set.slow ? 0.25 : 1) / FPS, act = a.set.foe === 'duel' && a.bladed() ? 'duel' : f.act === 'duel' || a.set.slow && !/^(knock|shot|blows|draw)$/.test(f.act) ? 'none' : f.act, fades = f.loop && (act === 'knock' || act === 'duel' || act === 'soar' || a.set.way || a.tooled() && a.set.work || !(a.flat() && a.set.steer === 0)), exact = f.loop && !fades, logs = [], step = dt / Math.sqrt(a.scale()), free = exact && act === 'none' ? Math.round(1.2 * FPS) : 0, all = [], N = 0, i, k, n;
     if (act === 'take' && a.set.speed > 0) act = 'none';
     var slack = Math.max(0.15 * want, 0.45 / dt); seam = Math.round(Math.min(seam * (a.set.slow ? 2 : 1), 0.4 * want)); var len = exact ? Math.ceil(want + slack) + seam + free + 4 : want + (fades ? 15 : 0) + 1, ev = {}; function on(sec, g) { ev[Math.round(sec * FPS)] = g; }
     if (act === 'take') { on(1.1, function (t) { a.lay(t, 0); }); on(Math.max(3.4, 0.62 * f.secs - 0.3), a.putBack); } if (act === 'punch') on(1.1, a.box3); if (act === 'jump') on(1.1, function (t) { t.once.jump = true; }); if (act === 'hit') on(1.1, function (t) { t.once.hit = { impulse: [-1.0, 0, 1.3] }; }); if (act === 'soar') { on(1.0, function (t) { a.flight(t, false); }); if (f.secs > 7) on(f.secs - 3.4, function (t) { a.flight(t, true); }); } if (act === 'fire') { on(1.0, function (t) { t.aimT = f.secs > 6 ? 4.4 : 2.6; }); on(2.0, function (t) { t.fireT = 0.9; }); if (f.secs > 6) on(4.0, function (t) { t.fireT = 0.7; }); } 
@@ -14784,6 +15110,12 @@ root.BFX = { qrCode: qrCode, qrSvg: qrSvg, packPlan: packPlan, unpackPlan: unpac
       clang: function (r) { var o = new Float32Array(1.1 * SR), p = 1.9 * (0.88 + 0.24 * r()); into(o, hit('steel', p, r, { maxModes: 9, t60Scale: 0.30, noGrains: true }), 0, 1); into(o, hit('steel', p * (1.21 + 0.1 * r()), r, { maxModes: 7, t60Scale: 0.22, noGrains: true }), 0.0015, 0.7); into(o, shaped(filter(noise(Math.round(0.006 * SR), r), 'high', 2500), function (u) { return 1 - u; }), 0, 0.4); o.hit = 0; return o; },
       stake: function (r) { var o = new Float32Array(0.3 * SR); into(o, hit('wood', 1.25 * (0.9 + 0.2 * r()), r, { maxModes: 5, noGrains: true }), 0, 1); into(o, shaped(filter(noise(Math.round(0.03 * SR), r), 'band', 900, 0.8), function (u) { return (1 - u) * (1 - u); }), 0, 0.8); o.hit = 0; return o; },
       // a blade out of its scabbard, or back into it: steel along the lip, higher the less of it is left inside; and what rings on when its point is free
+      // tools: a hammer on a nail in wood, an axe into it, a pick and a shovel into the ground, and what falls off the shovel
+      nail: function (r) { var o = new Float32Array(0.35 * SR), p = 2.5 * (0.93 + 0.14 * r()); into(o, hit('steel', p, r, { maxModes: 5, t60Scale: 0.055, noGrains: true }), 0, 0.62); into(o, hit('wood', 0.95 * (0.92 + 0.16 * r()), r, { maxModes: 5, noGrains: true }), 0.0006, 0.8); into(o, shaped(filter(noise(Math.round(0.02 * SR), r), 'low', 900), function (u) { return Math.pow(1 - u, 2); }), 0, 0.35); o.hit = 0; return o; },
+      chop: function (r) { var o = new Float32Array(0.5 * SR), k, t = 0.004; into(o, hit('wood', 0.62 * (0.9 + 0.2 * r()), r, { maxModes: 7, noGrains: true }), 0, 1); into(o, hit('steel', 1.15, r, { maxModes: 4, t60Scale: 0.03, noGrains: true }), 0, 0.16); into(o, shaped(filter(noise(Math.round(0.05 * SR), r), 'low', 420), function (u) { return Math.pow(1 - u, 2); }), 0, 0.8); for (k = 0; k < 5; k++) { into(o, hit('wood', 2.0 + 2.2 * r(), r, { maxModes: 3, noGrains: true }), t, 0.20 * r() + 0.05); t += 0.004 + 0.016 * r(); } o.hit = 0; return o; },
+      pick: function (r) { var o = new Float32Array(0.45 * SR), n = Math.round(0.05 * SR), i, x = new Float32Array(n), k, t = 0.012; for (i = 0; i < n; i++) x[i] = Math.sin(TAU * (70 + 40 * Math.exp(-i / SR / 0.012)) * i / SR) * Math.pow(1 - i / n, 2); into(o, x, 0, 0.8); into(o, hit('steel', 1.6 * (0.9 + 0.2 * r()), r, { maxModes: 6, t60Scale: 0.07, noGrains: true }), 0, 0.28); into(o, shaped(filter(filter(noise(Math.round(0.07 * SR), r), 'low', 2600), 'high', 250), function (u) { return Math.pow(1 - u, 2); }), 0, 0.55); for (k = 0; k < 9; k++) { into(o, shaped(filter(noise(Math.round(0.008 * SR), r), 'band', 900 + 1800 * r(), 1.2), function (u) { return Math.pow(1 - u, 2); }), t, 0.30 * r()); t += 0.008 + 0.03 * r(); } o.hit = 0; return o; },
+      dig: function (r) { var T = 0.34, n = Math.round(T * SR), a = filter(filter(noise(n, r), 'band', 1300, 0.7), 'low', 4200), b = filter(noise(n, r), 'low', 38), o = new Float32Array(n), m = 0, k, i; for (i = 0; i < n; i++) m = Math.max(m, Math.abs(b[i])); for (i = 0; i < n; i++) { var u = i / n; o[i] = a[i] * (0.4 + 0.6 * Math.abs(b[i]) / m) * Math.min(1, u * 9) * Math.pow(1 - u, 1.1); } for (k = 0; k < 22; k++) into(o, shaped(filter(noise(Math.round(0.006 * SR), r), 'band', 1100 + 2600 * r(), 1.5), function (u) { return Math.pow(1 - u, 2); }), 0.25 * r(), 0.55 * r()); into(o, hit('steel', 1.1, r, { maxModes: 4, t60Scale: 0.03, noGrains: true }), 0.012, 0.10); o.hit = 0; return o; },
+      earth: function (r) { var o = new Float32Array(0.5 * SR), k, t = 0; for (k = 0; k < 14; k++) { var n = Math.round((0.012 + 0.03 * r()) * SR); into(o, shaped(filter(filter(noise(n, r), 'low', 380 + 900 * r()), 'high', 60), function (u) { return Math.pow(1 - u, 2) * Math.min(1, u * 14); }), t, (k < 3 ? 1 : 0.55) * (0.4 + 0.6 * r())); t += (k < 3 ? 0.012 : 0.026) * (0.4 + 1.2 * r()); } o.hit = 0; return o; },
       slide: function (r, w, T) { var n = Math.round(T * SR), a = filter(filter(noise(n, r), 'band', 2600, 1.1), 'high', 900), b = filter(noise(n, r), 'band', 5200, 2.2), c = filter(noise(n, r), 'band', 420, 1.0), o = new Float32Array(n), i, u, e, g = 0, k = 0; for (i = 0; i < n; i++) { u = i / n; if (i % 90 === 0) k = 0.75 + 0.5 * r(); g += (k - g) * 0.02; e = Math.min(1, u / 0.12) * Math.min(1, (1 - u) / 0.06) * (0.35 + 0.65 * u); o[i] = e * g * ((1 - 0.5 * u) * a[i] + (0.25 + 0.9 * u) * b[i] + 0.35 * (1 - u) * c[i]); } o = shaped(o, function () { return 1; }); o.hit = 0; return o; },
       ring: function (r) { var o = new Float32Array(1.2 * SR); into(o, hit('steel', 2.7 * (0.92 + 0.16 * r()), r, { maxModes: 6, t60Scale: 0.34, noGrains: true }), 0, 1); o = filter(o, 'high', 1500); o.hit = 0; return o; },
       // a blade through the air: loudest a little before it lands, when it is fastest
@@ -14898,6 +15230,10 @@ root.BFX = { qrCode: qrCode, qrSvg: qrSvg, packPlan: packPlan, unpackPlan: unpac
           out.push(event(m, m.type === 'reload' ? 'sling' : 'clank', m.type === 'reload' ? -9 : w.kit === 'shotgun' ? -14 : -8, 'deeds', g));
         } else if (m.type === 'scabbard') {      // way 0: it begins to slide out, 1: its point is free, 2: its point goes in, 3: home
           var sl = w.kit === 'longsword' ? 0.56 : 0.4; if (m.way === 0) out.push(event(m, 'slide/' + near(sl), -9, 'deeds', g)); else if (m.way === 1) out.push(event(m, 'ring', w.kit === 'katana' ? -13 : -10, 'deeds', g)); else if (m.way === 2) out.push(event(m, 'slide/' + near(0.8), -17, 'deeds', g)); else { out.push(event(m, 'clank', -12, 'deeds', g)); }
+        } else if (m.type === 'work') {      // the way down, the blow, and what is thrown as it comes down
+          var lw = 20 * Math.log(clamp((m.speed || 5) / (m.tool === 'hammer' ? 5.5 : 11), 0.35, 1.6)) / Math.LN10, wn = { hammer: ['nail', 1], axe: ['chop', 5], pickaxe: ['pick', 4] }[m.tool];
+          if (m.kind === 'hit' && wn) out.push(event(m, wn[0], wn[1] + lw, 'deeds', g)); else if (m.kind === 'swing' && m.tool !== 'hammer') { var wv = event(m, 'swish', -13, 'deeds', g); wv.t += 0.10; out.push(wv); }
+          else if (m.kind === 'dig') out.push(event(m, 'dig', -1, 'deeds', g)); else if (m.kind === 'lift') out.push(event(m, swing ? swing[0] + '/0.56' : 'whoosh', swing ? swing[1] + 8 : -16, 'body', g * want(w.body))); else if (m.kind === 'throw') { out.push(event(m, 'whoosh', -15, 'deeds', g)); var et = event(m, 'earth', -2, 'deeds', g); et.t += m.falls || 0.55; out.push(et); }
         } else if (m.type === 'met') {
           var lm = 20 * Math.log(clamp((m.push || 10) / 11, 0.5, 1.8)) / Math.LN10, hs = m.what === 'shield' ? ['board', 6] : m.what === 'sword' ? ['clang', 3] : m.what === 'post' ? ['stake', 5] : ['blow', 5]; out.push(event(m, hs[0], hs[1] + lm, 'deeds', g)); if (hs[0] === 'blow' && man && w.shoe === 'armour') out.push(event(m, 'clank', 0 + lm, 'deeds', g));
         } else if (m.type === 'hit' && m.on) {      // (what the blade met has been heard)
@@ -14949,7 +15285,7 @@ root.BFX = { qrCode: qrCode, qrSvg: qrSvg, packPlan: packPlan, unpackPlan: unpac
      o { nature, floor, space, mass, body, breath, room, seed, lufs, focus: 'all' or 'lead', file, date, author }              */
 (function (root, factory) { if (typeof module === 'object' && module.exports) module.exports = factory(); else root.ClioSoundSheet = factory(); })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
-  var FLOOR = { flat: 'concrete', rough: 'dirt', stairs: 'wood', hills: 'grass' }, VERSION = '0.45.0';
+  var FLOOR = { flat: 'concrete', rough: 'dirt', stairs: 'wood', hills: 'grass' }, VERSION = '0.46.0';
   return function (Foley) {
     // what a model is likely to be made of, by its name and kind
     function guess(m) { if (!m || m.kind === 'person') return 'person'; if (m.kind === 'machine') return (m.legs || []).length > 4 || m.height > 1.4 ? 'hydraulic' : 'servo'; return (m.legs || []).length > 4 ? 'insect' : 'beast'; }
@@ -15041,10 +15377,74 @@ var StageSound = function (a) {
 </script>
 <script>
 // Copyright 2026 Daniel Sandner. Licensed under the Apache License, Version 2.0 (see LICENSE). SPDX-License-Identifier: Apache-2.0
+/* What the tools are used on, on the stage: a bench with nails, a wall, a log on a chopping block, a tree, hard ground, a heap to be moved. A place is made for whoever
+   stands still with a tool in his hands; it says what he should be asked to do (inp.work), hears what he did, and gives back what is to be drawn.
+     var Sites = StageSites(ClioMotion, Tools)
+     Sites.work(c, env, { side, tempo })   -> inp.work or null       c: { S, ch }; c.site is kept there
+     Sites.heard(c, e)                        an event of his
+     Sites.step(c, dt, env)
+     Sites.things(c)                       -> [{ kind, part: 'scene', m: 4 x 4 }] */
+(function (root, make) { if (typeof module === 'object' && module.exports) module.exports = make(); else root.StageSites = make(); })(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+  var G = 9.81;
+  function smooth(x) { x = x < 0 ? 0 : x > 1 ? 1 : x; return x * x * (3 - 2 * x); }
+  // where a thing stands: at p, turned by yaw, tipped over by tip about its own long edge, so big
+  function put(p, yaw, tip, sx, sy, sz) { var c = Math.cos(yaw), s = Math.sin(yaw), a = Math.cos(tip || 0), b = Math.sin(tip || 0); sx = sx || 1; sy = sy == null ? sx : sy; sz = sz == null ? sx : sz; return [c * a * sx, b * sx, s * a * sx, 0, -c * b * sy, a * sy, -s * b * sy, 0, -s * sz, 0, c * sz, 0, p[0], p[1], p[2], 1]; }
+  return function (M, Tools) {
+    function rnd(c) { c.seed = (c.seed * 16807) % 2147483647; return c.seed / 2147483647; }
+    function make(c, env, side) {
+      var S = c.S, k = c.ch.L / 0.92, tool = M.KITS[S.kit].tool, o = Tools.spot(S, c.ch, env, side), fl = env.terrain(o.at[0], o.at[2]);
+      var P = c.site = { tool: tool, kit: S.kit, side: !!side, x: S.px, z: S.pz, h: S.h, k: k, at: o.at, into: o.into, to: o.to, floor: fl, bits: [], n: 0, seed: 7, grow: 0, age: 1 };
+      if (tool === 'hammer') { P.nails = [0, 0.13, -0.13].map(function (d) { return { d: d, up: 0.055 }; }); P.now = 0; P.top = o.at[1] - 0.055 * k; }
+      if (tool === 'axe' && !side) { P.deep = 0.30 * k; P.log = 1; }
+      return P;
+    }
+    function axes(P) { return { f: [Math.cos(P.h), Math.sin(P.h)], r: [-Math.sin(P.h), Math.cos(P.h)] }; }
+    function nailAt(P, q) { var A = axes(P), d = q.d * P.k; return P.side ? [P.at[0] + A.r[0] * d - A.f[0] * (q.up - 0.055) * P.k, P.at[1], P.at[2] + A.r[1] * d - A.f[1] * (q.up - 0.055) * P.k] : [P.at[0] + A.r[0] * d, P.top + q.up * P.k, P.at[2] + A.r[1] * d]; }
+    function work(c, env, o) {
+      var S = c.S, kt = M.KITS[S.kit]; o = o || {}; if (!kt || !kt.tool || S.mode !== 'ground' || S.v > 0.1 || !S.standing) { c.site = null; return null; }
+      var P = c.site; if (P && (P.kit !== S.kit || P.side !== !!o.side && kt.tool !== 'pickaxe' && kt.tool !== 'shovel' || Math.abs(P.x - S.px) + Math.abs(P.z - S.pz) > 0.25)) P = null; if (!P) { if (S.armed.x < 0.6) return null; P = make(c, env, o.side && (kt.tool === 'hammer' || kt.tool === 'axe')); }
+      var W = { at: P.at, into: P.into, to: P.to }; if (P.deep != null) W.deep = P.deep; if (P.nails) { W.at = nailAt(P, P.nails[P.now]); var A = axes(P), b = nailAt(P, { d: P.nails[P.now].d - 0.15, up: P.side ? -0.03 : 0.035 }); W.hold = P.side ? [b[0] - 0.09 * P.k * A.f[0], b[1] - 0.03 * P.k, b[2] - 0.09 * P.k * A.f[1]] : b; } if (o.tempo && Math.abs(o.tempo - 1) > 0.02) W.rate = o.tempo * { hammer: 2, axe: 0.54, pickaxe: 0.62, shovel: 0.294 }[P.tool]; return W;
+    }
+    function bit(P, kind, p, v, o) { var b = { kind: kind, p: p.slice(), v: v.slice(), yaw: 6.28 * rnd(P), tip: 0, spin: 9 * (rnd(P) - 0.5), t: 0, size: 1, still: false }; for (var q in o) b[q] = o[q]; P.bits.push(b); if (P.bits.length > 26) P.bits.shift(); return b; }
+    function heard(c, e) {
+      var P = c.site, A, i, d; if (!P || e.type !== 'work') return; A = axes(P); d = P.k; P.n++; P.age = 0;
+      if (P.nails && e.kind === 'hit') { var q = P.nails[P.now]; q.up = Math.max(0, q.up - 0.055 / 4 * (0.6 + 0.09 * e.speed)); if (q.up < 0.004) { q.up = 0.001; P.now = (P.now + 1) % P.nails.length; if (P.nails.every(function (n) { return n.up < 0.004; })) P.fresh = 0.12; } }
+      else if (P.tool === 'axe' && !P.side) { if (P.log) { P.log = 0; for (i = -1; i <= 1; i += 2) bit(P, 'half', [P.at[0], P.at[1] - 0.32 * d, P.at[2]], [A.r[0] * i * 1.5, 0.9, A.r[1] * i * 1.5], { yaw: P.h - i * Math.PI / 2, tip: 0, spin: 4.6 + 1.5 * rnd(P), fall: true, size: d }); } }
+      else if (P.tool === 'axe') for (i = 0; i < 3; i++) bit(P, 'chip', P.at, [-0.9 * A.f[0] * rnd(P) - A.r[0] * (rnd(P) - 0.7) * 2, 1.2 + 1.5 * rnd(P), -0.9 * A.f[1] * rnd(P) - A.r[1] * (rnd(P) - 0.7) * 2], { size: 0.7 + 0.6 * rnd(P) });
+      else if (P.tool === 'pickaxe') for (i = 0; i < 4; i++) bit(P, 'clod', P.at, [1.6 * (rnd(P) - 0.5), 0.7 + 1.2 * rnd(P), 1.6 * (rnd(P) - 0.5)], { size: 0.25 + 0.35 * rnd(P) });
+      else if (e.kind === 'throw') { for (i = 0; i < 4; i++) bit(P, 'clod', [e.pos[0] + 0.06 * (rnd(P) - 0.5), e.pos[1] + 0.05 * rnd(P), e.pos[2] + 0.06 * (rnd(P) - 0.5)], [e.vel[0] * (0.9 + 0.2 * rnd(P)), e.vel[1] * (0.9 + 0.2 * rnd(P)), e.vel[2] * (0.9 + 0.2 * rnd(P))], { size: 0.7 + 0.5 * rnd(P), heap: i === 0 }); }
+    }
+    function step(c, dt, env) {
+      var P = c.site; if (!P) return; P.age += dt; if (P.fresh != null) { P.fresh -= dt; if (P.fresh <= 0) { P.nails.forEach(function (n) { n.up = 0.055; }); delete P.fresh; } }
+      var a = c.S.act; if (P.tool === 'axe' && !P.side && !P.log && a && a.name === 'work' && a.stage === 0 && a.x > 0.45) { P.log = 1; P.born = 0; } if (P.born != null) { P.born += dt / 0.25; if (P.born >= 1) delete P.born; }
+      P.bits.forEach(function (b) {
+        if (b.still) return; b.t += dt; b.v[1] -= G * dt; for (var i = 0; i < 3; i++) b.p[i] += b.v[i] * dt; var fl = env.terrain(b.p[0], b.p[2]), low = b.kind === 'half' ? 0.096 * b.size * Math.sin(Math.min(b.tip, Math.PI / 2)) : 0.03 * b.size;
+        if (b.fall) { b.tip = Math.min(Math.PI / 2, b.tip + b.spin * dt); } else b.yaw += b.spin * dt;
+        if (b.p[1] < fl + low) { b.p[1] = fl + low; if (b.v[1] < -0.8) { b.v[1] *= -0.25; b.v[0] *= 0.5; b.v[2] *= 0.5; } else { b.v = [b.v[0] * 0.8, 0, b.v[2] * 0.8]; if (Math.abs(b.v[0]) + Math.abs(b.v[2]) < 0.05 && (!b.fall || b.tip >= Math.PI / 2)) { b.still = true; } } if (b.heap) { P.grow++; b.heap = false; P.where = P.where || [b.p[0], fl, b.p[2]]; } }
+      });
+    }
+    function things(c) {
+      var P = c.site, o = [], k, F; if (!P) return o; k = P.k; F = axes(P); function add(kind, m) { o.push({ kind: kind, part: 'scene', m: m }); }
+      if (P.nails) {
+        if (P.side) { add('wall', put([P.at[0] + F.f[0] * 0.057 * k, P.floor, P.at[2] + F.f[1] * 0.057 * k], P.h, 0, k)); P.nails.forEach(function (n) { var q = nailAt(P, n); add('nail', put([q[0] + F.f[0] * 0.055 * k, q[1], q[2] + F.f[1] * 0.055 * k], P.h, Math.PI / 2, k)); }); }
+        else { add('bench', put([P.at[0], P.floor, P.at[2]], P.h, 0, k, (P.top - P.floor) / 0.795, k)); P.nails.forEach(function (n) { var q = nailAt(P, n); add('nail', put([q[0], q[1] - 0.057 * k, q[2]], P.h, 0, k)); }); }
+      } else if (P.tool === 'axe') { if (P.side) add('tree', put([P.at[0] + 0.165 * k * P.into[0], P.floor, P.at[2] + 0.165 * k * P.into[2]], P.h, 0, k)); else { add('block', put([P.at[0], P.floor, P.at[2]], P.h, 0, k)); if (P.log) add('billet', put([P.at[0], P.at[1] - 0.32 * k, P.at[2]], P.h, 0, k * smooth(P.born == null ? 1 : P.born) + 1e-4)); } }
+      else if (P.tool === 'pickaxe') add('pit', put([P.at[0], P.floor, P.at[2]], P.h, 0, k * (0.7 + 0.5 * (1 - Math.exp(-P.n / 9)))));
+      else { add('heap', put([P.at[0] + 0.10 * k * F.f[0], P.floor - 0.10, P.at[2] + 0.10 * k * F.f[1]], P.h, 0, k, 0.75 * k * Math.max(0.35, 1 - 0.02 * P.grow))); if (P.where && P.grow > 1) add('heap', put([P.where[0], P.where[1] - 0.05, P.where[2]], P.h + 1, 0, 0.8 * k * Math.min(1, 0.45 + 0.05 * P.grow), 0.8 * k * Math.min(1.1, 0.15 + 0.07 * P.grow))); }
+      P.bits.forEach(function (b) { add(b.kind, put(b.p, b.yaw, b.tip, b.size)); }); return o;
+    }
+    return { work: work, heard: heard, step: step, things: things };
+  };
+});
+
+</script>
+<script>
+// Copyright 2026 Daniel Sandner. Licensed under the Apache License, Version 2.0 (see LICENSE). SPDX-License-Identifier: Apache-2.0
 /* Model Stage: a model from elsewhere (.glb, with a skeleton) moved live by the motion core. */
 (function () {
   'use strict';
-  var M = MotionCore, R = GaitRig, G = ClioGlb, B = GaitBake(M, R), Models = ClioModel(M, G), Fall = ClioFall(M), Rise = ClioRise(M), Stumble = ClioStumble(M), Ease = ClioEase(M), Props = ClioProps(M), Wings = ClioWings(M), Winged = ClioWinged(M, Wings), Fence = GaitFence;
+  var M = MotionCore, Tools = ClioTools(M), Sites = StageSites(M, Tools), R = GaitRig, G = ClioGlb, B = GaitBake(M, R), Models = ClioModel(M, G), Fall = ClioFall(M), Rise = ClioRise(M), Stumble = ClioStumble(M), Ease = ClioEase(M), Props = ClioProps(M), Wings = ClioWings(M), Winged = ClioWinged(M, Wings), Fence = GaitFence;
   function $(id) { return document.getElementById(id); }
   function clamp(x, a, b) { return x < a ? a : x > b ? b : x; }
   function note(t, bad) { $('note').textContent = t; $('note').classList.toggle('bad', !!bad); }
@@ -15176,7 +15576,7 @@ var StageSound = function (a) {
   }
 
   // ------------------------------------------------------------- who is on the stage
-  var set = { speed: 1.4, steer: 0, life: 1, crouch: 0, high: 0.6, wear: '', n: 1, show: 'model', kit: 'hands', seed: 7, watch: true, slow: false, paused: false, down: false, bones: false, blow: { push: 220, from: 'front', at: 'chest', out: false, up: true, way: '', pace: 1 }, way: '', heed: 0.3, manner: '', much: 1, chosen: false, heavy: 1, ease: 1, aim: false, foe: '', foeKit: '', stance: '', home: false, gun: false, twin: false, kick: 1 }, env = { terrain: height }, tr = null, tr2 = null, cast = [], STYLE = { bounce: 1, stride: 1, arm: 1, lean: 1, step: 1, snap: 0.3, life: 1, ease: 1 };
+  var set = { speed: 1.4, steer: 0, life: 1, crouch: 0, high: 0.6, wear: '', n: 1, show: 'model', kit: 'hands', seed: 7, watch: true, slow: false, paused: false, down: false, bones: false, blow: { push: 220, from: 'front', at: 'chest', out: false, up: true, way: '', pace: 1 }, way: '', heed: 0.3, manner: '', much: 1, chosen: false, heavy: 1, ease: 1, aim: false, foe: '', foeKit: '', stance: '', home: false, work: true, shoulder: false, site: '', tempo: 1, gun: false, twin: false, kick: 1 }, env = { terrain: height }, tr = null, tr2 = null, cast = [], STYLE = { bounce: 1, stride: 1, arm: 1, lean: 1, step: 1, snap: 0.3, life: 1, ease: 1 };
   var cam = { yaw: 0.75, pit: 0.12, dist: 3.6, at: [0, 0.9, 0], dt: 0 };
   /* What lies in his way: things to fall over and places to slip on, one after another, laid a few steps ahead of him as he
      goes. Whether he sees them is his affair (heed). */
@@ -15212,7 +15612,7 @@ var StageSound = function (a) {
     });
   }
   function useGun() { if (beast()) return; if (set.wear) set.wear = ''; hold(KITOF[gun.t.like]); }
-  function hold(v) { set.kit = v; var civil = !!M.KITS[v].civil || v === 'hands', want = civil ? 'person' : 'soldier'; if (model && model.base !== want) { model = Models.open(model.glb, { base: want }); } recast(); }
+  function hold(v) { set.kit = v; if (tooled(v)) { set.speed = 0; set.work = true; } var civil = !!M.KITS[v].civil || v === 'hands', want = tooled(v) && model ? model.base : civil ? 'person' : 'soldier'; if (model && model.base !== want) { model = Models.open(model.glb, { base: want }); } recast(); }
   function person(k) {
     var ch = model ? model.character : M.CHARACTERS[M.KITS[set.kit].civil || set.kit === 'hands' ? 'person' : 'soldier'], S; arm(ch); S = M.createState(ch, env); M.setSeed(S, set.seed + 31 * k); if (set.manner) M.manner(S, set.manner, set.much);
     var side = k ? Math.ceil(k / 2) * (k % 2 ? 1 : -1) : 0, apart = beast() ? 1.1 * tallNow() * 1.3 : 1, at = set.n === 5 ? GROUP[k] : [k ? -0.35 * Math.abs(side) - 0.4 * (k % 3) : 0, side * 0.95]; at = [at[0] * apart, at[1] * apart]; M.place(S, ch, env, at[0], at[1], 0);
@@ -15225,6 +15625,7 @@ var StageSound = function (a) {
   function troupe(life, other) { clearField(); var t = { cast: [], once: {}, guardT: 0, punches: [], table: null, life: life, acc: 0, clock: 0, fx: null, other: other || null }, k; for (k = 0; k < (duelling() ? 2 : set.n); k++) t.cast.push(person(k)); manners(t); if (duelling()) spar(t); return t; }
   /* Two of him with swords (js/fence.js). Who is hit so hard that he goes down falls as people fall, and gets up again. */
   function bladed(k) { return !!(M.KITS[k || set.kit] || {}).blade; } function twoHands(k) { var b = (M.KITS[k || set.kit] || {}).blade; return !!b && M.BLADES[b].two; }
+  function tooled(k) { return !!(M.KITS[k || set.kit] || {}).tool; }
   function duelling() { return set.foe === 'duel' && bladed() && !beast(); }
   function spar(t) { t.duel = Fence.create({ M: M, chars: t.cast.map(function (c) { return c.ch; }), states: t.cast.map(function (c) { return c.S; }), kits: [set.kit, set.foeKit || set.kit], env: env, style: STYLE, seed: set.seed, health: 60, temper: [0.75, 0.75], up: true, down: function (f, h) { Fall.knock(f.S, f.ch, env, { push: [230 * h[0], 8, 230 * h[2]], at: 'chest', out: false, up: 0.9, rise: again() }); } }); t.sparks = []; }
   // a post to strike at, an arm and a sword's length and a step away; there is none while he walks
@@ -15256,11 +15657,12 @@ var StageSound = function (a) {
       // blows with the blade, one after another: the next as soon as the last has gone through
       if (bladed() && !t.duel) { if (set.shield) inp.block = true; var Bl = c.blows || (c.blows = (t.blows || []).slice()), ab = S.act; if (Bl.length && Bl[0] === 'home' && !ab) { set.home = true; inp.armed = false; Bl.shift(); if (t === tr && !filming) sync(); } if (Bl.length && Bl[0] === 'draw' && !ab) { if (set.home || S.draw.q > 0.02) { set.home = S.draw.q > 0.02; inp.armed = !set.home; } if (S.draw.q <= 0.02) { set.home = false; inp.armed = true; inp.swing = { kind: Bl.shift() }; if (t === tr && !filming) sync(); } } else if (Bl.length && Bl[0] !== 'home' && !set.home && S.draw.q >= 1 && (!ab || ab.name === 'swing' && ab.open)) inp.swing = { kind: Bl.shift(), go: !!set.goOn && set.foe !== 'post' };
         var ps = post(c); if (ps) { var pk = c.ch.L / 0.92, py = height(ps.x, ps.z); inp.near = posted(ps, c.ch.L); inp.aim = [ps.x, py + 1.3 * pk, ps.z]; if (inp.swing) inp.swing.target = [ps.x, py + { slash: 1.36, backhand: 1.18, chop: 1.60, thrust: 1.24, rise: 1.15, draw: 1.40 }[inp.swing.kind] * pk, ps.z]; } }
+      if (tooled()) { if (set.shoulder) inp.stance = 'shoulder'; var wk = set.work && !beast() && set.speed < 0.05 ? Sites.work(c, env, { side: set.site === 'side', tempo: set.tempo }) : c.site = null; if (wk) inp.work = wk; Sites.step(c, dt, env); } else c.site = null;
       // what he aims at: now here, now there, some way off
       if ((set.aim || t.fireT > 0 || t.aimT > 0) && inp.armed && !t.duel) { var tq = (t.clock || 0) + 0.7 * k, side = [0, 0.55, 0.2, -0.6, -0.1, 0.35][Math.floor(tq / 1.9) % 6], aw = S.h + (set.aim ? side : 0); inp.aim = [S.px + 9 * Math.cos(aw), 1.25 * c.ch.L / 0.92 + (set.aim ? 0.35 * Math.sin(2.1 * Math.floor(tq / 1.9)) : 0) + height(S.px, S.pz), S.pz + 9 * Math.sin(aw)]; }
       if (t.fireT > 0) inp.fire = true; if (!inp.aim) inp.low = 1 - 0.35 * clamp((S.v - 1.8) / 1.5, 0, 1);      // with nothing to aim at the muzzle points down
       if (!filming && set.watch && set.n === 1 && lookNow()) inp[beast() ? 'aim' : 'look'] = lookNow(); if (t.duel) { delete inp.look; t.duel.style = STYLE; }
-      if (S.wear || S.mode === 'wings') inp.height = set.high; c.pose = M.step(S, c.ch, inp, STYLE, env, dt); c.pose = S.pose; if (S.wear) { S.lifeNow = life; c.wings = Winged.dress(S, c.ch, env, dt); } if (t.log || Sound && Sound.on && !filming) hear(t, k, S, dt); if (!k && t === tr) S.events.forEach(function (e) { if (e.type === 'rise' && set.down) { set.down = false; sync(); } if (e.type === 'alight' || e.type === 'jump') sync(); }); S.events.forEach(function (e) { if (e.type === 'fire') fired(t, c, e.gun); else if (e.type === 'pump' && !e.way && e.spent) pumped(t, c, e.gun); else if (e.type === 'met') struck(t, e); }); if (t.duel) { Fence.heard(t.duel, t.duel.fighters[k], S.events); t.duel.fighters[k].events.length = 0; if (t.duel.log.length > 40) t.duel.log.length = 0; } S.events.length = 0; S.lifeNow = life;
+      if (S.wear || S.mode === 'wings') inp.height = set.high; c.pose = M.step(S, c.ch, inp, STYLE, env, dt); c.pose = S.pose; if (S.wear) { S.lifeNow = life; c.wings = Winged.dress(S, c.ch, env, dt); } if (t.log || Sound && Sound.on && !filming) hear(t, k, S, dt); if (!k && t === tr) S.events.forEach(function (e) { if (e.type === 'rise' && set.down) { set.down = false; sync(); } if (e.type === 'alight' || e.type === 'jump') sync(); }); S.events.forEach(function (e) { if (e.type === 'fire') fired(t, c, e.gun); else if (e.type === 'pump' && !e.way && e.spent) pumped(t, c, e.gun); else if (e.type === 'met') struck(t, e); else if (e.type === 'work') Sites.heard(c, e); }); if (t.duel) { Fence.heard(t.duel, t.duel.fighters[k], S.events); t.duel.fighters[k].events.length = 0; if (t.duel.log.length > 40) t.duel.log.length = 0; } S.events.length = 0; S.lifeNow = life;
     });
     if (t.duel) t.duel.t += dt; fly(t, dt); t.clock = (t.clock || 0) + dt; trace(t); t.once = {}; t.guardT = Math.max(0, t.guardT - dt); t.fireT = Math.max(0, (t.fireT || 0) - dt); t.aimT = Math.max(0, (t.aimT || 0) - dt); if (t.punches.length && t.guardT < 2.0 - 0.35 * (3 - t.punches.length)) t.once.punch = t.punches.shift();
   }
@@ -15326,7 +15728,7 @@ var StageSound = function (a) {
       var mv = model ? model.pose(c.pose, S) : null; if (beast()) model.animated.forEach(function (i) { var ends = model.nodes[i].children, a = mv.t[i]; ends.forEach(function (e) { if (/^Model$/.test(model.nodes[e].name)) return; var leg = /^Leg/.test(model.nodes[i].name); capsule(bod, { a: a, b: mv.t[e], r: (leg ? 0.055 : /^(Hips|Spine|Chest|Body)/.test(model.nodes[i].name) && !/^Leg/.test(model.nodes[e].name) ? 0.13 : 0.045) * model.character.L, col: leg ? '#d8602a' : '#8d9a93' }, s); }); });
       else R.buildPrims(c.pose, c.ch, { flash: false }).forEach(function (q) { if (!q.fx && !(/^prop\d/.test(q.g) && c.pose.props)) capsule(/prop|gun|case|carry|item|kit|weapon|grenade/.test((q.part || '') + ' ' + (q.of || '') + ' ' + q.g) ? held : bod, q, s); });
       if (c.post) posted(c.post, c.ch.L).forEach(function (q) { capsule(held, q, s); }); var fx = k ? null : seen(t, s, held);
-      return { post: c.post ? [c.post.x * s, height(c.post.x, c.post.z) * s, c.post.z * s] : null, fx: fx, veil: k ? null : veils(t, s), scale: s, x: (S.px + ahead * Math.cos(S.h)) * s, y: (S.mode === 'wings' && S.air ? S.air.y - 0.86 * tallNow() : Math.max(height(S.px, S.pz), S.mode === 'soar' ? c.pose.root[1] - 1.02 * c.ch.L : -1e9) - (S.mode === 'fall' || S.mode === 'rise' ? 0.34 * clamp(1 - (c.pose.root[1] - height(S.px, S.pz)) / (0.95 * c.ch.L), 0, 1) : 0)) * s, z: (S.pz + ahead * Math.sin(S.h)) * s, body: new Float32Array(bod), held: new Float32Array(held), m: mv, things: carried(c.pose.props, c.pose.sheath).concat(k ? [] : scenery()), wings: S.wear && c.wings ? c.wings.map(function (w) { return { kind: w.form.kind, p: w.p, n: w.n }; }) : null, hand: hq ? [hq[0] * s, hq[1] * s, hq[2] * s] : null };
+      return { post: c.post ? [c.post.x * s, height(c.post.x, c.post.z) * s, c.post.z * s] : null, fx: fx, veil: k ? null : veils(t, s), scale: s, x: (S.px + ahead * Math.cos(S.h)) * s, y: (S.mode === 'wings' && S.air ? S.air.y - 0.86 * tallNow() : Math.max(height(S.px, S.pz), S.mode === 'soar' ? c.pose.root[1] - 1.02 * c.ch.L : -1e9) - (S.mode === 'fall' || S.mode === 'rise' ? 0.34 * clamp(1 - (c.pose.root[1] - height(S.px, S.pz)) / (0.95 * c.ch.L), 0, 1) : 0)) * s, z: (S.pz + ahead * Math.sin(S.h)) * s, body: new Float32Array(bod), held: new Float32Array(held), m: mv, things: carried(c.pose.props, c.pose.sheath).concat(k ? [] : scenery()).concat(Sites.things(c)), wings: S.wear && c.wings ? c.wings.map(function (w) { return { kind: w.form.kind, p: w.p, n: w.n }; }) : null, hand: hq ? [hq[0] * s, hq[1] * s, hq[2] * s] : null };
     });
   }
   function capsuleData(who, show) {
@@ -15525,6 +15927,9 @@ var StageSound = function (a) {
   act('slash', function () { strikeWith(['slash']); }); act('backhand', function () { strikeWith(['backhand']); }); act('chop', function () { strikeWith(['chop']); }); act('thrust', function () { strikeWith(['thrust']); }); act('shield', function () { set.shield = !set.shield; }); act('goOn', function () { set.goOn = !set.goOn; }); act('rise', function () { strikeWith(['rise']); }); act('draw', function () { strikeWith(['draw']); }); act('home', function () { set.home = !set.home; [tr, tr2].forEach(function (t) { if (t) t.cast.forEach(function (c) { c.blows = []; }); }); sync(); });
   seg('stance', function () { return set.stance; }, function (v) { set.stance = v; sync(); }); seg('foeKit', function () { return set.foeKit; }, function (v) { set.foeKit = v; recast(); });
   segs.push(function () { var two = twoHands(); $('bladeRow').hidden = !bladed(); press($('shield'), !!set.shield); press($('goOn'), !!set.goOn); $('shield').hidden = two; $('rise').hidden = !two; $('draw').hidden = !bladed() || !M.BLADES[M.KITS[set.kit].blade].cuts.draw; $('home').hidden = set.foe === 'duel'; press($('home'), !!set.home); $('stanceRow').hidden = !two || set.foe === 'duel' || beast(); $('foeKitRow').hidden = set.foe !== 'duel' || !bladed() || beast(); });
+  act('atWork', function () { set.work = !set.work; if (set.work) { set.speed = 0; } }); act('shoulder', function () { set.shoulder = !set.shoulder; }); seg('site', function () { return set.site || ''; }, function (v) { set.site = v; tr.cast.forEach(function (c) { c.site = null; }); });
+  $('tempo').addEventListener('input', function () { set.tempo = +this.value; sync(); });
+  segs.push(function () { var on = tooled() && !beast(), w = { hammer: ['On a bench', 'In a wall'], axe: ['A log', 'A tree'] }[set.kit]; $('toolRow').hidden = !on; if (!on) return; press($('atWork'), !!set.work); press($('shoulder'), !!set.shoulder); $('shoulder').hidden = set.kit === 'hammer'; $('site').hidden = !w; if (w) [].forEach.call($('site').children, function (b, i) { b.textContent = w[i]; }); $('tempo').value = set.tempo; $('tempoOut').textContent = Math.round(100 * set.tempo) + ' %'; });
   seg('foe', function () { return set.foe; }, function (v) { set.foe = v; if (v) { set.speed = 0; if (set.n > 1) set.n = 1; if (v === 'duel') { cam.dist = Math.max(cam.dist, 4.6); } } recast(); }); segs.push(function () { $('foeRow').hidden = !bladed() || beast(); $('foeSay').hidden = set.foe !== 'duel'; });
   $('gunFile').addEventListener('change', function () { take(this.files[0]); this.value = ''; }); act('gunAway', function () { set.gun = false; hold('hands'); });
   range('kick', 'kick', function (v) { return Math.round(100 * v) + ' %'; }); $('kick').addEventListener('input', function () { [tr, tr2].forEach(function (t) { if (t) t.cast.forEach(function (c) { arm(c.ch); }); }); });
@@ -15660,7 +16065,7 @@ var StageSound = function (a) {
   segs.push(function () { var w = Sound.where(), n = Sound.Foley.NATURES[w.nature].name + (model && model.flies ? ' on the wing.' : ' on ' + w.floor + '.'); press($('sound'), Sound.on); $('sound').textContent = Sound.on ? 'Sound is on' : 'Sound on'; $('mass').value = Math.log(w.mass) / Math.LN10; $('massOut').textContent = w.mass + ' kg'; $('heardAs').textContent = n; $('breathRow').hidden = !(Sound.Foley.NATURES[w.nature].breath || w.nature === 'person'); $('shoeRow').hidden = w.nature !== 'person'; Sound.refresh(); });
   // for tests and films: the clock in someone else's hands
   window.Stage = { set: set, cam: cam, show: show, hold: function (h) { held = h; }, advance: function (s) { while (s > 0) { advance(Math.min(s, 0.05)); s -= 0.05; } cam.hand = null; frame(); }, draw: frame, sync: sync, recast: recast, land: land, cast: function () { return cast; }, model: function () { return model; }, once: tell, sound: Sound, aimFor: function (s) { tr.aimT = s; }, fireFor: function (s) { tr.fireT = s; } };
-  Film = StageFilm({ set: set, cam: cam, cv: cv, fit: fit, bladed: bladed, two: twoHands, grab: grab, paint: paint, viewFrom: viewFrom, midst: midst, room: room, troupe: troupe, as: manners, armed: function () { return !beast() && /rifle|shotgun|rpg|chaingun|flamer|pistol/.test(set.kit); }, spin: function () { return M.KITS[set.kit].spin || 0; }, take: function (k) { var own = gun && set.gun && !beast(); if (k === 'arms' || k === 'heavy') k = own ? KITOF[gun.t.like] : k === 'heavy' ? 'chaingun' : M.KITS[set.kit].civil || set.kit === 'hands' || bladed() ? 'rifle' : set.kit; if (beast()) { set.kit = 'hands'; recast(); } else hold(k); }, run: run, short: function (t) { t.cast.forEach(function (c) { if (c.S.ammo && !M.KITS[c.S.kit].melee) c.S.ammo[0] = Math.max(1, M.thing(c.ch, M.KITS[c.S.kit].props[0]).rounds - 1); }); }, strike: function (t, L) { t.cast.forEach(function (c) { c.blows = L.slice(); }); }, lay: lay, putBack: putBack, box3: box3, blow: blow, flight: flight, span: function () { return cast[0] && cast[0].S.wear ? cast[0].S.wear.span : 0; }, recast: recast, colours: colours, sync: sync, tall: tallNow,
+  Film = StageFilm({ set: set, cam: cam, cv: cv, fit: fit, bladed: bladed, tooled: tooled, two: twoHands, grab: grab, paint: paint, viewFrom: viewFrom, midst: midst, room: room, troupe: troupe, as: manners, armed: function () { return !beast() && /rifle|shotgun|rpg|chaingun|flamer|pistol/.test(set.kit); }, spin: function () { return M.KITS[set.kit].spin || 0; }, take: function (k) { var own = gun && set.gun && !beast(); if (k === 'arms' || k === 'heavy') k = own ? KITOF[gun.t.like] : k === 'heavy' ? 'chaingun' : M.KITS[set.kit].civil || set.kit === 'hands' || bladed() ? 'rifle' : set.kit; if (beast()) { set.kit = 'hands'; recast(); } else hold(k); }, run: run, short: function (t) { t.cast.forEach(function (c) { if (c.S.ammo && !M.KITS[c.S.kit].melee) c.S.ammo[0] = Math.max(1, M.thing(c.ch, M.KITS[c.S.kit].props[0]).rounds - 1); }); }, strike: function (t, L) { t.cast.forEach(function (c) { c.blows = L.slice(); }); }, lay: lay, putBack: putBack, box3: box3, blow: blow, flight: flight, span: function () { return cast[0] && cast[0].S.wear ? cast[0].S.wear.span : 0; }, recast: recast, colours: colours, sync: sync, tall: tallNow,
     scale: function () { return model ? model.scale : 1; }, long: function () { return beast() ? longNow() : 0; }, model: function () { return model; }, first: function () { return tr; }, second: function (t) { if (t !== undefined) tr2 = t; return tr2; }, sound: function () { return Sound; }, heard: heardNow, flat: function () { return land.kind === 'flat'; }, level: function () { land.kind = 'flat'; }, hold: function (h) { held = filming = h; } });
   window.Stage.film = Film; $('mark').setAttribute('viewBox', '0 0 ' + EigensoundLogo.w + ' ' + EigensoundLogo.h); $('mark').firstElementChild.setAttribute('d', EigensoundLogo.d);
   seg('ideas', function () { return Film.on ? Film.idea : ''; }, function (v) { Film.pick(v); note(''); });
