@@ -46,7 +46,7 @@
   }      // image parts per character and slot
   // things in the world that the actions deal with, and the two-character fight
   var wall = null, blocks = [], baseTerrain = null, climbOnce = false, dropOnce = false, swingOnce = null, blockHeld = false, camView = 2, pounceOnce = null, stingOnce = null, inkOnce = false, swimDown = false, inks = [], grenades = [], sparks = [], crateObj = null, cratePending = null, wantPick = false, wantPut = false, throwOnce = null, guardOn = false, punchOnce = null;
-  var FT = typeof GaitFight !== 'undefined' ? GaitFight : null, F = null, say = { text: '', t: 9 }, lastAim = null;
+  var FT = typeof GaitFight !== 'undefined' ? GaitFight : null, FN = typeof GaitFence !== 'undefined' ? GaitFence : null, F = null, say = { text: '', t: 9 }, lastAim = null;
   var TEAM = [{ name: 'Orange', col: '#e2711d', pal: null }, { name: 'Blue', col: '#3d7cc0', pal: R.PAL.soldier2 }];
   function partsOf(id) { var o = IMG[id], k; for (k in o) return o; return null; }
 
@@ -249,11 +249,11 @@
     say.t += dt;
   }
 
-  var TEXT = { jab: 'a jab', cross: 'a cross', hook: 'a hook' };
+  var TEXT = { jab: 'a jab', cross: 'a cross', hook: 'a hook', slash: 'a slash', backhand: 'a backhand', chop: 'a chop', thrust: 'a thrust' };
   function fightStep(dt) {
     var before = [F.fighters[0].S.pose, F.fighters[1].S.pose], mx = 0, mz = 0, my = 1e9;
     F.style = set.style;
-    FT.step(F, dt);
+    (F.wait ? FN : FT).step(F, dt);
     F.fighters.forEach(function (f, k) {
       f.events.forEach(function (e) {
         if (e.type === 'land') { e.who = k; footprints.push(e); if (footprints.length > 24) footprints.shift(); }
@@ -265,9 +265,10 @@
     });
     while (F.log.length) {
       var e = F.log.shift(), me = TEAM[e.by].name, op = TEAM[1 - e.by].name;
-      if (e.type !== 'miss') sparks.push({ p: e.pos, t: 0, kind: e.type });
+      if (e.type !== 'miss') sparks.push({ p: e.pos || e.at, t: 0, kind: e.type === 'ward' ? 'block' : e.type });
       if (e.type === 'hit') { say.text = me + ': ' + TEXT[e.kind] + ' to the ' + e.where; say.t = 0; }
       else if (e.type === 'block') { say.text = op + ' blocks ' + TEXT[e.kind]; say.t = 0; }
+      else if (e.type === 'ward') { say.text = me + (e.on === 'sword' ? ' parries ' : ' takes on the shield ') + TEXT[e.kind]; say.t = 0; }
       else if (e.type === 'down') { say.text = op + ' is down'; say.t = -1.2; }
     }
     pose = F.fighters[0].S.pose;
@@ -503,12 +504,12 @@
     // with sword and shield the same three keys are the three swings
     if (freeHands() && S.kit === 'sword' && set.armed && !guardOn) { swingOnce = { kind: kind === 'jab' ? S.act && S.act.name === 'swing' && S.act.kind !== 'backhand' ? 'backhand' : 'slash' : kind === 'cross' ? 'chop' : 'thrust' }; return; }
     if (!freeHands() || !guardOn) return; var am = aimWorld(); punchOnce = { kind: kind, target: am ? [am[0], am[1], am.length > 2 ? am[2] : S.pz] : null }; }
-  function fightNow(on) {
+  function fightNow(on, blades) {
     if (!FT) return;
     if (!on) { reset(true); return; }
     if (set.ch !== 'soldier') { set.ch = 'soldier'; }
     reset(true);
-    F = FT.create({ M: M, chars: [ch, ch], env: env, style: set.style, seed: ((Date.now() / 7) & 0xffff) + 1, at: [S.px + 0.85, S.pz], temper: [0.5, 0.65] });
+    F = (blades ? FN : FT).create({ M: M, chars: [ch, ch], env: env, style: set.style, seed: ((Date.now() / 7) & 0xffff) + 1, at: [S.px + (blades ? 1.2 : 0.85), S.pz], temper: blades ? [0.7, 0.8] : [0.5, 0.65], health: blades ? 60 : 100 });
     S = F.fighters[0].S; cam.fx = S.px + 0.85; cam.z = S.pz; footprints = []; trail = []; say.text = ''; say.t = 9;
     for (var i = 0; i < 40; i++) fightStep(1 / 120);
     clearStrip(); syncUI();
@@ -771,7 +772,7 @@
       });
       if (say.t < 1.4 && say.text) {
         ctx.globalAlpha = clamp((1.4 - say.t) / 0.3, 0, 1); ctx.fillStyle = TOK.ink; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
-        ctx.font = '600 13px ' + TOK.mono; ctx.fillText(say.text, W / 2, 44); ctx.globalAlpha = 1;
+        ctx.font = '600 13px ' + TOK.mono; ctx.fillText(say.text, W / 2, F && F.wait ? 14 : 44); ctx.globalAlpha = 1;
       }
     }
 
@@ -1150,7 +1151,7 @@
     $('crate').disabled = off || guardOn; press($('crate'), carrying); $('crate').textContent = carrying ? 'Put the crate down' : 'Pick up a crate';
     $('guard').disabled = off || carrying; press($('guard'), guardOn); $('guard').textContent = guardOn ? 'Fists down' : 'Fists up';
     ['pJab', 'pCross', 'pHook'].forEach(function (id2) { $(id2).disabled = off || !guardOn; });
-    $('fight').hidden = !FT; $('fightNote').hidden = !FT; press($('fight'), fighting); $('fight').textContent = fighting ? 'Stop the fight' : 'Start a fistfight';
+    $('fight').hidden = !FT; $('fightNote').hidden = !FT; press($('fight'), fighting && !F.wait); $('fight').textContent = fighting && !F.wait ? 'Stop the fight' : 'Start a fistfight'; press($('fence'), fighting && !!F.wait); $('fence').textContent = fighting && F.wait ? 'Stop the fight' : 'Start a sword fight'; $('fight').disabled = fighting && !!F.wait; $('fence').disabled = fighting && !F.wait;
     if (fighting) {
       ['speed', 'crouch', 'gStand', 'gWalk', 'gRun', 'turnRound', 'steerL', 'steerR', 'jump', 'hit', 'knock', 'ladder', 'fire', 'reload', 'armedOn', 'armedOff'].forEach(function (id2) { $(id2).disabled = true; });
       [].forEach.call($('kitSeg').children, function (b) { b.disabled = true; });
@@ -1297,7 +1298,7 @@
   $('pJab').addEventListener('click', function () { punchNow('jab'); });
   $('pCross').addEventListener('click', function () { punchNow('cross'); });
   $('pHook').addEventListener('click', function () { punchNow('hook'); });
-  $('fight').addEventListener('click', function () { fightNow(!F); });
+  $('fight').addEventListener('click', function () { fightNow(!F); }); $('fence').addEventListener('click', function () { fightNow(!F, true); });
   $('viewSide').addEventListener('click', function () { set.view = 'side'; syncUI(); });
   $('view34').addEventListener('click', function () { set.view = '34'; syncUI(); });
   $('pause').addEventListener('click', function () { set.paused = !set.paused; syncUI(); });

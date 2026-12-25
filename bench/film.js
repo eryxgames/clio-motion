@@ -30,6 +30,8 @@ var StageFilm = function (a) {
     sights: { set: { seed: 7, speed: 0, n: 1, kit: 'arms', slow: false, close: false }, cam: [0.85, 0.05, 2.15], f: { shot: 'stage', turn: 'sway', secs: 9, act: 'fire', head: 'Cheek to the stock', sub: 'The gun goes up to the eye, the head down to the gun.' } },
     blade: { set: { seed: 7, speed: 0, n: 1, kit: 'sword', slow: false, close: false, goOn: false, shield: false }, cam: [0.72, 0.07, 4.7], f: { shot: 'stage', turn: 'sway', secs: 9, act: 'blows', head: 'The edge goes first', sub: 'Hips, shoulders, arm, blade: in that order.' } },
     cut: { set: { seed: 7, speed: 0, n: 1, kit: 'sword', slow: true, close: false, goOn: false, shield: false }, cam: [1.05, 0.06, 4.7], f: { shot: 'stage', turn: 'sway', secs: 7, act: 'blows', head: 'A cut, four times slower', sub: 'The foot comes down as the blade is at its fastest.' } },
+    post: { set: { seed: 7, speed: 0, n: 1, kit: 'sword', slow: false, close: false, goOn: false, shield: false, foe: 'post' }, cam: [1.10, 0.07, 4.7], f: { shot: 'stage', turn: 'sway', secs: 8, act: 'blows', head: 'What it meets, stops it', sub: 'The blade springs back, and the arm goes with it.' } },
+    duel: { set: { seed: 4, speed: 0, n: 1, kit: 'sword', slow: false, close: false, goOn: false, shield: false, foe: 'duel' }, cam: [1.30, 0.07, 5.0], f: { shot: 'stage', turn: 'sway', secs: 14, act: 'duel', head: 'Nobody wrote this fight', sub: 'Each one sees a blow begin and has a moment to act.' } },
     slip: { set: { seed: 3, speed: 1.5, n: 1, kit: 'hands', slow: false, close: false, way: 'wet', heed: 0, blow: { push: 220, from: 'front', at: 'chest', out: false, up: true, way: '', pace: 1.1 } }, cam: [1.05, 0.12], f: { shot: 'stage', turn: 'sway', secs: 10, act: 'none', head: 'Mind the ice', sub: 'The floor holds less than the step asks of it.' } }
   };
   var f = { on: false, shot: 'stage', shape: '4:5', secs: 8, loop: true, turn: 'still', title: 'lab', ground: 'light', act: 'none', head: '', sub: '', source: true, sound: true }, over = $('over'), og = over.getContext('2d'), at = null, busy = null, made = null, idea = 'stage', spare = document.createElement('canvas').getContext('2d');
@@ -88,33 +90,40 @@ var StageFilm = function (a) {
     var D = 0, cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pit), sp = Math.sin(pit), sc = a.scale(), H = 1.86 * a.tall() * sc;
     who.forEach(function (p) { [[-1, 0], [1, 0], [-1, 1], [1, 1]].forEach(function (e) { var x = p.x - c[0], y = p.y + e[1] * H - c[1], z = p.z - c[2], r = -x * sy + z * cy + e[0] * 0.42 * sc, l = x * cy + z * sy + 0.18 * sc, d = l * cp + y * sp, v = -l * sp + y * cp; D = Math.max(D, d + Math.abs(r) / (T * hw), d + Math.abs(v) / (T * hh)); }); }); return D;
   }
-  function view(o, q, c, u, D) {
+  // how far away the camera has to be for two who fight (a.room), without haste, but never too near
+  function unhurried(v) {
+    var R = Math.round(0.7 * FPS), n = v.length, m = v.map(function (x, i) { for (var j = Math.max(0, i - R); j <= Math.min(n - 1, i + R); j++) x = Math.max(x, v[j]); return x; });
+    return m.map(function (x, i) { var s = 0, w = 0; for (var j = -R; j <= R; j++) { var k = 1 - Math.abs(j) / (R + 1); s += k * m[Math.max(0, Math.min(n - 1, i + j))]; w += k; } return s / w; });
+  }
+  function view(o, q, c, u, D, least) {
     var s = SHAPES[f.shape], set = a.set, n = set.n, sc = a.scale(), tl = a.tall(), pw = q.w * s.w, x0 = Math.max(o.fig[0], q.x * s.w), x1 = Math.min(o.fig[2], (q.x + q.w) * s.w), h = o.fig[3] - o.fig[1];
     var tall = set.close ? 0.62 : 2.02 * tl, wide = set.close ? 0.5 : a.long() ? 1.12 * a.long() * (Math.abs(Math.sin(a.cam.yaw)) + 0.45 * Math.abs(Math.cos(a.cam.yaw))) : (1.24 + 0.11 * set.speed + (a.armed() ? 0.5 * Math.abs(Math.sin(a.cam.yaw)) : 0)) * tl, span = f.act === 'soar' ? a.span() : 0, yaw = a.cam.yaw + (f.turn === 'sway' ? (n > 1 ? 0.2 : 0.32) * Math.sin(2 * Math.PI * u) : f.turn === 'round' ? 2 * Math.PI * u : 0), near = a.cam.dist / (n > 6 ? 9 : n > 1 ? 5.6 : 3.6); if (span) { tall = Math.max(tall, 0.62 * span); wide = Math.max(wide, 0.92 * span * Math.abs(Math.cos(yaw)) + 0.45 * span * Math.abs(Math.sin(yaw))); near = 1; }
-    if (typeof D !== 'number') D = n > 1 && !set.close ? reach(D, c, yaw, a.cam.pit, (x1 - x0) / s.h, h / s.h) : sc * Math.max(tall / (h / s.h), wide / ((x1 - x0) / s.h)) / (2 * T);
-    if (o.ask) return D; D *= near;
+    if (o.room) return a.room(D, c, yaw, a.cam.pit, (x1 - x0) / s.h); if (typeof D !== 'number') D = n > 1 && !set.close ? reach(D, c, yaw, a.cam.pit, (x1 - x0) / s.h, h / s.h) : sc * Math.max(tall / (h / s.h), wide / ((x1 - x0) / s.h)) / (2 * T);
+    if (o.ask) return D; D = Math.max(D * near, least || 0);
     return a.viewFrom(c, D, yaw, a.cam.pit, pw / s.h, (x0 + x1 - 2 * q.x * s.w) / pw - 1, 1 - (o.fig[1] + o.fig[3]) / s.h);
   }
   // frame by frame: who[i] the people of panel i, at[i] what its camera looks at, cell[i] its floor's squares
-  function picture(who, eyes, cell, u, W, H, far) {
+  function picture(who, eyes, cell, u, W, H, far, least) {
     var o = layout(spare), ps = panels(); a.fit(W, H);
     ps.forEach(function (q, i) {
-      var r = [Math.round(q.x * W), 0, Math.round(q.w * W), H], v = view(o, q, eyes[i], u, far ? far[i] : who[i]); if (i === 0 && q.x > 0) { var r0 = [0, 0, r[0], H]; a.paint([], 'simple', { eye: v.eye, at: v.at, vp: v.vp }, r0, { cell: cell[i] }); }
+      var r = [Math.round(q.x * W), 0, Math.round(q.w * W), H], v = view(o, q, eyes[i], u, far ? far[i] : who[i], least && least[i]); if (i === 0 && q.x > 0) { var r0 = [0, 0, r[0], H]; a.paint([], 'simple', { eye: v.eye, at: v.at, vp: v.vp }, r0, { cell: cell[i] }); }
       if (shot() === 'skin') { var x = Math.round(sweep(u) * W); if (x < W) a.paint(who[i], 'model', v, r, { cell: cell[i], cut: [x, 0, W - x, H] }); if (x > 0) a.paint(who[i], 'simple', v, r, { cell: cell[i], cut: [0, 0, x, H] }); }
       else a.paint(who[i], a.set.show, v, r, { cell: cell[i] });
     });
   }
-  function middle(who) { var s = a.scale(), x = 0, y = 0, z = 0, n = who.length; if (a.set.close && who[0].hand) return who[0].hand.slice(); who.forEach(function (p) { x += p.x / n; y += p.y / n; z += p.z / n; }); return [x + (f.act === 'blows' ? 0.42 * s : 0), y + (0.89 - 0.32 * a.set.crouch + (n === 1 ? 0.95 * Math.max(0, 1 - a.cam.dist / 3.6) : 0)) * a.tall() * s, z]; }      // (nearer: the upper half of him; with a blade: he and the room it needs)
+  function middle(who) { var s = a.scale(), x = 0, y = 0, z = 0, n = who.length; if (a.set.close && who[0].hand) return who[0].hand.slice(); who.forEach(function (p) { x += p.x / n; y += p.y / n; z += p.z / n; }); if (n > 1 && a.set.foe === 'duel') { var two = a.midst(who); x = two[0]; z = two[1]; } return [x + (f.act === 'blows' ? 0.42 * s : 0), y + (0.89 - 0.32 * a.set.crouch + (n === 1 ? 0.95 * Math.max(0, 1 - a.cam.dist / 3.6) : 0)) * a.tall() * s, z]; }      // (nearer: the upper half of him; with a blade: he and the room it needs)
 
   // ------------------------------------------------------------- on the page, before the film is made
   function place() { var st = a.cv.parentElement, s = SHAPES[f.shape], w = st.clientWidth, h = st.clientHeight, k = Math.min((w - 16) / s.w, (h - 16) / s.h), W = Math.round(s.w * k), H = Math.round(s.h * k); [a.cv, over].forEach(function (c) { c.style.width = W + 'px'; c.style.height = H + 'px'; c.style.left = Math.round((w - W) / 2) + 'px'; c.style.top = Math.round((h - H) / 2) + 'px'; }); return [W, H]; }
   var paired = '';
+  var space = 0; function duels() { return a.set.foe === 'duel' && a.set.kit === 'sword' && !a.set.close; }
   function live() {
     var q = place(), dpr = Math.min(window.devicePixelRatio || 1, 2), W = Math.round(q[0] * dpr), H = Math.round(q[1] * dpr), u = performance.now() / 1000 / f.secs % 1, two = pair(), ps = two && panels(), as = two ? shot() + ps[1].who : ''; if (W < 8) return;
     if (as !== paired || two !== !!a.second()) { paired = as; if (two) { a.recast(); a.first().other = ps[1]; a.as(a.first()); a.second(a.troupe(ps[0].life, ps[0])); } else a.second(null); }
     var tr = a.second(), ws = two ? [a.grab(tr), a.grab(a.first())] : [a.grab(a.first())];
     if (!at || at.length !== ws.length) at = ws.map(middle); ws.forEach(function (w, i) { var m = middle(w); at[i] = at[i].map(function (x, e) { return Math.abs(m[e] - x) > 3 ? m[e] : e === 0 && !a.set.close ? m[e] : x + (m[e] - x) * 0.12; }); });
-    picture(ws, at, ws.map(function () { return 1; }), u, W, H); if (over.width !== W || over.height !== H) { over.width = W; over.height = H; } og.setTransform(1, 0, 0, 1, 0, 0); og.clearRect(0, 0, W, H); write(og, W, H, u);
+    var lay = layout(spare), want = 0; if (duels()) { lay.room = true; want = view(lay, panels()[0], at[0], u, ws[0]); space = space ? space + (want - space) * (want > space ? 0.2 : 0.02) : want; } else space = 0;
+    picture(ws, at, ws.map(function () { return 1; }), u, W, H, null, [space]); if (over.width !== W || over.height !== H) { over.width = W; over.height = H; } og.setTransform(1, 0, 0, 1, 0, 0); og.clearRect(0, 0, W, H); write(og, W, H, u);
   }
 
   // ------------------------------------------------------------- making it
@@ -134,7 +143,7 @@ var StageFilm = function (a) {
   }
   // the simulated part: for each panel its people and its camera, frame by frame
   async function simulate(tell, stop) {
-    var ps = panels(), want = Math.round(f.secs * FPS), seam = Math.round((a.set.speed > 0 ? 1.0 : 0.8) * FPS), dt = (a.set.slow ? 0.25 : 1) / FPS, act = a.set.slow && f.act !== 'knock' && f.act !== 'shot' && f.act !== 'blows' ? 'none' : f.act, fades = f.loop && (act === 'knock' || act === 'soar' || a.set.way || !(a.flat() && a.set.steer === 0)), exact = f.loop && !fades, logs = [], step = dt / Math.sqrt(a.scale()), free = exact && act === 'none' ? Math.round(1.2 * FPS) : 0, all = [], N = 0, i, k, n;
+    var ps = panels(), want = Math.round(f.secs * FPS), seam = Math.round((a.set.speed > 0 ? 1.0 : 0.8) * FPS), dt = (a.set.slow ? 0.25 : 1) / FPS, act = a.set.foe === 'duel' && a.set.kit === 'sword' ? 'duel' : f.act === 'duel' || a.set.slow && f.act !== 'knock' && f.act !== 'shot' && f.act !== 'blows' ? 'none' : f.act, fades = f.loop && (act === 'knock' || act === 'duel' || act === 'soar' || a.set.way || !(a.flat() && a.set.steer === 0)), exact = f.loop && !fades, logs = [], step = dt / Math.sqrt(a.scale()), free = exact && act === 'none' ? Math.round(1.2 * FPS) : 0, all = [], N = 0, i, k, n;
     if (act === 'take' && a.set.speed > 0) act = 'none';
     var slack = Math.max(0.15 * want, 0.45 / dt); seam = Math.round(Math.min(seam * (a.set.slow ? 2 : 1), 0.4 * want)); var len = exact ? Math.ceil(want + slack) + seam + free + 4 : want + (fades ? 15 : 0) + 1, ev = {}; function on(sec, g) { ev[Math.round(sec * FPS)] = g; }
     if (act === 'take') { on(1.1, function (t) { a.lay(t, 0); }); on(Math.max(3.4, 0.62 * f.secs - 0.3), a.putBack); } if (act === 'punch') on(1.1, a.box3); if (act === 'jump') on(1.1, function (t) { t.once.jump = true; }); if (act === 'hit') on(1.1, function (t) { t.once.hit = { impulse: [-1.0, 0, 1.3] }; }); if (act === 'soar') { on(1.0, function (t) { a.flight(t, false); }); if (f.secs > 7) on(f.secs - 3.4, function (t) { a.flight(t, true); }); } if (act === 'fire') { on(1.0, function (t) { t.aimT = f.secs > 6 ? 4.4 : 2.6; }); on(2.0, function (t) { t.fireT = 0.9; }); if (f.secs > 6) on(4.0, function (t) { t.fireT = 0.7; }); } 
@@ -143,12 +152,12 @@ var StageFilm = function (a) {
     // a shot, two rounds to make up for it, and another shot: at the end there is as much in it as at the beginning
     if (act === 'load') { on(0.7, function (t) { t.fireT = 0.03; }); on(1.7, function (t) { t.once.reload = true; }); on(Math.max(0.62 * f.secs, 5.2), function (t) { t.fireT = 0.03; }); }
     // three cuts that run into each other, and a thrust by itself; four times slower there is time for one of them
-    if (act === 'blows') { on(0.8, function (t) { a.strike(t, a.set.slow ? ['slash'] : ['slash', 'backhand', 'chop']); }); if (!a.set.slow && f.secs > 6) on(Math.max(0.60 * f.secs, 5.0), function (t) { a.strike(t, ['thrust']); }); }
+    if (act === 'blows') { on(0.8, function (t) { a.strike(t, a.set.slow ? ['slash'] : ['slash', 'backhand', 'chop']); }); if (!a.set.slow && f.secs > 6) { var stands = a.set.foe === 'post'; on(stands ? 4.2 : Math.max(0.60 * f.secs, 5.0), function (t) { a.strike(t, stands ? ['thrust', 'slash'] : ['thrust']); }); } }
     if (act === 'knock') on(a.set.slow ? 0.12 * f.secs : 1.2, function (t) { a.blow(t); });
     for (k = 0; k < ps.length; k++) {
       var t = a.troupe(ps[k].life, ps[k]), fr = []; if (act === 'take') a.lay(t, 0, true); if (act === 'shot' || act === 'load') t.aimT = 1e6;
       for (i = 0; i < (a.set.way ? 1 : 4) * FPS; i++) { a.run(t, 1 / FPS); if (i % 40 === 39) { await rest(); if (stop()) return null; } }
-      if (act === 'load') a.short(t); t.log = []; t.clock = 0; t.cast.forEach(function (c) { c.up = null; }); logs.push(t.log);
+      if (act === 'load') a.short(t); t.log = []; t.clock = 0; t.fx = null; t.cast.forEach(function (c) { c.up = null; }); logs.push(t.log);
       for (i = 0; i < len; i++) { if (ev[i]) ev[i](t); a.run(t, dt); fr.push(a.grab(t)); if (i % 12 === 0) { tell('Moving', (k + i / len) / ps.length); await rest(); if (stop()) return null; } }
       all.push(fr);
     }
@@ -157,7 +166,7 @@ var StageFilm = function (a) {
     for (i = 0; i < order.length; i++) {
       k = order[i]; var L = exact ? ClioTake.loop(all[k], { want: want, slack: slack, free: free, seam: seam, N: N || undefined, match: i ? out[order[0]].who[0][0] : undefined }) : null, who = [], j; if (L) n = N = L.N; for (j = 0; j < n + (fades ? 15 : 0); j++) who.push(L ? ClioTake.at(all[k], L, j) : all[k][j]);
       var path = who.map(middle), D = L ? L.D : 0, eyes; if (L && !a.set.close) { var m = [0, 0, 0]; path.forEach(function (p, e) { m[0] += (p[0] - D * e / n) / n; m[1] += p[1] / n; m[2] += p[2] / n; }); eyes = path.map(function (p, e) { return [m[0] + D * e / n, m[1], m[2]]; }); } else eyes = smoothed(path, D, !!L);
-      var d = Math.abs(D) / a.scale(), far = 0, lay = layout(spare); lay.ask = true; for (j = 0; j < n; j += 5) far = Math.max(far, view(lay, ps[k], eyes[j], j / n, who[j])); out[k] = { cues: cues(logs[k], L, n, step, k), far: far, who: who, eyes: eyes, cell: d ? d / (5 * Math.max(1, Math.round(d / 5))) : 1, loop: L };
+      var d = Math.abs(D) / a.scale(), far = 0, lay = layout(spare); lay.ask = true; for (j = 0; j < n; j += 5) far = Math.max(far, view(lay, ps[k], eyes[j], j / n, who[j])); lay.room = duels(); var least = lay.room ? unhurried(who.map(function (w, j) { return view(lay, ps[k], eyes[Math.min(j, eyes.length - 1)], j / n, w); })) : null; out[k] = { least: least, cues: cues(logs[k], L, n, step, k), far: far, who: who, eyes: eyes, cell: d ? d / (5 * Math.max(1, Math.round(d / 5))) : 1, loop: L };
     }
     return { panels: out, N: n, fades: fades, exact: exact };
   }
@@ -172,7 +181,7 @@ var StageFilm = function (a) {
   // the cue sheet of a film: the marks with where on the picture they are, 
   function sheet(S) {
     var ps = panels(), o = layout(spare), s = SHAPES[f.shape], m = a.model(), list = []; S.panels.forEach(function (p, k) { p.cues.forEach(function (e) {
-      var j = Math.min(S.N - 1, Math.round(e.t * FPS)), v = view(o, ps[k], p.eyes[j], j / S.N, p.far), q = e.at, M4 = v.vp, x = M4[0] * q[0] + M4[4] * q[1] + M4[8] * q[2] + M4[12], w = M4[3] * q[0] + M4[7] * q[1] + M4[11] * q[2] + M4[15]; e.x = +((2 * (ps[k].x + ps[k].w * (0.5 + 0.5 * x / w)) - 1)).toFixed(3); e.far = +w.toFixed(3); ['t', 'down', 'speed'].forEach(function (z) { if (e[z] != null) e[z] = +e[z].toFixed(4); }); e.at = q.map(function (z) { return +z.toFixed(3); }); list.push(e); }); });
+      var j = Math.min(S.N - 1, Math.round(e.t * FPS)), v = view(o, ps[k], p.eyes[j], j / S.N, p.far, p.least && p.least[j]), q = e.at, M4 = v.vp, x = M4[0] * q[0] + M4[4] * q[1] + M4[8] * q[2] + M4[12], w = M4[3] * q[0] + M4[7] * q[1] + M4[11] * q[2] + M4[15]; e.x = +((2 * (ps[k].x + ps[k].w * (0.5 + 0.5 * x / w)) - 1)).toFixed(3); e.far = +w.toFixed(3); ['t', 'down', 'speed'].forEach(function (z) { if (e[z] != null) e[z] = +e[z].toFixed(4); }); e.at = q.map(function (z) { return +z.toFixed(3); }); list.push(e); }); });
     return { format: 'clio-cues', version: 1, film: { idea: idea, shape: f.shape, shot: shot(), head: f.head, slow: a.set.slow ? 4 : 1, speed: a.set.speed, seed: a.set.seed, land: a.heard().film.land, fps: FPS, frames: S.N, seconds: S.N / FPS, loops: S.exact }, model: a.heard().model,
       panels: ps.map(function (q) { return { x: q.x, w: q.w, life: q.life, who: q.who, heavy: q.heavy }; }), cues: list.sort(function (p, q) { return p.t - q.t; }), sweep: shot() === 'skin' ? Array.from({ length: S.N }, function (_, i) { return +sweep(i / S.N).toFixed(4); }) : null };
   }
@@ -186,7 +195,7 @@ var StageFilm = function (a) {
       var c = document.createElement('canvas'), g; c.width = s.w; c.height = s.h; g = c.getContext('2d', { alpha: false, willReadFrequently: true }); var yuv = new Uint8Array(s.w * s.h * 1.5), HD = { primaries: 'bt709', transfer: 'bt709', matrix: 'bt709', fullRange: false };
       enc = new VideoEncoder({ output: function (ch, meta) { var d = new Uint8Array(ch.byteLength), n = Math.round(ch.timestamp * FPS / 1e6) - RUN; ch.copyTo(d); if (n >= 0) frames.push({ data: d, key: ch.type === 'key', at: n }); if (meta && meta.decoderConfig && meta.decoderConfig.description) { var q = meta.decoderConfig.description; info = { avcC: q instanceof ArrayBuffer ? new Uint8Array(q.slice(0)) : new Uint8Array(q.buffer.slice(q.byteOffset, q.byteOffset + q.byteLength)), color: HD }; } }, error: function (e) { err = e; } });
       enc.configure(cfg);
-      var show = function (j, u) { picture(S.panels.map(function (p) { return p.who[j]; }), S.panels.map(function (p) { return p.eyes[j]; }), S.panels.map(function (p) { return p.cell; }), u, s.w, s.h, S.panels.map(function (p) { return p.far; })); };
+      var show = function (j, u) { picture(S.panels.map(function (p) { return p.who[j]; }), S.panels.map(function (p) { return p.eyes[j]; }), S.panels.map(function (p) { return p.cell; }), u, s.w, s.h, S.panels.map(function (p) { return p.far; }), S.panels.map(function (p) { return p.least && p.least[j]; })); };
       for (i = 0; i < S.N; i++) {
         var u = i / S.N; g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; if (S.fades && i < 15) { show(S.N + i, u); g.drawImage(a.cv, 0, 0); g.globalAlpha = (i + 0.5) / 15; } show(i, u); g.drawImage(a.cv, 0, 0); write(g, s.w, s.h, u);
         if (o.look) await o.look(c, i, S);
@@ -218,7 +227,7 @@ var StageFilm = function (a) {
     run: { pace: 0.55, head: 'A wingbeat, four times slower', sub: 'Stretched on the way down, drawn in on the way up.', cam: [0.75, 0.10] }
   };
   function idea4(id) { var q = IDEAS[id], m = a.model(), w = m && m.creature && (m.flies ? FLIERS : BEASTS)[id], o = { set: {}, f: {}, cam: q.cam }, k; for (k in q.set) o.set[k] = q.set[k]; for (k in q.f) o.f[k] = q.f[k]; if (w) { o.set.speed = w.pace * m.character.vmax; o.set.seed = 7; o.f.head = w.head; o.f.sub = w.sub; o.cam = w.cam; } return o; }
-  function pick(id) { var q = idea4(id), k; idea = id; for (k in q.set) if (k !== 'kit') a.set[k] = k === 'blow' ? Object.assign({}, q.set.blow) : q.set[k]; if (q.set.kit != null) a.take(q.set.kit); if (id === 'weight' || id === 'arms' || id === 'shot' || id === 'load' || id === 'sights' || id === 'blade' || id === 'cut') a.set.wear = ''; for (k in q.f) f[k] = q.f[k]; a.cam.yaw = q.cam[0]; a.cam.pit = q.cam[1]; a.cam.dist = q.cam[2] || (q.set.n > 1 ? 5.6 : 3.6); a.set.steer = 0; a.set.crouch = 0; a.set.guard = false; a.level(); a.recast(); at = null; if (f.on) a.colours(); else open(true); }
+  function pick(id) { var q = idea4(id), k; idea = id; for (k in q.set) if (k !== 'kit') a.set[k] = k === 'blow' ? Object.assign({}, q.set.blow) : q.set[k]; if (q.set.kit != null) a.take(q.set.kit); if (id === 'weight' || id === 'arms' || id === 'shot' || id === 'load' || id === 'sights' || id === 'blade' || id === 'cut') a.set.wear = ''; if (id === 'post' || id === 'duel') a.set.wear = ''; a.set.foe = q.set.foe || ''; for (k in q.f) f[k] = q.f[k]; a.cam.yaw = q.cam[0]; a.cam.pit = q.cam[1]; a.cam.dist = q.cam[2] || (q.set.n > 1 ? 5.6 : 3.6); a.set.steer = 0; a.set.crouch = 0; a.set.guard = false; a.level(); a.recast(); at = null; if (f.on) a.colours(); else open(true); }
   function colours() { var p = pal(); return { fog: rgb(p.air), floor: linear(rgb(p.floor)), line: linear(rgb(p.lines)), accent: rgb(p.accent) }; }
   function own() { idea = 'stage'; }
   return { f: f, get on() { return f.on; }, live: live, colours: colours, make: make, stop: function () { if (busy) busy.stop(); }, get busy() { return !!busy; }, pick: pick, open: open, put: put, own: own, get idea() { return idea; }, IDEAS: IDEAS, SHAPES: SHAPES };
