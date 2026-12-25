@@ -78,6 +78,7 @@
       else if (w.kind === 'trolley') near(w.grip, 0.05, 'hook', inward);
       else if (w.kind === 'sword') near(w.grip, 0.05, 'grip', w.dir, 0);
       else if (w.kind === 'longsword' || w.kind === 'katana') { near(w.grip, 0.05, 'grip', w.dir, 0); near(w.fore, 0.04, 'grip', w.dir, 1); }
+      else if (w.kind === 'hammer' || w.kind === 'axe' || w.kind === 'pickaxe' || w.kind === 'shovel') { near(w.grip, 0.05, 'grip', w.dir, 0); if (w.fore) near(w.fore, 0.05, 'grip', w.dir, 1); }
       else if (w.kind === 'shield') near(w.grip, 0.05, 'grip', w.up);
       else if (w.kind === 'pistol' && w.fore) { near(w.grip, 0.04, 'trigger', w.up, 0); near(w.fore, 0.04, 'support', w.up, 1); }
       else if (w.kind === 'chaingun') { near(w.grip, 0.04, 'trigger', w.up, 0); near(w.fore, 0.04, 'grip', [-w.dir[0], -w.dir[1], -w.dir[2]], 1); }      // the bar over its barrels, from above

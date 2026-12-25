@@ -1,0 +1,892 @@
+{
+ "format": "clio-motion-rig",
+ "version": 1,
+ "id": "soldier",
+ "name": "soldier_pickaxe",
+ "kit": "pickaxe",
+ "kind": "biped",
+ "units": "metres",
+ "axes": {
+  "up": "+Y",
+  "forward": "+Z",
+  "right": "-X"
+ },
+ "height": 1.7373,
+ "leg": 0.92,
+ "pose": "template",
+ "joints": [
+  {
+   "name": "UpperLeg_R",
+   "parent": "Hips",
+   "head": [
+    -0.1,
+    0.912,
+    0
+   ],
+   "tail": [
+    -0.09061,
+    0.47691,
+    0.064873
+   ]
+  },
+  {
+   "name": "LowerLeg_R",
+   "parent": "UpperLeg_R",
+   "head": [
+    -0.09061,
+    0.47691,
+    0.064873
+   ],
+   "tail": [
+    -0.082043,
+    0.08,
+    -0.100321
+   ]
+  },
+  {
+   "name": "Foot_R",
+   "parent": "LowerLeg_R",
+   "head": [
+    -0.082043,
+    0.08,
+    -0.100321
+   ],
+   "tail": [
+    -0.105507,
+    0.08,
+    0.094269
+   ]
+  },
+  {
+   "name": "Toe_R",
+   "parent": "Foot_R",
+   "head": [
+    -0.1,
+    0,
+    0.0486
+   ],
+   "tail": [
+    -0.113168,
+    0,
+    0.157809
+   ]
+  },
+  {
+   "name": "UpperLeg_L",
+   "parent": "Hips",
+   "head": [
+    0.1,
+    0.912,
+    0
+   ],
+   "tail": [
+    0.09061,
+    0.47691,
+    0.064873
+   ]
+  },
+  {
+   "name": "LowerLeg_L",
+   "parent": "UpperLeg_L",
+   "head": [
+    0.09061,
+    0.47691,
+    0.064873
+   ],
+   "tail": [
+    0.082043,
+    0.08,
+    -0.100321
+   ]
+  },
+  {
+   "name": "Foot_L",
+   "parent": "LowerLeg_L",
+   "head": [
+    0.082043,
+    0.08,
+    -0.100321
+   ],
+   "tail": [
+    0.105507,
+    0.08,
+    0.094269
+   ]
+  },
+  {
+   "name": "Toe_L",
+   "parent": "Foot_L",
+   "head": [
+    0.1,
+    0,
+    0.0486
+   ],
+   "tail": [
+    0.113168,
+    0,
+    0.157809
+   ]
+  },
+  {
+   "name": "Hips",
+   "parent": null,
+   "head": [
+    0,
+    0.912,
+    0
+   ],
+   "tail": [
+    0,
+    1.283833,
+    0.011158
+   ]
+  },
+  {
+   "name": "Pack",
+   "parent": "Hips",
+   "head": [
+    0,
+    1.378092,
+    -0.196108
+   ],
+   "tail": [
+    0,
+    1.067902,
+    -0.190653
+   ],
+   "carried": true
+  },
+  {
+   "name": "Spine",
+   "parent": "Hips",
+   "head": [
+    0,
+    1.161888,
+    0.007499
+   ],
+   "tail": [
+    0,
+    1.48974,
+    0.017337
+   ]
+  },
+  {
+   "name": "Head",
+   "parent": "Spine",
+   "head": [
+    0,
+    1.622263,
+    0.017208
+   ],
+   "tail": [
+    0,
+    1.737263,
+    0.017208
+   ]
+  },
+  {
+   "name": "Weapon",
+   "parent": "Hips",
+   "head": [
+    -0.05,
+    0.73898,
+    -0.235296
+   ],
+   "tail": [
+    -0.05,
+    1.655567,
+    -0.20779
+   ],
+   "carried": true
+  },
+  {
+   "name": "Grenade",
+   "parent": "Hips",
+   "head": [
+    -0.185,
+    0.99986,
+    0.072668
+   ],
+   "tail": [
+    -0.185,
+    1.051954,
+    0.074231
+   ],
+   "carried": true
+  },
+  {
+   "name": "Carry",
+   "parent": "Hips",
+   "head": [
+    0,
+    1.121703,
+    0.346446
+   ],
+   "tail": [
+    0,
+    1.173797,
+    0.348009
+   ],
+   "carried": true
+  },
+  {
+   "name": "UpperArm_R",
+   "parent": "Spine",
+   "head": [
+    -0.19,
+    1.371793,
+    0.013798
+   ],
+   "tail": [
+    -0.393951,
+    1.165721,
+    0.007614
+   ]
+  },
+  {
+   "name": "LowerArm_R",
+   "parent": "UpperArm_R",
+   "head": [
+    -0.393951,
+    1.165721,
+    0.007614
+   ],
+   "tail": [
+    -0.583836,
+    0.973861,
+    0.001856
+   ]
+  },
+  {
+   "name": "Hand_R",
+   "parent": "LowerArm_R",
+   "head": [
+    -0.583836,
+    0.973861,
+    0.001856
+   ],
+   "tail": [
+    -0.62049,
+    0.936826,
+    0.000745
+   ]
+  },
+  {
+   "name": "UpperArm_L",
+   "parent": "Spine",
+   "head": [
+    0.19,
+    1.371793,
+    0.013798
+   ],
+   "tail": [
+    0.393951,
+    1.165721,
+    0.007614
+   ]
+  },
+  {
+   "name": "LowerArm_L",
+   "parent": "UpperArm_L",
+   "head": [
+    0.393951,
+    1.165721,
+    0.007614
+   ],
+   "tail": [
+    0.583836,
+    0.973861,
+    0.001856
+   ]
+  },
+  {
+   "name": "Hand_L",
+   "parent": "LowerArm_L",
+   "head": [
+    0.583836,
+    0.973861,
+    0.001856
+   ],
+   "tail": [
+    0.62049,
+    0.936826,
+    0.000745
+   ]
+  }
+ ],
+ "parts": [
+  {
+   "joint": "UpperLeg_R",
+   "group": "leg0",
+   "slot": "thigh",
+   "a": [
+    -0.1,
+    0.912,
+    0
+   ],
+   "b": [
+    -0.09061,
+    0.47691,
+    0.064873
+   ],
+   "r": 0.078,
+   "color": "#4d545e"
+  },
+  {
+   "joint": "LowerLeg_R",
+   "group": "leg0",
+   "slot": "shin",
+   "a": [
+    -0.09061,
+    0.47691,
+    0.064873
+   ],
+   "b": [
+    -0.082043,
+    0.08,
+    -0.100321
+   ],
+   "r": 0.058,
+   "color": "#4d545e"
+  },
+  {
+   "joint": "LowerLeg_R",
+   "group": "leg0",
+   "slot": "shin",
+   "a": [
+    -0.086326,
+    0.278455,
+    -0.017724
+   ],
+   "b": [
+    -0.082043,
+    0.08,
+    -0.100321
+   ],
+   "r": 0.066,
+   "color": "#e2711d"
+  },
+  {
+   "joint": "LowerLeg_R",
+   "group": "leg0",
+   "slot": "shin",
+   "a": [
+    -0.09061,
+    0.47691,
+    0.064873
+   ],
+   "b": null,
+   "r": 0.066,
+   "color": "#e2711d"
+  },
+  {
+   "joint": "Foot_R",
+   "group": "leg0",
+   "slot": "foot",
+   "a": [
+    -0.07486,
+    0.039712,
+    -0.15989
+   ],
+   "b": [
+    -0.1,
+    0.039712,
+    0.0486
+   ],
+   "r": 0.046,
+   "color": "#e2711d"
+  },
+  {
+   "joint": "Toe_R",
+   "group": "leg0",
+   "slot": "foot",
+   "a": [
+    -0.1,
+    0.034748,
+    0.0486
+   ],
+   "b": [
+    -0.10838,
+    0.034748,
+    0.118097
+   ],
+   "r": 0.04,
+   "color": "#e2711d"
+  },
+  {
+   "joint": "UpperLeg_L",
+   "group": "leg1",
+   "slot": "thigh",
+   "a": [
+    0.1,
+    0.912,
+    0
+   ],
+   "b": [
+    0.09061,
+    0.47691,
+    0.064873
+   ],
+   "r": 0.078,
+   "color": "#4d545e"
+  },
+  {
+   "joint": "LowerLeg_L",
+   "group": "leg1",
+   "slot": "shin",
+   "a": [
+    0.09061,
+    0.47691,
+    0.064873
+   ],
+   "b": [
+    0.082043,
+    0.08,
+    -0.100321
+   ],
+   "r": 0.058,
+   "color": "#4d545e"
+  },
+  {
+   "joint": "LowerLeg_L",
+   "group": "leg1",
+   "slot": "shin",
+   "a": [
+    0.086326,
+    0.278455,
+    -0.017724
+   ],
+   "b": [
+    0.082043,
+    0.08,
+    -0.100321
+   ],
+   "r": 0.066,
+   "color": "#e2711d"
+  },
+  {
+   "joint": "LowerLeg_L",
+   "group": "leg1",
+   "slot": "shin",
+   "a": [
+    0.09061,
+    0.47691,
+    0.064873
+   ],
+   "b": null,
+   "r": 0.066,
+   "color": "#e2711d"
+  },
+  {
+   "joint": "Foot_L",
+   "group": "leg1",
+   "slot": "foot",
+   "a": [
+    0.07486,
+    0.039712,
+    -0.15989
+   ],
+   "b": [
+    0.1,
+    0.039712,
+    0.0486
+   ],
+   "r": 0.046,
+   "color": "#e2711d"
+  },
+  {
+   "joint": "Toe_L",
+   "group": "leg1",
+   "slot": "foot",
+   "a": [
+    0.1,
+    0.034748,
+    0.0486
+   ],
+   "b": [
+    0.10838,
+    0.034748,
+    0.118097
+   ],
+   "r": 0.04,
+   "color": "#e2711d"
+  },
+  {
+   "joint": "Pack",
+   "group": "torso",
+   "slot": "pack",
+   "a": [
+    0,
+    1.378092,
+    -0.196108
+   ],
+   "b": [
+    0,
+    1.167887,
+    -0.192411
+   ],
+   "r": 0.1,
+   "color": "#b9581a"
+  },
+  {
+   "joint": "Hips",
+   "group": "torso",
+   "slot": "torso",
+   "a": [
+    -0.1,
+    0.912,
+    0
+   ],
+   "b": [
+    0.1,
+    0.912,
+    0
+   ],
+   "r": 0.098,
+   "color": "#4d545e"
+  },
+  {
+   "joint": "Hips",
+   "group": "torso",
+   "slot": "torso",
+   "a": [
+    0,
+    0.961978,
+    0.0015
+   ],
+   "b": [
+    0,
+    1.161888,
+    0.007499
+   ],
+   "r": 0.122,
+   "color": "#4d545e"
+  },
+  {
+   "joint": "Spine",
+   "group": "torso",
+   "slot": "torso",
+   "a": [
+    0,
+    1.161888,
+    0.007499
+   ],
+   "b": [
+    0,
+    1.341807,
+    0.012898
+   ],
+   "r": 0.148,
+   "color": "#e2711d"
+  },
+  {
+   "joint": "Spine",
+   "group": "torso",
+   "slot": "torso",
+   "a": [
+    -0.19,
+    1.371793,
+    0.013798
+   ],
+   "b": [
+    0.19,
+    1.371793,
+    0.013798
+   ],
+   "r": 0.074,
+   "color": "#e2711d"
+  },
+  {
+   "joint": "Head",
+   "group": "head",
+   "slot": "head",
+   "a": [
+    0,
+    1.622263,
+    0.017208
+   ],
+   "b": null,
+   "r": 0.115,
+   "color": "#e2711d"
+  },
+  {
+   "joint": "Head",
+   "group": "head",
+   "slot": "head",
+   "a": [
+    0,
+    1.600263,
+    0.072208
+   ],
+   "b": null,
+   "r": 0.076,
+   "color": "#2a2e35"
+  },
+  {
+   "joint": "Head",
+   "group": "head",
+   "slot": "head",
+   "a": [
+    0.04,
+    1.634263,
+    0.122208
+   ],
+   "b": null,
+   "r": 0.024,
+   "color": "#ffd23f"
+  },
+  {
+   "joint": "Head",
+   "group": "head",
+   "slot": "head",
+   "a": [
+    -0.04,
+    1.634263,
+    0.122208
+   ],
+   "b": null,
+   "r": 0.024,
+   "color": "#ffd23f"
+  },
+  {
+   "joint": "Weapon",
+   "group": "prop0",
+   "slot": "weapon",
+   "a": [
+    -0.05,
+    0.73898,
+    -0.235296
+   ],
+   "b": [
+    -0.05,
+    1.638575,
+    -0.2083
+   ],
+   "r": 0.017,
+   "color": "#b08a55"
+  },
+  {
+   "joint": "Weapon",
+   "group": "prop0",
+   "slot": "weapon",
+   "a": [
+    -0.32,
+    1.593595,
+    -0.20965
+   ],
+   "b": [
+    -0.05,
+    1.610588,
+    -0.20914
+   ],
+   "r": 0.017,
+   "color": "#7b838b"
+  },
+  {
+   "joint": "Weapon",
+   "group": "prop0",
+   "slot": "weapon",
+   "a": [
+    -0.05,
+    1.610588,
+    -0.20914
+   ],
+   "b": [
+    0.24,
+    1.593595,
+    -0.20965
+   ],
+   "r": 0.015,
+   "color": "#7b838b"
+  },
+  {
+   "joint": "Grenade",
+   "group": "grenade",
+   "slot": "grenade",
+   "a": [
+    -0.185,
+    0.99986,
+    0.072668
+   ],
+   "b": null,
+   "r": 0.036,
+   "color": "#566238"
+  },
+  {
+   "joint": "UpperArm_R",
+   "group": "arm0",
+   "slot": "upperArm",
+   "a": [
+    -0.19,
+    1.371793,
+    0.013798
+   ],
+   "b": [
+    -0.393951,
+    1.165721,
+    0.007614
+   ],
+   "r": 0.052,
+   "color": "#4d545e"
+  },
+  {
+   "joint": "LowerArm_R",
+   "group": "arm0",
+   "slot": "forearm",
+   "a": [
+    -0.393951,
+    1.165721,
+    0.007614
+   ],
+   "b": [
+    -0.583836,
+    0.973861,
+    0.001856
+   ],
+   "r": 0.048,
+   "color": "#e2711d"
+  },
+  {
+   "joint": "Hand_R",
+   "group": "arm0",
+   "slot": "forearm",
+   "a": [
+    -0.583836,
+    0.973861,
+    0.001856
+   ],
+   "b": null,
+   "r": 0.046,
+   "color": "#2a2e35"
+  },
+  {
+   "joint": "UpperArm_L",
+   "group": "arm1",
+   "slot": "upperArm",
+   "a": [
+    0.19,
+    1.371793,
+    0.013798
+   ],
+   "b": [
+    0.393951,
+    1.165721,
+    0.007614
+   ],
+   "r": 0.052,
+   "color": "#4d545e"
+  },
+  {
+   "joint": "LowerArm_L",
+   "group": "arm1",
+   "slot": "forearm",
+   "a": [
+    0.393951,
+    1.165721,
+    0.007614
+   ],
+   "b": [
+    0.583836,
+    0.973861,
+    0.001856
+   ],
+   "r": 0.048,
+   "color": "#e2711d"
+  },
+  {
+   "joint": "Hand_L",
+   "group": "arm1",
+   "slot": "forearm",
+   "a": [
+    0.583836,
+    0.973861,
+    0.001856
+   ],
+   "b": null,
+   "r": 0.046,
+   "color": "#2a2e35"
+  }
+ ],
+ "slots": [
+  {
+   "id": "head",
+   "label": "Head",
+   "axis": "ball"
+  },
+  {
+   "id": "torso",
+   "label": "Torso",
+   "axis": "up"
+  },
+  {
+   "id": "pack",
+   "label": "Backpack",
+   "axis": "down"
+  },
+  {
+   "id": "upperArm",
+   "label": "Upper arm",
+   "axis": "down"
+  },
+  {
+   "id": "forearm",
+   "label": "Forearm and hand",
+   "axis": "down"
+  },
+  {
+   "id": "thigh",
+   "label": "Thigh",
+   "axis": "down"
+  },
+  {
+   "id": "shin",
+   "label": "Shin",
+   "axis": "down"
+  },
+  {
+   "id": "foot",
+   "label": "Foot",
+   "axis": "right"
+  },
+  {
+   "id": "weapon",
+   "label": "Weapon",
+   "axis": "right"
+  }
+ ],
+ "clips": [
+  "idle",
+  "walk",
+  "back",
+  "left",
+  "right",
+  "run",
+  "sneak",
+  "jump",
+  "attack",
+  "reload",
+  "chop",
+  "backhand",
+  "thrust",
+  "rise",
+  "block",
+  "draw",
+  "drawcut",
+  "sheathe",
+  "work",
+  "throw",
+  "pickup",
+  "carry",
+  "putdown",
+  "guard",
+  "jab",
+  "cross",
+  "hook",
+  "hit",
+  "turn",
+  "climb",
+  "hang",
+  "climbup",
+  "die"
+ ]
+}

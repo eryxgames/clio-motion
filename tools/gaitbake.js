@@ -20,7 +20,7 @@
    (js/fight.js is an example of game code driving two characters; see the README.) */
 'use strict';
 const fs = require('fs'), path = require('path'), zlib = require('zlib');
-const M = require('../js/core.js'), R = require('../js/rig.js'), B = require('../js/bake.js')(M, R);
+const M = require('../js/core.js'), R = require('../js/rig.js'), Tools = require('../js/tools.js')(M), B = require('../js/bake.js')(M, R);
 
 const args = process.argv.slice(2), opt = { out: 'out', frames: 8, fw: 64, fh: 64, clioSize: 28, clioView: 'front' };
 let who = 'all';

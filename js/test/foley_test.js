@@ -50,4 +50,11 @@ for (const n in walks) {
   for (const kit of ['rifle', 'pistols', 'shotgun', 'chaingun', 'rpg']) { const q = say(kit, 'fire'), n = q.s.ch.length; ok(q.ev[0].key.startsWith('shot/') && q.s.how.engine === 'ballistic' && q.ev[0].gain > 1.3 * step && n > 0.1 * SR && n < 0.95 * SR && !q.s.ch.some((x) => x !== x), kit + ': a shot, ' + (n / SR).toFixed(2) + ' s, ' + (20 * Math.log10(q.ev[0].gain / step)).toFixed(0) + ' dB over a step'); }
   ok(say('shotgun', 'fire').ev.length === 1 && say('shotgun', 'pump').ev[0].key === 'clank' && say('hands', 'fire').ev.length === 0 && say('rifle', 'reload').ev.length === 1, 'a shotgun is worked after its shot, empty hands do not fire');
 }
+{ // work with tools: heard as they land, each in its own way, louder the faster; the way down only as air, and what is thrown as it comes down
+  const f = Foley.make({ nature: 'person', shoe: 'boot', legs: 2, seed: 3 }), hear = (o) => f.hear(Object.assign({ t: 1, type: 'work', who: 0, far: 5, n: 1, speed: 6, mass: 1 }, o)), keys = {};
+  for (const [tool, kind] of [['hammer', 'hit'], ['axe', 'hit'], ['pickaxe', 'hit'], ['shovel', 'dig']]) { const e = hear({ tool, kind }), s = e[0] && f.sound(e[0].key, e[0].i); keys[e[0] && e[0].key.split('~')[0]] = 1; ok(e.length >= 1 && e[0].gain > 0 && s && s.ch.length > 0.03 * SR && s.ch.length < 1.2 * SR && s.ch.every((v) => Math.abs(v) <= 1.0001), tool + ': it is heard'); }
+  ok(Object.keys(keys).length === 4, 'each tool has a sound of its own: ' + Object.keys(keys).join(' '));
+  const soft = hear({ tool: 'axe', kind: 'hit', speed: 4 })[0].gain, hard = hear({ tool: 'axe', kind: 'hit', speed: 12 })[0].gain; ok(hard > soft, 'a faster blow is louder');
+  const th = hear({ tool: 'shovel', kind: 'throw', falls: 0.7 }); ok(th.length >= 1 && th.some((e) => e.t > 1.6 && e.t < 1.8), 'what is thrown is heard as it comes down');
+}
 console.log(bad ? bad + ' FAILED' : 'foley: all passed'); process.exit(bad ? 1 : 0);

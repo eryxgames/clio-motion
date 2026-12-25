@@ -416,6 +416,15 @@
           for (kn = 0; kn < 4; kn++) cap(kb(kn / 4), kb((kn + 1) / 4), kn === 3 ? 0.012 : 0.016, '#c9ced6', { of: 'weapon', sq: kn < 3 });
           return;
         }
+        if (w.kind === 'hammer' || w.kind === 'axe' || w.kind === 'pickaxe' || w.kind === 'shovel') {      // tools: a handle of wood, and what is at the end of it
+          G('prop' + k, stowed ? w.kind === 'hammer' ? 2.1 : -0.5 : 3.1, stowed && w.kind !== 'hammer' ? 2 : 3); var ash = '#b08a55', iron = '#7b838b', on = function (x, y) { return add(w.o, add(mul(w.dir, x), mul(w.up, y))); };
+          cap(w.o, w.kind === 'shovel' ? w.body : w.muzzle, w.kind === 'hammer' ? 0.014 : 0.017, ash, { part: 'weapon', end: w.muzzle });
+          if (w.kind === 'hammer') cap(w.magA, w.magB, 0.016, iron, { of: 'weapon' });
+          else if (w.kind === 'axe') { cap(w.magA, on(0.825, -0.05), 0.030, iron, { of: 'weapon', sq: true }); cap(on(0.785, -0.095), on(0.870, -0.095), 0.022, '#c9ced6', { of: 'weapon', sq: true }); }
+          else if (w.kind === 'pickaxe') { cap(w.magA, on(0.872, 0), 0.017, iron, { of: 'weapon' }); cap(on(0.872, 0), w.magB, 0.015, iron, { of: 'weapon' }); }
+          else { cap(w.magA, w.magB, 0.014, ash, { of: 'weapon' }); cap(w.body, mix(w.body, w.muzzle, 0.62), 0.075, iron, { of: 'weapon', sq: true }); cap(mix(w.body, w.muzzle, 0.55), mix(w.body, w.muzzle, 0.85), 0.050, iron, { of: 'weapon' }); }
+          return;
+        }
         if (w.kind === 'shield') {
           // a board seen edge-on from the side: three upright slabs across its width, and a boss
           G('prop' + k, stowed ? -0.6 : -2.6, 1);

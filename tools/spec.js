@@ -9,7 +9,7 @@
    The JavaScript version is the reference; the C and Python versions must reproduce these numbers.
      node tools/spec.js */
 const fs = require('fs'), path = require('path');
-const M = require('../js/core.js'), K = M.kernel, R = require('../js/rig.js'), B = require('../js/bake.js')(M, R);
+const M = require('../js/core.js'), K = M.kernel, R = require('../js/rig.js'), Tools = require('../js/tools.js')(M), B = require('../js/bake.js')(M, R);
 const dir = path.join(__dirname, '..', 'spec');
 fs.writeFileSync(path.join(dir, 'characters.json'), JSON.stringify(M.CHARACTERS, null, 1) + '\n');
 fs.writeFileSync(path.join(dir, '..', 'python', 'clio_motion', 'characters.json'), JSON.stringify(M.CHARACTERS, null, 1) + '\n');   // the Python package carries its own copy
@@ -17,7 +17,7 @@ fs.writeFileSync(path.join(dir, '..', 'python', 'clio_motion', 'characters.json'
 // the same characters as a C table, with what the ported stages read
 (function () {
   const KIND = { biped: 'CM_BIPED', mech: 'CM_MECH', quad: 'CM_QUAD', hex: 'CM_HEX', fish: 'CM_FISH', worm: 'CM_WORM', blob: 'CM_BLOB' };
-  const MOUNT = { held: 'CM_MOUNT_HELD', fixed: 'CM_MOUNT_FIXED', turret: 'CM_MOUNT_TURRET', jaw: 'CM_MOUNT_JAW' }, KITC = { rifle: 'CM_KIT_RIFLE', pistols: 'CM_KIT_PISTOLS', sword: 'CM_KIT_SWORD', hands: 'CM_KIT_HANDS', 'case': 'CM_KIT_CASE', trolley: 'CM_KIT_TROLLEY', chaingun: 'CM_KIT_CHAINGUN', chainguns: 'CM_KIT_CHAINGUNS', shotgun: 'CM_KIT_SHOTGUN', rpg: 'CM_KIT_RPG', flamer: 'CM_KIT_FLAMER', pistol: 'CM_KIT_PISTOL', longsword: 'CM_KIT_LONGSWORD', katana: 'CM_KIT_KATANA' };
+  const MOUNT = { held: 'CM_MOUNT_HELD', fixed: 'CM_MOUNT_FIXED', turret: 'CM_MOUNT_TURRET', jaw: 'CM_MOUNT_JAW' }, KITC = { rifle: 'CM_KIT_RIFLE', pistols: 'CM_KIT_PISTOLS', sword: 'CM_KIT_SWORD', hands: 'CM_KIT_HANDS', 'case': 'CM_KIT_CASE', trolley: 'CM_KIT_TROLLEY', chaingun: 'CM_KIT_CHAINGUN', chainguns: 'CM_KIT_CHAINGUNS', shotgun: 'CM_KIT_SHOTGUN', rpg: 'CM_KIT_RPG', flamer: 'CM_KIT_FLAMER', pistol: 'CM_KIT_PISTOL', longsword: 'CM_KIT_LONGSWORD', katana: 'CM_KIT_KATANA', hammer: 'CM_KIT_HAMMER', axe: 'CM_KIT_AXE', pickaxe: 'CM_KIT_PICKAXE', shovel: 'CM_KIT_SHOVEL' };
   const num = function (x) { const t = String(x); return /[.e]/.test(t) ? t : t + '.0'; };
   const list = function (a) { return '{ ' + a.map(num).join(', ') + ' }'; };
   const gait = function (g) { return g ? '{ ' + list(g.phases) + ', ' + list(g.duty) + ' }' : '{ { 0.0 }, { 0.0, 0.0 } }'; };
@@ -99,7 +99,7 @@ fs.writeFileSync(path.join(dir, '..', 'python', 'clio_motion', 'characters.json'
     });
   });
   c.push('static const cm_rig RIGS[] = {');
-  const KITN = { rifle: 'CM_KIT_RIFLE', pistols: 'CM_KIT_PISTOLS', sword: 'CM_KIT_SWORD', hands: 'CM_KIT_HANDS', 'case': 'CM_KIT_CASE', trolley: 'CM_KIT_TROLLEY', chaingun: 'CM_KIT_CHAINGUN', chainguns: 'CM_KIT_CHAINGUNS', shotgun: 'CM_KIT_SHOTGUN', rpg: 'CM_KIT_RPG', flamer: 'CM_KIT_FLAMER', pistol: 'CM_KIT_PISTOL', longsword: 'CM_KIT_LONGSWORD', katana: 'CM_KIT_KATANA' };
+  const KITN = { rifle: 'CM_KIT_RIFLE', pistols: 'CM_KIT_PISTOLS', sword: 'CM_KIT_SWORD', hands: 'CM_KIT_HANDS', 'case': 'CM_KIT_CASE', trolley: 'CM_KIT_TROLLEY', chaingun: 'CM_KIT_CHAINGUN', chainguns: 'CM_KIT_CHAINGUNS', shotgun: 'CM_KIT_SHOTGUN', rpg: 'CM_KIT_RPG', flamer: 'CM_KIT_FLAMER', pistol: 'CM_KIT_PISTOL', longsword: 'CM_KIT_LONGSWORD', katana: 'CM_KIT_KATANA', hammer: 'CM_KIT_HAMMER', axe: 'CM_KIT_AXE', pickaxe: 'CM_KIT_PICKAXE', shovel: 'CM_KIT_SHOVEL' };
   names.forEach(function (n) { c.push('  { "' + n[0] + '", "' + n[2].id + '", ' + (KITN[n[2].kit] || 'CM_KIT_NONE') + ', ' + num(n[2].ears) + ', ' + n[2].joints.length + ', ' + n[2].parts.length + ', J_' + n[1] + ', P_' + n[1] + ' },'); });
   c.push('};', '', 'int cm_rig_count(void) { return (int)(sizeof RIGS / sizeof RIGS[0]); }', 'const cm_rig *cm_rig_at(int i) { return i >= 0 && i < cm_rig_count() ? &RIGS[i] : 0; }',
     'const cm_rig *cm_rig_find(const char *name) {', '  int i;', '  for (i = 0; i < cm_rig_count(); i++) if (!strcmp(RIGS[i].name, name)) return &RIGS[i];', '  return 0;', '}', '');

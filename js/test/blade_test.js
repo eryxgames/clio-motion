@@ -22,10 +22,10 @@ function blow(ch, kind, o, DT) {
     }
     if (T > K.wind && T < K.wind + K.cut) q.line.push(w.muzzle.slice()); q.shield = Math.min(q.shield, nearShield(p)); for (let e = 0; e <= 10; e++) q.head = Math.min(q.head, len(sub(add(w.o, mul(sub(w.muzzle, w.o), e / 10)), p.head)) - 0.12);
     for (let e = 0; e < 2; e++) q.grip = Math.max(q.grip, len(sub(p.arms[e].hand, p.props[e].grip)));
-    S.events.forEach((e) => { if (e.type === 'land' && e.leg === 0 && q.land == null) q.land = t; if (e.type === 'strike') q.strike = { t, e }; }); S.events.length = 0; was = { tip: w.muzzle.slice(), mid, hy, ty };
+    S.events.forEach((e) => { if (e.type === 'land' && e.leg === K.leg && q.land == null && t > K.wind - 0.05) q.land = t; if (e.type === 'strike') q.strike = { t, e }; }); S.events.length = 0; was = { tip: w.muzzle.slice(), mid, hy, ty };
   } q.S = S; q.p = p; q.went = Math.hypot(S.px - q.x0[0], S.pz - q.x0[1]); return q;
 }
-const DT = 1 / 240;
+const DT = 1 / 240, FE = M.BLADES.sword.feet;
 for (const kind of Object.keys(M.SWINGS)) {
   const q = blow(so, kind, {}, DT), K = M.SWINGS[kind], hit = K.wind + K.lands * K.cut, to = kind + ': ';
   if (kind === 'thrust') { const a = q.line[0], d = sub(q.line[q.line.length - 1], a), l = len(d); let off = 0; q.line.forEach((x) => { const r = sub(x, a); off = Math.max(off, len(sub(r, mul(d, dot(r, d) / l / l)))); }); ok(off < 0.02, to + 'the point leaves its line by ' + cm(off)); ok(q.tip[0] > 3.5 && q.tip[0] < 7, to + 'at ' + q.tip[0].toFixed(1) + ' m/s'); }
@@ -35,7 +35,7 @@ for (const kind of Object.keys(M.SWINGS)) {
   ok(q.land != null && Math.abs(q.land - hit) < 0.09, to + 'the foot comes down at ' + (q.land || 0).toFixed(2) + ' s, the blade lands at ' + hit.toFixed(2)); ok(q.shield > 0, to + 'arm and blade pass the shield by ' + cm(q.shield)); ok(q.head > 0.03, to + 'and his head by ' + cm(q.head)); ok(q.grip < 0.004, to + 'hands ' + cm(q.grip) + ' off their grips'); ok(q.went < 0.01, to + 'he is back where he was');
   const w = blow(so, kind, { speed: 1.4 }, DT); ok(w.edge < 0.09 && w.shield > -0.005 && w.grip < 0.004, to + 'on the move, too: ' + deg(w.edge) + ', ' + cm(w.shield)); const a = blow(so, kind, { aim: [6, 1.4, 5] }, DT); ok(Math.abs(Math.atan2(a.strike.e.point[2] - a.x0[1], a.strike.e.point[0] - a.x0[0]) - Math.atan2(5, 6)) < 0.25, to + 'it goes where he aims');
   const c = blow(so, kind, {}, 1 / 30); ok(len(sub(c.strike.e.point, q.strike.e.point)) < 0.45, to + 'the same at 30 steps a second'); const f = blow(so, kind, { how: { pace: 2 } }, DT); ok(Math.abs(f.strike.t - hit / 2) < 0.02, to + 'twice as fast when asked');
-  const g = blow(so, kind, { how: { go: true } }, DT); ok(Math.abs(g.went - (K.foot + 0.17)) < 0.02, to + 'he goes on by ' + g.went.toFixed(2) + ' m'); ok(g.p.legs.every((l) => l.planted), to + 'and stands');
+  const g = blow(so, kind, { how: { go: true } }, DT); ok(Math.abs(g.went - (K.foot + (K.leg ? -FE.front : FE.back))) < 0.02, to + 'he goes on by ' + g.went.toFixed(2) + ' m'); ok(g.p.legs.every((l) => l.planted), to + 'and stands');
 }
 // a sword that is harder to turn is slower; a small body has a small one's time
 { const big = Object.assign({}, so, { things: { sword: { len: 1.2, mass: 2.4, com: [0.5, 0] } } }), a = blow(so, 'slash', {}, DT), b = blow(big, 'slash', {}, DT); ok(b.strike.t > 1.25 * a.strike.t, 'a big sword lands after ' + b.strike.t.toFixed(2) + ' s, ours after ' + a.strike.t.toFixed(2)); }

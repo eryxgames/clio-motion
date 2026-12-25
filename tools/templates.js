@@ -10,7 +10,7 @@
    See templates/README.md for how they are used. */
 'use strict';
 const fs = require('fs'), path = require('path');
-const M = require('../js/core.js'), R = require('../js/rig.js'), B = require('../js/bake.js')(M, R);
+const M = require('../js/core.js'), R = require('../js/rig.js'), Tools = require('../js/tools.js')(M), B = require('../js/bake.js')(M, R);
 const root = path.join(__dirname, '..', 'templates'), check = process.argv.indexOf('--check') >= 0;
 let bad = 0, files = 0, bytes = 0;
 /* The same file, give or take the last digits of its numbers: another version of Node may round a sine differently.

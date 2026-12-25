@@ -13,7 +13,7 @@
 (function (root, make) { if (typeof module === 'object' && module.exports) module.exports = make(); else root.ClioProps = make(); })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
   function lin(h) { return [16, 8, 0].map(function (s) { return Math.pow((h >> s & 255) / 255, 2.2); }); }
-  var STEEL = lin(0x5b6168), DARK = lin(0x26292c), BLACK = lin(0x17191b), POLY = lin(0x35393a), OLIVE = lin(0x4d5640), SAND = lin(0x8d8266), WOOD = lin(0x6a4427), BRASS = lin(0xb08a45), BLADE = lin(0xc3c9cf), LEATHER = lin(0x4a2f20), TAN = lin(0x7c5433), RED = lin(0xb5402a), WHITE = lin(0xd9d6cc), CASE = lin(0x3b5058), GLASS = lin(0x3f8fa8), EDGE = lin(0xe6ebef), LACQUER = lin(0x1c1a22), CORD = lin(0x2b3a55), RAY = lin(0xcfc8b4);
+  var STEEL = lin(0x5b6168), DARK = lin(0x26292c), BLACK = lin(0x17191b), POLY = lin(0x35393a), OLIVE = lin(0x4d5640), SAND = lin(0x8d8266), WOOD = lin(0x6a4427), BRASS = lin(0xb08a45), BLADE = lin(0xc3c9cf), LEATHER = lin(0x4a2f20), TAN = lin(0x7c5433), RED = lin(0xb5402a), WHITE = lin(0xd9d6cc), CASE = lin(0x3b5058), GLASS = lin(0x3f8fa8), EDGE = lin(0xe6ebef), LACQUER = lin(0x1c1a22), CORD = lin(0x2b3a55), RAY = lin(0xcfc8b4), ASH = lin(0xb08a55), EARTH = lin(0x5b4330), EARTH2 = lin(0x6b5139);
 
   function shape() { return { p: [], n: [], c: [], i: [] }; }
   // a flat face, its corners in order seen from outside; every face has corners of its own, so that edges stay sharp
@@ -41,6 +41,7 @@
     [[prof[0], -1], [prof[prof.length - 1], 1]].forEach(function (E) { if (E[0][1] < 1e-4) return; var ring = []; for (i = 0; i < m; i++) ring.push(spot(E[0][0], E[0][1], 2 * Math.PI * i / m * E[1])); face(s, ring, col); });
   }
   function tube(s, a, b, r, col, many) { round(s, a, b, [[0, r], [1, r]], col, many); }
+  function lump(s, c, r, col, k) { box(s, [-r, -0.72 * r, -r], [r, 0.72 * r, r], 0.55 * r, col, function (p) { var w = 1 + 0.16 * Math.sin(37 * p[0] + 2 * k) + 0.14 * Math.sin(41 * p[2] + 3 * k + 25 * p[1]); return [c[0] + p[0] * w, c[1] + p[1] * w, c[2] + p[2] * w]; }); }
   function ball(s, c, r, col) { var p = [], k; for (k = 0; k <= 8; k++) p.push([k / 8, r * Math.sin(Math.PI * k / 8) || 0]); round(s, [c[0] - r, c[1], c[2]], [c[0] + r, c[1], c[2]], p, col, 14); }
   // a grip that leans: from its top to its foot
   function grip(s, a, b, w, t, col) { var d = [b[0] - a[0], b[1] - a[1]], L = Math.sqrt(d[0] * d[0] + d[1] * d[1]), x = [d[0] / L, d[1] / L]; box(s, [0, -w / 2, -t / 2], [L, w / 2, t / 2], 0.3 * t, col, function (q) { var wide = 1 + 0.12 * Math.cos(5 * q[0] / L); return [a[0] + x[0] * q[0] - x[1] * q[1] * wide, a[1] + x[1] * q[0] + x[0] * q[1] * wide, q[2]]; }); }
@@ -81,6 +82,28 @@
       box(s, [0.296, -0.0175, -0.0048], [0.322, 0.0165, 0.0048], 0.0012, BRASS); round(s, [0.289, 0, 0], [0.2955, 0, 0], [[0, 0.036], [0.2, 0.0385], [0.8, 0.0385], [1, 0.036]], DARK, 26);
       var h = function (x) { return SLOPE * (x - 0.29); }, oval = function (p) { return [p[0], h(p[0]) + p[1], p[2]]; }; box(s, [0.012, -0.0165, -0.0115], [0.280, 0.0165, 0.0115], 0.0060, RAY, oval); for (k = 0; k < 13; k++) { var x0 = 0.016 + 0.0200 * k; [[-1, 1], [1, -1]].forEach(function (g) { box(s, [x0, -0.0178, -0.0126], [x0 + 0.0078, 0.0178, 0.0126], 0.0050, CORD, function (p) { return oval([p[0] + g[0] * 0.32 * p[1] * (p[2] > 0 ? 1 : -1) + 0.0, p[1], p[2]]); }); }); } box(s, [0.278, -0.0190, -0.0135], [0.290, 0.0190, 0.0135], 0.0055, DARK, oval); box(s, [0.000, -0.0185, -0.0130], [0.018, 0.0185, 0.0130], 0.0060, DARK, oval); box(s, [0.150, -0.0070, 0.0122], [0.182, 0.0010, 0.0146], 0.0010, BRASS, oval);
     },
+    // tools: along their handle, what hits on the side 'up' points away from
+    hammer: function (s, D) {
+      box(s, [0.0, -0.0155, -0.0115], [0.302, 0.0155, 0.0115], 0.006, ASH, function (p) { var u = p[0] / 0.30, w = 0.80 + 0.35 * Math.pow(Math.abs(u - 0.62) / 0.62, 1.6) - (u > 0.9 ? 0.25 : 0); return [p[0], p[1] * w, p[2] * w]; });
+      box(s, [0.298, -0.022, -0.0135], [0.330, 0.024, 0.0135], 0.005, STEEL); round(s, [0.314, -0.020, 0], [0.314, -0.057, 0], [[0, 0.0110], [0.35, 0.0105], [0.45, 0.0145], [0.92, 0.0145], [1, 0.0125]], STEEL, 14);
+      [-1, 1].forEach(function (g) { for (var k = 0; k < 4; k++) { var y = 0.022 + 0.0125 * k; box(s, [0.300, y - 0.001, g > 0 ? 0.0016 : -0.0120], [0.327 - 0.004 * k, y + 0.0135, g > 0 ? 0.0120 : -0.0016], 0.0015, STEEL, function (p) { var q = Math.max(0, p[1] - 0.02); return [p[0] - 5.2 * q * q - 0.10 * q, p[1], p[2] * (1 - 2.5 * q) + g * 0.05 * q]; }); } });
+    },
+    axe: function (s, D) {
+      // the handle: oval, a little bent, thicker at its end; the head: a wedge that widens to its bit
+      var f = function (p) { var u = p[0] / 0.86, w = 0.86 + 0.42 * Math.pow(1 - u, 6) + 0.12 * u; return [p[0], p[1] * w + 0.030 * Math.sin(Math.PI * u) * (1 - u) - 0.012 * Math.pow(1 - u, 4), p[2] * (0.92 + 0.10 * w)]; }, N = 9, k; for (k = 0; k < N; k++) box(s, [0.868 * k / N - (k ? 0.003 : 0), -0.0185, -0.0120], [0.868 * (k + 1) / N + 0.003, 0.0185, 0.0120], 0.0065, ASH, f);
+      wedge(s, [[0.788, 0.058], [0.862, 0.058], [0.860, 0.010], [0.866, -0.030], [0.892, -0.108], [0.8840, -0.1165], [0.772, -0.1165], [0.768, -0.108], [0.786, -0.030], [0.790, 0.010]], function (y) { return y > -0.03 ? 0.0165 : 0.0165 * (y + 0.1165) / 0.0865 + 0.0008; }, STEEL, 7, EDGE);
+    },
+    pickaxe: function (s, D) {
+      box(s, [0.0, -0.0175, -0.0130], [0.905, 0.0175, 0.0130], 0.0065, ASH, function (p) { var u = p[0] / 0.90; return [p[0], p[1] * (0.86 + 0.55 * u * u * u), p[2] * (0.92 + 0.30 * u * u * u)]; }); box(s, [0.826, -0.036, -0.0225], [0.890, 0.036, 0.0225], 0.007, STEEL);
+      var N = 9, k, g, mid = function (y) { return 0.872 - 0.21 * y * y; }; for (g = -1; g <= 1; g += 2) for (k = 0; k < N; k++) (function (g, k) { var y0 = 0.030 + 0.265 * k / N, y1 = 0.030 + 0.265 * (k + 1) / N, w = function (y) { return g < 0 ? 0.0155 * (1 - Math.pow((y - 0.03) / 0.28, 1.5)) + 0.0010 : 0.0150 * (1 - 0.72 * (y - 0.03) / 0.265); }, z = function (y) { return g < 0 ? 0.0145 * (1 - Math.pow((y - 0.03) / 0.28, 1.5)) + 0.0010 : 0.0145 + 0.045 * (y - 0.03); };
+        box(s, [-1, y0 - (k ? 0.001 : 0), -1], [1, y1 + 0.001, 1], 0, STEEL, function (p) { return g > 0 ? [mid(p[1]) + p[0] * w(p[1]), p[1], p[2] * z(p[1])] : [mid(p[1]) - p[0] * w(p[1]), -p[1], p[2] * z(p[1])]; }); })(g, k);
+    },
+    shovel: function (s, D, m) {
+      tube(s, [0.03, 0, 0], [0.965, 0, 0], 0.0155, ASH, 14); round(s, [0.86, 0, 0], [1.0, 0, 0], [[0, 0.0175], [0.7, 0.0185], [1, 0.0120]], DARK, 14); tube(s, [0.006, 0, -0.062], [0.006, 0, 0.062], 0.0140, ASH, 12); [-1, 1].forEach(function (g) { box(s, [0.004, -0.008, g * 0.056 - 0.006], [0.105, 0.008, g * 0.056 + 0.006], 0.003, DARK, function (p) { return [p[0], p[1], p[2] * (1 - 5.6 * Math.max(0, p[0] - 0.02))]; }); });
+      // the blade: hollow above, its shoulders square, its end round
+      var U = 10, V = 9, u, v, P = function (i, j, b) { var z = 2 * i / U - 1, t = j / V, w = 0.112 * (1 + 0.10 * t) * (t > 0.55 ? Math.sqrt(Math.max(0, 1 - Math.pow((t - 0.55) / 0.52, 2.4))) : 1), x = 0.945 + 0.275 * t; return [x, -0.022 + 0.030 * z * z + 0.020 * (1 - t) * (1 - z * z) * (t < 0.3 ? 1 - t / 0.3 : 0) - (b ? 0.0022 : 0), z * w]; };
+      for (u = 0; u < U; u++) for (v = 0; v < V; v++) { face(s, [P(u, v), P(u + 1, v), P(u + 1, v + 1), P(u, v + 1)], STEEL); face(s, [P(u, v, 1), P(u, v + 1, 1), P(u + 1, v + 1, 1), P(u + 1, v, 1)], v > 6 ? BLADE : STEEL); } for (u = 0; u < U; u++) face(s, [P(u, 0, 1), P(u + 1, 0, 1), P(u + 1, 0), P(u, 0)], DARK);
+    },
     shield: function (s, D) {
       // a board bent about its long axis; it faces the way 'up' points away from
       var W = 0.23, H = D.len, U = 6, V = 10, t = 0.010, u, v, bend = function (z) { return -0.062 + 0.062 * (z / W) * (z / W); };
@@ -118,6 +141,11 @@
       grip(s, [0.10, -0.040], [0.078, -0.170], 0.040, 0.030, POLY); guard(s, 0.115, 0.175, -0.076, -0.044, DARK); grip(s, [0.40, -0.030], [0.40, -0.140], 0.034, 0.030, POLY); round(s, [0.01, -0.01, 0], [-0.09, -0.10, 0], [[0, 0.017], [1, 0.017]], BLACK, 10);
     }
   };
+  // a flat thing with this outline (x, y), as thick at every height as half says; the edge (corner n to the next) is ground
+  function wedge(s, q, half, col, n, edge) {
+    var N = q.length, k, a = function (i, g) { var p = q[(i + N) % N]; return [p[0], p[1], g * half(p[1])]; }, c = [0.825, -0.03]; for (k = 0; k < N; k++) [1, -1].forEach(function (g) { var f = [[c[0], c[1], g * half(c[1])], a(k, g), a(k + 1, g)]; face(s, g > 0 ? f.reverse() : f, col); });
+    for (k = 0; k < N; k++) face(s, [a(k, 1), a(k, -1), a(k + 1, -1), a(k + 1, 1)].reverse(), k >= n - 2 && k <= n ? edge : col);
+  }
   // a straight blade with two edges, above and below: from a on, its point begins at b and ends at e; w, c: half as wide there; t: half as thick
   function blade2(s, a, b, e, w, c, t) { [[1, 1], [1, -1], [-1, 1], [-1, -1]].forEach(function (g) { var f = [[a, 0, t * g[1]], [b, 0, t * 0.7 * g[1]], [b, c * g[0], 0], [a, w * g[0], 0]], p = [[b, 0, t * 0.7 * g[1]], [e, 0, 0], [b, c * g[0], 0]]; face(s, g[0] * g[1] > 0 ? f : f.reverse(), BLADE); face(s, g[0] * g[1] > 0 ? p : p.reverse(), BLADE); }); }
   // how a katana is bent: its middle line, x behind the guard. 17 mm deep, and its point a little above the line of the hilt
@@ -142,17 +170,32 @@
     launcher: function (s, L) { round(s, [0, 0, 0], [L, 0, 0], [[0, 0.040], [0.45, 0.046], [0.62, 0.046], [0.85, 0.026], [1, 0.006]], SAND, 18); },
     flamer: function (s, L) { round(s, [-0.012, 0, 0], [L + 0.02, 0, 0], [[0, 0.018], [0.10, 0.040], [0.88, 0.040], [1, 0.020]], RED, 18); round(s, [0.4 * L, 0, 0], [0.4 * L + 0.012, 0, 0], [[0, 0.0415], [1, 0.0415]], BLACK, 18); }
   }; MAG.sidegun = MAG.chaingun;
+  // what lies on a shovel: a heap of earth, in the shovel's own space
+  MAG.shovel = function (s) { [[1.03, 0.010, 0.012, 0.070], [1.075, -0.022, 0.016, 0.066], [1.10, 0.034, 0.006, 0.058], [1.135, 0.0, 0.002, 0.050], [1.00, -0.045, 0.002, 0.044]].forEach(function (q, i) { lump(s, [q[0], q[2], q[1]], q[3], i % 2 ? EARTH : EARTH2, i); }); };
   var UP = { rifle: 0.012, pistol: 0.020 };      // so that the grip, and not what is above it, fills the hand
   function clamp(x) { return x < 0 ? 0 : x > 1 ? 1 : x; }
   // what lies about, to be fallen over: x along the way, y up, z across, on the ground at the middle; size: [deep, high, wide]
   var LIES = { log: { size: [0.20, 0.20, 1.7] }, kerb: { size: [0.16, 0.11, 1.8] }, crate: { size: [0.44, 0.30, 0.66] }, stone: { size: [0.24, 0.13, 0.34] } }, WET = { ice: { r: 1.0, friction: 0.05 }, puddle: { r: 0.9, friction: 0.12 } };
-  var BARK = lin(0x5a4636), RING = lin(0xb08d62), PLANK = lin(0x9a7648), PLANK2 = lin(0x86653c), ROCK = lin(0x7d7f7a), CONC = lin(0x9b9d98), ICE = lin(0x6f8f9c), WATER = lin(0x4f6a72);
+  var BARK = lin(0x5a4636), BARK2 = lin(0x8f6f49), EARTH3 = lin(0x3d2c1f), RING = lin(0xb08d62), PLANK = lin(0x9a7648), PLANK2 = lin(0x86653c), ROCK = lin(0x7d7f7a), CONC = lin(0x9b9d98), ICE = lin(0x6f8f9c), WATER = lin(0x4f6a72);
   function blot(s, r, y, col, wave) { var n = 40, k, at = s.p.length / 3; s.p.push(0, y, 0); s.n.push(0, 1, 0); s.c.push(col[0], col[1], col[2]); for (k = 0; k <= n; k++) { var a = 2 * Math.PI * k / n, q = r * (1 + wave * (0.5 * Math.sin(3 * a + 0.6) + 0.3 * Math.sin(5 * a + 2) + 0.2 * Math.sin(8 * a))); s.p.push(q * Math.cos(a), y, q * Math.sin(a)); s.n.push(0, 1, 0); s.c.push(col[0], col[1], col[2]); } for (k = 0; k < n; k++) s.i.push(at, at + 2 + k, at + 1 + k); }
+  // half a billet, split down its middle: its flat side at x = 0, the round one behind it
+  function halved(s, h, r) { var n = 10, k, P = function (i, y) { var a = Math.PI * i / n; return [-r * Math.sin(a), y, -r * Math.cos(a)]; }, lo = [], hi = []; for (k = 0; k < n; k++) face(s, [P(k, 0), P(k, h), P(k + 1, h), P(k + 1, 0)], BARK); for (k = 0; k <= n; k++) { hi.push(P(k, h)); lo.push(P(n - k, 0)); } face(s, hi.reverse(), RING); face(s, lo.reverse(), RING); face(s, [[0, 0, -r], [0, 0, r], [0, h, r], [0, h, -r]].reverse(), ASH); }
   var SCENE = {
     log: function (s) { round(s, [0, 0.10, -0.85], [0, 0.10, 0.85], [[0, 0.094], [0.01, 0.102], [0.3, 0.098], [0.55, 0.104], [0.8, 0.097], [0.99, 0.102], [1, 0.094]], BARK, 18); [-1, 1].forEach(function (g) { round(s, [0, 0.10, g * 0.845], [0, 0.10, g * 0.853], [[0, 0.088], [1, 0.088]], RING, 18); round(s, [0, 0.10, g * 0.85], [0, 0.10, g * 0.856], [[0, 0.050], [1, 0.050]], BARK, 14); }); round(s, [0.03, 0.15, 0.30], [0.10, 0.25, 0.34], [[0, 0.026], [1, 0.017]], BARK, 9); },
     kerb: function (s) { box(s, [-0.08, 0, -0.90], [0.08, 0.11, -0.302], 0.012, CONC); box(s, [-0.08, 0, -0.298], [0.08, 0.11, 0.298], 0.012, CONC); box(s, [-0.08, 0, 0.302], [0.08, 0.11, 0.90], 0.012, CONC); },
     crate: function (s) { var x = 0.22, z = 0.33, k; for (k = 0; k < 3; k++) { [-1, 1].forEach(function (g) { box(s, [g * x - 0.010, 0.012 + 0.096 * k, -z], [g * x + 0.010, 0.100 + 0.096 * k, z], 0.003, k % 2 ? PLANK : PLANK2); box(s, [-x, 0.012 + 0.096 * k, g * z - 0.010], [x, 0.100 + 0.096 * k, g * z + 0.010], 0.003, k % 2 ? PLANK2 : PLANK); }); } for (k = 0; k < 4; k++) box(s, [-x + 0.112 * k, 0.284, -z], [-x + 0.104 + 0.112 * k, 0.300, z], 0.003, k % 2 ? PLANK : PLANK2); [[-1, -1], [-1, 1], [1, -1], [1, 1]].forEach(function (g) { box(s, [g[0] * (x - 0.02) - 0.02, 0, g[1] * (z - 0.02) - 0.02], [g[0] * (x - 0.02) + 0.02, 0.29, g[1] * (z - 0.02) + 0.02], 0.003, PLANK2); }); },
     stone: function (s) { box(s, [-0.12, -0.02, -0.17], [0.12, 0.13, 0.17], 0.045, ROCK, function (q) { return [q[0] * (1 - 0.7 * q[1]) + 0.12 * q[2] * q[1], q[1] * (1 - 0.45 * q[2]), q[2] * (1 - 0.8 * q[1])]; }); },
+    // what tools are used on: a bench with a nail in it ('nail' by itself), a chopping block, a log on it and the two halves of one, a stump of a tree, a heap and a hole
+    bench: function (s) { box(s, [-0.24, 0.71, -0.55], [0.24, 0.755, 0.55], 0.006, PLANK); [[-0.19, -0.48], [0.19, -0.48], [-0.19, 0.48], [0.19, 0.48]].forEach(function (q) { box(s, [q[0] - 0.035, 0, q[1] - 0.035], [q[0] + 0.035, 0.715, q[1] + 0.035], 0.005, PLANK2); }); box(s, [-0.185, 0.60, -0.50], [0.185, 0.70, -0.46], 0.004, PLANK2); box(s, [-0.185, 0.60, 0.46], [0.185, 0.70, 0.50], 0.004, PLANK2); box(s, [-0.05, 0.755, -0.30], [0.05, 0.795, 0.30], 0.004, ASH); },
+    nail: function (s) { tube(s, [0, -0.045, 0], [0, 0.055, 0], 0.0022, BLADE, 8); round(s, [0, 0.053, 0], [0, 0.0570, 0], [[0, 0.0062], [1, 0.0062]], BLADE, 10); },
+    block: function (s) { round(s, [0, 0, 0], [0, 0.40, 0], [[0, 0.270], [0.12, 0.245], [0.9, 0.238], [1, 0.232]], BARK, 22); round(s, [0, 0.398, 0], [0, 0.404, 0], [[0, 0.222], [1, 0.222]], RING, 22); round(s, [0, 0.4035, 0], [0, 0.4055, 0], [[0, 0.120], [1, 0.120]], BARK2, 20); round(s, [0, 0.405, 0], [0, 0.4065, 0], [[0, 0.112], [1, 0.112]], RING, 20); },
+    billet: function (s) { round(s, [0, 0, 0], [0, 0.32, 0], [[0, 0.092], [0.02, 0.098], [0.98, 0.095], [1, 0.090]], BARK, 18); round(s, [0, 0.318, 0], [0, 0.3225, 0], [[0, 0.086], [1, 0.086]], RING, 18); round(s, [0, 0.322, 0], [0, 0.3235, 0], [[0, 0.046], [1, 0.046]], BARK2, 16); round(s, [0, 0.323, 0], [0, 0.3245, 0], [[0, 0.041], [1, 0.041]], RING, 16); },
+    half: function (s) { halved(s, 0.32, 0.096); },
+    heap: function (s) { var k; for (k = 0; k < 26; k++) { var a = 2.4 * k, r = 0.055 * Math.sqrt(k), h = 0.30 * Math.exp(-r * r / 0.05); lump(s, [r * 1.5 * Math.cos(a), 0.55 * h, r * 1.5 * Math.sin(a)], 0.09 + 0.05 * Math.sin(5 * k + 1) * Math.sin(5 * k + 1), k % 3 ? EARTH : EARTH2, k); } },
+    wall: function (s) { var k; for (k = 0; k < 9; k++) box(s, [0, 0.02 + 0.25 * k, -0.62], [0.035, 0.265 + 0.25 * k, 0.62], 0.004, k % 2 ? PLANK : PLANK2); [-0.55, 0, 0.55].forEach(function (z) { box(s, [0.035, 0, z - 0.04], [0.115, 2.27, z + 0.04], 0.004, PLANK2); }); },
+    pit: function (s) { blot(s, 0.34, 0.004, EARTH, 0.16); blot(s, 0.22, 0.007, EARTH3, 0.12); }, chip: function (s) { box(s, [-0.035, -0.006, -0.018], [0.035, 0.006, 0.018], 0.002, ASH, function (p) { return [p[0], p[1] * (1 - 9 * Math.max(p[0], 0)) + 3 * p[0] * p[0], p[2]]; }); },
+    clod: function (s) { [[0, 0, 0, 0.060], [0.05, 0.01, 0.03, 0.045], [-0.045, 0, 0.02, 0.040], [0.0, 0.03, -0.045, 0.040]].forEach(function (q, i) { lump(s, [q[0], q[1], q[2]], q[3], i % 2 ? EARTH2 : EARTH, i); }); },
+    tree: function (s) { round(s, [0, -0.02, 0], [0, 3.2, 0], [[0, 0.30], [0.03, 0.225], [0.08, 0.190], [0.5, 0.165], [1, 0.140]], BARK, 22); [[0.3, 0.05], [2.2, 0.04], [4.1, 0.05]].forEach(function (q) { round(s, [0.14 * Math.cos(q[0]), 0.20, 0.14 * Math.sin(q[0])], [0.46 * Math.cos(q[0]), -0.03, 0.46 * Math.sin(q[0])], [[0, 0.08], [1, 0.03]], BARK, 10); }); },
     ice: function (s) { blot(s, 1.0, 0.004, ICE, 0.10); }, puddle: function (s) { blot(s, 0.9, 0.004, WATER, 0.14); }
   };
 
@@ -169,7 +212,7 @@
       var out = []; if (sheath && mesh(sheath.kind) && mesh(sheath.kind).sheath) out.push({ kind: sheath.kind, part: 'sheath', m: at(sheath.o, sheath.dir, sheath.up) }); (props || []).forEach(function (w) {
         var q = mesh(w.kind); if (!q) return; out.push({ kind: w.kind, part: 'main', m: at(w.o, w.dir, w.up) });
         if (q.fore) out.push({ kind: w.kind, part: 'fore', m: at([0, 1, 2].map(function (k) { return w.o[k] - w.dir[k] * (w.work || 0); }), w.dir, w.up) });
-        if (q.mag && w.magA && w.magB) { var d = [0, 1, 2].map(function (k) { return w.magB[k] - w.magA[k]; }); if (d[0] * d[0] + d[1] * d[1] + d[2] * d[2] > 1e-6 && (w.kind !== 'shotgun' || w.load > 0)) out.push({ kind: w.kind, part: 'mag', m: at(w.magA, d, Math.abs(d[0] * w.dir[0] + d[1] * w.dir[1] + d[2] * w.dir[2]) > 0.9 * Math.sqrt(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]) ? w.up : w.dir) }); }
+        if (q.mag && w.magA && w.magB) { var d = [0, 1, 2].map(function (k) { return w.magB[k] - w.magA[k]; }); if (d[0] * d[0] + d[1] * d[1] + d[2] * d[2] > 1e-6 && (w.kind !== 'shotgun' && w.kind !== 'shovel' || w.load > 0)) out.push({ kind: w.kind, part: 'mag', m: w.kind === 'shovel' ? at(w.o, w.dir, w.up) : at(w.magA, d, Math.abs(d[0] * w.dir[0] + d[1] * w.dir[1] + d[2] * w.dir[2]) > 0.9 * Math.sqrt(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]) ? w.up : w.dir) }); }
       }); return out;
     }
     function scene(kind) { if (made['.' + kind]) return made['.' + kind]; var s = shape(); SCENE[kind](s); return made['.' + kind] = done(s); }

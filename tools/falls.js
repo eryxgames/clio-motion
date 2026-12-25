@@ -22,11 +22,11 @@
      node tools/falls.js --check    play again and compare
      node tools/falls.js --firm     how much of a rounding error each run makes in the end: those above 1e-7 are no use to compare with */
 const fs = require('fs'), path = require('path');
-const M = require('../js/core.js'), R = require('../js/rig.js'), B = require('../js/bake.js')(M, R), Fall = require('../js/fall.js')(M), Rise = require('../js/rise.js')(M), Stumble = require('../js/stumble.js')(M), Winged = require('../js/winged.js')(M, require('../js/wings.js')(M));
+const M = require('../js/core.js'), R = require('../js/rig.js'), Tools = require('../js/tools.js')(M), B = require('../js/bake.js')(M, R), Fall = require('../js/fall.js')(M), Rise = require('../js/rise.js')(M), Stumble = require('../js/stumble.js')(M), Winged = require('../js/winged.js')(M, require('../js/wings.js')(M));
 const dir = path.join(__dirname, '..', 'spec'), out = path.join(dir, 'falls'), golden = require('./golden.js');
 const { ground, fmt17, fmt, inputLine3 } = golden, STYLE0 = { bounce: 1, stride: 1, arm: 1, lean: 1, step: 1, snap: 0.3, still: 0, life: 0 };
 const WAYS = ['', 'sit', 'knees'], KINDS = ['', 'bat', 'dragon', 'feathers'], AT = ['chest', 'head', 'hips', 'knees'], MODES = ['ground', 'fall', 'rise', 'soar'], EVENTS = ['knock', 'die', 'thud', 'rise', 'set', 'up', 'fetched', 'trip', 'slip', 'jump', 'beat', 'alight', 'fold', 'unfold', 'take'];
-const PARTN = { hip: 0, back: 1, shoulder: 2, head: 3, elbow: 4, hand: 5, knee: 6, foot: 7, gun: 8 }, PROPN = { rifle: 0, pistol: 1, sword: 2, shield: 3, 'case': 4, trolley: 5, chaingun: 6, sidegun: 7, shotgun: 8, launcher: 9, flamer: 10, longsword: 11, katana: 12 };
+const PARTN = { hip: 0, back: 1, shoulder: 2, head: 3, elbow: 4, hand: 5, knee: 6, foot: 7, gun: 8 }, PROPN = { rifle: 0, pistol: 1, sword: 2, shield: 3, 'case': 4, trolley: 5, chaingun: 6, sidegun: 7, shotgun: 8, launcher: 9, flamer: 10, longsword: 11, katana: 12, hammer: 13, axe: 14, pickaxe: 15, shovel: 16 };
 
 /* px pz h x y v t mode, root chest head u f side gaze; 1 hside hu cu if the pose has them (0 if not); rising; each arm:
    shoulder elbow hand, how much it is pressed on the ground; each leg: hip knee ankle ball heel toe planted; how many props, each:
