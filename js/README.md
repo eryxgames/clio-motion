@@ -80,7 +80,7 @@ facing forwards), `run` (trot for the quadruped), `sneak`, `jump`, `attack`, `hi
   have `fly` (one wingbeat at cruising speed, in place, with its speed in the atlas), and the wasp
   `hover` as well.
 - With sword and shield (`node tools/gaitbake.js soldier --kit sword`, sample `soldier_sword`), `attack`
-  is a slash, `chop` and `thrust` are the other two swings, `block` brings the shield up, and
+  is a slash, `chop`, `backhand` and `thrust` are the other blows, `block` brings the shield up, and
   there is no `reload`.
 - `guard` is the fighting stance (a loop). `jab`, `cross` and `hook` start and end in it and are
   recorded at 24 frames a second, since they are over in half a second.
@@ -221,9 +221,11 @@ ragdoll, a few percent) or a one-picture foot is bending at the toes (up to 8 de
   about 12 cm over rolling ground); wing, leg and tail bones keep their length; results at 30 and
   120 steps a second match. The dragon holds 5 m/s when asked to stop, and glides 95% of a dive.
   Shot down at 4 m it falls and lies on the ground.
-- Sword and shield: each swing lands 0.23 to 0.28 s after it is asked for; the point reaches
-  1.3 to 1.5 m in front; hands stay within 1.5 cm of the grips through every swing; a slash
-  sweeps 1.6 m across and a chop 0.2 m. Swinging at a walk works.
+- Sword and shield: each blow lands 0.55 to 0.7 s after it is asked for; the point goes at 13 to 14.5 m/s (a
+  thrust at 5) and reaches 1.7 to 1.85 m in front; the edge is never more than 4 degrees off its way; hands stay on
+  the grips; a slash sweeps 1.7 m across and a chop 0.2 m; a thrust stays within 2 cm of a straight line. The hips are at their fastest
+  before the shoulders, these before the point; the front foot comes down within 0.09 s of the blow. Arm and blade pass
+  the shield without touching. Striking at a walk works.
 - Any direction: on five characters, at six directions, the body goes exactly the way asked, no
   planted foot slides, and the hips stay within 7% of standing height. Going from 3 m/s forwards
   to backwards takes 0.56 s to stop. On hills that vary both ways, feet of the soldier, the
@@ -285,8 +287,11 @@ Sword and shield (`kit: 'sword'`): the sword is held low at the right side with 
 shield upright on the left forearm; put away, the sword hangs at the left hip and the shield is
 slung on the back.
 
-- `swing: {kind: 'slash' | 'chop' | 'thrust'}`: one swing. A slash is carried by the turn of the
-  shoulders, a chop by the arm coming over, a thrust by the reach. The `strike` event gives the
+- `swing: {kind: 'slash' | 'backhand' | 'chop' | 'thrust', pace: 1, go: false}`: one blow. It begins at the ground: the back
+  heel, the hips, the shoulders, the arm, the blade, and the front foot lands with it. `pace` 1 is as fast as people are (2: twice that),
+  `go: true` lets him go on from where the step took him, instead of back. The next blow may be asked for as soon as the cut is
+  done (`S.act.live` false again) and grows out of what is moving then. A sword of your own that is harder to turn is slower. `M.SWINGS` has the
+  four as numbers: times, the plane of the cut, how far hips and shoulders turn, how long the step is. The `strike` event gives the
   blade as it lands (`hilt`, `point`, and the way the point is travelling); while `S.act.live` is
   true the blade is in the cutting part of the swing, and `pose.props[0]` gives it every step.
 - `block: true`: the shield comes up and across in front of the face and chest (`S.block.x`).
@@ -535,9 +540,8 @@ when its health runs out, and gets up again after a few seconds.
 - The hyena's legs have two bones each (no separate paw), so the hind leg has a hock but no knee.
 - A pounce goes along the heading: turn to face the target first. Nothing is grabbed or held on
   landing; what the pounce hit is the game's decision.
-- Sword swings are three authored paths; there is no parry with the blade, no combination that
-  flows from one swing into the next, and nothing stops the blade at what it hits. A thrust still
-  drifts 0.6 m sideways on its way out.
+- Blows with a sword go where the shoulders face, not at a target: there is no parry with the blade, and nothing stops it
+  at what it hits. The numbers are for one hand and a sword like ours; two hands, a katana or an axe want their own.
 - Throwing: the arm's path is authored and the grenade's velocity is solved for the target; it is
   not taken from how fast the hand is moving.
 - The crate has one size and side handles. Other loads (a sack on the shoulder, a two-man lift)
@@ -656,6 +660,18 @@ What it goes by: the longest way through it is the barrel, the thin end the muzz
 stock's toe. The rear end is the butt plate, what stands highest over the grip the sight. How heavy it is follows from its size, as a guess. Whether something is a rifle or a shotgun cannot be seen from its
 outline: say so with `like`. [CLIo Rig](https://github.com/eryxgames/clio-rig)'s command `thing` does the same to a file, makes it light,
 and writes what it found into it.
+
+### Where its shots come out
+
+    t.bores                                               // [[along, up, to the right], ...] in metres; t.found: those found on the model
+    Thing.read(pos, idx, { bores: [[1, 0.06, 0]], salvo: 1 });      // set by hand, in shares of its length; salvo: how many go off with one shot
+    M.muzzles(ch, S.pose.props[0]);                       // where the last shot came out, in the world; with true: all of them
+
+The gun is looked at from the front, and its surface filled with water: what holds some is a hollow. Round hollows near the front end,
+of about one size, are its barrels. A gun whose muzzle is closed has one, at what stands out furthest. Several barrels take turns, or `salvo` of them
+go off together. The event `fire` has `bore`, the number of the barrel. A silencer with an ornament in front, or a scope as wide
+as the barrel and as far forward, can be taken for one: set it by hand then. Model Stage shows the gun from the front, and a tap puts a muzzle
+there or takes it away; "Save the weapon" writes them into the file.
 
 ## The motion filter
 

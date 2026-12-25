@@ -445,6 +445,37 @@ The hand's way is eased in and out, down to the belt, up to the gate under the g
 
 **Not yet.** The bolt, the lever, barrels that hinge; the magazine's change in its phases; a launcher's eye at its sight; the left-handed.
 
+## 18. The edge, the hips and the holes in front
+
+**How fast.** Among nine people fencing with the longsword the fastest point went at 14.1 m/s [69]. Our slash went at 37 and our chop at 49, with a shorter sword in one
+hand. Now they go at 13 to 14.5, the thrust at 5, and a blow takes 1.3 s from guard to guard, of which 0.45 are the cut; six kendo experts
+were seen to cut in 0.36 ± 0.08 s [70], with a lighter bamboo sword.
+
+**The edge.** Hand and blade are turned together in one plane about a point between his shoulders: the way of the edge is then the way of the blade by construction, and
+the wrist does not have to be corrected afterwards. Before, the hand went along a drawn curve and the blade pointed where it liked. What is left is up to 4
+degrees, from the turn of the trunk, which goes on under the arm. A thrust is not turned at all: the hand goes along a line, and so does the point.
+
+**From the ground up.** In a full swing with a bat the hips are at 714 degrees a second before the shoulders are at 937 [71]; in a boxer's straight punch the hip reaches 1.6
+m/s, the shoulder 3.1, the elbow 6.7 and the fist 7.8 [72]. Our slash had no hips at all, and 1480 degrees a second in the shoulders. Now the back heel rises, the hips turn at
+130 to 240 degrees a second, 0.08 to 0.13 s later the shoulders at 140 to 300, and the point is fastest last. A one-handed cut out of a guard is less than a swing for a home run, so we
+stayed well below the batters. The straight punch: hip 1.2, shoulder 2.3, fist 6.4 m/s. The foot in front comes down within 0.09 s of the blow. In a fencing lunge the hand
+starts 0.07 s before the foot in skilled people, 0.13 in beginners [73]; ours lands with the blade, as in the older teaching for the longer cuts.
+
+**How heavy.** The speed of a swing falls with about the 0.27th power of how hard the thing is to turn, its mass alone hardly matters [74]. The time a blow takes
+grows by the same power. That was found on rods and four students, so it is a rule of thumb.
+
+**One after another.** The next blow begins where hand and blade are, and at the speed the hips have. Where it began at rest, hips and shield jumped. Five in a row are worked
+with no more than 50 m/s² at the chest.
+
+**The shield** is in the way of a right arm that cuts across. It goes aside and down by so much as each blow needs, found by trying, and turns less than the shoulders do.
+
+**Muzzles.** A gun's model is looked at from the front, as a relief of 180 by 180 points, and water poured over it: what stays full is a hollow. The round ones near the front end, about as
+large as the best of them, are the barrels. On the five guns we had it found one, two or four, as many as one counts by eye. No study behind it, only a rule that worked. What it cannot know is
+whether four barrels fire in turn or together.
+
+**Not yet.** Blows at a target and what stops them; the parry; two hands on the hilt, and the katana's own way; an axe; the elbow of the punches, which swings out at 11 to 12 m/s where the
+boxers' reaches 6.7.
+
 ## Sources
 
 1. Fukuchi RK, Fukuchi CA, Duarte M (2017). A public dataset of running biomechanics and the effects of running
@@ -607,5 +638,17 @@ The hand's way is eased in and out, down to the belt, up to the gate under the g
 66. The Firing Line, a forum: [short shucking](https://orange.thefiringline.com/threads/short-shucking-is-it-the-guns-fault.384020) (one owner, two guns: a weak source)
 67. Baker C (2020). How to use a pump-action shotgun. Lucky Gunner. [web page](https://www.luckygunner.com/lounge/how-to-use-a-pump-action-shotgun/?noamp=mobile) (teaching)
 68. Baker C (2022). The shotgun violin reload. Lucky Gunner. [web page](https://www.luckygunner.com/lounge/the-shotgun-violin-reload/amp/) (teaching)
+69. Merkert H (2019). A biomechanical analysis of technique training and freefight in HEMA. MSc thesis, Bielefeld University. [record](https://pub.uni-bielefeld.de/record/2937422)
+    (not read in full: its record only)
+70. Okumura M, Kijima A, Kadota K, Yokoyama K, Suzuki H et al. (2012). A critical interpersonal distance switches between two coordination modes in kendo
+    matches. PLoS ONE. [10.1371/journal.pone.0051877](https://doi.org/10.1371/journal.pone.0051877) (found through PubMed)
+71. Welch CM, Banks SA, Cook FF, Draovitch P (1995). Hitting a baseball: a biomechanical description. Journal of Orthopaedic and Sports Physical Therapy.
+    [10.2519/jospt.1995.22.5.193](https://doi.org/10.2519/jospt.1995.22.5.193) (found through PubMed; not read in full)
+72. Cheraghi M, Agha-Alinejad H, Arshi AR, Shirzad E (2014). Kinematics of straight right punch in boxing. Annals of Applied Sport Science.
+    [10.18869/acadpub.aassjournal.2.2.39](https://doi.org/10.18869/acadpub.aassjournal.2.2.39) (read as an automatic account of its full text)
+73. Chen TL-W, Wong DW-C, Wang Y, Ren S, Yan F, Zhang M (2017). Biomechanics of fencing sport: a scoping review. PLoS ONE.
+    [10.1371/journal.pone.0171578](https://doi.org/10.1371/journal.pone.0171578) (found through PubMed; not read in full)
+74. Cross R, Bower R (2006). Effects of swing-weight on swing speed and racket power. Journal of Sports Sciences.
+    [10.1080/02640410500127876](https://doi.org/10.1080/02640410500127876) (not read in full)
 
 Tools and models named: [Meshy's rigging page](https://docs.meshy.ai/), [UniRig](https://github.com/VAST-AI-Research/UniRig).

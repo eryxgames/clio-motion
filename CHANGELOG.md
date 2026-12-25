@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.43.0
+
+The edge goes first, the whole body strikes, and every barrel flashes by itself.
+
+- **Blows with a blade are made anew**: hand and blade turn together in one plane, so the edge always leads (within 4 degrees; before, it went across its
+  way) and a thrust goes along a straight line. The point of the sword goes at 13 to 14.5 m/s where it was 37 to 50. A blow lands 0.55 to 0.7 s after it is asked for,
+  not 0.23 to 0.28: a game that counted on that has to change, or give `pace: 2`.
+- **They begin at the ground**: the back heel comes up, the hips turn, then the shoulders, then the arm, then the blade, and the front foot comes down as the
+  point is at its fastest. He steps back again, or goes on from there (`go`). Whoever has struck keeps a stance for a while.
+- **A fourth blow**, `backhand`, from the other side. **One after another**: the next can begin as soon as a cut is done, and what is moving is carried over.
+- **A sword is as quick as it is easy to turn**: a longer or heavier one of your own takes longer for the same way.
+- The shield makes room for the arm and comes back. The eyes stay on whom he fights.
+- **Punches** begin at the hips, too, and the heel comes up.
+- **Muzzles**: where the shots of a gun come out is found on a model by the hollows at its front, as many as there are, or set by hand
+  (`bores`). Several take turns, or go off together (`salvo`). `M.muzzles` gives their places, the event `fire` says which one it was (`bore`), and flash and
+  smoke come out of that one.
+- **Model Stage**: buttons for the four blows, the shield, and going on forward; the gun seen from the front, with its muzzles marked: tap to add one or take
+  it away, "One after another" or "All at once"; "Save the weapon" puts all that is set into the .glb. A fast blade leaves a trace. Films "Three cuts" and "A cut, slow".
+- **Gait Bench**: pressed again, the sword comes back from the other side. The foot of the page no longer lies over the readings on a low screen.
+- Sound: a blade is heard as it cuts the air (`swish`).
+- New clip `backhand`; `attack`, `chop` and `thrust` last as long as the blows do now. C: `cm_body_blows`, `cm_body_thing_bores`, `cm_body_muzzles`, 102 numbers for the
+  inputs (`CM_NIN6`). C# and Unity `Blows`, `Barrels`, `Muzzles`; Godot `blows`, `barrels`, `muzzles`; Python `blows`, `thing(..., bores=, salvo=)`, `muzzles`.
+- 188 recorded runs, three of them new. Recorded again: the six in which somebody strikes or punches; the other 179 are as they were.
+
 ## 0.42.0
 
 The butt stands in the shoulder, the eye behind the sights, and the pump is a pump.
