@@ -37,7 +37,7 @@ No dependencies beyond Node.js.
 Options: `--frames N` frames per looping clip (default 8), `--frame WxH` sprite frame size
 (default 64x64), `--clio-size N` height in pixels of the CLIo sprite (default 28),
 `--clio-view front|side` (default front, which is how CLIo's first-person levels show monsters),
-`--kit rifle|pistol|pistols|sword` (soldier only; files for a kit other than the rifle are named `soldier_<kit>`).
+`--kit rifle|pistol|pistols|sword|longsword|katana` (soldier only; files for a kit other than the rifle are named `soldier_<kit>`).
 The clip list must include `idle`: it is the rest pose.
 
 ## Output, per character
@@ -82,7 +82,8 @@ facing forwards), `run` (trot for the quadruped), `sneak`, `jump`, `attack`, `hi
   `hover` as well.
 - With sword and shield (`node tools/gaitbake.js soldier --kit sword`, sample `soldier_sword`), `attack`
   is a slash, `chop`, `backhand` and `thrust` are the other blows, `block` brings the shield up, and
-  there is no `reload`.
+  there is no `reload`. A longsword and a katana have `rise`, a blow from below, instead of `block`. All three have `draw` and
+  `sheathe`, and the katana `drawcut`.
 - `guard` is the fighting stance (a loop). `jab`, `cross` and `hook` start and end in it and are
   recorded at 24 frames a second, since they are over in half a second.
 
@@ -227,6 +228,10 @@ ragdoll, a few percent) or a one-picture foot is bending at the toes (up to 8 de
   the grips; a slash sweeps 1.7 m across and a chop 0.2 m; a thrust stays within 2 cm of a straight line. The hips are at their fastest
   before the shoulders, these before the point; the front foot comes down within 0.09 s of the blow. Arm and blade pass
   the shield without touching. Striking at a walk works.
+- Two hands: the blows of a longsword land after 0.58 to 0.73 s, its point goes at 12.5 to 14 m/s and the blade turns at up to 650 degrees a second; a katana's land after 0.43 to 0.59 s, at 15 to 17 m/s
+  and 940 degrees a second at most. The edge is within half a degree of its way; out of the scabbard it turns into it first, and is there when the cut lands. No hand is ever more than 6 mm off the hilt, in all guards, standing to running, at 30 and 120 steps a second, on a thick body
+  as well. While a point is in the scabbard, blade and scabbard are in one line. In eight minutes of fights, two with sword and shield ward off 74 in 100 blows,
+  with longswords 51, with katanas 46.
 - Any direction: on five characters, at six directions, the body goes exactly the way asked, no
   planted foot slides, and the hips stay within 7% of standing height. Going from 3 m/s forwards
   to backwards takes 0.56 s to stop. On hills that vary both ways, feet of the soldier, the
@@ -285,23 +290,32 @@ the face and how far above the feet it is. `M.grabLedge(S, ch, env, [e.x, e.y, e
 that are stepped, down as well as up; at a run two at a time, which going down is a row of short drops.
 
 Sword and shield (`kit: 'sword'`): the sword is held low at the right side with its point up, the
-shield upright on the left forearm; put away, the sword hangs at the left hip and the shield is
-slung on the back.
+shield upright on the left forearm; put away, the sword is in its scabbard at the left hip and the shield
+slung on the back. With `kit: 'longsword'` or `'katana'` both hands are on the hilt.
 
-- `swing: {kind: 'slash' | 'backhand' | 'chop' | 'thrust', target: [x, y, z], pace: 1, go: false}`: one blow. It begins at the ground: the back
+- `swing: {kind: 'slash' | 'backhand' | 'chop' | 'thrust' | 'rise' | 'draw', target: [x, y, z], pace: 1, go: false}`: one blow. It begins at the ground: the back
   heel, the hips, the shoulders, the arm, the blade, and the front foot lands with it. `pace` 1 is as fast as people are (2: twice that),
   `go: true` lets him go on from where the step took him, instead of back. The next blow may be asked for as soon as the cut is
   done (`S.act.open`) and grows out of what is moving then. `target` is what it should go through: he turns the blow that way and steps as far as it takes (by
   up to half a metre; best from 1.35 to 1.8 m away), and `track` moves it until the cut begins. Without one it goes straight ahead. A sword of your own that is harder to turn is slower. `M.SWINGS` has the
-  four as numbers: times, the plane of the cut, how far hips and shoulders turn, how long the step is. The `strike` event gives the
+  four of the sword as numbers, `M.BLADES[kit].cuts` those of each: times, the plane of the cut, how far hips and shoulders turn, how long the step is. The `strike` event gives the
   blade as it lands (`hilt`, `point`, and the way the point is travelling); while `S.act.live` is
   true the blade is in the cutting part of the swing, and `pose.props[0]` gives it every step.
+- `rise` goes up from below, for two hands. `draw` is a katana's cut out of the scabbard: ask for it together with `armed: true`, when the sword is put away (`S.draw.q` 0). It lands after about a second. A kind that a
+  sword does not have is a slash.
+- `stance: 'middle' | 'high' | 'beside' | 'low'`: how a sword is held with both hands between blows: the point at the other one's face, above the head (a longsword at the shoulder), beside the head, or low. The feet
+  change with it. Left out, it is the middle; it sinks when he has stood for two seconds, and goes up beside his head when he runs.
+- `armed` draws a blade and puts it away. `S.draw.q` tells how far: 0 at home, from 0.24 on it slides, from 0.70 on its point is free, 1 in the hand, or in both; only then can he strike. The event `scabbard` has `way`: 0 it begins to slide
+  out, 1 the point is free, 2 the point goes in, 3 it is home. `pose.sheath` is what it is drawn from: `{o, dir, up, end, held}`, its mouth, the way it goes, the side the blade's back is on, its end, and how much the
+  left hand has it.
+- `M.reachOf(ch, kit)`: how far from him a slash lands, without the step: 1.19 m with a sword in one hand, 1.17 with a longsword, 0.99 with a katana.
 - `block: true`: the shield comes up and across in front of the face and chest (`S.block.x`).
 - `near`: what the blade can meet: rounded rods `{a, b, r, what, who, give}` in the world. `M.shapes(ch, pose, who)` gives somebody else as such rods. A post is one of your
   own: `{a: [2, 0, 0], b: [2, 1.8, 0], r: 0.05, what: 'post'}`. `give` says how much it gives way: 0, as steel and shields have it, throws the blade back, 0.15 is a body, 1 lets it through and
   only tells. The event `met` has `kind`, `what`, `who`, `at`, `dir`, `speed` (m/s), `push` (N s: 9 to 22 with this sword) and `give`. `strike` is not sent for a blow that was stopped before it landed.
 - `parry: M.coming(other)`: wards off the blow that is on its way (`{at, dir, blade, t}`: where it will land, which way the blade goes there and points, in how many
-  seconds; null when there is none). Keep the last one for as long as he should ward, and leave `parry` out for him to stop. `by: 'shield'` or `'sword'` overrides his choice.
+  seconds; null when there is none). Keep the last one for as long as he should ward, and leave `parry` out for him to stop. `by: 'shield'` or `'sword'` overrides his choice. With both hands on the hilt it is
+  always the blade.
 - `hit: {impulse, on: 'shield' | 'sword'}`: the other side of `met`: shield or sword is knocked aside, and he gets a part of it.
 
 Two who fight, in short (`js/fence.js` has all of it, with a mind for each):
@@ -556,7 +570,7 @@ when its health runs out, and gets up again after a few seconds.
 - The hyena's legs have two bones each (no separate paw), so the hind leg has a hock but no knee.
 - A pounce goes along the heading: turn to face the target first. Nothing is grabbed or held on
   landing; what the pounce hit is the game's decision.
-- Blows with a sword: the numbers are for one hand and a sword like ours; two hands, a katana or an axe want their own. In the moment after a parry blades do not
+- Blows with a sword: the numbers are for these three; a rapier, a sabre or an axe want their own. A longsword's hands do not cross or change places, and it cuts with one edge at a time. In the moment after a parry blades do not
   slide or bind, and nobody is disarmed. Only the blade of whoever strikes is stopped: his arm can still touch the other one's shield when they stand very close.
 - Throwing: the arm's path is authored and the grenade's velocity is solved for the target; it is
   not taken from how fast the hand is moving.

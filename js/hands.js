@@ -76,12 +76,15 @@
     (pose.props || []).forEach(function (w) {
       if (w.kind === 'case') near(w.grip, 0.05, 'hook', fw);
       else if (w.kind === 'trolley') near(w.grip, 0.05, 'hook', inward);
-      else if (w.kind === 'sword') near(w.grip, 0.05, 'grip', w.dir);
+      else if (w.kind === 'sword') near(w.grip, 0.05, 'grip', w.dir, 0);
+      else if (w.kind === 'longsword' || w.kind === 'katana') { near(w.grip, 0.05, 'grip', w.dir, 0); near(w.fore, 0.04, 'grip', w.dir, 1); }
       else if (w.kind === 'shield') near(w.grip, 0.05, 'grip', w.up);
       else if (w.kind === 'pistol' && w.fore) { near(w.grip, 0.04, 'trigger', w.up, 0); near(w.fore, 0.04, 'support', w.up, 1); }
       else if (w.kind === 'chaingun') { near(w.grip, 0.04, 'trigger', w.up, 0); near(w.fore, 0.04, 'grip', [-w.dir[0], -w.dir[1], -w.dir[2]], 1); }      // the bar over its barrels, from above
       else if (LONG[w.kind]) { near(w.grip, 0.04, 'trigger', w.up); near(w.fore && along(w, pose.arms[1].hand), 0.04, w.kind === 'shotgun' ? 'pump' : 'cradle', outward); if (w.load > 0) near(w.magB, 0.05, 'pinch', w.up, 1); }
     });
+    // the other hand at a scabbard, just behind its mouth, the thumb up to the guard
+    var h = pose.sheath; if (h && h.held > 0) near([0, 1, 2].map(function (k) { return h.o[k] + 0.03 * h.dir[k]; }), 0.05, 'grip', [-h.dir[0], -h.dir[1], -h.dir[2]], 1);
     var c = pose.carry;
     if (c && c.held !== false && c.size) [0, 1].forEach(function (k) {
       var r = pose.arms[k].hand, q = [r[0] - c.c[0], r[1] - c.c[1], r[2] - c.c[2]], d = function (a) { return Math.abs(q[0] * a[0] + q[1] * a[1] + q[2] * a[2]); };

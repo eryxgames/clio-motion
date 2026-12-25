@@ -5,19 +5,20 @@
    hand that closes on 'grip' closes on a grip. Plain shapes of nobody's make.
 
      var Props = ClioProps(ClioMotion)
-     Props.mesh(kind)        -> { main: mesh, mag: mesh or null, fore: mesh or null (a fore-end that is worked) }     mesh: { p, n, c (xyz, normals, rgb 0..1 linear), i, faces }
+     Props.mesh(kind)        -> { main: mesh, mag: mesh or null, fore: mesh or null (a fore-end that is worked), sheath: mesh or null (what a blade is drawn from) }     mesh: { p, n, c (xyz, normals, rgb 0..1 linear), i, faces }
      Props.scene(kind)       -> mesh of a thing that lies about (Props.LIES: log, kerb, crate, stone; with its size as env.things wants it)
                                 or of a slippery place (Props.WET: ice, puddle; with its radius and its friction)
-     Props.places(pose.props) -> [{ kind, part: 'main', 'mag' or 'fore', m: 4 x 4, column by column }]        where each stands now
+     Props.places(pose.props, pose.sheath) -> [{ kind, part: 'main', 'mag', 'fore' or 'sheath', m: 4 x 4, column by column }]        where each stands now
    In a prop's own space x runs along it, y up from it, z to its right; metres. */
 (function (root, make) { if (typeof module === 'object' && module.exports) module.exports = make(); else root.ClioProps = make(); })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
   function lin(h) { return [16, 8, 0].map(function (s) { return Math.pow((h >> s & 255) / 255, 2.2); }); }
-  var STEEL = lin(0x5b6168), DARK = lin(0x26292c), BLACK = lin(0x17191b), POLY = lin(0x35393a), OLIVE = lin(0x4d5640), SAND = lin(0x8d8266), WOOD = lin(0x6a4427), BRASS = lin(0xb08a45), BLADE = lin(0xc3c9cf), LEATHER = lin(0x4a2f20), TAN = lin(0x7c5433), RED = lin(0xb5402a), WHITE = lin(0xd9d6cc), CASE = lin(0x3b5058), GLASS = lin(0x3f8fa8);
+  var STEEL = lin(0x5b6168), DARK = lin(0x26292c), BLACK = lin(0x17191b), POLY = lin(0x35393a), OLIVE = lin(0x4d5640), SAND = lin(0x8d8266), WOOD = lin(0x6a4427), BRASS = lin(0xb08a45), BLADE = lin(0xc3c9cf), LEATHER = lin(0x4a2f20), TAN = lin(0x7c5433), RED = lin(0xb5402a), WHITE = lin(0xd9d6cc), CASE = lin(0x3b5058), GLASS = lin(0x3f8fa8), EDGE = lin(0xe6ebef), LACQUER = lin(0x1c1a22), CORD = lin(0x2b3a55), RAY = lin(0xcfc8b4);
 
   function shape() { return { p: [], n: [], c: [], i: [] }; }
   // a flat face, its corners in order seen from outside; every face has corners of its own, so that edges stay sharp
   function face(s, q, col) {
+    q = q.filter(function (x, i) { var y = q[(i + 1) % q.length]; return Math.abs(x[0] - y[0]) + Math.abs(x[1] - y[1]) + Math.abs(x[2] - y[2]) > 1e-9; }); if (q.length < 3) return;
     var a = q[0], b = q[1], c = q[2], u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]], n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], l = Math.sqrt(n[0] * n[0] + n[1] * n[1] + n[2] * n[2]) || 1, at = s.p.length / 3, k;
     q.forEach(function (x) { s.p.push(x[0], x[1], x[2]); s.n.push(n[0] / l, n[1] / l, n[2] / l); s.c.push(col[0], col[1], col[2]); }); for (k = 1; k + 1 < q.length; k++) s.i.push(at, at + k, at + k + 1);
   }
@@ -64,6 +65,22 @@
       [[1, 1], [1, -1], [-1, 1], [-1, -1]].forEach(function (g) { var f = [q(a, 0, t * g[1]), q(b, 0, t * 0.8 * g[1]), q(b, c * g[0], 0), q(a, w * g[0], 0)], p = [q(b, 0, t * 0.8 * g[1]), q(e, 0, 0), q(b, c * g[0], 0)]; face(s, g[0] * g[1] > 0 ? f : f.slice().reverse(), BLADE); face(s, g[0] * g[1] > 0 ? p : p.slice().reverse(), BLADE); });
       box(s, [0.125, -0.098, -0.010], [0.147, 0.098, 0.010], 0.005, BRASS, function (p) { return [p[0] + 1.4 * p[1] * p[1], p[1], p[2]]; }); round(s, [0.0, 0, 0], [0.128, 0, 0], [[0, 0.0125], [0.5, 0.0155], [1, 0.0135]], LEATHER, 12); for (var k = 0; k < 7; k++) round(s, [0.012 + 0.0165 * k, 0, 0], [0.016 + 0.0165 * k, 0, 0], [[0, 0.0162], [1, 0.0162]], BLACK, 12); ball(s, [-0.012, 0, 0], 0.021, BRASS);
     },
+    longsword: function (s, D) {
+      var a = 0.252, b = 1.095, w = 0.0255, c = 0.0175, t = 0.0048, e = D.len; blade2(s, a, b, e, w, c, t); [1, -1].forEach(function (g) { box(s, [a, -0.0045, g > 0 ? 0.0036 : -0.0050], [0.62, 0.0045, g > 0 ? 0.0050 : -0.0036], 0.0006, STEEL); });      // (the groove along its middle)
+      box(s, [0.234, -0.112, -0.0085], [0.252, 0.112, 0.0085], 0.004, STEEL, function (p) { return [p[0], p[1], p[2] * (1 + 1.6 * Math.abs(p[1]))]; }); round(s, [0.028, 0, 0], [0.236, 0, 0], [[0, 0.0120], [0.45, 0.0155], [0.55, 0.0165], [1, 0.0140]], LEATHER, 12); round(s, [0.128, 0, 0], [0.136, 0, 0], [[0, 0.0176], [1, 0.0176]], DARK, 12);
+      for (var k = 0; k < 9; k++) round(s, [0.036 + 0.0105 * k, 0, 0], [0.0385 + 0.0105 * k, 0, 0], [[0, 0.0163], [1, 0.0163]], BLACK, 12); round(s, [0.006, 0, -0.014], [0.006, 0, 0.014], [[0, 0.018], [0.25, 0.026], [0.75, 0.026], [1, 0.018]], STEEL, 20); round(s, [0.006, 0, -0.016], [0.006, 0, 0.016], [[0, 0.011], [1, 0.011]], BRASS, 16);
+    },
+    katana: function (s, D) {
+      // one edge, below; the blade is bent, and the hilt goes on in the same line
+      var N = 18, k, L = D.len - D.body, side, A, B, at = function (i) { var x = L * i / N, r = clamp((x - 0.93 * L) / (0.07 * L)), y = bent(x), top = y + 0.0150 - 0.0030 * x / L, low = y - 0.0165 + 0.0045 * x / L; return { x: D.body + x, top: top, rid: top - 0.0095, low: low + (top - low) * r * r, t: 0.0036 * (1 - 0.35 * x / L), b: 0.0026 * (1 - 0.35 * x / L), ham: low + (top - low) * r * r + (0.0085 + 0.0016 * Math.sin(2.1 * i)) * (1 - r) }; };
+      for (k = 0; k < N; k++) for (side = 1; side >= -1; side -= 2) {
+        A = at(k); B = at(k + 1); if (k === N - 1) { B.rid = Math.min(B.rid, B.top); B.ham = B.low = B.top; B.rid = B.top; B.t = B.b = 0; } var quad = function (p, q, u, v, col) { var f = [p, q, u, v]; face(s, side > 0 ? f : f.reverse(), col); }, m = function (P) { return P.t * (P.ham - P.low) / Math.max(P.rid - P.low, 1e-5); };
+        quad([A.x, A.rid, side * A.t], [B.x, B.rid, side * B.t], [B.x, B.top, side * B.b], [A.x, A.top, side * A.b], BLADE); quad([A.x, A.ham, side * m(A)], [B.x, B.ham, side * m(B)], [B.x, B.rid, side * B.t], [A.x, A.rid, side * A.t], BLADE); quad([A.x, A.low, 0], [B.x, B.low, 0], [B.x, B.ham, side * m(B)], [A.x, A.ham, side * m(A)], EDGE);
+        if (side > 0) face(s, [[A.x, A.top, A.b], [B.x, B.top, B.b], [B.x, B.top, -B.b], [A.x, A.top, -A.b]], STEEL);
+      }
+      box(s, [0.296, -0.0175, -0.0048], [0.322, 0.0165, 0.0048], 0.0012, BRASS); round(s, [0.289, 0, 0], [0.2955, 0, 0], [[0, 0.036], [0.2, 0.0385], [0.8, 0.0385], [1, 0.036]], DARK, 26);
+      var h = function (x) { return SLOPE * (x - 0.29); }, oval = function (p) { return [p[0], h(p[0]) + p[1], p[2]]; }; box(s, [0.012, -0.0165, -0.0115], [0.280, 0.0165, 0.0115], 0.0060, RAY, oval); for (k = 0; k < 13; k++) { var x0 = 0.016 + 0.0200 * k; [[-1, 1], [1, -1]].forEach(function (g) { box(s, [x0, -0.0178, -0.0126], [x0 + 0.0078, 0.0178, 0.0126], 0.0050, CORD, function (p) { return oval([p[0] + g[0] * 0.32 * p[1] * (p[2] > 0 ? 1 : -1) + 0.0, p[1], p[2]]); }); }); } box(s, [0.278, -0.0190, -0.0135], [0.290, 0.0190, 0.0135], 0.0055, DARK, oval); box(s, [0.000, -0.0185, -0.0130], [0.018, 0.0185, 0.0130], 0.0060, DARK, oval); box(s, [0.150, -0.0070, 0.0122], [0.182, 0.0010, 0.0146], 0.0010, BRASS, oval);
+    },
     shield: function (s, D) {
       // a board bent about its long axis; it faces the way 'up' points away from
       var W = 0.23, H = D.len, U = 6, V = 10, t = 0.010, u, v, bend = function (z) { return -0.062 + 0.062 * (z / W) * (z / W); };
@@ -101,6 +118,21 @@
       grip(s, [0.10, -0.040], [0.078, -0.170], 0.040, 0.030, POLY); guard(s, 0.115, 0.175, -0.076, -0.044, DARK); grip(s, [0.40, -0.030], [0.40, -0.140], 0.034, 0.030, POLY); round(s, [0.01, -0.01, 0], [-0.09, -0.10, 0], [[0, 0.017], [1, 0.017]], BLACK, 10);
     }
   };
+  // a straight blade with two edges, above and below: from a on, its point begins at b and ends at e; w, c: half as wide there; t: half as thick
+  function blade2(s, a, b, e, w, c, t) { [[1, 1], [1, -1], [-1, 1], [-1, -1]].forEach(function (g) { var f = [[a, 0, t * g[1]], [b, 0, t * 0.7 * g[1]], [b, c * g[0], 0], [a, w * g[0], 0]], p = [[b, 0, t * 0.7 * g[1]], [e, 0, 0], [b, c * g[0], 0]]; face(s, g[0] * g[1] > 0 ? f : f.reverse(), BLADE); face(s, g[0] * g[1] > 0 ? p : p.reverse(), BLADE); }); }
+  // how a katana is bent: its middle line, x behind the guard. 17 mm deep, and its point a little above the line of the hilt
+  var SLOPE = -0.062; function bent(x) { return SLOPE * x + 0.124 * x * x; }
+  // what a blade is drawn from: x from its mouth down it, the blade's back above
+  var SHEATH = {
+    sword: function (s, L) { flat(s, L, 0.031, 0.010, TAN, BRASS); }, longsword: function (s, L) { flat(s, L, 0.033, 0.011, LEATHER, STEEL); },
+    katana: function (s, L) {
+      var N = 14, k, col = LACQUER, f = function (p) { return [p[0], p[1] + bent(clamp(p[0], 0, L)), p[2]]; }; for (k = 0; k < N; k++) box(s, [L * k / N - (k ? 0.004 : 0), -0.0195 + 0.003 * k / N, -0.0125], [L * (k + 1) / N + (k < N - 1 ? 0.004 : 0), 0.0190 - 0.003 * k / N, 0.0125], 0.0085, col, f);
+      box(s, [-0.004, -0.0215, -0.0145], [0.014, 0.0210, 0.0145], 0.0070, DARK, f); box(s, [L - 0.020, -0.0190, -0.0135], [L + 0.006, 0.0180, 0.0135], 0.0080, DARK, f); box(s, [0.105, -0.0060, 0.0120], [0.130, 0.0080, 0.0200], 0.0030, DARK, f); for (k = 0; k < 4; k++) box(s, [0.110 + 0.010 * k, -0.0225, -0.0155], [0.117 + 0.010 * k, 0.0220, 0.0155], 0.0085, CORD, f);
+    }
+  };
+  function flat(s, L, w, t, col, metal) {
+    var f = function (p) { var u = clamp(p[0] / L); return [p[0], p[1] * (1 - 0.38 * u * u), p[2] * (1 - 0.25 * u)]; }; box(s, [0, -w, -t], [L, w, t], 0.0075, col, f); box(s, [-0.004, -w - 0.002, -t - 0.002], [0.045, w + 0.002, t + 0.002], 0.0080, metal, f); box(s, [L - 0.075, -w - 0.002, -t - 0.002], [L + 0.010, w + 0.002, t + 0.002], 0.0080, metal, f); [0.09, 0.17].forEach(function (x) { box(s, [x, -w - 0.003, -t - 0.003], [x + 0.022, w + 0.003, t + 0.003], 0.0080, BLACK, f); });
+  }
   // what goes in and out: along x from where it is let in, so long
   var MAG = {
     rifle: function (s, L) { box(s, [-0.012, -0.019, -0.0125], [L + 0.012, 0.019, 0.0125], 0.004, DARK, function (q) { return [q[0], q[1] - 2.2 * q[0] * q[0], q[2]]; }); [0.03, 0.055, 0.08].forEach(function (x) { box(s, [x, -0.020 - 2.2 * x * x, -0.0135], [x + 0.006, 0.014 - 2.2 * x * x, 0.0135], 0.001, BLACK); }); },
@@ -129,11 +161,12 @@
     function done(s) { return { p: new Float32Array(s.p), n: new Float32Array(s.n), c: new Float32Array(s.c), i: new Uint16Array(s.i), faces: s.i.length / 3 }; }
     function mesh(kind) {
       if (made[kind]) return made[kind]; var D = M.PROPS[kind], s = shape(), g = null, mv = shape(); if (!D || !MAKE[kind]) return null; MAKE[kind](s, D, mv); if (UP[kind]) for (var k = 1; k < s.p.length; k += 3) s.p[k] += UP[kind];
-      if (MAG[kind]) { g = shape(); MAG[kind](g, Math.sqrt(Math.pow(D.magB[0] - D.magA[0], 2) + Math.pow(D.magB[1] - D.magA[1], 2))); } return made[kind] = { main: done(s), mag: g && done(g), fore: mv.i.length ? done(mv) : null };
+      if (MAG[kind]) { g = shape(); MAG[kind](g, Math.sqrt(Math.pow(D.magB[0] - D.magA[0], 2) + Math.pow(D.magB[1] - D.magA[1], 2))); } var sh = null; if (SHEATH[kind]) { sh = shape(); SHEATH[kind](sh, D.len - D.body + 0.03); }
+      return made[kind] = { main: done(s), mag: g && done(g), fore: mv.i.length ? done(mv) : null, sheath: sh && done(sh) };
     }
     function at(o, x, y) { var l = Math.sqrt(x[0] * x[0] + x[1] * x[1] + x[2] * x[2]) || 1, z; x = [x[0] / l, x[1] / l, x[2] / l]; l = x[0] * y[0] + x[1] * y[1] + x[2] * y[2]; y = [y[0] - x[0] * l, y[1] - x[1] * l, y[2] - x[2] * l]; l = Math.sqrt(y[0] * y[0] + y[1] * y[1] + y[2] * y[2]) || 1; y = [y[0] / l, y[1] / l, y[2] / l]; z = [x[1] * y[2] - x[2] * y[1], x[2] * y[0] - x[0] * y[2], x[0] * y[1] - x[1] * y[0]]; return [x[0], x[1], x[2], 0, y[0], y[1], y[2], 0, z[0], z[1], z[2], 0, o[0], o[1], o[2], 1]; }
-    function places(props) {
-      var out = []; (props || []).forEach(function (w) {
+    function places(props, sheath) {
+      var out = []; if (sheath && mesh(sheath.kind) && mesh(sheath.kind).sheath) out.push({ kind: sheath.kind, part: 'sheath', m: at(sheath.o, sheath.dir, sheath.up) }); (props || []).forEach(function (w) {
         var q = mesh(w.kind); if (!q) return; out.push({ kind: w.kind, part: 'main', m: at(w.o, w.dir, w.up) });
         if (q.fore) out.push({ kind: w.kind, part: 'fore', m: at([0, 1, 2].map(function (k) { return w.o[k] - w.dir[k] * (w.work || 0); }), w.dir, w.up) });
         if (q.mag && w.magA && w.magB) { var d = [0, 1, 2].map(function (k) { return w.magB[k] - w.magA[k]; }); if (d[0] * d[0] + d[1] * d[1] + d[2] * d[2] > 1e-6 && (w.kind !== 'shotgun' || w.load > 0)) out.push({ kind: w.kind, part: 'mag', m: at(w.magA, d, Math.abs(d[0] * w.dir[0] + d[1] * w.dir[1] + d[2] * w.dir[2]) > 0.9 * Math.sqrt(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]) ? w.up : w.dir) }); }

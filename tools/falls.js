@@ -26,16 +26,16 @@ const M = require('../js/core.js'), R = require('../js/rig.js'), B = require('..
 const dir = path.join(__dirname, '..', 'spec'), out = path.join(dir, 'falls'), golden = require('./golden.js');
 const { ground, fmt17, fmt, inputLine3 } = golden, STYLE0 = { bounce: 1, stride: 1, arm: 1, lean: 1, step: 1, snap: 0.3, still: 0, life: 0 };
 const WAYS = ['', 'sit', 'knees'], KINDS = ['', 'bat', 'dragon', 'feathers'], AT = ['chest', 'head', 'hips', 'knees'], MODES = ['ground', 'fall', 'rise', 'soar'], EVENTS = ['knock', 'die', 'thud', 'rise', 'set', 'up', 'fetched', 'trip', 'slip', 'jump', 'beat', 'alight', 'fold', 'unfold', 'take'];
-const PARTN = { hip: 0, back: 1, shoulder: 2, head: 3, elbow: 4, hand: 5, knee: 6, foot: 7, gun: 8 }, PROPN = { rifle: 0, pistol: 1, sword: 2, shield: 3, 'case': 4, trolley: 5, chaingun: 6, sidegun: 7, shotgun: 8, launcher: 9, flamer: 10 };
+const PARTN = { hip: 0, back: 1, shoulder: 2, head: 3, elbow: 4, hand: 5, knee: 6, foot: 7, gun: 8 }, PROPN = { rifle: 0, pistol: 1, sword: 2, shield: 3, 'case': 4, trolley: 5, chaingun: 6, sidegun: 7, shotgun: 8, launcher: 9, flamer: 10, longsword: 11, katana: 12 };
 
 /* px pz h x y v t mode, root chest head u f side gaze; 1 hside hu cu if the pose has them (0 if not); rising; each arm:
    shoulder elbow hand, how much it is pressed on the ground; each leg: hip knee ankle ball heel toe planted; how many props, each:
-   kind o muzzle grip up stow; how many wings, each: its joints (arm, fingers) and two sums over its corners and their normals; the events so far, one number for each kind, and the
+   kind o muzzle grip up stow; 1 and the scabbard's mouth, way, up and end if he has one (0 if not); how many wings, each: its joints (arm, fingers) and two sums over its corners and their normals; the events so far, one number for each kind, and the
    sum of all they carried */
 function line(S, two, tally, sum) {
   const p = S.pose, v = [S.px, S.pz, S.h, S.x, S.y, S.v, S.t, MODES.indexOf(S.mode)].concat(p.root, p.chest, p.head, p.u, p.f, p.side, p.gaze); if (p.hu) v.push(1, ...p.hside, ...p.hu, ...p.cu); else v.push(0); v.push(p.rising || 0);
   p.arms.forEach((a) => v.push(...a.shoulder, ...a.elbow, ...a.hand, a.press ? a.press.on : 0)); p.legs.forEach((l) => v.push(...l.hip, ...l.knee, ...l.ankle, ...l.ball, ...l.heel, ...l.toe, l.planted ? 1 : 0));
-  v.push(p.props.length); p.props.forEach((w) => v.push(PROPN[w.kind], ...w.o, ...w.muzzle, ...w.grip, ...w.up, w.stow));
+  v.push(p.props.length); p.props.forEach((w) => v.push(PROPN[w.kind], ...w.o, ...w.muzzle, ...w.grip, ...w.up, w.stow)); if (p.sheath) v.push(1, ...p.sheath.o, ...p.sheath.dir, ...p.sheath.up, ...p.sheath.end); else v.push(0);
   v.push(two ? 2 : 0); (two || []).forEach((w) => { w.joints.arm.forEach((q) => v.push(...q)); w.joints.fingers.forEach((f) => f.forEach((q) => v.push(...q))); let a = 0, b = 0; for (let i = 0; i < w.p.length; i++) { a += w.p[i] * ((i % 13) + 1); b += w.n[i] * ((i % 11) + 1); } v.push(a / w.p.length, b / w.p.length); });
   return v.concat(tally, [sum]);
 }

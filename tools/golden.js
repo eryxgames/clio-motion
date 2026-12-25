@@ -65,7 +65,7 @@ const fs = require('fs'), path = require('path');
 const M = require('../js/core.js'), R = require('../js/rig.js'), B = require('../js/bake.js')(M, R);
 const dir = path.join(__dirname, '..', 'spec'), out = path.join(dir, 'golden');
 const STYLE0 = { bounce: 1, stride: 1, arm: 1, lean: 1, step: 1, snap: 0.3, still: 0, life: 0, weight: 0, ease: 0 };
-const MANNERN = { man: 1, woman: 2, 'trained man': 3, 'trained woman': 4 }, PROPN = ['rifle', 'pistol', 'sword', 'shield', 'case', 'trolley', 'chaingun', 'sidegun', 'shotgun', 'launcher', 'flamer'];
+const MANNERN = { man: 1, woman: 2, 'trained man': 3, 'trained woman': 4 }, PROPN = ['rifle', 'pistol', 'sword', 'shield', 'case', 'trolley', 'chaingun', 'sidegun', 'shotgun', 'launcher', 'flamer', 'longsword', 'katana'];
 require('../js/ease.js')(M);
 
 function ground(g) {
@@ -96,9 +96,9 @@ function inputLine(inp) {
     h ? 1 : 0, h ? h[0] : 0, h ? h[1] : 0, h ? h[2] || 0 : 0, m ? 1 : 0, m ? m[0] || 0 : 0, m ? m[1] || 0 : 0, pc ? 1 : 0, t ? 1 : 0, t ? t[0] : 0, t ? t[1] : 0, t ? t[2] || 0 : 0].map(fmt17).join(' ');
 }
 /* Everything a whole biped or mech reads: the 19 numbers of inputLine, then
-   aim (0 none, 2 or 3 numbers given) ax ay az, fire, armed, kit (0 unsaid, 1 rifle, 2 pistols, 3 sword, 4 hands, 5 case, 6 trolley, 7 chaingun, 8 chainguns, 9 shotgun, 10 rpg, 11 flamer, 12 pistol), reload,
+   aim (0 none, 2 or 3 numbers given) ax ay az, fire, armed, kit (0 unsaid, 1 rifle, 2 pistols, 3 sword, 4 hands, 5 case, 6 trolley, 7 chaingun, 8 chainguns, 9 shotgun, 10 rpg, 11 flamer, 12 pistol, 13 longsword, 14 katana), reload,
    throw (0, 1 no target, 2 target) tx ty tz, pickup, hasAt ax ay az, hasHeading heading, hasSize d h w, putdown, guard, block,
-   punch (0, 1 jab, 2 cross, 3 hook), hasTarget tx ty tz, hasTrack tx ty tz, swing (0, 1 slash, 2 chop, 3 thrust, 4 backhand),
+   punch (0, 1 jab, 2 cross, 3 hook), hasTarget tx ty tz, hasTrack tx ty tz, swing (0, 1 slash, 2 chop, 3 thrust, 4 backhand, 5 rise, 6 draw),
    then bite, pinch, sting and grab, each as (0, 1 no target, 2 target) tx ty tz, and ink,
    then hasDepth depth (swimming), hasHeight height (flying), climb, drop (hanging from a ledge),
    then die (0, 1 knocked down from straight ahead, 2 with the impulse given) ix iy iz,
@@ -107,9 +107,10 @@ function inputLine(inp) {
    then look, x y z (a point to look at without aiming at it), low (how far the muzzle points down with nothing to aim at) and what the crate
    that is picked up weighs (0: as a parcel does), a blow's pace (0: 1) and whether he goes on from it,
    then hasTarget and x y z of a blow, parry (0, 1 as given here, 2 as he sees it coming) at x y z, dir x y z, hasBlade x y z, by (0 unsaid, 1 the shield, 2 the sword),
-   what a hit falls on (0 unsaid, 1 the shield, 2 the sword, 3 the body), and what is near (0 nothing, 1 the things of the n line, 2 the other one) */
-const KITN = { rifle: 1, pistols: 2, sword: 3, hands: 4, 'case': 5, trolley: 6, chaingun: 7, chainguns: 8, shotgun: 9, rpg: 10, flamer: 11, pistol: 12 }, PUNCHN = { jab: 1, cross: 2, hook: 3 }, SWINGN = { slash: 1, chop: 2, thrust: 3, backhand: 4 };
-const TALLY = ['fire', 'reload', 'loaded', 'throw', 'grab', 'putdown', 'punch', 'strike', 'land', 'jump', 'hit', 'drop', 'bite', 'pounce', 'pinch', 'sting', 'ink', 'grip', 'top', 'die', 'mount', 'dismount', 'take', 'place', 'fall', 'bump', 'impact', 'splash', 'dart', 'pump', 'met'];
+   what a hit falls on (0 unsaid, 1 the shield, 2 the sword, 3 the body), and what is near (0 nothing, 1 the things of the n line, 2 the other one),
+   then how a sword is held with both hands (0 unsaid, 1 in front, 2 high, 3 beside, 4 low) */
+const KITN = { rifle: 1, pistols: 2, sword: 3, hands: 4, 'case': 5, trolley: 6, chaingun: 7, chainguns: 8, shotgun: 9, rpg: 10, flamer: 11, pistol: 12, longsword: 13, katana: 14 }, STANCEN = { middle: 1, high: 2, beside: 3, low: 4 }, PUNCHN = { jab: 1, cross: 2, hook: 3 }, SWINGN = { slash: 1, chop: 2, thrust: 3, backhand: 4, rise: 5, draw: 6 };
+const TALLY = ['fire', 'reload', 'loaded', 'throw', 'grab', 'putdown', 'punch', 'strike', 'land', 'jump', 'hit', 'drop', 'bite', 'pounce', 'pinch', 'sting', 'ink', 'grip', 'top', 'die', 'mount', 'dismount', 'take', 'place', 'fall', 'bump', 'impact', 'splash', 'dart', 'pump', 'met', 'scabbard'];
 const ITEMN = { mushroom: 1, teacup: 2, book: 3, apple: 4 };
 const MODES = ['ground', 'ladder', 'ragdoll', 'swim', 'fly', 'ledge', 'ride'], CALLS = ['', 'enterSwim', 'leaveSwim', 'enterFly', 'leaveFly', 'enterLadder', 'leaveLadder', 'grabLedge', 'place', 'stand', 'mountUp', 'dismount'];
 // a ladder as data: rung k is at y0 + k * spacing + amp * sin(freq * k + phase), so the rungs can be uneven
@@ -125,7 +126,7 @@ function inputLine3(inp) {
     aimed(inp.bite), aimed(inp.pinch), aimed(inp.sting), aimed(inp.grab), [inp.ink ? 1 : 0],
     [inp.depth === undefined ? 0 : 1, inp.depth || 0, inp.height === undefined ? 0 : 1, inp.height || 0, inp.climb ? 1 : 0, inp.drop ? 1 : 0],
     [inp.die ? (inp.die.impulse ? 2 : 1) : 0], v3(inp.die && inp.die.impulse),
-    [tk ? 1 : 0], v3(tk && tk.at), [tk && (tk.hand === 0 || tk.hand === 1) ? tk.hand + 1 : 0, tk ? ITEMN[tk.item] || 0 : 0, pl ? 1 : 0], v3(pl && pl.at), [inp.dive || 0, inp.dart ? 1 : 0, inp.look ? 1 : 0], v3(inp.look), [inp.low || 0, pk && pk.mass || 0, sw && sw.pace || 0, sw && sw.go ? 1 : 0, sw && sw.target ? 1 : 0], v3(sw && sw.target), [py ? py === 'seen' ? 2 : 1 : 0], v3(py && py.at), v3(py && py.dir), [py && py.blade ? 1 : 0], v3(py && py.blade), [py ? { shield: 1, sword: 2 }[py.by] || 0 : 0, inp.hit ? { shield: 1, sword: 2, body: 3 }[inp.hit.on] || 0 : 0, inp.near === 'foe' ? 2 : inp.near ? 1 : 0]);
+    [tk ? 1 : 0], v3(tk && tk.at), [tk && (tk.hand === 0 || tk.hand === 1) ? tk.hand + 1 : 0, tk ? ITEMN[tk.item] || 0 : 0, pl ? 1 : 0], v3(pl && pl.at), [inp.dive || 0, inp.dart ? 1 : 0, inp.look ? 1 : 0], v3(inp.look), [inp.low || 0, pk && pk.mass || 0, sw && sw.pace || 0, sw && sw.go ? 1 : 0, sw && sw.target ? 1 : 0], v3(sw && sw.target), [py ? py === 'seen' ? 2 : 1 : 0], v3(py && py.at), v3(py && py.dir), [py && py.blade ? 1 : 0], v3(py && py.blade), [py ? { shield: 1, sword: 2 }[py.by] || 0 : 0, inp.hit ? { shield: 1, sword: 2, body: 3 }[inp.hit.on] || 0 : 0, inp.near === 'foe' ? 2 : inp.near ? 1 : 0, STANCEN[inp.stance] || 0]);
   return inputLine(inp) + ' ' + v.map(fmt17).join(' ');
 }
 /* What the ground step leaves behind: px pz h x y v a phase om crouch run gal ground pitch-state reach-drop hop bank side,
@@ -162,6 +163,7 @@ function skeletonLine(sk) {
 function play(sc) {
   const STYLE = Object.assign({}, STYLE0, sc.style || {});
   const own = sc.things || sc.load, ch = own ? Object.assign({}, M.CHARACTERS[sc.character], sc.things ? { things: JSON.parse(JSON.stringify(sc.things)) } : {}, sc.load ? { mass: sc.load.mass || 75, burden: { back: sc.load.back || 0, body: sc.load.body || 0 } } : {}) : M.CHARACTERS[sc.character], env = { terrain: ground(sc.ground) };
+  if (own) Object.keys(M.KITS).forEach((k) => { const plain = M.CHARACTERS[sc.character]; if (M.kitFits(plain, k)) B.rigData(plain, { kit: k }); });      // (the rigs are those of the plain body, whatever this one carries)
   if (waterOf(sc.ground)) env.water = waterOf(sc.ground);
   if (sc.ladder) env.ladder = ladderOf(sc.ladder);
   const cmt = sc.mount ? M.CHARACTERS[sc.mount] : null, envM = { terrain: env.terrain }, Sm = cmt ? M.createState(cmt, envM) : null, inpM = { speed: 0 }, scriptM = (sc.mountScript || []).slice();

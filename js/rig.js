@@ -356,6 +356,12 @@
       }
       // a rider's reins, from the hands to the mount's mouth or neck
       if (p.reins) p.reins.forEach(function (r) { cap(r[0], r[1], 0.007, '#2a211a', { of: 'torso', raw: true }); });
+      // what a blade is drawn from, at the left hip
+      if (p.sheath && p.props) {
+        var scb = p.sheath, bent = scb.kind === 'katana', shc = bent ? '#2a2630' : C.dark; G('sheath', -2.35, 3);
+        J('Scabbard', 'Hips', scb.o, scb.end, [scb.dir[1] * scb.up[2] - scb.dir[2] * scb.up[1], scb.dir[2] * scb.up[0] - scb.dir[0] * scb.up[2], scb.dir[0] * scb.up[1] - scb.dir[1] * scb.up[0]]);
+        cap(scb.o, scb.end, bent ? 0.019 : 0.026, shc, { part: 'sheath', end: scb.end }); cap(scb.o, mix(scb.o, scb.end, 0.06), bent ? 0.021 : 0.029, C.metal, { of: 'sheath' });
+      }
       // props: whatever the character carries, in the hands or stowed. Each has its own joint, and its magazine another.
       (p.props || []).forEach(function (w, k) {
         var stowed = w.stow > 0.5, pistol = w.kind === 'pistol', civil = w.kind === 'case' || w.kind === 'trolley', chain = w.kind === 'chaingun' || w.kind === 'sidegun', pair = pistol || w.kind === 'sidegun';
@@ -393,6 +399,21 @@
           cap(w.magA, w.magB, 0.018, '#b98a3a', { of: 'weapon' });                   // crossguard
           cap(w.body, mix(w.body, w.muzzle, 0.93), 0.026, '#c9ced6', { of: 'weapon', sq: true });
           cap(mix(w.body, w.muzzle, 0.9), w.muzzle, 0.012, '#c9ced6', { of: 'weapon' });
+          return;
+        }
+        if (w.kind === 'longsword') {
+          G('prop' + k, stowed ? -2.3 : 3.1, 3);
+          cap(w.o, w.body, 0.020, C.dark, { part: 'weapon', end: w.muzzle }); ball(w.o, 0.028, '#b98a3a', { of: 'weapon' });
+          cap(w.magA, w.magB, 0.013, '#c9ced6', { of: 'weapon' });
+          cap(w.body, mix(w.body, w.muzzle, 0.93), 0.023, '#c9ced6', { of: 'weapon', sq: true });
+          cap(mix(w.body, w.muzzle, 0.9), w.muzzle, 0.010, '#c9ced6', { of: 'weapon' });
+          return;
+        }
+        if (w.kind === 'katana') {      // (the blade in four straight pieces, a little bent)
+          G('prop' + k, stowed ? -2.3 : 3.1, 3); var kb = function (t) { return add(mix(w.body, w.muzzle, t), mul(w.up, -4 * 0.017 * t * (1 - t))); }, kn;
+          cap(w.o, w.body, 0.018, '#2b3a55', { part: 'weapon', end: w.muzzle });
+          cap(w.magA, w.magB, 0.012, '#b98a3a', { of: 'weapon' });
+          for (kn = 0; kn < 4; kn++) cap(kb(kn / 4), kb((kn + 1) / 4), kn === 3 ? 0.012 : 0.016, '#c9ced6', { of: 'weapon', sq: kn < 3 });
           return;
         }
         if (w.kind === 'shield') {

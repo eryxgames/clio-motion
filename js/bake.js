@@ -19,7 +19,7 @@
     // bodies with no legs: swimming or crawling slowly and fast, the bite, turning about, dying (a blob hops; a worm has one pace and no bite)
     function clipNames(ch) { if (legless(ch)) return ch.blob ? ['idle', 'walk', 'run', 'jump', 'attack', 'turn', 'die'] : ch.worm && !ch.worm.strike ? ['idle', 'walk', 'turn', 'die'] : ['idle', 'walk', 'run', 'attack', 'turn', 'die']; return clipNamesLegged(ch); }
     function clipNamesLegged(ch) { var n = clipBase(ch).filter(function (c) { return c !== 'sting' || ch.tail; }), at; n.splice(n.indexOf('walk') + 1, 0, 'back', 'left', 'right'); at = n.indexOf('hit'); if (ch.fly) n.splice(at, 0, 'fly'); if (ch.fly && ch.fly.hover) n.splice(at + 1, 0, 'hover'); return n; }
-    function clipBase(ch) { return ch.octo ? ['idle', 'walk', 'sneak', 'attack', 'swim', 'hover', 'hit', 'turn', 'die'] : ch.arthro ? ['idle', 'walk', 'run', 'sneak', 'attack', 'sting', 'hit', 'turn', 'die'] : ch.beast ? ['idle', 'walk', 'run', 'gallop', 'sneak', 'jump', 'attack', 'pounce', 'hit', 'turn', 'die'] : ch.kind === 'biped' ? ['idle', 'walk', 'run', 'sneak', 'jump', 'attack', 'reload', 'chop', 'backhand', 'thrust', 'block', 'throw', 'pickup', 'carry', 'putdown', 'guard', 'jab', 'cross', 'hook', 'hit', 'turn', 'climb', 'hang', 'climbup', 'die'] : ['idle', 'walk', 'run', 'sneak', 'jump', 'attack', 'hit', 'turn', 'die']; }
+    function clipBase(ch) { return ch.octo ? ['idle', 'walk', 'sneak', 'attack', 'swim', 'hover', 'hit', 'turn', 'die'] : ch.arthro ? ['idle', 'walk', 'run', 'sneak', 'attack', 'sting', 'hit', 'turn', 'die'] : ch.beast ? ['idle', 'walk', 'run', 'gallop', 'sneak', 'jump', 'attack', 'pounce', 'hit', 'turn', 'die'] : ch.kind === 'biped' ? ['idle', 'walk', 'run', 'sneak', 'jump', 'attack', 'reload', 'chop', 'backhand', 'thrust', 'rise', 'block', 'draw', 'drawcut', 'sheathe', 'throw', 'pickup', 'carry', 'putdown', 'guard', 'jab', 'cross', 'hook', 'hit', 'turn', 'climb', 'hang', 'climbup', 'die'] : ['idle', 'walk', 'run', 'sneak', 'jump', 'attack', 'hit', 'turn', 'die']; }
 
     // ------------------------------------------------------------ recording
     // Every clip is recorded in place (the forward travel is removed) on flat ground.
@@ -35,7 +35,7 @@
       var inp = { speed: 0, crouch: 0, aim: null, fire: false, armed: o.armed !== false, jump: false, die: null, hit: null, heading: null, reload: false, kit: null };
       function step(dt) { if (o.aimAt) inp.aim = o.aimAt(S); M.step(S, ch, inp, st, env, dt); S.events.length = 0; if (o.each) o.each(S.pose, S); }
       function run(sec) { for (var n = Math.round(sec / DT), i = 0; i < n; i++) step(DT); }
-      function blowTime(kind) { var w = M.SWINGS[kind]; return Math.round(20 * (w.wind + w.cut + w.back) * Math.sqrt(ch.L / 0.92)) / 20; }      // from its beginning till he stands as before
+      function blowTime(kind) { var w = M.BLADES[M.KITS[S.kit].blade].cuts[kind]; return Math.round(20 * (w.wind + w.cut + w.back) * Math.sqrt(ch.L / 0.92)) / 20; }      // from its beginning till he stands as before
       var lastCarry = null;
       function grab() {
         if (y0 === null) y0 = S.y;
@@ -85,16 +85,21 @@
         else if (ch.arthro && ch.arthro.claw) { inp.pinch = {}; step(DT); inp.pinch = null; }  // a scorpion's is its claw, a mantis's both forelegs
         else if (ch.arthro) { inp.sting = {}; step(DT); inp.sting = null; }  // a wasp's is its sting
         else if (ch.octo) { inp.grab = {}; step(DT); inp.grab = null; }      // an octopus's is an arm shot out to grab
-        else if (S.kit === 'sword') { inp.swing = { kind: 'slash' }; step(DT); inp.swing = null; }
+        else if (M.KITS[S.kit] && M.KITS[S.kit].blade) { inp.swing = { kind: 'slash' }; step(DT); inp.swing = null; }
         else if (M.KITS[S.kit] && (M.KITS[S.kit].spin || M.KITS[S.kit].stream)) inp.fire = true;         // a chaingun: the trigger is held while the barrels come up, and through the burst; a launcher is steadied first; a flamethrower streams
         else { inp.fire = true; step(DT); inp.fire = false; }
-        dur = S.kit === 'sword' ? blowTime('slash') : inp.fire ? 1.0 : 0.5; frames = timed(dur, o.fps || 12); loop = false; inp.fire = false;
-      } else if (name === 'chop' || name === 'backhand' || name === 'thrust' || name === 'block') {
-        // only with sword and shield: the other three blows, and the shield brought up and held
-        if (S.kit !== 'sword') return null;
+        dur = M.KITS[S.kit] && M.KITS[S.kit].blade ? blowTime('slash') : inp.fire ? 1.0 : 0.5; frames = timed(dur, o.fps || 12); loop = false; inp.fire = false;
+      } else if (name === 'chop' || name === 'backhand' || name === 'thrust' || name === 'rise' || name === 'block') {
+        // only with a blade: the other blows (from below with both hands on the hilt), and the shield brought up and held
+        var bk = M.KITS[S.kit] && M.KITS[S.kit].blade; if (!bk || (name === 'block' ? M.BLADES[bk].two : !M.BLADES[bk].cuts[name])) return null;
         run(2);
         if (name === 'block') { inp.block = true; frames = timed(0.5, o.fps || 12); dur = 0.5; loop = false; }
         else { inp.swing = { kind: name }; step(DT); inp.swing = null; dur = blowTime(name); frames = timed(dur, o.fps || 12); loop = false; }
+      } else if (name === 'draw' || name === 'drawcut' || name === 'sheathe') {
+        // a blade out of its scabbard, that with a cut at once, and back into it
+        var bs = M.KITS[S.kit] && M.KITS[S.kit].blade; if (!bs || name === 'drawcut' && !M.BLADES[bs].cuts.draw) return null;
+        if (name === 'sheathe') { run(2); inp.armed = false; } else { inp.armed = false; run(4); inp.armed = true; if (name === 'drawcut') { inp.swing = { kind: 'draw' }; step(DT); inp.swing = null; } }
+        frames = untilDone(function () { return !S.act && S.draw.q === (inp.armed ? 1 : 0); }, 2); dur = frames.length / (o.fps || 12); loop = false;
       } else if (name === 'fly' || (name === 'hover' && ch.fly)) {
         // in the air: one wingbeat at cruising speed, or (for those that can) one hanging in place
         if (!ch.fly) return null;
@@ -750,7 +755,7 @@
     function kitsKept(ch) { return ch.mount.type !== 'held' ? [null] : ch.mount.civil || ch.id === 'soldier' ? M.kitsOf(ch) : [ch.mount.kit]; }
     function kitOf(ch, pose) {
       if (ch.mount.type !== 'held' || !pose.props) return null;
-      var kinds = pose.props.map(function (w) { return w.kind; }), kit = kinds.indexOf('sword') >= 0 ? 'sword' : kinds.indexOf('pistol') >= 0 ? (kinds.length > 1 ? 'pistols' : 'pistol') : 'rifle';
+      var kinds = pose.props.map(function (w) { return w.kind; }), kit = kinds.indexOf('sword') >= 0 ? 'sword' : kinds.indexOf('longsword') >= 0 ? 'longsword' : kinds.indexOf('katana') >= 0 ? 'katana' : kinds.indexOf('pistol') >= 0 ? (kinds.length > 1 ? 'pistols' : 'pistol') : 'rifle';
       if (kinds.indexOf('sidegun') >= 0) kit = 'chainguns'; else if (kinds.indexOf('chaingun') >= 0) kit = 'chaingun';
       else if (kinds.indexOf('shotgun') >= 0) kit = 'shotgun'; else if (kinds.indexOf('launcher') >= 0) kit = 'rpg'; else if (kinds.indexOf('flamer') >= 0) kit = 'flamer';
       if (ch.mount.civil) kit = kinds.indexOf('case') >= 0 ? 'case' : kinds.indexOf('trolley') >= 0 ? 'trolley' : 'hands';      // a person who is not a soldier
@@ -843,8 +848,9 @@
       var o = {};
       (pose.props || []).forEach(function (w, k) {
         var st = w.stow > 0.5;
-        o['prop' + k] = w.kind === 'pistol' || w.kind === 'sidegun' ? [k === 0 ? (st ? 2.1 : 3.1) : (st ? -2.1 : -2.9), k === 0 ? 3 : 1] : w.kind === 'sword' ? [st ? -2.3 : 3.1, 3] : w.kind === 'shield' ? [st ? -0.6 : -2.6, 1] : w.kind === 'case' ? [2.6, 3] : w.kind === 'trolley' ? [-2.4, 1] : [st ? -0.5 : 0.5, 2];
+        o['prop' + k] = w.kind === 'pistol' || w.kind === 'sidegun' ? [k === 0 ? (st ? 2.1 : 3.1) : (st ? -2.1 : -2.9), k === 0 ? 3 : 1] : M.BLADES[w.kind] ? [st ? -2.3 : 3.1, 3] : w.kind === 'shield' ? [st ? -0.6 : -2.6, 1] : w.kind === 'case' ? [2.6, 3] : w.kind === 'trolley' ? [-2.4, 1] : [st ? -0.5 : 0.5, 2];
       });
+      if (pose.sheath) o.sheath = [-2.35, 3];
       if (pose.kind === 'biped') o.grenade = [pose.grenade && pose.grenade.held ? 3.05 : 2.2, 3];
       return o;
     }

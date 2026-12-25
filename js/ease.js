@@ -16,6 +16,7 @@
 (function (root, make) { if (typeof module === 'object' && module.exports) module.exports = make(); else root.ClioEase = make(); })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
   function clamp(x, a, b) { return x < a ? a : x > b ? b : x; }
+  function smooth(a, b, x) { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }
   function add(a, b) { return [a[0] + b[0], a[1] + b[1], a[2] + b[2]]; }
   function sub(a, b) { return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; }
   function mul(a, k) { return [a[0] * k, a[1] * k, a[2] * k]; }
@@ -95,9 +96,17 @@
       });
       if (P.carry && P.carry.c) { var c = P.carry, cf = dir('carryF', c.f, 0.3), cu = dir('carryU', c.u, 0.3), cc = pt('carry', c.c, 0.10); cu = unit(sub(cu, mul(cf, dot(cu, cf)))); var cs = cross(cf, cu); if (dot(cs, c.side) < 0) cs = mul(cs, -1); o.carry = {}; for (q in c) o.carry[q] = c[q]; o.carry.c = cc; o.carry.f = cf; o.carry.u = cu; o.carry.side = cs;
         held.push({ box: c, map: function (x) { var y = sub(x, c.c); return add(cc, add(add(mul(cf, dot(y, c.f)), mul(cu, dot(y, c.u))), mul(cs, dot(y, c.side)))); } }); }
+      // a scabbard goes with the hips; as long as the blade's point is in it, with the blade, and so does the hand that holds it
+      if (P.sheath) {
+        var sc = P.sheath, w0 = held.length && held[0].p, a0 = 0, sy, so = add(sc.o, sub(o.root, P.root)), sd = sc.dir, su = sc.up, sm, ss0 = cross(sc.dir, sc.up), ss1;
+        if (w0) { sy = sub(w0.muzzle, sc.o); a0 = dot(sy, sc.dir); a0 = smooth(0, 0.15, a0) * (1 - smooth(0.03, 0.08, len(sub(sy, mul(sc.dir, a0))))); }
+        if (a0 > 0) { sm = held[0].map(sc.o); so = add(mul(so, 1 - a0), mul(sm, a0)); sd = unit(add(mul(sd, 1 - a0), mul(sub(held[0].map(add(sc.o, sc.dir)), sm), a0))); su = add(mul(su, 1 - a0), mul(sub(held[0].map(add(sc.o, sc.up)), sm), a0)); }
+        su = unit(sub(su, mul(sd, dot(su, sd)))); ss1 = cross(sd, su); o.sheath = {}; for (q in sc) o.sheath[q] = sc[q]; o.sheath.o = so; o.sheath.dir = sd; o.sheath.up = su; o.sheath.end = add(so, mul(sd, len(sub(sc.end, sc.o))));
+        if (sc.held > 0) held.push({ mouth: add(sc.o, mul(sc.dir, 0.03)), map: function (x) { var y = sub(x, sc.o); return add(so, add(add(mul(sd, dot(y, sc.dir)), mul(su, dot(y, sc.up))), mul(ss1, dot(y, ss0)))); } });
+      }
       if (P.arms) o.arms = P.arms.map(function (a, i) {
         var r = {}, n, h, on = 0, m = null; for (n in a) r[n] = a[n]; r.shoulder = pt('sh' + i, a.shoulder, 0.08); r.elbow = pt('el' + i, a.elbow, 0.12); h = pt('ha' + i, a.hand, 0.12);
-        held.forEach(function (q) { var d = 1e9; if (q.box) { var y = sub(a.hand, q.box.c); d = Math.abs(Math.abs(dot(y, q.box.side)) - q.box.size.w / 2) + Math.max(0, Math.abs(dot(y, q.box.f)) - q.box.size.d / 2) + Math.max(0, Math.abs(dot(y, q.box.u)) - q.box.size.h / 2); } else [q.p.grip, i ? q.p.fore : null].concat(i ? [q.p.magB] : []).forEach(function (g) { if (g) d = Math.min(d, len(sub(a.hand, g))); }); var w = 1 - clamp((d - 0.03) / 0.09, 0, 1); if (w > on) { on = w; m = q.map(a.hand); } });
+        held.forEach(function (q) { var d = 1e9; if (q.mouth) { if (i) d = len(sub(a.hand, q.mouth)); } else if (q.box) { var y = sub(a.hand, q.box.c); d = Math.abs(Math.abs(dot(y, q.box.side)) - q.box.size.w / 2) + Math.max(0, Math.abs(dot(y, q.box.f)) - q.box.size.d / 2) + Math.max(0, Math.abs(dot(y, q.box.u)) - q.box.size.h / 2); } else [q.p.grip, i ? q.p.fore : null].concat(i ? [q.p.magB] : []).forEach(function (g) { if (g) d = Math.min(d, len(sub(a.hand, g))); }); var w = 1 - clamp((d - 0.03) / 0.09, 0, 1); if (w > on) { on = w; m = q.map(a.hand); } });
         if (on > 0) h = add(mul(h, 1 - on), mul(m, on)); r.hand = h; shift[i] = sub(h, a.hand); return r;
       });
       if (P.item && P.item.c && shift[P.item.hand]) { o.item = {}; for (q in P.item) o.item[q] = P.item[q]; o.item.c = add(P.item.c, shift[P.item.hand]); }
