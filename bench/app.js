@@ -18,7 +18,7 @@
     ch: boot.ch || 'soldier', speed: boot.speed != null ? boot.speed : 1.4, crouch: boot.crouch || 0, terrain: boot.terrain || 'rough',
     ladder: false, armed: boot.armed !== false, view: boot.view || 'side', fps: boot.fps || 0, overlays: boot.overlays !== false,
     preset: boot.preset || 'neutral', style: boot.style || { bounce: 1, stride: 1, arm: 1, lean: 1, step: 1, snap: 0.3, life: 1 }, who: boot.who || 7, manner: boot.manner || '',
-    paused: false, slow: false, down: false, steer: 0, heading: null, dir: 0, kit: M.KITS[boot.kit] ? boot.kit : 'rifle', joints: boot.joints !== false
+    paused: false, slow: false, down: false, steer: 0, heading: null, dir: 0, stance: '', kit: M.KITS[boot.kit] ? boot.kit : 'rifle', joints: boot.joints !== false
   };
   if (!M.CHARACTERS[set.ch]) set.ch = 'soldier';
   if (set.style.life == null) set.style.life = 1; if (set.style.ease == null) set.style.ease = 1; if (set.style.weight == null) set.style.weight = 1;
@@ -249,7 +249,9 @@
     say.t += dt;
   }
 
-  var TEXT = { jab: 'a jab', cross: 'a cross', hook: 'a hook', slash: 'a slash', backhand: 'a backhand', chop: 'a chop', thrust: 'a thrust' };
+  var TEXT = { jab: 'a jab', cross: 'a cross', hook: 'a hook', slash: 'a slash', backhand: 'a backhand', chop: 'a chop', thrust: 'a thrust', rise: 'a cut from below', draw: 'a cut from the scabbard' };
+  // what he fights with, if it is a blade
+  function blade(k) { var q = M.KITS[k || S.kit]; return q && q.blade ? M.BLADES[q.blade] : null; }
   function fightStep(dt) {
     var before = [F.fighters[0].S.pose, F.fighters[1].S.pose], mx = 0, mz = 0, my = 1e9;
     F.style = set.style;
@@ -373,9 +375,11 @@
   function simStep(dt) {
     if (F) { fightStep(dt); return; }
     var busy = wantPick || wantPut;
+    if (!set.armed && blade() && blade().cuts.draw && (firing || fireOnce) && S.draw.q <= 0 && freeHands()) { set.armed = true; swingOnce = { kind: 'draw' }; syncUI(); }      // (out of the scabbard, and that is the blow)
     var inp = { speed: busy ? 0 : set.speed, crouch: set.crouch, aim: aimWorld(), fire: firing || fireOnce, armed: set.armed, kit: set.kit, reload: reloadOnce, jump: jumpOnce, die: dieOnce, hit: hitOnce,
       steer: set.steer, heading: set.steer ? null : set.heading, dir: set.dir * Math.PI / 180, climb: climbOnce || (S.mode === 'ledge' && jumpOnce), drop: dropOnce, guard: guardOn, punch: punchOnce, throw: throwOnce,
-      swing: swingOnce || (S.kit === 'sword' && (firing || fireOnce) ? { kind: S.act && S.act.name === 'swing' && S.act.kind !== 'backhand' ? 'backhand' : 'slash' } : null), block: S.kit === 'sword' && blockHeld,
+      stance: blade() && blade().two ? set.stance : null,
+      swing: swingOnce || (blade() && set.armed && (firing || fireOnce) ? { kind: S.act && S.act.name === 'swing' && S.act.kind !== 'backhand' ? 'backhand' : 'slash' } : null), block: S.kit === 'sword' && blockHeld,
       bite: (ch.beast || ((ch.fish || ch.worm || ch.blob) && fireOnce)) && (firing || fireOnce) && !(rider && riderArmed) ? { target: aimWorld() } : null, pounce: pounceOnce,
       pinch: ch.arthro && ch.arthro.claw && (firing || fireOnce) ? { target: aimWorld() } : null,
       sting: stingOnce || (ch.arthro && !ch.arthro.claw && (firing || fireOnce) ? { target: aimWorld() } : null),
@@ -501,15 +505,15 @@
   }
   function guardNow(on) { if (!freeHands() || S.carry) return; guardOn = on; if (on) { wantPick = false; } syncUI(); }
   function punchNow(kind) {
-    // with sword and shield the same three keys are the three swings
-    if (freeHands() && S.kit === 'sword' && set.armed && !guardOn) { swingOnce = { kind: kind === 'jab' ? S.act && S.act.name === 'swing' && S.act.kind !== 'backhand' ? 'backhand' : 'slash' : kind === 'cross' ? 'chop' : 'thrust' }; return; }
-    if (!freeHands() || !guardOn) return; var am = aimWorld(); punchOnce = { kind: kind, target: am ? [am[0], am[1], am.length > 2 ? am[2] : S.pz] : null }; }
+    // with a blade the same keys are the blows; a fourth comes from below, with both hands on the hilt
+    if (freeHands() && blade() && set.armed && !guardOn) { if (kind === 'low' && !blade().two) return; swingOnce = kind === 'low' ? { kind: 'rise' } : { kind: kind === 'jab' ? S.act && S.act.name === 'swing' && S.act.kind !== 'backhand' ? 'backhand' : 'slash' : kind === 'cross' ? 'chop' : 'thrust' }; return; }
+    if (!freeHands() || !guardOn || kind === 'low') return; var am = aimWorld(); punchOnce = { kind: kind, target: am ? [am[0], am[1], am.length > 2 ? am[2] : S.pz] : null }; }
   function fightNow(on, blades) {
     if (!FT) return;
     if (!on) { reset(true); return; }
     if (set.ch !== 'soldier') { set.ch = 'soldier'; }
-    reset(true);
-    F = (blades ? FN : FT).create({ M: M, chars: [ch, ch], env: env, style: set.style, seed: ((Date.now() / 7) & 0xffff) + 1, at: [S.px + (blades ? 1.2 : 0.85), S.pz], temper: blades ? [0.7, 0.8] : [0.5, 0.65], health: blades ? 60 : 100 });
+    var fk = blades ? blade(set.kit) ? set.kit : 'sword' : null; reset(true);
+    F = (blades ? FN : FT).create({ kits: fk && [fk, fk], M: M, chars: [ch, ch], env: env, style: set.style, seed: ((Date.now() / 7) & 0xffff) + 1, at: [S.px + (blades ? 1.2 : 0.85), S.pz], temper: blades ? [0.7, 0.8] : [0.5, 0.65], health: blades ? 60 : 100 });
     S = F.fighters[0].S; cam.fx = S.px + 0.85; cam.z = S.pz; footprints = []; trail = []; say.text = ''; say.t = 9;
     for (var i = 0; i < 40; i++) fightStep(1 / 120);
     clearStrip(); syncUI();
@@ -993,7 +997,7 @@
       'Unreal: import the .glb through Interchange as a skeletal mesh with its animations.',
       'The die clip is a recorded ragdoll fall. It plays once and ends lying still.',
       'hit is a stagger from a blow from the front; turn is a half turn on the spot and ends facing the other way.',
-      'With sword and shield (--kit sword on the command line), attack is a slash, chop, backhand and thrust are the other blows, and block brings the shield up.',
+      'With sword and shield (--kit sword on the command line), attack is a slash, chop, backhand and thrust are the other blows, and block brings the shield up. With both hands on the hilt (--kit longsword or --kit katana) rise is a cut from below.',
       'back, left and right are walking backwards and stepping sideways while facing forwards; each clip is in place, with its speed in the atlas.',
       'hang is hanging from a ledge and climbup the climb onto it; both are in place, and the atlas gives how far climbup moves the body (metres forwards, metresUp).',
       'reload starts with empty magazines and reloads every weapon of the kit in turn.',
@@ -1118,9 +1122,9 @@
     press($('ladder'), set.ladder); $('ladder').textContent = set.ladder ? 'Step off the ladder' : 'Climb a ladder';
     syncGen();
     $('holdSeg').hidden = !biped || civil; press($('armedOn'), set.armed); press($('armedOff'), !set.armed);
-    $('kitSeg').hidden = !biped; $('reload').hidden = !biped || civil; $('ammoNote').hidden = !biped || civil; $('fire').hidden = civil;
+    $('kitSeg').hidden = !biped; $('reload').hidden = !biped || civil; $('ammoNote').hidden = !biped || civil || !!(M.KITS[set.kit] || {}).melee; $('fire').hidden = civil;
     [].forEach.call($('kitSeg').children, function (b) { b.hidden = !M.kitFits(ch, b.dataset.kit); press(b, b.dataset.kit === set.kit); b.disabled = set.ladder || set.down; });
-    $('fire').disabled = set.ladder || set.down || (biped && !set.armed) || civil;
+    $('fire').disabled = set.ladder || set.down || (biped && !set.armed && !(blade(set.kit) && blade(set.kit).cuts.draw)) || civil;
     $('reload').disabled = set.ladder || set.down || !set.armed;
     [].forEach.call($('dirSeg').children, function (b) { press(b, +b.dataset.dir === set.dir); b.disabled = set.ladder || set.down || !!F || (S && (S.mode === 'swim' || S.mode === 'fly')); });
     $('ride').hidden = !ch.saddle; $('ride').disabled = set.down || !!F; press($('ride'), !!rider); $('ride').textContent = rider ? 'Take the rider off' : 'Put a rider on';
@@ -1135,11 +1139,11 @@
     $('speed').max = swimming ? (ch.octo ? ch.octo.vswim : ch.fish ? ch.vmax : ch.swim.v) : flying ? ch.fly.vmax : ch.vmax; $('speed').value = set.speed;
     if (flying) ['hit', 'jump', 'turnRound', 'pounce'].forEach(function (id2) { $(id2).disabled = true; });
     if (swimming) { ['hit', 'knock', 'fire', 'turnRound'].forEach(function (id2) { $(id2).disabled = true; }); }
-    if (biped && set.kit === 'sword') $('reload').disabled = true;
-    $('fire').textContent = biped && set.kit === 'sword' ? 'Slash' : ch.beast ? 'Bite' : ch.arthro ? (!ch.arthro.claw ? 'Sting' : ch.arthro.both ? 'Strike' : 'Pinch') : ch.octo ? 'Grab' : ch.fish || ch.blob ? 'Bite' : ch.worm ? (ch.worm.strike ? 'Strike' : 'Nothing to do') : 'Hold to fire';
+    if (biped && blade(set.kit)) $('reload').disabled = true; $('stanceSeg').hidden = !(biped && blade(set.kit) && blade(set.kit).two); [].forEach.call($('stanceSeg').children, function (b) { press(b, b.dataset.g === set.stance); b.disabled = !!F || set.ladder || set.down; });
+    $('fire').textContent = biped && blade(set.kit) ? !set.armed && blade(set.kit).cuts.draw ? 'Draw and cut' : 'Slash' : ch.beast ? 'Bite' : ch.arthro ? (!ch.arthro.claw ? 'Sting' : ch.arthro.both ? 'Strike' : 'Pinch') : ch.octo ? 'Grab' : ch.fish || ch.blob ? 'Bite' : ch.worm ? (ch.worm.strike ? 'Strike' : 'Nothing to do') : 'Hold to fire';
     $('weaponNote').textContent = civil ? 'A person in plain clothes is the soldier\u2019s body dressed otherwise. A case hangs from the right hand and swings a little with the arm; a case on wheels is pulled by its handle, its axle on the ground behind wherever the ground is, and is not run with.' : ch.fly ? (ch.arthro ? 'The abdomen is a chain that hangs behind and curls round from below to sting. In the air the wings beat faster the harder they work, the body banks into turns, and the legs hang and trail. The crouch slider sets the height.'
         : 'The head follows the pointer and bites. In the air the dragon cannot hang still: it keeps at least 5 m/s, beats harder when slow or climbing, and glides when fast or coming down. Neck and tail are the same chains as on the ground. The crouch slider sets the height.')
-      : ch.arthro && ch.arthro.look === 'mantis' ? 'The forelegs are held folded, drift towards the pointer, and strike together. Standing, it rocks like a leaf.' : ch.octo ? 'On the bottom each arm is planted, lifted and planted again like a leg, and drawn as one curve. Grab lifts the nearest arm and reaches for the pointer. Swimming is by jets, mantle first, with the arms trailing as eight sprung chains. The crouch slider sets the swimming depth.' : ch.arthro ? 'The claws drift towards the pointer, and the nearer one shoots out to pinch. The sting whips the tail over the head onto the pointer, as far as it reaches. The tail is a chain of sprung links with a rest shape that curls forward.' : ch.beast ? 'The head follows the pointer. A bite shoots the neck out and snaps the jaws. A pounce is a leap along the way it faces that lands jaws first. The tail is a chain of sprung links.' : biped ? 'Weapons are separate objects with grip points. Stowed, the rifle goes across the back and pistols into hip holsters. Firing an empty weapon reloads it.'
+      : ch.arthro && ch.arthro.look === 'mantis' ? 'The forelegs are held folded, drift towards the pointer, and strike together. Standing, it rocks like a leaf.' : ch.octo ? 'On the bottom each arm is planted, lifted and planted again like a leg, and drawn as one curve. Grab lifts the nearest arm and reaches for the pointer. Swimming is by jets, mantle first, with the arms trailing as eight sprung chains. The crouch slider sets the swimming depth.' : ch.arthro ? 'The claws drift towards the pointer, and the nearer one shoots out to pinch. The sting whips the tail over the head onto the pointer, as far as it reaches. The tail is a chain of sprung links with a rest shape that curls forward.' : ch.beast ? 'The head follows the pointer. A bite shoots the neck out and snaps the jaws. A pounce is a leap along the way it faces that lands jaws first. The tail is a chain of sprung links.' : biped && blade(set.kit) && blade(set.kit).two ? 'Both hands are on the hilt. Stowed, the sword goes back into its scabbard at the left hip: the left hand holds the mouth of it and draws it back while the blade comes out. Whatever else he is to take comes when the blade is home.' : biped ? 'Weapons are separate objects with grip points. Stowed, the rifle goes across the back and pistols into hip holsters. Firing an empty weapon reloads it.'
       : ch.kind === 'hex' ? 'The turret tracks the pointer all the way round. Recoil pushes the gun back and tips the body.'
       : ch.kind === 'quad' ? 'The gun is fixed under the head, which turns to track the pointer. Recoil pushes it back and tips the body.'
       : 'The hull turns on the hips to track the pointer. Recoil pushes each gun back and tips the body.';
@@ -1162,6 +1166,7 @@
     press($('slow'), set.slow); $('overlays').checked = set.overlays; $('legend').hidden = !set.overlays || set.ladder;
     $('hint').textContent = F ? 'Both fighters run on the same motion core. The pointer does nothing here.' : set.down ? 'The body is a ragdoll now: bone lengths, joint limits, gravity and the ground.' : set.ladder ? 'The speed slider sets the climbing speed.'
       : set.view !== 'side' ? 'The pointer picks a spot around the character and the upper body turns to aim at it. Press to fire.'
+      : blade(set.kit) && blade(set.kit).two && ch.kind === 'biped' ? set.armed ? 'Both hands on the hilt. Press, or key 1, to slash, and again to cut back; 2 chops, 3 thrusts, 4 comes up from below. Arrow keys steer.' : blade(set.kit).cuts.draw ? 'In its scabbard. Press to draw it and cut in one.' : 'In its scabbard. Ready draws it.'
       : S.kit === 'sword' && set.armed && ch.kind === 'biped' ? 'Sword and shield. Press, or key 1, to slash, and again to cut back; 2 chops, 3 thrusts; hold B to bring the shield up. Arrow keys steer.'
       : guardOn ? 'Fists up. Keys 1, 2 and 3 throw a jab, a cross and a hook at the pointer. F lowers the fists.'
       : ch.fly ? (S.mode === 'fly' ? 'Flying. Speed sets the pace, the crouch slider the height, arrow keys steer. S comes down to land.' : 'S takes off. ' + (ch.arthro ? 'Press to sting at the pointer.' : 'Press to bite, P to pounce.'))
@@ -1291,6 +1296,7 @@
   $('armedOn').addEventListener('click', function () { set.armed = true; syncUI(); });
   $('armedOff').addEventListener('click', function () { set.armed = false; syncUI(); });
   $('kitSeg').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b || b.disabled) return; set.kit = b.dataset.kit; set.armed = true; clearStrip(); syncUI(); });
+  $('stanceSeg').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b || b.disabled) return; set.stance = b.dataset.g; syncUI(); });
   $('reload').addEventListener('click', function () { reloadOnce = true; });
   $('throw').addEventListener('click', throwNow);
   $('crate').addEventListener('click', crateNow);
@@ -1364,7 +1370,7 @@
     if (e.code === 'KeyC') { crateNow(); return; }
     if (e.code === 'KeyE') { if (course) takeOnce = true; return; }
     if (e.code === 'KeyF') { guardNow(!guardOn); return; }
-    if (e.code === 'Digit1' || e.code === 'Digit2' || e.code === 'Digit3') { punchNow(e.code === 'Digit1' ? 'jab' : e.code === 'Digit2' ? 'cross' : 'hook'); return; }
+    if (/^Digit[1-4]$/.test(e.code)) { punchNow({ Digit1: 'jab', Digit2: 'cross', Digit3: 'hook', Digit4: 'low' }[e.code]); return; }
     if (typing(e)) return;
     if (e.code === 'Space') { if (free) jumpOnce = true; e.preventDefault(); }
     else if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') { if (free) { set.steer = e.code === 'ArrowLeft' ? -1 : 1; set.heading = null; } e.preventDefault(); }
