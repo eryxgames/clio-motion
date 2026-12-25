@@ -44,7 +44,8 @@
    is given, weight, ease, the manner ("manner": 1 a man, 2 a woman, 3 a trained man, 4 a trained woman) and how much of it ("much").
    "load": { "mass": 80, "back": 20, "body": 10 } (what he weighs, a pack, armour) gives an o line with the three. "things": { "rifle": { ... } }
    gives an h line for each: which (0 rifle, 1 pistol, 2 sword, ...), then len body, grip, gripLow, 1 and fore (or 0 0 0), magA, magB, kick rise
-   rounds reload seat, mass feed com, back pump wheel rate, butt eye near each - 30 numbers.
+   rounds reload seat, mass feed com, back pump wheel rate, butt eye near each - 30 numbers; and where it has barrels of its own ("bores": [[along, up, right], ...],
+   "salvo": how many go off together), how many they are, their places, and the salvo.
 
    A run with a rider has "mount": the character ridden, and "mountScript": its own script.  The replay then has
    an m line (the mount's character), j lines (the mount's inputs, like i lines) and d lines (calls on the mount,
@@ -91,15 +92,15 @@ function inputLine(inp) {
 /* Everything a whole biped or mech reads: the 19 numbers of inputLine, then
    aim (0 none, 2 or 3 numbers given) ax ay az, fire, armed, kit (0 unsaid, 1 rifle, 2 pistols, 3 sword, 4 hands, 5 case, 6 trolley, 7 chaingun, 8 chainguns, 9 shotgun, 10 rpg, 11 flamer, 12 pistol), reload,
    throw (0, 1 no target, 2 target) tx ty tz, pickup, hasAt ax ay az, hasHeading heading, hasSize d h w, putdown, guard, block,
-   punch (0, 1 jab, 2 cross, 3 hook), hasTarget tx ty tz, hasTrack tx ty tz, swing (0, 1 slash, 2 chop, 3 thrust),
+   punch (0, 1 jab, 2 cross, 3 hook), hasTarget tx ty tz, hasTrack tx ty tz, swing (0, 1 slash, 2 chop, 3 thrust, 4 backhand),
    then bite, pinch, sting and grab, each as (0, 1 no target, 2 target) tx ty tz, and ink,
    then hasDepth depth (swimming), hasHeight height (flying), climb, drop (hanging from a ledge),
    then die (0, 1 knocked down from straight ahead, 2 with the impulse given) ix iy iz,
    then take, ax ay az, hand (0 unsaid, 1 the right, 2 the left), item (0 unsaid, 1 mushroom, 2 teacup, 3 book, 4 apple), place, ax ay az,
    then dive (how far under the surface a swimmer wants to be, in metres) and dart (a fish's burst),
    then look, x y z (a point to look at without aiming at it), low (how far the muzzle points down with nothing to aim at) and what the crate
-   that is picked up weighs (0: as a parcel does) */
-const KITN = { rifle: 1, pistols: 2, sword: 3, hands: 4, 'case': 5, trolley: 6, chaingun: 7, chainguns: 8, shotgun: 9, rpg: 10, flamer: 11, pistol: 12 }, PUNCHN = { jab: 1, cross: 2, hook: 3 }, SWINGN = { slash: 1, chop: 2, thrust: 3 };
+   that is picked up weighs (0: as a parcel does), a blow's pace (0: 1) and whether he goes on from it */
+const KITN = { rifle: 1, pistols: 2, sword: 3, hands: 4, 'case': 5, trolley: 6, chaingun: 7, chainguns: 8, shotgun: 9, rpg: 10, flamer: 11, pistol: 12 }, PUNCHN = { jab: 1, cross: 2, hook: 3 }, SWINGN = { slash: 1, chop: 2, thrust: 3, backhand: 4 };
 const TALLY = ['fire', 'reload', 'loaded', 'throw', 'grab', 'putdown', 'punch', 'strike', 'land', 'jump', 'hit', 'drop', 'bite', 'pounce', 'pinch', 'sting', 'ink', 'grip', 'top', 'die', 'mount', 'dismount', 'take', 'place', 'fall', 'bump', 'impact', 'splash', 'dart', 'pump'];
 const ITEMN = { mushroom: 1, teacup: 2, book: 3, apple: 4 };
 const MODES = ['ground', 'ladder', 'ragdoll', 'swim', 'fly', 'ledge', 'ride'], CALLS = ['', 'enterSwim', 'leaveSwim', 'enterFly', 'leaveFly', 'enterLadder', 'leaveLadder', 'grabLedge', 'place', 'stand', 'mountUp', 'dismount'];
@@ -116,7 +117,7 @@ function inputLine3(inp) {
     aimed(inp.bite), aimed(inp.pinch), aimed(inp.sting), aimed(inp.grab), [inp.ink ? 1 : 0],
     [inp.depth === undefined ? 0 : 1, inp.depth || 0, inp.height === undefined ? 0 : 1, inp.height || 0, inp.climb ? 1 : 0, inp.drop ? 1 : 0],
     [inp.die ? (inp.die.impulse ? 2 : 1) : 0], v3(inp.die && inp.die.impulse),
-    [tk ? 1 : 0], v3(tk && tk.at), [tk && (tk.hand === 0 || tk.hand === 1) ? tk.hand + 1 : 0, tk ? ITEMN[tk.item] || 0 : 0, pl ? 1 : 0], v3(pl && pl.at), [inp.dive || 0, inp.dart ? 1 : 0, inp.look ? 1 : 0], v3(inp.look), [inp.low || 0, pk && pk.mass || 0]);
+    [tk ? 1 : 0], v3(tk && tk.at), [tk && (tk.hand === 0 || tk.hand === 1) ? tk.hand + 1 : 0, tk ? ITEMN[tk.item] || 0 : 0, pl ? 1 : 0], v3(pl && pl.at), [inp.dive || 0, inp.dart ? 1 : 0, inp.look ? 1 : 0], v3(inp.look), [inp.low || 0, pk && pk.mass || 0, sw && sw.pace || 0, sw && sw.go ? 1 : 0]);
   return inputLine(inp) + ' ' + v.map(fmt17).join(' ');
 }
 /* What the ground step leaves behind: px pz h x y v a phase om crouch run gal ground pitch-state reach-drop hop bank side,
@@ -176,7 +177,7 @@ function play(sc) {
   if (B3 && cmt) B3.push('m ' + sc.mount);
   if (B3 && (sc.style || sc.seed || sc.manner)) B3.push('s ' + [STYLE.bounce, STYLE.stride, STYLE.arm, STYLE.lean, STYLE.step, STYLE.snap, STYLE.still, STYLE.life, sc.seed || 0].concat(STYLE.weight || STYLE.ease || sc.manner ? [STYLE.weight, STYLE.ease, MANNERN[sc.manner] || 0, sc.much == null ? 1 : sc.much] : []).map(fmt17).join(' '));
   if (B3 && sc.load) B3.push('o ' + [ch.mass, ch.burden.back, ch.burden.body].map(fmt17).join(' '));
-  if (B3) PROPN.forEach(function (k, i) { if (sc.things && sc.things[k]) { const D = M.thing(ch, k); B3.push('h ' + [i, D.len, D.body].concat(D.grip, D.gripLow, D.fore ? [1].concat(D.fore) : [0, 0, 0], D.magA, D.magB, [D.kick, D.rise, D.rounds, D.reload, D.seat, D.mass, D.feed || 0], D.com, [D.back || 0, D.pump || 0, D.wheel || 0, D.rate || 0, D.butt || 0, D.eye || 0, D.near || 0, D.each || 0]).map(fmt17).join(' ')); } });
+  if (B3) PROPN.forEach(function (k, i) { if (sc.things && sc.things[k]) { const D = M.thing(ch, k); B3.push('h ' + [i, D.len, D.body].concat(D.grip, D.gripLow, D.fore ? [1].concat(D.fore) : [0, 0, 0], D.magA, D.magB, [D.kick, D.rise, D.rounds, D.reload, D.seat, D.mass, D.feed || 0], D.com, [D.back || 0, D.pump || 0, D.wheel || 0, D.rate || 0, D.butt || 0, D.eye || 0, D.near || 0, D.each || 0], D.bores ? [D.bores.length].concat([].concat.apply([], D.bores), [D.salvo || 1]) : []).map(fmt17).join(' ')); } });
   const tally = TALLY.map(function () { return 0; });
   let lastIn3 = null, evsum = 0;
   play.body = B3;

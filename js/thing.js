@@ -7,8 +7,10 @@
 
      var Thing = ClioThing, t = Thing.read(pos, idx, o);        // corners (x y z ...) and faces of the model, in its own measure
      o (all optional): like 'rifle' | 'shotgun' | 'pistol' | 'chaingun' | 'launcher'; len: metres from end to end; mass: kg; flip: the other
-        end is the muzzle; muzzle: [x, y, z] the way it points; up: [x, y, z] and thin: [x, y, z] where they are not to be guessed; grip, fore: [along, up] in shares of its length
-     t { like, len, scale, mass, com, grip, gripLow, fore, near, magA, magB, body, butt, eye, m: [16], sure, seen }
+        end is the muzzle; muzzle: [x, y, z] the way it points; up: [x, y, z] and thin: [x, y, z] where they are not to be guessed; grip, fore: [along, up] and bores: [[along, up, right], ...] in shares of its length;
+        salvo: how many barrels go off with one shot (1: one after another)
+     t { like, len, scale, mass, com, grip, gripLow, fore, near, magA, magB, body, butt, eye, bores, m: [16], sure, seen, front }
+        bores: where shots come out, [along, up, to the right] each: one, or as many as it has barrels
         m: from the model's own coordinates to the core's for a thing (x along it from its rear end, y up, z to its right; metres)
      ch.things[t.like] = Thing.numbers(t);                      // from then on the character holds it by its own grip, and feels its weight
    Everything it finds can be said instead. How it goes about it is in the comments; tried on five guns out of image-to-3D services
@@ -96,13 +98,53 @@
     var held = like === 'rifle' || like === 'shotgun', t = { butt: held ? butt : null, eye: eye, near: held ? near1 : null, like: like, len: len, scale: s, mass: Math.round(100 * mass) / 100, com: com, grip: o.grip ? [o.grip[0] * len, o.grip[1] * len] : [px1(m1), py1(g1)], gripLow: [px1(m2), py1(g2)], fore: o.fore ? [o.fore[0] * len, o.fore[1] * len] : fore, magA: [px1(mx), py1(mt)], magB: [px1(mx2), py1(mb)], body: 0.6 * len, wide: wide * s, high: H * s, stock: stock, sure: sure, seen: { map: map, W: W, V: V, cell: cell * s } };
     // from the model's own coordinates
     var m = new Array(16).fill(0), ca = front > 0 ? 1 : -1; m[4 * along] = ca * s; m[4 * up + 1] = su * s; var hand = det(along, up, thin) * ca * su; m[4 * thin + 2] = hand * s; m[15] = 1;
-    m[12] = -ca * s * (front > 0 ? lo[along] : hi[along]) - (like === 'pistol' ? rear * cell * s : 0); m[13] = -su * s * (su > 0 ? lo[up] : hi[up]) - (bore) * cell * s; m[14] = -hand * s * (lo[thin] + hi[thin]) / 2; t.m = m; return t;
+    m[12] = -ca * s * (front > 0 ? lo[along] : hi[along]) - (like === 'pistol' ? rear * cell * s : 0); m[13] = -su * s * (su > 0 ? lo[up] : hi[up]) - (bore) * cell * s; m[14] = -hand * s * (lo[thin] + hi[thin]) / 2; t.m = m;
+    t.front = ahead(pos, idx, t); t.found = barrels(t.front, t); t.bores = o.bores && o.bores.length ? o.bores.map(function (b) { return [b[0] * len, b[1] * len, (b[2] || 0) * len]; }) : t.found; t.salvo = clamp(Math.round(o.salvo || 1), 1, t.bores.length); return t;
+  }
+
+  /* It seen from the front, in squares: how far forward (metres from its rear end) the first thing is that one meets there; -1: nothing.
+     N squares each way, cell metres wide, the first one's corner at y0 (down) and z0 (left as he holds it). */
+  var NF = 180;
+  function ahead(pos, idx, t) {
+    var m = t.m, n = pos.length / 3, Q = new Float64Array(3 * n), i, k, from = 0.55 * t.len, lo = [1e9, 1e9], hi = [-1e9, -1e9];
+    for (i = 0; i < n; i++) { var x = pos[3 * i], y = pos[3 * i + 1], z = pos[3 * i + 2]; for (k = 0; k < 3; k++) Q[3 * i + k] = m[k] * x + m[4 + k] * y + m[8 + k] * z + m[12 + k]; if (Q[3 * i] > from) for (k = 0; k < 2; k++) { lo[k] = Math.min(lo[k], Q[3 * i + 1 + k]); hi[k] = Math.max(hi[k], Q[3 * i + 1 + k]); } }
+    var N = NF, cell = Math.max(hi[0] - lo[0], hi[1] - lo[1], 1e-6) / (N - 6), y0 = 0.5 * (lo[0] + hi[0]) - 0.5 * N * cell, z0 = 0.5 * (lo[1] + hi[1]) - 0.5 * N * cell, D = new Float32Array(N * N).fill(-1), most = 0;
+    for (i = 0; i < idx.length; i += 3) {
+      var a = 3 * idx[i], b = 3 * idx[i + 1], c = 3 * idx[i + 2]; if (Math.max(Q[a], Q[b], Q[c]) < from) continue;
+      var ax = (Q[a + 2] - z0) / cell - 0.5, ay = (Q[a + 1] - y0) / cell - 0.5, bx = (Q[b + 2] - z0) / cell - 0.5, by = (Q[b + 1] - y0) / cell - 0.5, cx = (Q[c + 2] - z0) / cell - 0.5, cy = (Q[c + 1] - y0) / cell - 0.5, A = (bx - ax) * (cy - ay) - (cx - ax) * (by - ay); if (Math.abs(A) < 1e-9) continue;
+      for (var v = Math.max(0, Math.ceil(Math.min(ay, by, cy) - 1e-6)); v <= Math.min(N - 1, Math.floor(Math.max(ay, by, cy) + 1e-6)); v++) for (var u = Math.max(0, Math.ceil(Math.min(ax, bx, cx) - 1e-6)); u <= Math.min(N - 1, Math.floor(Math.max(ax, bx, cx) + 1e-6)); u++) {
+        var wa = ((bx - u) * (cy - v) - (cx - u) * (by - v)) / A, wb = ((cx - u) * (ay - v) - (ax - u) * (cy - v)) / A, wc = 1 - wa - wb; if (wa < -1e-6 || wb < -1e-6 || wc < -1e-6) continue; var d = wa * Q[a] + wb * Q[b] + wc * Q[c]; if (d > D[v * N + u]) D[v * N + u] = d; if (d > most) most = d;
+      }
+    }
+    return { D: D, N: N, cell: cell, y0: y0, z0: z0, most: most };
+  }
+  /* The barrels. That picture is filled as if it lay on its back in the rain: whatever holds water, is round, and has its rim at the front is the mouth of a
+     barrel. Of several, those count that are as wide as the widest and reach about as far forward: a lamp under the barrel or the cap of
+     a magazine tube is narrower or further back. Without a hollow (the muzzle is closed, or only painted), what stands out furthest is taken. */
+  function barrels(F, t) {
+    var N = F.N, D = F.D, i, k, low = 0.5 * t.len, B = 512, lev = new Int16Array(N * N), W = new Int16Array(N * N).fill(-1), heap = [], q; for (i = 0; i <= B; i++) heap.push([]);
+    for (i = 0; i < N * N; i++) lev[i] = D[i] <= low ? 0 : Math.max(1, Math.round((D[i] - low) / Math.max(F.most - low, 1e-6) * B));
+    function put(p, w) { if (W[p] >= 0) return; W[p] = Math.max(w, lev[p]); heap[W[p]].push(p); }
+    for (i = 0; i < N; i++) { put(i, 0); put(N * (N - 1) + i, 0); put(i * N, 0); put(i * N + N - 1, 0); }
+    for (k = 0; k <= B; k++) while (heap[k].length) { q = heap[k].pop(); if (q % N > 0) put(q - 1, k); if (q % N < N - 1) put(q + 1, k); if (q >= N) put(q - N, k); if (q < N * (N - 1)) put(q + N, k); }
+    function pieces(on) {                                       // what hangs together, and how round it is
+      var seen = new Uint8Array(N * N), L = [], p, s; for (p = 0; p < N * N; p++) if (!seen[p] && on(p)) {
+        var S = [p], P = []; seen[p] = 1; while (S.length) { s = S.pop(); P.push(s); [s % N > 0 ? s - 1 : -1, s % N < N - 1 ? s + 1 : -1, s - N, s + N < N * N ? s + N : -1].forEach(function (e) { if (e >= 0 && !seen[e] && on(e)) { seen[e] = 1; S.push(e); } }); }
+        var u = 0, v = 0, r = 0, x = 0; P.forEach(function (e) { u += e % N + 0.5; v += Math.floor(e / N) + 0.5; x = Math.max(x, W[e]); }); u /= P.length; v /= P.length; P.forEach(function (e) { r = Math.max(r, Math.hypot(e % N + 0.5 - u, Math.floor(e / N) + 0.5 - v) + 0.5); });
+        L.push({ n: P.length, r: Math.sqrt(P.length / Math.PI) * F.cell, round: P.length / (Math.PI * r * r), x: low + x / B * (F.most - low), y: F.y0 + v * F.cell, z: F.z0 + u * F.cell });
+      } return L;
+    }
+    var deep = Math.max(2, Math.round(0.006 * t.len / Math.max(F.most - low, 1e-6) * B)), L = pieces(function (p) { return W[p] - lev[p] >= deep; }).filter(function (h) { return h.n >= 12 && h.round > 0.36 && h.r > 0.0018 && h.r < 0.10 && F.most - h.x < 0.20 * t.len; });
+    if (!L.length) { var top = Math.round(B * (1 - 0.02 * t.len / Math.max(F.most - low, 1e-6))); L = pieces(function (p) { return lev[p] >= top; }).filter(function (h) { return h.n >= 12 && h.round > 0.30; }); }
+    if (!L.length) return [[t.len, 0, 0]];
+    L.forEach(function (h) { h.worth = h.r * Math.min(1, h.round + 0.3) * (1 - 3 * (F.most - h.x) / t.len); }); L.sort(function (p, q) { return q.worth - p.worth; });
+    var best = L[0]; return L.filter(function (h) { return h === best || h.r > 0.84 * best.r && h.r < 1.19 * best.r && Math.abs(h.x - best.x) < Math.max(0.010 * t.len, 0.5 * best.r); }).slice(0, 8).sort(function (p, q) { return Math.abs(p.y - q.y) > best.r ? q.y - p.y : p.z - q.z; }).map(function (h) { return [h.x, h.y, h.z]; });
   }
   function axis(v) { var a = v.map(Math.abs); return a[0] >= a[1] && a[0] >= a[2] ? 0 : a[1] >= a[2] ? 1 : 2; }
   // the third axis so that nothing comes out a mirror image: along, up, side as x, y, z (right-handed)
   function det(a, b, c) { return (a - b) * (b - c) * (c - a) / 2 > 0 ? 1 : -1; }
   // what the core wants to know of it (core.js, ch.things)
   // (a gun that is heavier than ours of its kind is taken to fire something heavier, too: how hard it kicks follows, unless it is said)
-  function numbers(t) { var K = KINDS[t.like] || {}, x = K.was && t.mass > K.was ? Math.pow(t.mass / K.was, 0.9) : 1; return { kick: t.kick || (K.kick || 1.5) * x, rise: t.rise || (K.rise || 5) * Math.sqrt(x), len: t.len, body: t.body, grip: t.grip, gripLow: t.gripLow, fore: t.fore, near: t.near, butt: t.butt, eye: t.eye, magA: t.magA, magB: t.magB, mass: t.mass, feed: 0, com: t.com }; }
+  function numbers(t) { var K = KINDS[t.like] || {}, x = K.was && t.mass > K.was ? Math.pow(t.mass / K.was, 0.9) : 1; return { kick: t.kick || (K.kick || 1.5) * x, rise: t.rise || (K.rise || 5) * Math.sqrt(x), len: t.len, body: t.body, grip: t.grip, gripLow: t.gripLow, fore: t.fore, near: t.near, butt: t.butt, eye: t.eye, magA: t.magA, magB: t.magB, mass: t.mass, feed: 0, com: t.com, bores: t.bores, salvo: t.salvo }; }
   return { read: read, numbers: numbers, KINDS: KINDS };
 });

@@ -455,7 +455,10 @@
         }
         if (!stowed && w.kind === 'flamer') { flash({ tip: w.muzzle, dir: w.dir, flash: w.flash }, 0.15); flash({ tip: add(w.muzzle, mul(w.dir, 0.30)), dir: w.dir, flash: w.flash }, 0.26); flash({ tip: add(w.muzzle, mul(w.dir, 0.70)), dir: w.dir, flash: w.flash }, 0.34); }
         else if (!stowed && w.kind === 'launcher') { flash({ tip: w.muzzle, dir: w.dir, flash: w.flash }, 0.16); flash({ tip: w.o, dir: mul(w.dir, -1), flash: w.flash }, 0.24); }      // and the blast behind
-        else if (!stowed) flash({ tip: w.muzzle, dir: w.dir, flash: w.flash }, chain || w.kind === 'shotgun' ? 0.13 : pistol ? 0.06 : 0.09);
+        else if (!stowed) {
+          var T9 = c.things && c.things[w.kind], L9 = T9 && T9.bores, n9 = L9 ? Math.min(T9.salvo || 1, L9.length) : 1, i9, rf = chain || w.kind === 'shotgun' ? 0.13 : pistol ? 0.06 : 0.09;      // (out of the barrels the last shot went through)
+          for (i9 = 0; i9 < n9; i9++) { var b9 = L9 && L9[((w.bore || 0) + i9) % L9.length]; flash({ tip: b9 ? add(w.o, add(mul(w.dir, b9[0]), add(mul(w.up, b9[1]), mul(sv, b9[2] || 0)))) : w.muzzle, dir: w.dir, flash: w.flash }, n9 > 1 ? 0.75 * rf : rf); }
+        }
       });
       // a grenade on the belt, or in the throwing hand; and the place where a carried load sits
       var gr = p.grenade || { p: aside(add(p.root, add(mul(u, 0.09), mul(f, 0.07))), 0.185), held: false };

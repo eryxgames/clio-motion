@@ -964,6 +964,7 @@
   "attack",
   "reload",
   "chop",
+  "backhand",
   "thrust",
   "block",
   "throw",

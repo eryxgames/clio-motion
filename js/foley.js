@@ -177,6 +177,8 @@
       clank: function (r, w) { var o = new Float32Array(0.35 * SR); into(o, hit('steel', 0.62 * w.high * (0.9 + 0.2 * r()), r, { maxModes: 6, t60Scale: 0.09, noGrains: true }), 0, 1); o = filter(o, 'low', 3400); o.hit = 0; return o; },
       // a blow on the body, and a hand on a thing
       blow: function (r, w) { var o = new Float32Array(0.3 * SR), n = Math.round(0.09 * SR), i; for (i = 0; i < n; i++) o[i] = Math.sin(TAU * (62 + 50 * Math.exp(-i / SR / 0.02)) * i / SR) * Math.exp(-i / SR / 0.03) * Math.min(1, i / 60); into(o, shaped(filter(noise(Math.round(0.025 * SR), r), 'low', 1700), function (u) { return (1 - u) * (1 - u); }), 0, 0.9); if (NATURES[w.nature].foot === 'metal') into(o, MAKE.clank(r, w), 0, 0.8); if (w.nature === 'insect') into(o, hit(CHITIN, 0.7 * w.high, r), 0, 1.5); o.hit = 0; return o; },
+      // a blade through the air: loudest a little before it lands, when it is fastest
+      swish: function (r) { var n = Math.round(0.34 * SR), a = filter(filter(noise(n, r), 'band', 1500, 0.9), 'high', 500), b = filter(noise(n, r), 'band', 3400, 1.2), o = new Float32Array(n), i, e; for (i = 0; i < n; i++) { e = Math.sin(Math.PI * Math.pow(i / n, 0.9)); o[i] = e * e * e * (a[i] + 0.5 * e * b[i]); } o = shaped(o, function () { return 1; }); o.hit = 0.24; return o; },
       whoosh: function (r) { var n = Math.round(0.2 * SR), o = shaped(filter(filter(noise(n, r), 'band', 750, 0.8), 'low', 2200), bell); o.hit = 0.1; return o; },
       pat: function (r) { var n = Math.round(0.05 * SR), o = shaped(filter(noise(n, r), 'low', 900), function (u) { return Math.pow(1 - u, 2) * Math.min(1, u * 20); }), i; for (i = 0; i < n; i++) o[i] += 0.4 * Math.sin(TAU * 170 * i / SR) * Math.exp(-i / SR / 0.012); o.hit = 0; return o; },
       knock: function (r) { var o = new Float32Array(0.2 * SR); into(o, hit('wood', 2.2 * (0.9 + 0.2 * r()), r, { maxModes: 4, noGrains: true }), 0, 1); o.hit = 0; return o; },
@@ -187,7 +189,7 @@
     function peak(b) { var m = 0, i; for (i = 0; i < b.length; i++) m = Math.max(m, Math.abs(b[i])); return m; }
     function bubble(o, at, a, g, r) { var f = 3.26 / a, d = 0.13 / a + 0.0072 * Math.pow(a, -1.5), n = Math.min(Math.round(5 / d * SR), o.length), s = Math.round(at * SR), ph = 0, up = 0.1 * r() * d, i; for (i = 0; i < n && s + i < o.length; i++) { var t = i / SR; ph += f * (1 + up * t) / SR; o[s + i] += g * Math.min(1, i / 40) * Math.sin(TAU * ph) * Math.exp(-d * t); } }
     // what the core's other events sound like: [sound, dB against a step]
-    var DEEDS = { impact: ['blow', 5], hit: ['blow', 5], strike: ['blow', 3], fall: ['flop', 6], drop: ['blow', 3], punch: ['whoosh', -9], throw: ['whoosh', -10], knock: ['blow', 5], jump: ['swing', -12], grab: ['pat', -12], take: ['pat', -12], grip: ['pat', -14], fetched: ['clatter', -13], slip: ['whoosh', -13], place: ['knock', -8], putdown: ['knock', -8], splash: ['splash', 2] };
+    var DEEDS = { impact: ['blow', 5], hit: ['blow', 5], strike: ['swish', -5], fall: ['flop', 6], drop: ['blow', 3], punch: ['whoosh', -9], throw: ['whoosh', -10], knock: ['blow', 5], jump: ['swing', -12], grab: ['pat', -12], take: ['pat', -12], grip: ['pat', -14], fetched: ['clatter', -13], slip: ['whoosh', -13], place: ['knock', -8], putdown: ['knock', -8], splash: ['splash', 2] };
     // guns: m/s, mm, kg, how many times as long as it is thick, seconds that are heard; and how loud against a step (far less than in life, or no step could be heard)
     var GUNS = { rifle: [900, 5.7, 0.004, 4, 0.5], pistol: [300, 11.4, 0.0149, 1.5, 0.4], shotgun: [400, 18.5, 0.032, 1.2, 0.7], chaingun: [840, 7.8, 0.0095, 4, 0.35], launcher: [120, 60, 1.6, 4, 0.9] };
     var SHOTS = { rifle: ['rifle', 8], pistols: ['pistol', 7], pistol: ['pistol', 7], shotgun: ['shotgun', 11], chaingun: ['chaingun', 6], chainguns: ['chaingun', 6], rpg: ['launcher', 12] };
@@ -285,7 +287,7 @@
           var b2 = lead > 0.5 ? want(w.body) : 0; out.push(event(m, 'clank', m.way ? -9 : -11, 'body', g * b2));
         } else if (m.type === 'reload' || m.type === 'loaded') {
           out.push(event(m, m.type === 'reload' ? 'sling' : 'clank', m.type === 'reload' ? -9 : w.kit === 'shotgun' ? -14 : -8, 'deeds', g));
-        } else if (DEEDS[m.type]) { var d = DEEDS[m.type], key2 = d[0] === 'swing' ? swing ? swing[0] + '/0.4' : 'whoosh' : d[0]; if (key2 === 'splash') key2 = 'splash/water'; out.push(event(m, key2, d[1], 'deeds', g)); }
+        } else if (DEEDS[m.type]) { var d = m.type === 'strike' && m.hit ? ['blow', 3] : DEEDS[m.type], key2 = d[0] === 'swing' ? swing ? swing[0] + '/0.4' : 'whoosh' : d[0]; if (key2 === 'splash') key2 = 'splash/water'; out.push(event(m, key2, d[1], 'deeds', g)); }
         return out;
       };
 
