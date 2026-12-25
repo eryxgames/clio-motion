@@ -13,7 +13,7 @@
 #define MAXW 8
 #define MAXV 900
 #define MAXLINE 20000
-#define NIN 100
+#define NIN 102
 
 typedef struct { int n; double w[MAXW][4]; int wall; double wx, wh; int water; double level; int steps; double sx, rise, deep, top; } ground;
 static double surface(double x, double z, void *user) { (void)x; (void)z; return ((const ground *)user)->level; }
@@ -58,7 +58,7 @@ static void inputs(const double *v, cm_input *in) {
   in->take = w[63] != 0; c3(in->take_at, w + 64); in->take_hand = (int)w[67]; in->take_item = (int)w[68];
   in->place = w[69] != 0; c3(in->place_at, w + 70);
   in->dive = w[73]; in->dart = w[74] != 0;
-  in->has_look = w[75] != 0; memcpy(in->look, w + 76, 3 * sizeof(double)); in->low = w[79]; in->pickup_mass = w[80];
+  in->has_look = w[75] != 0; memcpy(in->look, w + 76, 3 * sizeof(double)); in->low = w[79]; in->pickup_mass = w[80]; in->swing_pace = w[81]; in->swing_go = w[82] != 0;
 }
 static void put3(double *v, int *n, const double *p) { v[(*n)++] = p[0]; v[(*n)++] = p[1]; v[(*n)++] = p[2]; }
 
@@ -126,7 +126,7 @@ static int flatten(const cm_pose *P, double *v) {
   v[n++] = P->pack; v[n++] = P->base.pitch;
   for (i = 0; i < P->n_props; i++) {
     const cm_prop_pose *w = &P->prop[i];
-    put3(v, &n, w->body); put3(v, &n, w->dir); v[n++] = w->flash; if (w->has_fore) put3(v, &n, w->fore);
+    put3(v, &n, w->body); if (w->has_bore) v[n++] = w->bore; put3(v, &n, w->dir); v[n++] = w->flash; if (w->has_fore) put3(v, &n, w->fore);
     put3(v, &n, w->grip); put3(v, &n, w->grip_low); v[n++] = w->load; put3(v, &n, w->mag_a); put3(v, &n, w->mag_b); put3(v, &n, w->muzzle); put3(v, &n, w->o); v[n++] = w->stow; put3(v, &n, w->up); v[n++] = w->work;
   }
   for (i = 0; i < P->n_reins; i++) { put3(v, &n, P->reins[i][0]); put3(v, &n, P->reins[i][1]); }
@@ -157,7 +157,8 @@ static double carried(const cm_event *e) {
   double s3 = 0;
   switch (e->type) {
     case CM_EV_LAND: return e->leg + e->x + e->y + e->z + e->hd + e->side;
-    case CM_EV_FIRE: case CM_EV_RELOAD: case CM_EV_LOADED: return e->gun;
+    case CM_EV_FIRE: return e->gun + e->kind;
+    case CM_EV_RELOAD: case CM_EV_LOADED: return e->gun;
     case CM_EV_THROW: s3 = e->pos[0] + e->pos[1] + e->pos[2] + e->vel[0] + e->vel[1] + e->vel[2] + e->point[0] + e->point[1] + e->point[2]; return s3;
     case CM_EV_PUTDOWN: return e->pos[0] + e->pos[1] + e->pos[2] + e->hd;
     case CM_EV_PUNCH: return e->hand + e->pos[0] + e->pos[1] + e->pos[2] + e->vel[0] + e->vel[1] + e->vel[2] + e->miss;
@@ -270,6 +271,7 @@ static int play(const char *path, int *samples, double *worst) {
           h->mag_a[0] = v[10]; h->mag_a[1] = v[11]; h->mag_b[0] = v[12]; h->mag_b[1] = v[13]; h->kick = v[14]; h->rise = v[15]; h->rounds = (int)v[16]; h->reload = v[17]; h->seat = v[18];
           h->mass = v[19]; h->feed = v[20]; h->com[0] = v[21]; h->com[1] = v[22]; h->back = v[23]; h->pump = v[24]; h->wheel = v[25]; h->rate = v[26];
           h->butt = v[27]; h->eye = v[28]; h->near_ = v[29]; h->each = v[30];
+          if (n > 32) { int bi; h->n_bores = (int)v[31]; for (bi = 0; bi < h->n_bores && bi < 8; bi++) memcpy(h->bores[bi], v + 32 + 3 * bi, sizeof h->bores[bi]); h->salvo = (int)v[32 + 3 * h->n_bores]; }
         }
         continue;
       }

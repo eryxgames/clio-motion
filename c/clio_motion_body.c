@@ -17,25 +17,25 @@
 /* what is held, and what it weighs: see cm_held (len body, grip, grip_low, fore, mag_a, mag_b, kick rise rounds reload seat, mass feed com, back pump wheel, rate was, butt eye near each) */
 #define NO { 0, 0 }
 static const cm_held PROPS[11] = {
-  { 0.91, 0.57, { 0.24, -0.06 }, { 0.225, -0.115 }, 1, { 0.53, -0.035 }, { 0.35, -0.035 }, { 0.35, -0.15 }, 1.5, 5, 30, 1.7, 0.80, 3.6, 0.5, { 0.40, -0.03 }, 0, 0, 0, 0, 0, -0.045, 0.068, 0.39, 0 },      /* rifle */
-  { 0.20, 0.12, { 0.025, -0.03 }, { 0.0, -0.11 }, 0, NO, { 0.012, -0.045 }, { 0.012, -0.12 }, 1.6, 3, 12, 1.1, 0.60, 0.8, 0.2, { 0.07, -0.03 }, 0, 0, 0, 0, 0, 0, 0.034, 0, 0 },                    /* pistol */
-  { 0.95, 0.15, { 0.07, 0 }, { 0.13, -0.09 }, 0, NO, { 0.13, 0.09 }, { 0.13, -0.09 }, 0, 0, 0, 0, 0, 1.2, 0, { 0.27, 0 }, 0, 0, 0, 0, 0, 0, 0, 0, 0 },                                          /* sword */
-  { 0.62, 0.31, { 0.31, 0.06 }, { 0.31, 0.02 }, 0, NO, { 0.26, 0.0 }, { 0.36, 0.0 }, 0, 0, 0, 0, 0, 4.5, 0, { 0.31, 0 }, 0, 0, 0, 0, 0, 0, 0, 0, 0 },                                           /* shield */
+  { 0.91, 0.57, { 0.24, -0.06 }, { 0.225, -0.115 }, 1, { 0.53, -0.035 }, { 0.35, -0.035 }, { 0.35, -0.15 }, 1.5, 5, 30, 1.7, 0.80, 3.6, 0.5, { 0.40, -0.03 }, 0, 0, 0, 0, 0, -0.045, 0.068, 0.39, 0, 0, 0, { { 0, 0, 0 } } },      /* rifle */
+  { 0.20, 0.12, { 0.025, -0.03 }, { 0.0, -0.11 }, 0, NO, { 0.012, -0.045 }, { 0.012, -0.12 }, 1.6, 3, 12, 1.1, 0.60, 0.8, 0.2, { 0.07, -0.03 }, 0, 0, 0, 0, 0, 0, 0.034, 0, 0, 0, 0, { { 0, 0, 0 } } },                    /* pistol */
+  { 0.95, 0.15, { 0.07, 0 }, { 0.13, -0.09 }, 0, NO, { 0.13, 0.09 }, { 0.13, -0.09 }, 0, 0, 0, 0, 0, 1.2, 0, { 0.27, 0 }, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, { { 0, 0, 0 } } },                                          /* sword */
+  { 0.62, 0.31, { 0.31, 0.06 }, { 0.31, 0.02 }, 0, NO, { 0.26, 0.0 }, { 0.36, 0.0 }, 0, 0, 0, 0, 0, 4.5, 0, { 0.31, 0 }, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, { { 0, 0, 0 } } },                                           /* shield */
   /* what people who are not soldiers carry. A case by its handle: its rear end and muzzle are its top corners, the magazine's ends its
      bottom ones. A case on wheels: its rear end is the axle, 'body' where the case ends and the rods begin, the muzzle the grip; the
      magazine's ends are the middle line of the case itself */
-  { 0.42, 0.21, { 0.21, 0.035 }, { 0.21, 0 }, 0, NO, { 0, -0.30 }, { 0.42, -0.30 }, 0, 0, 0, 0, 0, 6, 0, { 0.21, -0.17 }, 0, 0, 0, 0, 0, 0, 0, 0, 0 },                                          /* case */
-  { 0.98, 0.56, { 0.98, 0 }, { 0.90, 0 }, 0, NO, { 0.03, 0.11 }, { 0.56, 0.11 }, 0, 0, 0, 0, 0, 14, 0, { 0.30, 0.11 }, 0, 0, 0.035, 0, 0, 0, 0, 0, 0 },                                         /* trolley */
+  { 0.42, 0.21, { 0.21, 0.035 }, { 0.21, 0 }, 0, NO, { 0, -0.30 }, { 0.42, -0.30 }, 0, 0, 0, 0, 0, 6, 0, { 0.21, -0.17 }, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, { { 0, 0, 0 } } },                                          /* case */
+  { 0.98, 0.56, { 0.98, 0 }, { 0.90, 0 }, 0, NO, { 0.03, 0.11 }, { 0.56, 0.11 }, 0, 0, 0, 0, 0, 14, 0, { 0.30, 0.11 }, 0, 0, 0.035, 0, 0, 0, 0, 0, 0, 0, 0, { { 0, 0, 0 } } },                                         /* trolley */
   /* a gunner's: a chaingun carried at the hip by its rear grip and the handle on top, its barrels from 'body' to the muzzle and its
      ammunition in a box under it; and the same gun as one of a pair, one in each hand */
-  { 1.05, 0.50, { 0.10, -0.07 }, { 0.08, -0.16 }, 1, { 0.42, 0.11 }, { 0.30, -0.07 }, { 0.30, -0.24 }, 0.32, 0.5, 200, 3.2, 0.80, 15, 7, { 0.42, -0.06 }, 0, 0, 0, 0, 0, 0, 0, 0, 0 },          /* chaingun */
-  { 1.05, 0.50, { 0.10, -0.07 }, { 0.08, -0.16 }, 0, NO, { 0.30, -0.07 }, { 0.30, -0.24 }, 0.32, 0.5, 150, 3.2, 0.80, 11, 5, { 0.42, -0.06 }, 0, 0, 0, 0, 0, 0, 0, 0, 0 },                      /* sidegun */
+  { 1.05, 0.50, { 0.10, -0.07 }, { 0.08, -0.16 }, 1, { 0.42, 0.11 }, { 0.30, -0.07 }, { 0.30, -0.24 }, 0.32, 0.5, 200, 3.2, 0.80, 15, 7, { 0.42, -0.06 }, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, { { 0, 0, 0 } } },          /* chaingun */
+  { 1.05, 0.50, { 0.10, -0.07 }, { 0.08, -0.16 }, 0, NO, { 0.30, -0.07 }, { 0.30, -0.24 }, 0.32, 0.5, 150, 3.2, 0.80, 11, 5, { 0.42, -0.06 }, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, { { 0, 0, 0 } } },                      /* sidegun */
   /* a shotgun: shouldered as a rifle is, its fore-end worked back and forward (pump) after every shot; its magazine is a shell at the port.
      a launcher: a tube on the right shoulder; its magazine is the rocket in its mouth (inside the tube, so far back, when there is none).
      a flamethrower: a lance at the hip, fed from the tanks on the back; its magazine is the canister under it */
-  { 0.95, 0.50, { 0.26, -0.06 }, { 0.245, -0.115 }, 1, { 0.58, -0.045 }, { 0.42, -0.035 }, { 0.42, -0.08 }, 3.4, 10, 8, 2.2, 0.80, 3.3, 0.4, { 0.42, -0.03 }, 0, 0.105, 0, 0, 0, -0.092, 0.024, 0.53, 1.0 },   /* shotgun */
-  { 0.95, 0.30, { 0.50, -0.07 }, { 0.49, -0.16 }, 1, { 0.68, -0.06 }, { 0.92, 0 }, { 1.14, 0 }, 2.2, 3, 1, 2.8, 0.78, 6.4, 2.6, { 0.55, 0 }, 0.62, 0, 0, 0, 0, 0, 0, 0, 0 },                    /* launcher */
-  { 0.90, 0.42, { 0.10, -0.07 }, { 0.08, -0.16 }, 1, { 0.40, -0.06 }, { 0.22, -0.06 }, { 0.22, -0.20 }, 0.04, 0, 120, 3.0, 0.80, 7, 2, { 0.35, -0.04 }, 0, 0, 0, 0, 0, 0, 0, 0, 0 }             /* flamer */
+  { 0.95, 0.50, { 0.26, -0.06 }, { 0.245, -0.115 }, 1, { 0.58, -0.045 }, { 0.42, -0.035 }, { 0.42, -0.08 }, 3.4, 10, 8, 2.2, 0.80, 3.3, 0.4, { 0.42, -0.03 }, 0, 0.105, 0, 0, 0, -0.092, 0.024, 0.53, 1.0, 0, 0, { { 0, 0, 0 } } },   /* shotgun */
+  { 0.95, 0.30, { 0.50, -0.07 }, { 0.49, -0.16 }, 1, { 0.68, -0.06 }, { 0.92, 0 }, { 1.14, 0 }, 2.2, 3, 1, 2.8, 0.78, 6.4, 2.6, { 0.55, 0 }, 0.62, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, { { 0, 0, 0 } } },                    /* launcher */
+  { 0.90, 0.42, { 0.10, -0.07 }, { 0.08, -0.16 }, 1, { 0.40, -0.06 }, { 0.22, -0.06 }, { 0.22, -0.20 }, 0.04, 0, 120, 3.0, 0.80, 7, 2, { 0.35, -0.04 }, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, { { 0, 0, 0 } } }             /* flamer */
 };
 #undef NO
 /* his own, or the built-in one */
@@ -73,7 +73,18 @@ static void unload(cm_prop_pose *w, const cm_character *ch) {
 static int kit_fits(const cm_character *ch, int kit) { return ch->mount_type == CM_MOUNT_HELD && kit >= CM_KIT_RIFLE && kit <= CM_KIT_PISTOL && !KITS[kit].civil == !ch->mount_civil; }
 /* how fast what is in the hand lets the body go: 0 for as fast as it likes */
 double cm_kit_pace(const cm_state *S, const cm_character *ch) { return ch->mount_type == CM_MOUNT_HELD && S->kit && S->armed.x > 0.5 ? KITS[S->kit].pace : 0; }
-static const double SWING_DUR[4] = { 0, 0.62, 0.70, 0.55 };
+/* Blows with a blade (js/core.js, SWINGS). A cut lies in a plane that leans over to the right by plane; in it the blade turns from a to b and the arm
+   from arm[0] to arm[1] about c, the hand r from it: at the start, as it lands, at the end. So the edge goes first, all the way. A thrust goes
+   along way, from c. wind, cut, back: seconds; lands: a share of the cut; hips, turn, lean: wound up and let go; on, foot: how far
+   the hips and the right foot go forward; room: how far the shield gets out of the way, from when till when. */
+typedef struct { double wind, cut, back, lands, plane, a, b, arm[2], r[3], c[3]; int thrust; double way[3], hips[2], turn[2], lean[2], on, foot, pole[3], room[5]; } swing_def;
+static const swing_def SWINGS[5] = {
+  { 0, 0, 0, 0, 0, 0, 0, { 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 }, 0, { 0, 0, 0 }, { 0, 0 }, { 0, 0 }, { 0, 0 }, 0, 0, { 0, 0, 0 }, { 0, 0, 0, 0, 0 } },
+  { 0.36, 0.46, 0.46, 0.64, 0.85, 2.25, -1.05, { 1.75, -0.85 }, { 0.34, 0.5, 0.4 }, { 0.04, -0.04, 0.1 }, 0, { 0, 0, 0 }, { -0.48, 0.42 }, { 0.7, -0.48 }, { -0.05, 0.14 }, 0.27, 0.42, { -0.3, -0.5, 1 }, { -0.16, -0.02, -0.15, 0.36, 0.7 } },      /* slash */
+  { 0.4, 0.44, 0.46, 0.68, 0.1, 2.45, -0.55, { 1.95, -0.55 }, { 0.42, 0.51, 0.44 }, { 0.03, 0.02, 0.14 }, 0, { 0, 0, 0 }, { -0.28, 0.28 }, { 0.32, -0.28 }, { -0.1, 0.2 }, 0.28, 0.44, { 0.2, -0.3, 1 }, { -0.06, 0, -0.04, 0.36, 0.7 } },      /* chop */
+  { 0.32, 0.28, 0.48, 0.85, 0, 0, 0, { 0, 0 }, { 0, 0.58, 0.58 }, { -0.06, -0.1, 0.24 }, 1, { 1, -0.02, -0.1 }, { -0.34, 0.42 }, { 0.45, -0.62 }, { -0.02, 0.2 }, 0.36, 0.56, { -0.6, -0.8, 0.7 }, { -0.08, 0, -0.08, 0.25, 0.5 } },      /* thrust */
+  { 0.36, 0.44, 0.44, 0.62, -0.95, 2.1, -0.95, { 1.55, -0.75 }, { 0.34, 0.5, 0.42 }, { 0.16, -0.06, 0.04 }, 0, { 0, 0, 0 }, { 0.34, -0.3 }, { -0.6, 0.42 }, { 0.02, 0.12 }, 0.23, 0.36, { 0.2, -0.8, 0.8 }, { 0.07, -0.3, -0.05, 0, 0.27 } }      /* backhand */
+};
 static const struct { int hand; double dur, hit; } PUNCH[4] = { { 0, 0, 0 }, { 1, 0.34, 0.36 }, { 0, 0.50, 0.42 }, { 1, 0.56, 0.46 } };
 static const double CRATE[3] = { 0.44, 0.36, 0.50 };          /* depth, height, width */
 
@@ -444,7 +455,13 @@ static void fire_control(cm_state *S, const cm_character *ch, const cm_input *in
     if (S->recoil.on && kit) shoved(S, ch, st, g, D);
     S->lean.v -= (kit && kit->body_kick != 0 ? kit->body_kick : ch->mount_body_kick != 0 ? ch->mount_body_kick : 0.5) * (S->recoil.on && kit ? 1 - st->weight : st->weight > 0 ? cm_lerp(1, 75 / (ch->mass > 0 ? ch->mass : 75), st->weight) : 1);
   }
-  S->spent = 1; simple_event(S, CM_EV_FIRE, g);
+  {
+    const cm_held *D = kit ? cm_thing_of(ch, kit->props[g]) : 0;
+    cm_event ev;
+    memset(&ev, 0, sizeof ev); ev.type = CM_EV_FIRE; ev.leg = -1; ev.gun = g;
+    if (D && D->n_bores > 0) { ev.kind = S->shot[g] = S->bore[g] % D->n_bores; S->bore[g] = (ev.kind + (D->salvo > 1 ? D->salvo : 1)) % D->n_bores; }
+    S->spent = 1; cm_event_push(S, &ev);
+  }
   if (kit && kit->reloads && S->ammo[g] == 0) cm_start_reload(S, ch, 0);      /* a launcher is loaded again as soon as it has fired */
 }
 
@@ -458,6 +475,7 @@ static double fold_half(double a) { a = cm_wrap_pi(a); return a > PI / 2 ? a - P
 #define KNEE_COST 1.0
 #define BACK_COST 0.6
 #define HIPS_BACK 0.30
+static void calm(cm_state *S) { memset(&S->bl, 0, sizeof S->bl); }      /* no blow in him any more */
 static cm_action *new_action(cm_state *S, int name, double dur);
 static cm_action *reach_for(cm_state *S, const cm_character *ch, const cm_bctx *B, int name, const double at_in[3], int hand, int item, double k) {
   cm_action *a;
@@ -493,18 +511,29 @@ static cm_action *reach_for(cm_state *S, const cm_character *ch, const cm_bctx *
 
 /* Timed actions for upright characters. Each one takes over the hands and adds to the lean, the turn of the
    torso and the crouch, while the legs carry on underneath. */
-static void act_tick(cm_state *S, const cm_character *ch, const cm_input *inp, double dt, const cm_bctx *B, act_out *AC) {
+static void act_tick(cm_state *S, const cm_character *ch, const cm_input *inp, const cm_style *st, double dt, const cm_bctx *B, act_out *AC) {
   cm_action *a = &S->action;
-  int has = S->act != CM_ACT_NONE, idle = !has && S->jump.stage == CM_JUMP_NONE;
+  int has = S->act != CM_ACT_NONE, idle = !has && S->jump.stage == CM_JUMP_NONE, swung = 0, blade = S->kit == CM_KIT_SWORD && S->armed.x > 0.5 && !S->carry && S->jump.stage == CM_JUMP_NONE;
   double k = sqrt(ch->L / 0.92), g, q;
   memset(AC, 0, sizeof *AC);
   cm_spring_step(&S->guard, inp->guard && !S->carry && !S->has_item && !(has && S->act == CM_ACT_THROW) ? 1 : 0, 16, 1, dt);
   cm_spring_step(&S->block, inp->block && (inp->guard || (S->kit == CM_KIT_SWORD && S->armed.x > 0.5)) ? 1 : 0, 24, 1, dt);
   g = cm_clamp(S->guard.x, 0, 1);
   S->act_crouch = 0.12 * g + 0.10 * cm_clamp(S->block.x, 0, 1); S->act_back = 0; S->act_rise = 0;
-  if (inp->swing && S->kit == CM_KIT_SWORD && S->armed.x > 0.8 && !S->carry && S->jump.stage == CM_JUMP_NONE && (!has || (S->act == CM_ACT_SWING && a->t > 0.8 * a->dur))) {
-    int sk0 = inp->swing >= CM_SWING_SLASH && inp->swing <= CM_SWING_THRUST ? inp->swing : CM_SWING_SLASH;
-    a = new_action(S, CM_ACT_SWING, SWING_DUR[sk0] * k); a->kind = sk0; has = 1;
+  /* what a blow does to the feet and hips, and how he stands between two of them: his left foot ahead */
+  S->bl.fought = has && S->act == CM_ACT_SWING ? 2.4 : fmax(0, S->bl.fought - dt);
+  if (!has || S->act != CM_ACT_SWING || a->T > SWINGS[a->kind].wind + SWINGS[a->kind].cut) cm_spring_step(&S->bl.q, blade && (S->block.x > 0.2 || S->bl.fought > 0) ? 1 : 0, 9 / k, 1, dt);
+  S->bl.v = 0; S->bl.hy = -0.12 * S->bl.q.x - 0.18 * g; S->bl.heel[0] = S->bl.heel[1] = 0;
+  S->bl.f[0][0] = -0.17 * S->bl.q.x; S->bl.f[0][1] = 0.03 * S->bl.q.x; S->bl.f[1][0] = 0.13 * S->bl.q.x; S->bl.f[1][1] = -0.03 * S->bl.q.x; S->act_crouch = fmax(S->act_crouch, 0.10 * S->bl.q.x);
+  if (inp->swing && S->kit == CM_KIT_SWORD && S->armed.x > 0.8 && !S->carry && S->jump.stage == CM_JUMP_NONE && (!has || (S->act == CM_ACT_SWING && a->T > SWINGS[a->kind].wind + 0.96 * SWINGS[a->kind].cut))) {
+    int sk0 = inp->swing >= CM_SWING_SLASH && inp->swing <= CM_SWING_BACKHAND ? inp->swing : CM_SWING_SLASH;
+    const swing_def *K = &SWINGS[sk0];
+    double pc = cm_clamp(inp->swing_pace > 0 ? inp->swing_pace : 1, 0.3, 3), lag = pow(swinging(ch, S, 0, CM_PROP_SWORD) / 0.138, 0.27), tw0 = S->ac_tw;      /* (what is harder to turn is slower) */
+    a = new_action(S, CM_ACT_SWING, 0); a->kind = sk0; has = 1;
+    a->T = 0; a->per = k * cm_lerp(1, cm_clamp(lag, 0.7, 1.8), st->weight) / pc; a->go = inp->swing_go; a->still = S->standing; a->has_from = S->bl.has_blade;
+    copy3(a->from_p, S->bl.p); copy3(a->from_d, S->bl.d); copy3(a->from_n, S->bl.n);
+    a->tw0 = tw0; a->hy0 = S->bl.hy1; a->x0 = S->bl.x1; a->v0 = S->bl.v1; a->l0 = S->bl.l1; a->foot = S->bl.f1; a->u0 = S->bl.u1; copy3(a->rm, S->bl.rm); a->k0 = S->bl.k1; copy3(a->pole, S->bl.pole);
+    a->dur = (K->wind + K->cut + K->back) * a->per;
   }
   if (inp->has_throw && idle && !S->carry && !S->has_item && g < 0.3) {
     a = new_action(S, CM_ACT_THROW, 1.25 * k); has = 1;
@@ -583,23 +612,34 @@ static void act_tick(cm_state *S, const cm_character *ch, const cm_input *inp, d
       }
       AC->tw = 0.5 * a->turn * out;
     } else if (name == CM_ACT_SWING) {
-      /* wind up, land, recover */
-      AC->wind = cm_smooth(0, 0.26, q) * (1 - cm_smooth(0.28, 0.42, q)); AC->hit = cm_smooth(0.28, 0.42, q) * (1 - cm_smooth(0.56, 1, q));
-      a->live = q > 0.28 && q < 0.50;
-      if (a->kind == CM_SWING_SLASH) { AC->tw = 0.80 * AC->wind - 0.70 * AC->hit; AC->lean = 0.08 * AC->hit; }
-      else if (a->kind == CM_SWING_CHOP) { AC->tw = 0.15 * AC->wind - 0.12 * AC->hit; AC->lean = -0.08 * AC->wind + 0.20 * AC->hit; }
-      else { AC->tw = 0.20 * AC->wind - 0.22 * AC->hit; AC->lean = 0.16 * AC->hit; }
-      S->act_back = -0.08 * k * AC->hit;                       /* the weight goes into it */
+      /* load the rear leg, step, and let go from below upwards: the hips turn first, then the shoulders, then the arm, and last the blade; the foot comes down
+         as the blade is at its fastest */
+      const swing_def *K = &SWINGS[a->kind];
+      double Tq, w1 = K->wind, c1 = w1 + K->cut, e1 = c1 + K->back, hit = w1 + K->lands * K->cut, still = a->still && S->standing ? 1 : 0.3, r1, g1, g2, g3, xw = S->bl.x1, x1;
+      Tq = a->T = a->t / a->per; swung = 1;
+      r1 = cm_smooth(c1 + 0.04, e1, Tq); g1 = cm_smooth(w1 - 0.12, hit - 0.09, Tq); g2 = cm_smooth(w1 - 0.05, hit + 0.02, Tq); g3 = cm_smooth(w1 - 0.14, hit + 0.02, Tq);
+      a->live = Tq > w1 + 0.25 * K->cut && Tq < c1; AC->hit = g2 * (1 - r1); AC->wind = cm_smooth(0, w1, Tq) * (1 - g2);
+      S->bl.hy = S->bl.hy1 = cm_lerp(cm_lerp(cm_lerp(a->hy0, K->hips[0], cm_smooth(0, 0.8 * w1, Tq)), K->hips[1], g1), 0, r1) + S->bl.hy * r1;
+      AC->tw = cm_lerp(cm_lerp(cm_lerp(a->tw0, K->turn[0], cm_smooth(0, 0.95 * w1, Tq)), K->turn[1], g2), 0, r1);
+      AC->lean = S->bl.l1 = cm_lerp(cm_lerp(cm_lerp(a->l0, K->lean[0], cm_smooth(0, w1, Tq)), K->lean[1], g2), 0, r1);
+      x1 = cm_lerp(cm_lerp(a->x0 + a->v0 * Tq * (1 - cm_smooth(0, 0.16, Tq)), -0.04 * still, cm_smooth(0, w1 - 0.10, Tq)), K->on * still, g3);
+      S->bl.x1 = x1 * (1 - r1); S->bl.v1 = (S->bl.x1 - xw) / dt * a->per; S->act_back = -S->bl.x1 * k; S->act_crouch = fmax(S->act_crouch, 0.10 + 0.08 * AC->hit);
+      S->bl.heel[1] = S->bl.u1 = cm_lerp(a->u0 * (1 - cm_smooth(0, 0.8 * w1, Tq)), 0.38 * still, g2) * (1 - r1);
+      S->bl.f1 = Tq > w1 - 0.09 && Tq < c1 + 0.10 ? K->foot : Tq < w1 ? a->foot : 0; if (S->bl.f1 != 0 && a->still) { S->bl.f[0][0] = S->bl.f1; S->bl.f[0][1] = 0.02; }
+      /* (so far that the right foot is where it belongs in his stance, and the left one steps up past it) */
+      if (a->go && a->still && Tq > c1) S->bl.v = (K->foot + 0.17) * k * 6 * (Tq - c1 - 0.04 > 0 && Tq < e1 ? (Tq - c1 - 0.04) * (e1 - Tq) / pow(e1 - c1 - 0.04, 3) : 0) / a->per;
     } else if (name == CM_ACT_PUNCH) {
       if (inp->has_track && q < 0.7 * a->hit) { a->has_target = 1; copy3(a->target, inp->track); }      /* still on its way out: follow the target */
-      if (a->kind == CM_PUNCH_JAB) { AC->ext = cm_smooth(0, 0.36, q) * (1 - cm_smooth(0.46, 1, q)); AC->tw = 0.22 * AC->ext; AC->lean = 0.05 * AC->ext; }
+      if (a->kind == CM_PUNCH_JAB) { AC->ext = cm_smooth(0, 0.36, q) * (1 - cm_smooth(0.46, 1, q)); AC->tw = 0.22 * AC->ext; AC->lean = 0.05 * AC->ext; S->bl.hy -= 0.20 * cm_smooth(0, 0.26, q) * (1 - cm_smooth(0.42, 1, q)); S->act_back = -0.05 * k * AC->ext; S->bl.heel[0] = 0.20 * AC->ext; }
       else if (a->kind == CM_PUNCH_CROSS) {
         /* the hips and shoulders turn first and the fist follows */
-        AC->ext = cm_smooth(0.10, 0.42, q) * (1 - cm_smooth(0.52, 1, q)); AC->tw = -0.85 * cm_smooth(0, 0.40, q) * (1 - cm_smooth(0.52, 1, q)); AC->lean = 0.12 * AC->ext;
+        AC->ext = cm_smooth(0.10, 0.42, q) * (1 - cm_smooth(0.52, 1, q)); AC->tw = -0.85 * cm_smooth(0.05, 0.42, q) * (1 - cm_smooth(0.52, 1, q)); AC->lean = 0.12 * AC->ext;
+        S->bl.hy += 0.58 * cm_smooth(0, 0.32, q) * (1 - cm_smooth(0.50, 1, q)); S->act_back = -0.09 * k * AC->ext; S->bl.heel[0] = 0.55 * cm_smooth(0, 0.34, q) * (1 - cm_smooth(0.52, 0.95, q));
       } else {
-        double sw = cm_smooth(0.22, 0.46, q), ret = cm_smooth(0.60, 1, q);
+        double sw = cm_smooth(0.22, 0.46, q), ret = cm_smooth(0.60, 1, q), sh0 = cm_smooth(0.16, 0.40, q);
         AC->load = cm_smooth(0, 0.22, q) * (1 - ret); AC->ext = sw * (1 - ret);
         AC->tw = 0.2 * cm_smooth(0, 0.22, q) * (1 - sw) - 0.6 * AC->ext; AC->lean = 0.04 * AC->ext;
+        S->bl.hy += (0.14 * cm_smooth(0, 0.18, q) * (1 - sh0) - 0.36 * sh0) * (1 - ret); S->act_back = -0.05 * k * AC->ext; S->bl.heel[1] = 0.50 * sh0 * (1 - cm_smooth(0.60, 0.95, q));
       }
       if (a->t < 0.1) AC->tw = cm_lerp(a->tw0, AC->tw, cm_smooth(0, 0.1, a->t));
     }
@@ -607,6 +647,7 @@ static void act_tick(cm_state *S, const cm_character *ch, const cm_input *inp, d
   }
   S->ac_tw = AC->tw;
   if (S->carry) AC->lean -= 0.08 * S->crate.ca;                /* lean back against the load */
+  if (!swung) { S->bl.hy1 = S->bl.x1 = S->bl.v1 = S->bl.l1 = S->bl.f1 = S->bl.k1 = S->bl.u1 = 0; set3(S->bl.rm, 0, 0, 0); }
   AC->tw += 0.35 * g; AC->lean += (0.05 - 0.10 * cm_clamp(S->block.x, 0, 1)) * g;
 }
 
@@ -827,6 +868,78 @@ static void twd(const double u[3], const double v[3], double a, double o[3]) {
 static void twp(const double u[3], const double p[3], const double c0[3], double a, double o[3]) {
   double d[3], t[3];
   sub3(p, c0, d); twd(u, d, a, t); add3(c0, t, o);
+}
+
+/* a thing in the hands turned about the back by a */
+static void turn_prop(cm_prop_pose *w, const double u[3], const double chest[3], double a) {
+  twp(u, w->o, chest, a, w->o); twp(u, w->muzzle, chest, a, w->muzzle); twp(u, w->body, chest, a, w->body); twp(u, w->grip, chest, a, w->grip); twp(u, w->grip_low, chest, a, w->grip_low);
+  if (w->has_fore) twp(u, w->fore, chest, a, w->fore);
+  twp(u, w->mag_a, chest, a, w->mag_a); twp(u, w->mag_b, chest, a, w->mag_b); twd(u, w->dir, a, w->dir); twd(u, w->up, a, w->up);
+}
+/* where hand and blade are, s of the way through the cut (0..1): the hand from the point between his shoulders, the way the blade points, its back */
+static void cut_at(const swing_def *K, double s, double p[3], double d[3], double n[3]) {
+  double w = s * s * (3 - 2 * s), r = s < K->lands ? cm_lerp(K->r[0], K->r[1], cm_smooth(0, K->lands, s)) : cm_lerp(K->r[1], K->r[2], cm_smooth(K->lands, 1, s)), v, th, ph, e1, e2;
+  if (K->thrust) { static const double zax[3] = { 0, 0, 1 }; scale3(K->way, 1 / len3(K->way), d); cross3(zax, d, n); scale3(n, 1 / len3(n), n); axpy3(K->c, d, K->r[1] * w, p); return; }
+  v = pow(s, 1.2); th = cm_lerp(K->a, K->b, v * v * (3 - 2 * v)); ph = cm_lerp(K->arm[0], K->arm[1], w); e1 = cos(K->plane); e2 = sin(K->plane);
+  set3(p, K->c[0] + r * cos(ph), K->c[1] + e1 * (r * sin(ph)), K->c[2] + e2 * (r * sin(ph))); set3(d, cos(th), e1 * sin(th), e2 * sin(th)); set3(n, -sin(th), e1 * cos(th), e2 * cos(th));
+}
+/* s of the way from one bearing (d0, n0: two directions at right angles) to another, the short way round */
+static void turn_to(const double d0[3], const double n0[3], const double d1[3], const double n1[3], double s, double d[3], double n[3]) {
+  double r0[3], r1[3], a[3], x[3], c, l, an, od[3], on[3];
+  int i;
+  cross3(d0, n0, r0); cross3(d1, n1, r1); c = cm_clamp((dot3(d0, d1) + dot3(n0, n1) + dot3(r0, r1) - 1) / 2, -1, 1);
+  cross3(d0, d1, a); cross3(n0, n1, x); add3(a, x, a); cross3(r0, r1, x); add3(a, x, a); scale3(a, 0.5, a); l = len3(a); an = s * atan2(l, c);
+  if (l < 1e-7) { if (c > 0) { copy3(od, d1); copy3(on, n1); copy3(d, od); copy3(n, on); return; } copy3(a, n0); l = 1; }
+  scale3(a, 1 / l, a);
+  for (i = 0; i < 2; i++) { const double *v = i ? n0 : d0; double q = dot3(a, v) * (1 - cos(an)), *o = i ? on : od; cross3(a, v, x); set3(o, v[0] * cos(an) + x[0] * sin(an) + a[0] * q, v[1] * cos(an) + x[1] * sin(an) + a[1] * q, v[2] * cos(an) + x[2] * sin(an) + a[2] * q); }
+  copy3(d, od); copy3(n, on);
+}
+/* a thing from the way it points, its up and where its grip is */
+static void prop_by(const cm_character *ch, int kind, const double g[3], const double d[3], const double n[3], cm_prop_pose *w) {
+  const cm_held *D = cm_thing_of(ch, kind);
+  double o[3];
+  set3(o, g[0] - (d[0] * D->grip[0] + n[0] * D->grip[1]), g[1] - (d[1] * D->grip[0] + n[1] * D->grip[1]), g[2] - (d[2] * D->grip[0] + n[2] * D->grip[1]));
+  memset(w, 0, sizeof *w); w->kind = kind; w->has_fore = D->has_fore; copy3(w->o, o);
+#define PT(dst, ax, ay) set3(dst, o[0] + (d[0] * (ax) + n[0] * (ay)), o[1] + (d[1] * (ax) + n[1] * (ay)), o[2] + (d[2] * (ax) + n[2] * (ay)))
+  PT(w->muzzle, D->len, 0); PT(w->body, D->body, 0); PT(w->grip, D->grip[0], D->grip[1]); PT(w->grip_low, D->grip_low[0], D->grip_low[1]);
+  if (D->has_fore) PT(w->fore, D->fore[0], D->fore[1]);
+  PT(w->mag_a, D->mag_a[0], D->mag_a[1]); PT(w->mag_b, D->mag_b[0], D->mag_b[1]);
+#undef PT
+  copy3(w->dir, d); copy3(w->up, n);
+}
+static void about_y(double p[3], double a) { double c = cos(a), s = sin(a), x = p[0] * c - p[2] * s; p[2] = p[0] * s + p[2] * c; p[0] = x; }
+/* The sword in a blow (a: the blow, or 0). Its way is laid where he faces, and not where his shoulders have turned to by then (they are turned later, all
+   together: here it is turned back by as much). Between blows this only keeps in mind where it is. sg: how far the shoulder goes with the arm. */
+static void swung_blade(cm_state *S, const cm_character *ch, const double chest[3], const double u[3], double tws, cm_prop_pose *w, cm_action *a, double sg[3], double *sg_k, double sg_pole[3]) {
+  double d1[3], n1[3], p1[3];
+  twd(u, w->dir, tws, d1); twd(u, w->up, tws, n1); twp(u, w->grip, chest, tws, p1); sub3(p1, chest, p1);
+  if (a) {
+    const swing_def *K = &SWINGS[a->kind];
+    double t2 = a->T, c2 = K->wind + K->cut, thick = ch->bulk ? fmax(0, ch->bulk->front - 0.12) : 0, ap[3], ad[3], an[3], s2, y0, pg[3], s0[3], rv[3], r9[3], rl, l9, l8, l7, ra = ch->arm_upper + ch->arm_lower, kw, ke, pd[3], pn[3];
+    cut_at(K, cm_clamp((t2 - K->wind) / K->cut, 0, 1), ap, ad, an); ap[0] += thick; about_y(ap, S->twist.x); about_y(ad, S->twist.x); about_y(an, S->twist.x);
+    if (t2 < K->wind) {
+      if (!a->has_from) { a->has_from = 1; copy3(a->from_p, p1); copy3(a->from_d, d1); copy3(a->from_n, n1); }
+      s2 = cm_smooth(0, K->wind, t2); turn_to(a->from_d, a->from_n, ad, an, s2, d1, n1); lerp3(a->from_p, ap, s2, p1); y0 = a->y = chest[1];
+    } else if (t2 < c2) { copy3(p1, ap); copy3(d1, ad); copy3(n1, an); y0 = a->y; }
+    else { s2 = cm_smooth(c2, c2 + K->back, t2); turn_to(ad, an, d1, n1, s2, d1, n1); lerp3(ap, p1, s2, p1); y0 = cm_lerp(a->y, chest[1], s2); }
+    p1[1] += y0 - chest[1]; twd(u, p1, -tws, pg); set3(s0, -u[0] * 0.04, -u[1] * 0.04, ch->torso_shoulder_w - u[2] * 0.04); sub3(pg, s0, rv); rl = len3(rv); if (rl == 0) rl = 1;
+    kw = cm_smooth(0, 0.20, t2); ke = cm_lerp(a->k0, 1, kw) * (1 - cm_smooth(c2 + 0.1, c2 + K->back, t2));
+    scale3(rv, cm_clamp(rl - 0.86 * ra, 0, 0.06) / rl * ke, sg); sub3(rv, sg, r9); l9 = len3(r9); if (l9 == 0) l9 = 1;
+    l8 = 0.93 * ra; l7 = 0.055 * ra; if (l9 > l8) { scale3(r9, (l8 + l7 * (1 - exp((l8 - l9) / l7))) / l9, r9); add3(s0, sg, pg); add3(pg, r9, pg); }      /* (that comes gently to its full length) */
+    *sg_k = S->bl.k1 = ke; if (a->k0 > 0) lerp3(a->pole, K->pole, kw, sg_pole); else copy3(sg_pole, K->pole); copy3(S->bl.pole, sg_pole);
+    add3(chest, pg, pg); twd(u, d1, -tws, pd); twd(u, n1, -tws, pn); prop_by(ch, CM_PROP_SWORD, pg, pd, pn, w);
+  }
+  S->bl.has_blade = 1; copy3(S->bl.p, p1); copy3(S->bl.d, d1); copy3(S->bl.n, n1);
+}
+/* Where the shots come out: the ends of the barrels the last one went through, or of all of them (all). In the world, as the pose is. Returns how many (at most 8). */
+int cm_muzzles(const cm_character *ch, const cm_prop_pose *w, int all, double out[8][3]) {
+  const cm_held *D = cm_thing_of(ch, w->kind);
+  double r[3];
+  int i, n;
+  if (D->n_bores < 1) { copy3(out[0], w->muzzle); return 1; }
+  n = all ? D->n_bores : D->salvo > 1 ? (D->salvo < D->n_bores ? D->salvo : D->n_bores) : 1; cross3(w->dir, w->up, r);
+  for (i = 0; i < n; i++) { const double *b = D->bores[all ? i : (w->bore + i) % D->n_bores]; set3(out[i], w->o[0] + (w->dir[0] * b[0] + (w->up[0] * b[1] + r[0] * b[2])), w->o[1] + (w->dir[1] * b[0] + (w->up[1] * b[1] + r[1] * b[2])), w->o[2] + (w->dir[2] * b[0] + (w->up[2] * b[1] + r[2] * b[2]))); }
+  return n;
 }
 /* Where the weapon points. Up and down: a spring chases the aim point and recoil is added on top. Sideways: the
    upper body turns towards the point, as far as its limit allows; a point behind the body is let go. */
@@ -1152,7 +1265,7 @@ static int body_step(cm_state *S, const cm_character *ch, const cm_input *inp, c
   root = B.root;
   /* kits: the weapons are put away before changing to another set, then the new ones come up */
   kit_want = ch->mount_type == CM_MOUNT_HELD ? (kit_fits(ch, inp->kit) ? inp->kit : S->kit) : CM_KIT_NONE;
-  if (biped) act_tick(S, ch, inp, dt, &B, &AC);
+  if (biped) act_tick(S, ch, inp, st, dt, &B, &AC);
   else if (ch->has_beast) beast_tick(S, ch, inp, dt, &AC);
   else if (ch->has_arthro) arthro_tick(S, ch, inp, dt, &AC);
   else if (ch->has_octo) octo_tick(S, inp, dt, &AC);
@@ -1160,7 +1273,7 @@ static int body_step(cm_state *S, const cm_character *ch, const cm_input *inp, c
   /* hands that are busy with a load or a fight cannot hold weapons: those are put away first */
   busy = S->carry || S->guard.x > 0.05 || (biped && inp->guard);
   ready = (inp->armed || ch->mount_civil) && kit_want == S->kit && !busy;
-  if (ch->mount_type == CM_MOUNT_HELD && kit_want != S->kit && S->armed.x < 0.04) { S->kit = kit_want; full_ammo(S, ch); S->gun = 0; }
+  if (ch->mount_type == CM_MOUNT_HELD && kit_want != S->kit && S->armed.x < 0.04) { S->kit = kit_want; full_ammo(S, ch); S->gun = 0; S->bore[0] = S->bore[1] = S->shot[0] = S->shot[1] = 0; }
   if (!ready && S->act == CM_ACT_RELOAD) S->act = CM_ACT_NONE;
   if (inp->reload) cm_start_reload(S, ch, 1);
   fire_control(S, ch, inp, st, dt);
@@ -1233,6 +1346,7 @@ static int body_step(cm_state *S, const cm_character *ch, const cm_input *inp, c
     double *hold[2] = { 0, 0 }, hp[3], pulled[3], nearer[3], rk_l[3] = { 0, 0, 0 };
     cm_action *rk;
     int an, np = 0, in_hand, s, ih;
+    double sg[3] = { 0, 0, 0 }, sg_k = -1, sg_pole[3] = { 0, 0, 0 };      /* how far the shoulder goes with a blow, and where the elbow points (sg_k: how much; below 0: no blow) */
     cm_prop_pose *props = pose->prop;
     hand_over HO[2];
     cm_arm_pose *arms = pose->arm;
@@ -1337,13 +1451,6 @@ static int body_step(cm_state *S, const cm_character *ch, const cm_input *inp, c
         place = mix_place(place, belt_place(i, root, u, f), cm_smooth(0, 0.3, rel) * (1 - cm_smooth(0.66, 1, rel)));
         slide = 0.10 * (cm_smooth(0.30, 0.42, rel) - cm_smooth(0.48, 0.60, rel));
       }
-      if (kind == CM_PROP_SWORD && an == CM_ACT_SWING) {
-        double wd = AC.wind, ht = AC.hit, so[2];
-        if (act->kind == CM_SWING_SLASH) { place.th = cm_lerp(place.th, 0.30 - 0.2 * ht, fmax(wd, ht)); so[0] = -0.05 * wd + 0.20 * ht; so[1] = 0.14 * wd + 0.16 * ht; }
-        else if (act->kind == CM_SWING_CHOP) { place.th = cm_lerp(cm_lerp(place.th, 2.35, wd), -0.30, ht); so[0] = -0.06 * wd + 0.22 * ht; so[1] = 0.30 * wd + 0.12 * ht; }
-        else { place.th = cm_lerp(place.th, 0.05, fmax(wd, ht)); so[0] = -0.14 * wd + 0.30 * ht; so[1] = 0.14 * wd + 0.20 * ht; place.z = cm_lerp(place.z, chest[2] + 0.12, ht); }
-        place.o[0] = place.o[0] + f[0] * so[0] + u[0] * so[1]; place.o[1] = place.o[1] + f[1] * so[0] + u[1] * so[1];
-      }
       if (kind == CM_PROP_CASE) {
         /* it swings a little with the arm that holds it, against the leg on that side */
         double cs = -0.09 * st->arm * gp->moving * S->leg[0].fwd;
@@ -1363,14 +1470,21 @@ static int body_step(cm_state *S, const cm_character *ch, const cm_input *inp, c
         }
       }
       if (kind == CM_PROP_SHIELD) {
-        /* blocking brings the shield up and across in front of the face and chest; a swing of the sword opens it a little */
-        double bk2 = cm_clamp(S->block.x, 0, 1), opn = an == CM_ACT_SWING ? 0.5 * AC.hit : 0;
-        place.o[0] = place.o[0] + f[0] * (0.08 * bk2 - 0.06 * opn) + u[0] * 0.20 * bk2; place.o[1] = place.o[1] + f[1] * (0.08 * bk2 - 0.06 * opn) + u[1] * 0.20 * bk2;
-        place.z = cm_lerp(place.z, chest[2] - 0.04, bk2) - 0.08 * opn;
+        /* blocking brings the shield up and across in front of the face and chest; a blow with the sword makes it move aside */
+        double bk2 = cm_clamp(S->block.x, 0, 1), rm[3] = { 0, 0, 0 };
+        if (an == CM_ACT_SWING) {
+          const swing_def *K6 = &SWINGS[act->kind];
+          double c6 = K6->wind + K6->cut, r0[3];
+          scale3(act->rm, 1 - cm_smooth(0, 0.8 * K6->wind, act->T), r0); lerp3(r0, K6->room, cm_smooth(K6->room[3], K6->room[4], act->T), rm); scale3(rm, 1 - cm_smooth(c6 + 0.12, c6 + K6->back, act->T), rm); copy3(S->bl.rm, rm);
+        }
+        place.o[0] = place.o[0] + f[0] * (0.08 * bk2 + rm[0]) + u[0] * (0.20 * bk2 + rm[1]); place.o[1] = place.o[1] + f[1] * (0.08 * bk2 + rm[0]) + u[1] * (0.20 * bk2 + rm[1]);
+        place.z = cm_lerp(place.z, chest[2] - 0.04, bk2) + rm[2];
       }
       place = mix_place(stow_place(kind, i, root, u, f, chest[2]), place, eP[i]);
       prop_turned(ch, kind, place.o, place.th, place.z, place.yaw, bh >= 0 && i == 0 ? HB->at[bh].fore : 0, place.roll, w);
-      w->flash = S->flash[i]; w->stow = 1 - eP[i];
+      if (kind == CM_PROP_SWORD) swung_blade(S, ch, chest, u, tws, w, an == CM_ACT_SWING ? act : 0, sg, &sg_k, sg_pole);
+      else if (kind == CM_PROP_SHIELD && an == CM_ACT_SWING) turn_prop(w, u, chest, -0.55 * AC.tw);      /* (it stays before him, whichever way his shoulders turn) */
+      w->flash = S->flash[i]; w->stow = 1 - eP[i]; if (cm_thing_of(ch, kind)->n_bores > 0) { w->has_bore = 1; w->bore = S->shot[i]; }
       if (both) { lerp3(w->grip, w->grip_low, 0.35, w->fore); axpy3(w->fore, w->dir, 0.02, w->fore); w->has_fore = 1; }      /* where the other hand lies round the first */
       if (slide != 0) {
         w->mag_a[0] = w->mag_a[0] - w->up[0] * slide; w->mag_a[1] = w->mag_a[1] - w->up[1] * slide;
@@ -1558,6 +1672,7 @@ static int body_step(cm_state *S, const cm_character *ch, const cm_input *inp, c
       sh[0] -= side * swing * ch->torso_shoulder_w; sh[2] = chest[2] + side * ch->torso_shoulder_w;
       if (RC && kit && !kit->melee) { double gv = np > 1 ? 0.25 * S->kick[s].x : (s ? 0.15 : both ? 0.25 : 0.6) * S->kick[0].x; sh[0] += gv * f[0]; sh[1] += gv * f[1]; }      /* (and the shoulder goes back with the butt) */
       if (sk >= 0) add3(sh, give[s], sh);
+      if (sg_k >= 0 && s == 0) add3(sh, sg, sh);
       /* nothing in the hand: the arm swings against the leg on its own side */
       th = -st->arm * (0.42 + 0.45 * gp->run) * gp->moving * S->leg[s].fwd + lean * 0.3 + 0.9 * S->air_b - 0.6 * B.prep - 0.6 * FL * S->flinch_dir;
       el = 0.22 + 1.25 * gp->run + 0.35 * fmax(0, th) + 0.3 * S->crouch + 0.4 * S->air_b + 0.6 * fabs(FL);
@@ -1582,6 +1697,7 @@ static int body_step(cm_state *S, const cm_character *ch, const cm_input *inp, c
       hk = hold[s] ? eH[s] : 0;
       if (hold[s]) lerp3(fr_, hold[s], hk, hand); else copy3(hand, fr_);
       set3(p0, -1, -0.25, side * (B.human ? cm_lerp(0.2, 0.7, gp->run) : 0.2)); set3(p1, -0.5, -0.9, side * 0.6); lerp3(p0, p1, hk, pole);
+      if (sg_k >= 0 && s == 0) lerp3(pole, sg_pole, sg_k, pole);
       if (HO[s].on && HO[s].k > 0) { lerp3(hand, HO[s].p, HO[s].k, hand); lerp3(pole, HO[s].pole, HO[s].k, pole); }
       cm_ik2(sh, hand, ch->arm_upper, ch->arm_lower, pole, mid, end);
       /* sideways aim: everything above the hips turns about the spine */
@@ -1589,14 +1705,7 @@ static int body_step(cm_state *S, const cm_character *ch, const cm_input *inp, c
       arms[s].side = side;
     }
     twp(u, head, chest, tws, head);
-    for (i = 0; i < np; i++) {
-      cm_prop_pose *pw = &props[i];
-      double ta = pw->kind == CM_PROP_PISTOL || pw->kind == CM_PROP_SWORD ? tws * eP[i] : tws;     /* holstered pistols and a sheathed sword stay with the hips */
-      twp(u, pw->o, chest, ta, pw->o); twp(u, pw->muzzle, chest, ta, pw->muzzle); twp(u, pw->body, chest, ta, pw->body); twp(u, pw->grip, chest, ta, pw->grip);
-      twp(u, pw->grip_low, chest, ta, pw->grip_low); if (pw->has_fore) twp(u, pw->fore, chest, ta, pw->fore);
-      twp(u, pw->mag_a, chest, ta, pw->mag_a); twp(u, pw->mag_b, chest, ta, pw->mag_b);
-      twd(u, pw->dir, ta, pw->dir); twd(u, pw->up, ta, pw->up);
-    }
+    for (i = 0; i < np; i++) turn_prop(&props[i], u, chest, props[i].kind == CM_PROP_PISTOL || props[i].kind == CM_PROP_SWORD ? tws * eP[i] : tws);     /* holstered pistols and a sheathed sword stay with the hips */
     if (rk && !rk->has_got) {
       /* has the hand got there? At the moment it should have - or, hopping, at any moment in the air */
       double hl[3], hd3;
@@ -1637,7 +1746,7 @@ static int body_step(cm_state *S, const cm_character *ch, const cm_input *inp, c
     gz = W * 0.6 * (ch->human ? eh : e) * (1 - gA) + 0.3 * B.idle * cm_idle_noise(S->t, B.P, 5.0) - (an && act->n ? 0.30 * away : 0);
     copy3(pose->chest, chest); copy3(pose->head, head);
     /* the head: it goes round with the aim, not with the shoulders' swing (a sixth of that is left in it), and looks where the person looks */
-    ty = tws - bt - (RC ? 0.85 * S->recoil.t.x : 0); hyw = ty; hpt = gz; eyw = ty; ept = gz;
+    ty = tws - bt - (RC ? 0.85 * S->recoil.t.x : 0) - (an == CM_ACT_SWING || an == CM_ACT_PUNCH ? 0.85 * AC.tw : 0); hyw = ty; hpt = gz; eyw = ty; ept = gz;
     if (ch->human && B.on_ground) {
       double tgt[3];
       if (inp->has_look) cm_to_l(&B.fr, inp->look, tgt);
@@ -1665,7 +1774,7 @@ static int body_step(cm_state *S, const cm_character *ch, const cm_input *inp, c
       cm_lob(ev.pos, ev.point, 15 * sqrt(ch->L / 0.92), ev.vel);
       cm_event_push(S, &ev);
     }
-    if (an == CM_ACT_SWING && !act->done && q >= 0.40) {
+    if (an == CM_ACT_SWING && !act->done && act->T >= SWINGS[act->kind].wind + SWINGS[act->kind].lands * SWINGS[act->kind].cut) {
       /* as it lands, tell the game where the blade is (hilt and point) and which way it is travelling */
       cm_event ev;
       double bd[3], bl;
@@ -1739,6 +1848,7 @@ static void let_go(cm_state *S) {
     if (S->has_item_pos) copy3(e.pos, S->item_pos); else set3(e.pos, S->px, S->y, S->pz);
     cm_event_push(S, &e);
   }
+  calm(S);
   S->carry = 0; S->has_item = 0; S->act_crouch = 0; S->act_back = 0; S->act_rise = 0; S->hop_want = 0;
   if (S->act > CM_ACT_RELOAD) S->act = CM_ACT_NONE;
 }
@@ -1749,6 +1859,7 @@ void cm_leave_ladder(cm_state *S, const cm_character *ch, cm_terrain_fn terrain,
   int i;
   S->mode = CM_MODE_GROUND; S->v = 0; S->standing = 1; S->reach_drop = 0; S->jump.stage = CM_JUMP_NONE; S->hop.x = S->hop.v = 0; S->air_b = 0;
   S->om = 0; S->kv[0] = S->kv[1] = 0; S->bank.x = S->bank.v = 0; S->side.x = S->side.v = 0;
+  calm(S);
   S->mv[0] = S->mv[1] = 0; S->act_crouch = 0; S->act_back = 0; no_chains(S); S->has_vl = 0; S->tv[0] = 1; S->tv[1] = 0;
   S->guard.x = S->guard.v = 0; S->stance.x = S->stance.v = 0; S->mount = 0; S->mount_ch = 0;
   hc = cos(S->h); hs = sin(S->h);

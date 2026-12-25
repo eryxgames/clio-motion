@@ -235,6 +235,13 @@ namespace ClioMotion
 
         /// <summary>Where the body is in this object's space (its root), and the way it faces in degrees.</summary>
         public Vector3 Position { get { return FromLibrary(Body.X, Body.RootHeight, Body.Z); } }
+        /// <summary>Where the shots of the i-th thing in the hands come out, in the scene: the ends of the barrels the last one went through, or of all.</summary>
+        public Vector3[] Muzzles(int i = 0, bool all = false)
+        {
+            var v = new double[24]; var at = new Vector3[Body.Muzzles(i, all, v)];
+            for (int k = 0; k < at.Length; k++) at[k] = FromLibrary(v[3 * k], v[3 * k + 1], v[3 * k + 2]);
+            return at;
+        }
         public float Yaw { get { return (float)Body.Facing * Mathf.Rad2Deg; } }
 
         public void AimAt(Vector3 local) { Body.Aim(local.z, local.y, local.x); }

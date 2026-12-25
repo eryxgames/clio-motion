@@ -33,7 +33,7 @@ typedef struct cm_body {
   int n_things, n_wet; cm_thing things[CM_MAX_THINGS]; double wet[MAXWET][4]; int has_minds; cm_minds minds;
   int n_last;                            /* events of the last step */
   int dressed; cm_wings_now W;
-  double low, parcel;                                      /* how far the muzzle points down with nothing to aim at */
+  double low, parcel, pace; int go;                                      /* how far the muzzle points down with nothing to aim at */
   int manner; cm_manner how; double much;          /* 0 none, else how */
   int has_bulk, eases; double bulk_in[5]; cm_held held[11];      /* things of his own (len 0: the built-in one) */
 } cm_body;
@@ -127,6 +127,7 @@ CM_API void cm_input_from_numbers_n(const double *v, int n, cm_input *in) {
   if (n >= CM_NIN3) { in->dive = v[CM_NIN2]; in->dart = v[CM_NIN2 + 1] != 0; }
   if (n >= CM_NIN4) { in->has_look = v[CM_NIN3] != 0; c3(in->look, v + CM_NIN3 + 1); }
   if (n >= CM_NIN5) { in->low = v[CM_NIN4]; in->pickup_mass = v[CM_NIN4 + 1]; }
+  if (n >= CM_NIN6) { in->swing_pace = v[CM_NIN5]; in->swing_go = v[CM_NIN5 + 1] != 0; }
 }
 static double body_water(double x, double z, void *user) { (void)x; (void)z; return ((const cm_body *)user)->water_level; }
 
@@ -222,7 +223,7 @@ CM_API int cm_body_step(void *body, const double *in, double dt) {
   b->in.take = b->take; c3(b->in.take_at, b->take_at); b->in.take_hand = b->take_hand; b->in.take_item = b->take_item;
   b->in.place = b->put; c3(b->in.place_at, b->put_at);
   b->take = 0; b->put = 0;
-  b->in.low = b->low; b->in.pickup_mass = b->parcel; b->in.dive = b->dive; b->in.dart = b->dart; b->dart = 0;
+  b->in.low = b->low; b->in.pickup_mass = b->parcel; b->in.swing_pace = b->pace; b->in.swing_go = b->go; b->in.dive = b->dive; b->in.dart = b->dart; b->dart = 0;
   b->in.has_look = b->looks; c3(b->in.look, b->look_at);
   if (cm_step(&b->S, b->ch, &b->in, &b->style, height, b, dt, &b->P) != 0) return -1;
   for (k = 0; k < b->S.n_events; k++) { int t = b->S.events[k].type; if (t >= 1 && t <= CM_NEV) b->tally[t - 1]++; }
@@ -453,6 +454,7 @@ CM_API void cm_body_weight(void *body, double felt, double mass, double back, do
 }
 CM_API void cm_body_low(void *body, double amount) { ((cm_body *)body)->low = amount; }
 CM_API void cm_body_parcel(void *body, double mass) { ((cm_body *)body)->parcel = mass; }
+CM_API void cm_body_blows(void *body, double pace, int go) { ((cm_body *)body)->pace = pace; ((cm_body *)body)->go = go != 0; }
 CM_API void cm_body_manner(void *body, int which, double much, const double *own) {
   cm_body *b = (cm_body *)body;
   b->manner = own || (which > 0 && which <= 4); b->much = much;
@@ -489,6 +491,22 @@ CM_API int cm_body_thing_hold(void *body, int kind, const double v[4]) {
   if (b->held[kind].near_ > 0) { if (v[0] == v[0]) b->held[kind].butt = v[0]; if (v[2] > 0) b->held[kind].near_ = v[2]; if (v[3] == v[3]) b->held[kind].each = v[3]; }
   if (b->has_bulk) cm_bulk_fit(c, b->bulk_in[0], b->bulk_in[1], b->bulk_in[2], b->bulk_in[3], b->bulk_in[4], &b->bulk);
   return 1;
+}
+CM_API int cm_body_thing_bores(void *body, int kind, int n, const double *places, int salvo) {
+  cm_body *b = (cm_body *)body;
+  int i;
+  if (kind < 0 || kind > 10 || n < 0 || n > 8 || (n && !places)) return 0;
+  own_ch(b)->held = b->held; b->S.hold.of = 0; if (!(b->held[kind].len > 0)) cm_thing_plain(kind, &b->held[kind]);
+  b->held[kind].n_bores = n; b->held[kind].salvo = salvo < 1 ? 1 : salvo > n ? n : salvo; for (i = 0; i < n; i++) c3(b->held[kind].bores[i], places + 3 * i);
+  return 1;
+}
+CM_API int cm_body_muzzles(const void *body, int i, int all, double *out) {
+  const cm_body *b = (const cm_body *)body;
+  double at[8][3];
+  int n, k;
+  if (i < 0 || i >= b->P.n_props) return 0;
+  n = cm_muzzles(b->ch, &b->P.prop[i], all, at); for (k = 0; k < n; k++) c3(out + 3 * k, at[k]);
+  return n;
 }
 CM_API int cm_body_props(const void *body, double *out, int n) {
   const cm_body *b = (const cm_body *)body;

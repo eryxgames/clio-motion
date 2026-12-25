@@ -36,7 +36,8 @@ a woman, a technician, a scientist and one in a hazmat suit, who have it in the 
 `take: {"at": [x, y, z], "item": "mushroom" | "teacup" | "book" | "apple", "hand": 0 | 1}` and `place: {"at": [x, y, z]}`
 (something small, with one hand: a squat, a lean, a stretch or a hop, by where it is; `pose["item"]` while it is held),
 `guard`, `block`, `punch: {"kind": "jab" | "cross" | "hook", "target": [x, y, z]}`, `track`,
-`swing: {"kind": "slash" | "chop" | "thrust"}`. Animals: `bite`, `pinch`, `sting`, `grab` (each
+`swing: {"kind": "slash" | "backhand" | "chop" | "thrust", "pace": 1, "go": False}` (since 0.43: how fast, and whether he goes on
+from where it took him). Animals: `bite`, `pinch`, `sting`, `grab` (each
 `{"target": [x, y, z]}` or `{}`), `ink`. They mean what they mean in `js/README.md`.
 
 Since 0.31: `step(S, ch, inp, style, terrain, dt, mount=None, water=None)` takes the water's surface as a function

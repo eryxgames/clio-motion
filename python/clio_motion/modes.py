@@ -15,10 +15,11 @@ from __future__ import annotations
 
 import math
 
+from . import blades
 from . import body as _b
 from . import ragdoll as _rag
 from .ground import DIR_KEYS, Leg, Spring, pose_to_world, step_ground
-from .kernel import G, TAU, clamp, decay, ease, frac, idle_period, ik2, lerp, smooth, wrap_pi
+from .kernel import G, TAU, Spring, clamp, decay, ease, frac, idle_period, ik2, lerp, smooth, wrap_pi
 
 LAD_PH = [0, 0.5, 0.55, 0.05]
 LAD_OFF = [0.62, 0.62, -0.60, -0.60]
@@ -60,6 +61,7 @@ def let_go(S):
     S.item = None
     S.act_crouch = 0.0
     S.act_back = 0.0
+    S.bl = blades.Blow(Spring)                              # no blow in him any more
     S.act_rise = 0.0
     S.hop_want = 0.0
     if S.act and S.act["name"] != "reload":
@@ -84,6 +86,7 @@ def leave_ladder(S, ch, terrain):
     S.mv = [0.0, 0.0]
     S.act_crouch = 0.0
     S.act_back = 0.0
+    S.bl = blades.Blow(Spring)                              # no blow in him any more
     S.chains = {}
     S.ride = None
     S.vl = None

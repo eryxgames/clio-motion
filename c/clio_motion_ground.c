@@ -133,10 +133,10 @@ static void swing_start(cm_leg_state *lg, int manual, double rate, double psi0, 
 /* what a person's step goes on with: how far the foot has gone over its toes, and how fast it tips (k: a swing's time, in natural periods) */
 static void swing_from(cm_leg_state *lg, double k) { lg->swing.roll0 = lg->roll; lg->swing.on = lg->turn * k; }
 /* stR, hip: how far his feet stand apart for a shot, one ahead, and whether the gun is at the hip */
-static void rest_of(const cm_character *ch, int k, double stK, double easy, double stR, int hip, double r[2]) {
+static void rest_of(const cm_character *ch, int k, double stK, double easy, double stR, int hip, const double BF[2][2], double r[2]) {      /* BF: where a blow puts his feet, or 0 */
   r[0] = ch->leg[k].rest[0]; r[1] = ch->leg[k].rest[1];
   if (stK > 0) { r[0] = r[0] + stK * ch->fight_stance[k][0]; r[1] = r[1] + stK * ch->fight_stance[k][1]; }
-  else if (ch->human) { r[0] = r[0] + EASY * easy + stR * (k ? 0.17 : -0.20); r[1] = r[1] + stR * (k ? -1 : 1) * (0.04 + 0.05 * hip); }
+  else if (ch->human) { r[0] = r[0] + EASY * easy + stR * (k ? 0.17 : -0.20); r[1] = r[1] + stR * (k ? -1 : 1) * (0.04 + 0.05 * hip); if (BF) { r[0] += BF[k][0] * (ch->L / 0.92); r[1] += BF[k][1] * (ch->L / 0.92); } }
 }
 static int any_swing(const cm_state *s) {
   int i;
@@ -512,7 +512,7 @@ void cm_ground_core(cm_state *S, const cm_character *ch, const cm_input *inp, co
   if (mvm > mv_max) { mvx *= mv_max / mvm; mvz *= mv_max / mvm; }
   S->mv[0] += (mvx - S->mv[0]) * kmv; S->mv[1] += (mvz - S->mv[1]) * kmv;
   mvl[0] = S->mv[0] * hc + S->mv[1] * hs; mvl[1] = -S->mv[0] * hs + S->mv[1] * hc; mvs = sqrt(mvl[0] * mvl[0] + mvl[1] * mvl[1]);
-  S->px += (hc * S->v * dx - hs * S->v * dz + S->kv[0] + S->mv[0]) * dt; S->pz += (hs * S->v * dx + hc * S->v * dz + S->kv[1] + S->mv[1]) * dt;
+  S->px += (hc * S->v * dx - hs * S->v * dz + S->kv[0] + S->mv[0] + hc * S->bl.v) * dt; S->pz += (hs * S->v * dx + hc * S->v * dz + S->kv[1] + S->mv[1] + hs * S->bl.v) * dt;
   S->kv[0] *= kd; S->kv[1] *= kd;
   /* fighting stance: the feet stand staggered while on guard */
   cm_spring_step(&S->stance, standing && ch->has_fight && S->guard.x > 0.5 ? 1 : 0, 14, 1, dt);
@@ -595,7 +595,7 @@ void cm_ground_core(cm_state *S, const cm_character *ch, const cm_input *inp, co
       }
       /* where the foot's place under the body will be when it lands: the body will have moved on and turned */
       fwd = S->v * t_rem + 0.5 * S->a * t_rem * t_rem * (standing ? 0 : 1); ang = S->om * t_rem; ca = cos(ang); sa = sin(ang);
-      rest_of(ch, i, stK, fmax(S->tall, 0) * (1 - gp.moving), stR, S->recoil.hip, rr); rx = rr[0] + lead * dx; rz = rr[1] + lead * dz + lane[i]; ch2 = cos(ang / 2); sh2 = sin(ang / 2);
+      rest_of(ch, i, stK, fmax(S->tall, 0) * (1 - gp.moving), stR, S->recoil.hip, standing && ch->human ? (const double (*)[2])S->bl.f : 0, rr); rx = rr[0] + lead * dx; rz = rr[1] + lead * dz + lane[i]; ch2 = cos(ang / 2); sh2 = sin(ang / 2);
       own2 = ch->human ? 0 : st->life * loose_of(ch); if (own2 > 0 && !standing) { rx += 0.008 * L * own2 * S->beat.at[i][0]; rz += 0.006 * L * own2 * S->beat.at[i][1]; }
       /* on the move a person's feet come down nearer the middle line than they stand, as near as the legs are thick; no two steps quite alike */
       if (ch->human) rz = cm_lerp(rz, (ld->side > 0 ? 1 : -1) * fmax(cm_lerp(0.66, 0.56, gp.run) * fabs(rr[1]) * W->width + 0.012 * hb[CM_HABIT_WIDTH] + 0.017 * vn[1], 0.95 * ch->thick),
@@ -728,7 +728,7 @@ void cm_ground_core(cm_state *S, const cm_character *ch, const cm_input *inp, co
     for (i = 0; i < n; i++) {
       const double *bl = S->leg[i].ball;
       double rs[2], off;
-      rest_of(ch, i, stK, fmax(S->tall, 0) * (1 - gp.moving), stR, S->recoil.hip, rs);
+      rest_of(ch, i, stK, fmax(S->tall, 0) * (1 - gp.moving), stR, S->recoil.hip, standing && ch->human ? (const double (*)[2])S->bl.f : 0, rs);
       off = sqrt(pow(bl[0] - (S->x + rs[0]), 2) + pow(bl[2] - rs[1], 2)) + 0.2 * L * fabs(cm_wrap_pi(S->h - S->leg[i].hd));
       offs[i] = off;
       if (i == 0 || off > most) most = off;
@@ -807,6 +807,7 @@ void cm_ground_core(cm_state *S, const cm_character *ch, const cm_input *inp, co
     hy = cm_lerp(0.080, 0.125, gp.run) * ht * hk * dx * cos(TAU * (ps_r - cm_lerp(1, 0.6, gp.run)));
     hr = cm_lerp(0.055, 0.080, gp.run) * W->hips * ch->sway * hk * cos(TAU * (ps_r - cm_lerp(0.22, 0.13, gp.run))) + 0.055 * S->rest.x.x;
     if (RC) hy -= 0.22 * S->recoil.w.x;      /* (the hips turned to the foot that is behind) */
+    hy += S->bl.hy;
   }
 
   for (i = 0; i < n; i++) {
@@ -833,7 +834,7 @@ void cm_ground_core(cm_state *S, const cm_character *ch, const cm_input *inp, co
         lg->turn = ch->human ? cm_clamp((lg->alpha - was) / dt * gp.Tn, 0, 15) : 0;      /* how fast it tips, for the swing to go on with */
         lg->roll = ch->human ? F->toe * toe_roll(behind, most) * gp.moving * (1 - gp.run) : 0;
       }
-      al = lg->alpha + (lg->swing.active ? 0 : TIPTOE * S->act_rise); rot = al - (lg->swing.active ? 0 : lg->slope);
+      al = lg->alpha + (lg->swing.active ? 0 : TIPTOE * S->act_rise + (ch->human && i < 2 ? S->bl.heel[i] : 0)); rot = al - (lg->swing.active ? 0 : lg->slope);
       ca = cos(rot); sa = sin(rot);
       up2 = lg->swing.active ? 0 : lg->roll;
       b2[0] = ball[0] + (up2 != 0 ? F->toe - sqrt(F->toe * F->toe - up2 * up2) : 0); b2[1] = ball[1] + (F->fb + F->hb) * sin(cm_heel_down(-al, lg->swing.active && !lg->swing.air ? 0.25 * cm_smooth(0, 0.2, lg->swing.s) * (1 - cm_smooth(0.85, 1, lg->swing.s)) : 0)) + up2; b2[2] = ball[2];     /* toes up: pivot on the heel */

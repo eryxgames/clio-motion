@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import math
 
+from .blades import SWINGS
 from .body import KITS, PUNCH
 from .ground import DIR_KEYS, STYLE, create_state
 from .kernel import G, idle_period, wrap_pi
@@ -56,7 +57,7 @@ def _base(ch):
     if ch.get("beast"):
         return ["idle", "walk", "run", "gallop", "sneak", "jump", "attack", "pounce", "hit", "turn", "die"]
     if ch["kind"] == "biped":
-        return ["idle", "walk", "run", "sneak", "jump", "attack", "reload", "chop", "thrust", "block", "throw", "pickup", "carry", "putdown", "guard", "jab",
+        return ["idle", "walk", "run", "sneak", "jump", "attack", "reload", "chop", "backhand", "thrust", "block", "throw", "pickup", "carry", "putdown", "guard", "jab",
                 "cross", "hook", "hit", "turn", "climb", "hang", "climbup", "die"]
     return ["idle", "walk", "run", "sneak", "jump", "attack", "hit", "turn", "die"]
 
@@ -182,6 +183,10 @@ def record(ch, name, frames=8, fps=None, kit=None, style=None, armed=True, impul
         inp["aim"] = [1e4, S.y + 0.3 * ch["L"]]
         run(1)
 
+    def blow_time(kind):                                   # from its beginning till he stands as before
+        w = SWINGS[kind]
+        return math.floor(20 * (w["wind"] + w["cut"] + w["back"]) * math.sqrt(ch["L"] / 0.92) + 0.5) / 20
+
     def once(key, value):
         inp[key] = value
         stp(DT)
@@ -250,11 +255,11 @@ def record(ch, name, frames=8, fps=None, kit=None, style=None, armed=True, impul
             inp["fire"] = True
             stp(DT)
             inp["fire"] = False
-        dur = 0.75 if S.kit == "sword" else 1.0 if inp.get("fire") else 0.5
+        dur = blow_time("slash") if S.kit == "sword" else 1.0 if inp.get("fire") else 0.5
         out, loop = timed(dur, fps or 12), False
         inp["fire"] = False
-    elif name in ("chop", "thrust", "block"):
-        # only with sword and shield: the other two swings, and the shield brought up and held
+    elif name in ("chop", "backhand", "thrust", "block"):
+        # only with sword and shield: the other three blows, and the shield brought up and held
         if S.kit != "sword":
             return None
         run(2)
@@ -263,7 +268,8 @@ def record(ch, name, frames=8, fps=None, kit=None, style=None, armed=True, impul
             out, dur, loop = timed(0.5, fps or 12), 0.5, False
         else:
             once("swing", {"kind": name})
-            out, dur, loop = timed(0.75, fps or 12), 0.75, False
+            dur = blow_time(name)
+            out, loop = timed(dur, fps or 12), False
     elif name == "fly" or (name == "hover" and ch.get("fly")):
         # in the air: one wingbeat at cruising speed, or (for those that can) one hanging in place
         if not ch.get("fly"):

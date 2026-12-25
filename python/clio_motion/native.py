@@ -55,7 +55,7 @@ CALLS = {"enter_swim": 1, "leave_swim": 2, "enter_fly": 3, "leave_fly": 4, "ente
          "place": 8, "stand": 9, "dismount": 11, "take_off": 23, "land": 24}
 _KIT = {"rifle": 1, "pistols": 2, "sword": 3, "hands": 4, "case": 5, "trolley": 6, "chaingun": 7, "chainguns": 8, "shotgun": 9, "rpg": 10, "flamer": 11, "pistol": 12}
 _PUNCH = {"jab": 1, "cross": 2, "hook": 3}
-_SWING = {"slash": 1, "chop": 2, "thrust": 3}
+_SWING = {"slash": 1, "chop": 2, "thrust": 3, "backhand": 4}
 
 _lib = None                             # the loaded library; False when there is none, or it is off
 _why = "not looked for yet"
@@ -95,6 +95,7 @@ def _declare(lib):
             ("cm_body_manner", None, [P, c.c_int, c.c_double, D]), ("cm_body_weight", None, [P, c.c_double, c.c_double, c.c_double, c.c_double]), ("cm_body_ease", None, [P, c.c_double]),
             ("cm_body_low", None, [P, c.c_double]), ("cm_body_parcel", None, [P, c.c_double]), ("cm_body_thing", c.c_int, [P, c.c_int, D]), ("cm_body_thing_now", c.c_int, [P, c.c_int, D]),
             ("cm_body_thing_hold", c.c_int, [P, c.c_int, D]), ("cm_body_props", c.c_int, [P, D, c.c_int]), ("cm_body_head", None, [P, D]),
+            ("cm_body_thing_bores", c.c_int, [P, c.c_int, c.c_int, D, c.c_int]), ("cm_body_muzzles", c.c_int, [P, c.c_int, c.c_int, D]), ("cm_body_blows", None, [P, c.c_double, c.c_int]),
             ("cm_body_item", c.c_int, [P, D]),
             ("cm_body_rig", c.c_char_p, [P]), ("cm_body_joints", c.c_int, [P, D]), ("cm_body_moves", c.c_int, [P, D]),
             ("cm_body_joint_name", c.c_char_p, [P, c.c_int]), ("cm_body_joint_parent", c.c_int, [P, c.c_int]),
@@ -383,6 +384,9 @@ class Body:
     def step(self, dt, inp=None):
         """One step; ``inp``: the inputs (a dictionary), or None for the same as the last step."""
         if inp is not None:
+            sw = inp.get("swing")
+            if isinstance(sw, dict):
+                self.blows(sw.get("pace") or 1.0, sw.get("go"))
             encode(inp, self._in)
             tk, pl = inp.get("take"), inp.get("place")
             if tk:
@@ -455,13 +459,24 @@ class Body:
         """What the crates picked up from now on weigh, in kg (0: as a parcel of their size does)."""
         self.lib.cm_body_parcel(self.ptr, mass)
 
+    def blows(self, pace=1.0, go=False):
+        """How the blows with a blade are done from now on: how fast (1: as fast as people are), and whether he goes on from where one took him
+        instead of stepping back.  (In ``step`` a blow's own ``pace`` and ``go`` do the same.)"""
+        self.lib.cm_body_blows(self.ptr, pace, 1 if go else 0)
+
+    def muzzles(self, i=0, every=False):
+        """Where the shots of the i-th thing in the hands come out, in the world: the ends of the barrels the last one went through, or of every one."""
+        v = (ctypes.c_double * 24)()
+        return [list(v[3 * k:3 * k + 3]) for k in range(self.lib.cm_body_muzzles(self.ptr, i, 1 if every else 0, v))]
+
     def thing(self, kind, **numbers):
         """A thing of its own in place of the built-in one ("rifle", "pistol", ...): the numbers of ``PROPS`` that differ (len, grip, fore,
-        mass, com ...; butt, eye, near and each of a gun for the shoulder).  With none, the built-in one again.  Gives its numbers as they are then."""
+        mass, com ...; butt, eye, near and each of a gun for the shoulder; bores, where its shots come out, and salvo, how many barrels go off together).  With none, the built-in one again.  Gives its numbers as they are then."""
         from .body import PROPS
         n = list(PROPS).index(kind)
         four = {k: numbers.pop(k) for k in _HOLD if k in numbers}
-        if not numbers and not four:
+        bores, salvo = numbers.pop("bores", None), numbers.pop("salvo", 1)
+        if not numbers and not four and bores is None:
             self.lib.cm_body_thing(self.ptr, n, None)
         v = (ctypes.c_double * 26)()
         self.lib.cm_body_thing_now(self.ptr, n, v)
@@ -476,6 +491,8 @@ class Body:
             self.lib.cm_body_thing(self.ptr, n, v)
         if four:
             self.lib.cm_body_thing_hold(self.ptr, n, (ctypes.c_double * 4)(*[float("nan") if four.get(k) is None else four[k] for k in _HOLD]))
+        if bores is not None:
+            self.lib.cm_body_thing_bores(self.ptr, n, len(bores), (ctypes.c_double * max(1, 3 * len(bores)))(*[x for b in bores for x in b]), salvo or 1)
         return {k: (v[i] if m == 1 else list(v[i:i + 2])) if k != "fore" or v[6] else None for k, (i, m) in _THING.items()}
 
     def look(self, at=None):

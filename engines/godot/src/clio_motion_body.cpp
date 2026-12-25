@@ -227,6 +227,39 @@ bool ClioMotionBody::shoulder(int kind, double butt, double eye, double near_han
 	return cm_body_thing_hold(mem, kind, v) != 0;
 }
 
+// Where the shots come out of a gun, after hold(): one place for each barrel (at most eight; none: at its end), x along it from its rear end, y up, z to
+// the right; and how many go off together with one shot (1: they take turns). js/thing.js finds them on a model.
+bool ClioMotionBody::barrels(int kind, PackedVector3Array places, int together) {
+	ERR_FAIL_NULL_V(mem, false);
+	ERR_FAIL_COND_V_MSG(places.size() > 8, false, "eight barrels are the most");
+	double v[24];
+	for (int i = 0; i < places.size(); i++) {
+		v[3 * i] = places[i].x;
+		v[3 * i + 1] = places[i].y;
+		v[3 * i + 2] = places[i].z;
+	}
+	return cm_body_thing_bores(mem, kind, int(places.size()), v, together) != 0;
+}
+
+// And where that is now, for a flash: the ends of the barrels the last shot went through, or of every one, of the i-th thing in the hands.
+PackedVector3Array ClioMotionBody::muzzles(int i, bool all) const {
+	PackedVector3Array out;
+	ERR_FAIL_NULL_V(mem, out);
+	double v[24];
+	int n = cm_body_muzzles(mem, i, all ? 1 : 0, v);
+	for (int k = 0; k < n; k++) {
+		out.push_back(to_godot(v[3 * k], v[3 * k + 1], v[3 * k + 2]));
+	}
+	return out;
+}
+
+// How the blows with a blade are done from now on: pace (1: as fast as people are), and whether he goes on from where one took him instead of
+// stepping back.
+void ClioMotionBody::blows(double pace, bool goes_on) {
+	ERR_FAIL_NULL(mem);
+	cm_body_blows(mem, pace, goes_on ? 1 : 0);
+}
+
 // What is in the hands now: a dictionary each, with kind, at (its rear end), dir (the way it points), up, work (how far back a fore-end that is
 // worked is, metres), load (the other hand has a round for it), flash, stow (how much it is put away). In Godot's axes.
 Array ClioMotionBody::props() const {
@@ -656,6 +689,9 @@ void ClioMotionBody::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("hold", "kind", "numbers"), &ClioMotionBody::hold, DEFVAL(PackedFloat64Array()));
 	ClassDB::bind_method(D_METHOD("shoulder", "kind", "butt", "eye", "near_hand", "each"), &ClioMotionBody::shoulder);
 	ClassDB::bind_method(D_METHOD("props"), &ClioMotionBody::props);
+	ClassDB::bind_method(D_METHOD("barrels", "kind", "places", "together"), &ClioMotionBody::barrels, DEFVAL(1));
+	ClassDB::bind_method(D_METHOD("muzzles", "i", "all"), &ClioMotionBody::muzzles, DEFVAL(0), DEFVAL(false));
+	ClassDB::bind_method(D_METHOD("blows", "pace", "goes_on"), &ClioMotionBody::blows, DEFVAL(1.0), DEFVAL(false));
 	ClassDB::bind_method(D_METHOD("head", "pocket", "nape", "face"), &ClioMotionBody::head);
 	ClassDB::bind_method(D_METHOD("call_mode", "call", "args"), &ClioMotionBody::call_mode, DEFVAL(PackedFloat64Array()));
 	ClassDB::bind_method(D_METHOD("ride", "mount_body"), &ClioMotionBody::ride);

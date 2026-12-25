@@ -106,6 +106,8 @@ def replay(path):
             for h in own:
                 b.lib.cm_body_thing(b.ptr, int(h[0]), (ctypes.c_double * 26)(*h[1:27]))
                 b.lib.cm_body_thing_hold(b.ptr, int(h[0]), (ctypes.c_double * 4)(*h[27:31]))
+                if len(h) > 32:
+                    b.lib.cm_body_thing_bores(b.ptr, int(h[0]), int(h[31]), (ctypes.c_double * (3 * int(h[31])))(*h[32:32 + 3 * int(h[31])]), int(h[32 + 3 * int(h[31])]))
         b.ground_waves(waves, wall)
         if len(g) > 11 + 4 * nw and g[6 + 4 * nw]:
             b.ground_steps(*g[7 + 4 * nw: 10 + 4 * nw], int(g[10 + 4 * nw]), g[11 + 4 * nw])
@@ -150,6 +152,8 @@ def replay(path):
         if len(extra) >= 18:                                 # and with 0.40: the muzzle down, what the crate weighs
             b.low(extra[16])
             b.parcel(extra[17])
+        if len(extra) >= 20:                                 # and with 0.43: a blow's pace, and whether he goes on from it
+            b.blows(extra[18], extra[19])
         if b.step_numbers(1 / hz, inp) != 0:
             return n, wrong + 1, worst, "step %d failed" % i
         for e in b.events():

@@ -80,7 +80,7 @@ enum { CM_ACT_NONE, CM_ACT_RELOAD, CM_ACT_THROW, CM_ACT_PICKUP, CM_ACT_PUTDOWN, 
 enum { CM_ITEM_NONE, CM_ITEM_MUSHROOM, CM_ITEM_TEACUP, CM_ITEM_BOOK, CM_ITEM_APPLE };      /* small things taken in one hand */
 enum { CM_BODY_BIPED, CM_BODY_MECH, CM_BODY_BEAST, CM_BODY_QUAD, CM_BODY_OCTO, CM_BODY_ARTHRO, CM_BODY_SPIDER, CM_BODY_FISH, CM_BODY_WORM, CM_BODY_BLOB };
 enum { CM_PUNCH_JAB = 1, CM_PUNCH_CROSS, CM_PUNCH_HOOK };
-enum { CM_SWING_SLASH = 1, CM_SWING_CHOP, CM_SWING_THRUST };
+enum { CM_SWING_SLASH = 1, CM_SWING_CHOP, CM_SWING_THRUST, CM_SWING_BACKHAND };
 enum { CM_GAIT_STANDING, CM_GAIT_WALK, CM_GAIT_RUN, CM_GAIT_TROT, CM_GAIT_GALLOP, CM_GAIT_JUMP, CM_GAIT_DOWN, CM_GAIT_RISING, CM_GAIT_FLYING, CM_GAIT_GLIDING, CM_GAIT_HANGING, CM_GAIT_COMING_DOWN };
 
 typedef struct { double fb, hb, toe, ah, heel_lift, strike; } cm_foot;
@@ -101,6 +101,8 @@ typedef struct {
   double len, body, grip[2], grip_low[2]; int has_fore; double fore[2], mag_a[2], mag_b[2], kick, rise; int rounds; double reload, seat;
   double mass, feed, com[2], back, pump, wheel, rate, was;
   double butt, eye, near_, each;
+  /* where the shots come out, when that is not its end: along it, up, to the right; and how many go off together (0, 1: one after another) */
+  int n_bores, salvo; double bores[8][3];
 } cm_held;
 typedef struct { int part; double x, y, z, r; } cm_hull_point;
 /* a chain of links (a tail, an arm in the water): how many, how long, how it hangs and how stiff it is */
@@ -178,7 +180,7 @@ typedef struct { int active, air, manual, early, has_start_w, has_tz, has_z0, ha
 typedef struct { double ball[3]; cm_swing swing; double alpha; cm_spring strike; int has_join; double join, slope, fwd, drop, ref_y, roll, turn; int has_w; double w[3], hd, psi, over, behind; } cm_leg_state;
 enum { CM_JUMP_NONE, CM_JUMP_PREP, CM_JUMP_PUSH, CM_JUMP_AIR, CM_JUMP_LAND };
 typedef struct { int stage, landed, pounce, struck, bumped, fell; double t, vy, y, v0, phi, acc, vx, top; } cm_jump;
-/* land: leg, side, x y z, hd.  fire, reload, loaded: gun.  throw: pos, vel, point (the target).  putdown: pos, hd.
+/* land: leg, side, x y z, hd.  fire, reload, loaded: gun; fire: kind, the barrel (cm_held, bores).  throw: pos, vel, point (the target).  putdown: pos, hd.
    punch: kind, hand, pos, vel (the way the fist was going), miss.  strike: kind, pos (hilt), point, vel (the way the point is going).
    bite: pos (the muzzle), vel (the way it points), miss.  pounce: pos.  pinch: pos, hand (which claw), miss.
    sting: pos, miss.  grab by an octopus: pos, hand (which arm), miss.  ink: pos, vel.
@@ -200,6 +202,9 @@ typedef struct {
   double c, th, rise, hop, turn, tc, back, got, r, dmin; int has_got, aired, item;
   /* loading round by round: how many, how many are in, into an empty gun, broken off, when the hand goes back, where it was last */
   int n, k, empty, cut, has_at; double end, at[3];
+  /* a blow: how far it is in its own time (T), a second of which takes per; whether he goes on from it, and stood when it began; and from where hips,
+     shoulders, hand, blade and shield came */
+  int go, still, has_from; double T, per, y, hy0, x0, v0, l0, foot, u0, rm[3], k0, pole[3], from_p[3], from_d[3], from_n[3];
 } cm_action;
 typedef struct { double at[3], size[3], yaw, ca, hk; int held; } cm_carry;        /* size: depth, height, width */
 /* A tail's links: each has an angle up or down (th), an angle to the side (ps), and their turning speeds. */
@@ -221,7 +226,7 @@ typedef struct {
   int has_pickup, pickup_has_at, pickup_has_heading, pickup_has_size; double pickup_at[3], pickup_heading, pickup_size[3];
   int putdown, guard, block;
   int punch, has_punch_target, has_track; double punch_target[3], track[3];      /* CM_PUNCH_... */
-  int swing;                                   /* CM_SWING_... */
+  int swing, swing_go; double swing_pace;      /* CM_SWING_...; 1: he goes on from where it took him; how fast (0, 1: as fast as people are) */
   /* animals: 1 at nothing in particular, 2 at the target */
   int bite, pinch, sting, grab, ink; double bite_target[3], pinch_target[3], sting_target[3], grab_target[3];
   /* off the ground (stage 4) */
@@ -272,8 +277,9 @@ typedef struct {
 
 typedef struct { double shoulder[3], elbow[3], hand[3]; int side; } cm_arm_pose;
 /* A thing held in the hands. For a sword 'muzzle' is its point and 'body' where the blade starts. work: how far back a fore-end that is worked
-   is now (m); load: 1 while the other hand has the round it is loaded with, which lies from mag_a to mag_b. */
-typedef struct { int kind, has_fore; double o[3], muzzle[3], body[3], grip[3], grip_low[3], fore[3], mag_a[3], mag_b[3], dir[3], up[3], flash, stow, work, load; } cm_prop_pose;
+   is now (m); load: 1 while the other hand has the round it is loaded with, which lies from mag_a to mag_b. bore: of a gun with barrels of its own (cm_held), the
+   one the last shot went through; cm_muzzles gives their places. */
+typedef struct { int kind, has_fore; double o[3], muzzle[3], body[3], grip[3], grip_low[3], fore[3], mag_a[3], mag_b[3], dir[3], up[3], flash, stow, work, load; int has_bore, bore; } cm_prop_pose;
 #define CM_MAX_PROPS 4
 typedef struct { double c[3], f[3], u[3], side[3], size[3]; int held; } cm_carry_pose;
 typedef struct { double c[3]; int hand, kind; } cm_item_pose;
@@ -368,6 +374,9 @@ typedef struct cm_state {
   int flinch_dir, has_vl;
   double vl[2], tv[2], mv[2], lag;
   int carry, act;                              /* a crate is in hand or being handled; the action in progress (CM_ACT_...) */
+  /* what a blow does to hips and feet: how much he stands ready for the next (q), the turn of the hips, how fast the body goes on, where each foot belongs
+     from its usual place, how far the heels are up; the rest: as it was at the last step, for the next blow to begin there */
+  struct { cm_spring q; double hy, v, f[2][2], heel[2], hy1, x1, v1, l1, f1, u1, k1, rm[3], pole[3], fought; int has_blade; double p[3], d[3], n[3]; } bl;
   double act_crouch, act_back, act_rise, hop_want;      /* what the action in progress asks of the legs: a squat, the hips back, up on the toes, a hop */
   int has_item, item_kind, item_hand, faced;   /* a small thing in one hand; stopped against a face */
   int has_item_pos; double item_pos[3];        /* where it was in the world at the last step */
@@ -376,7 +385,7 @@ typedef struct cm_state {
   cm_carry crate;
   cm_spring aim, twist, armed, kick[2], block;
   double flash[2], cool, ac_tw, ho_rel[2][3];
-  int gun, kit, ammo[2], has_ho_rel[2];
+  int gun, kit, ammo[2], has_ho_rel[2], bore[2], shot[2];      /* bore: the barrel that is next, shot: the one the last shot went through */
   cm_spring jaw;
   double ink_t;
   cm_chain tail;
@@ -592,6 +601,8 @@ int cm_dress(cm_state *s, const cm_character *ch, const cm_style *st, double dt,
 
 /* Start a reload by hand (asked: reload full weapons too). Returns 1 if it started. */
 int cm_start_reload(cm_state *s, const cm_character *ch, int asked);
+/* Where the shots come out of a thing of pose->prop: the ends of the barrels the last one went through, or (all) of all it has (cm_held, bores). Returns how many. */
+int cm_muzzles(const cm_character *ch, const cm_prop_pose *w, int all, double out[8][3]);
 
 /* ------------------------------------------------------------------------------------------------ for other languages
    A body behind a handful of calls that take and give plain numbers, for a program that loads this library at run
@@ -631,12 +642,13 @@ __asm__(".symver exp,exp@GLIBC_2.17"); __asm__(".symver pow,pow@GLIBC_2.17"); __
 __asm__(".symver log,log@GLIBC_2.17");
 #  endif
 #endif
-#define CM_VERSION "0.42.0"
+#define CM_VERSION "0.43.0"
 #define CM_NIN 82                                  /* how many numbers the inputs are */
 #define CM_NIN2 92                                 /* with the ones that came after 0.29 (cm_input_from_numbers_n) */
 #define CM_NIN3 94                                 /* and with the ones that came with 0.31: 92 dive (metres under the surface)  93 dart */
 #define CM_NIN4 98                                 /* and with 0.33: 94 look  95-97 at what point */
 #define CM_NIN5 100                                /* and with 0.40: 98 low (how far the muzzle points down)  99 what the crate picked up weighs */
+#define CM_NIN6 102                                /* and with 0.43: 100 swing_pace  101 swing_go */
 #define CM_NTHING 26                               /* how many numbers a thing is (cm_body_thing) */
 #define CM_NEV 42                                  /* how many kinds of event there are (CM_EV_... run from 1) */
 
@@ -646,7 +658,7 @@ __asm__(".symver log,log@GLIBC_2.17");
    19 aim: how many numbers (0 none, 2, 3)  20-22 the point  23 fire  24 armed  25 kit (0 as it is, 1 rifle, 2 pistols,
    3 sword)  26 reload  27 throw (1, 2 at a target)  28-30  31 pickup  32 at a place  33-35  36 with a heading  37
    38 with a size  39-41  42 putdown  43 guard  44 block  45 punch (1 jab, 2 cross, 3 hook)  46 at a target  47-49
-   50 track  51-53  54 swing (1 slash, 2 chop, 3 thrust)  55 bite (1, 2 at a target)  56-58  59 pinch  60-62
+   50 track  51-53  54 swing (1 slash, 2 chop, 3 thrust, 4 backhand)  55 bite (1, 2 at a target)  56-58  59 pinch  60-62
    63 sting  64-66  67 grab  68-70  71 ink  72 a depth is given  73 depth  74 a height is given  75 height  76 climb
    77 drop  78 die (1 from straight ahead, 2 with a push)  79-81 the push */
 CM_API void cm_input_from_numbers(const double *v, cm_input *in);
@@ -711,6 +723,15 @@ CM_API int cm_body_thing_now(const void *body, int kind, double *out);
    round, for a gun loaded round by round; 0: by magazines). Give them after cm_body_thing, which takes them from the built-in thing; not a number (NaN)
    leaves one as it is. */
 CM_API int cm_body_thing_hold(void *body, int kind, const double v[4]);
+/* Where the shots come out of a gun, after cm_body_thing: n places (at most 8; 0: at its end), three numbers each: along it from its rear end, up, to the
+   right; and how many go off together with one shot (1: they take turns). js/thing.js finds them on a model. */
+CM_API int cm_body_thing_bores(void *body, int kind, int n, const double *places, int salvo);
+/* And where that is now, for a flash: the ends of the barrels the last shot went through, or (all) of every one, of the i-th thing in the hands (0, or 1 for
+   the second of two guns). out: room for eight places, three numbers each. Returns how many. */
+CM_API int cm_body_muzzles(const void *body, int i, int all, double *out);
+/* How the blows with a blade are done from now on (they are asked for with input 54): pace (0, 1: as fast as people are), and whether he goes on from where one
+   took him instead of stepping back. */
+CM_API void cm_body_blows(void *body, double pace, int go);
 /* What is in the hands now and where, fourteen numbers each, at most n of them: kind (CM_PROP_...), its rear end (x y z), the way it points, its up,
    how far back its fore-end is, whether the other hand has a round for it, the flash at its muzzle, how much it is put away. Returns how many. In the
    world: x forward, y up, z right. */

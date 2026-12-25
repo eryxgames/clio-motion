@@ -94,6 +94,9 @@ public:
 	bool hold(int kind, const PackedFloat64Array &numbers);
 	bool shoulder(int kind, double butt, double eye, double near_hand, double each);
 	Array props() const;
+	bool barrels(int kind, PackedVector3Array places, int together);
+	PackedVector3Array muzzles(int i, bool all) const;
+	void blows(double pace, bool goes_on);
 	void head(double pocket, const Vector3 &nape, const Vector3 &face);
 
 	bool call_mode(int call, const PackedFloat64Array &args);

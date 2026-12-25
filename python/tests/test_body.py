@@ -21,7 +21,7 @@ from test_ground import ground, inputs as ground_inputs, steps_of  # noqa: E402
 TOL = 1e-6
 KITS = (None, "rifle", "pistols", "sword", "hands", "case", "trolley", "chaingun", "chainguns", "shotgun", "rpg", "flamer", "pistol")
 PUNCHES = (None, "jab", "cross", "hook")
-SWINGS = (None, "slash", "chop", "thrust")
+SWINGS = (None, "slash", "chop", "thrust", "backhand")
 TALLY = ("fire", "reload", "loaded", "throw", "grab", "putdown", "punch", "strike", "land", "jump", "hit", "drop", "bite", "pounce", "pinch", "sting", "ink",
          "grip", "top", "die", "mount", "dismount", "take", "place", "fall", "bump", "impact", "splash", "dart", "pump")
 ITEMS = (None, "mushroom", "teacup", "book", "apple")
@@ -91,6 +91,8 @@ def inputs(v):
         inp["low"] = w[79]
         if w[80] and "pickup" in inp:
             inp["pickup"]["mass"] = w[80]
+    if len(w) > 82 and "swing" in inp:
+        inp["swing"].update(pace=w[81], go=bool(w[82]))
     return inp
 
 
@@ -163,6 +165,8 @@ def play(path):
             T = {"len": v[1], "body": v[2], "grip": v[3:5], "gripLow": v[5:7], "fore": v[8:10] if v[7] else None, "magA": v[10:12], "magB": v[12:14], "kick": v[14], "rise": v[15],
                  "rounds": int(v[16]), "reload": v[17], "seat": v[18], "mass": v[19], "feed": v[20], "com": v[21:23], "back": v[23], "pump": v[24], "wheel": v[25], "rate": v[26],
                  "butt": v[27], "eye": v[28], "near": v[29], "each": v[30]}
+            if len(v) > 31:
+                T.update(bores=[v[32 + 3 * b:35 + 3 * b] for b in range(int(v[31]))], salvo=int(v[32 + 3 * int(v[31])]))
             ch = dict(ch, things=dict(ch.get("things") or {}, **{THINGS[int(v[0])]: T}))
         elif w[0] == "m":
             mch = cm.characters()[w[1]]

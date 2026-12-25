@@ -216,7 +216,14 @@ game needs for guns of its own:
 - **what it is like**: `Shoulder(Thing.Shotgun, butt, eye, near, each)`, Godot `shoulder(...)`, after `Hold` / `hold` with its other numbers. `js/thing.js` or CLIo Rig
   read them off a model.
 - **when it happens**: the event `pump` (`over` 0: back, and with `kind` 1 a spent case flies out; 1: home), and `loaded` after every single shell.
+- **where the flash belongs** (since 0.43): `Muzzles(i, all, numbers)`, Unity's component `Muzzles(i)` as points in the scene, Godot `muzzles(i)`, Python `b.muzzles(i)`: the ends of the
+  barrels the last shot went through. A gun of your own with several is told by `Barrels(Thing.Rifle, places, together)`, Godot `barrels(...)`: along, up, to the right, in metres.
+  The event `fire` has the barrel's number.
 - **whose head it is**: `Head(pocket, nape, face)` / `head(...)` for a model with a longer neck or a wide helmet. Without it the stand-in's measures hold.
+
+Blows with a sword (`Swing`, Godot `swing`: 1 a slash, 2 a chop, 3 a thrust, 4 a backhand) go at the speed of people since 0.43 and land 0.55 to 0.7 s after
+they are asked for: take the moment from the event `strike`, not from a clock. `Blows(pace, goesOn)`, Godot and Python `blows(...)`: quicker or slower ones, and whether he
+stays where the step took him. The next one is taken as soon as a cut is done, about 0.15 s after `strike`, and grows out of the first.
 
 ## Weight, manners and smoothness
 

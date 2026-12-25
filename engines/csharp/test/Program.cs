@@ -84,7 +84,7 @@ namespace ClioMotion.Test
                 {
                     if (ways[2] != 0) body.WalkLike((Manner)(int)ways[2], ways[3]);
                     body.Weight(ways[0], body_of[0], body_of[1], body_of[2]); if (ways[1] != 0) body.Ease(ways[1]);
-                    foreach (var h in own) { body.Hold((Thing)(int)h[0], h.Skip(1).Take(26).ToArray()); body.Shoulder((Thing)(int)h[0], h[27], h[28], h[29], h[30]); }
+                    foreach (var h in own) { body.Hold((Thing)(int)h[0], h.Skip(1).Take(26).ToArray()); body.Shoulder((Thing)(int)h[0], h[27], h[28], h[29], h[30]); if (h.Length > 32) { int nb = (int)h[31]; body.Barrels((Thing)(int)h[0], h.Skip(32).Take(3 * nb).ToArray(), (int)h[32 + 3 * nb]); } }
                 }
                 body.GroundWaves(waves, wall, wall ? g[2 + 4 * nw] : 0, wall ? g[3 + 4 * nw] : 0);
                 if (g.Length > 11 + 4 * nw && g[6 + 4 * nw] != 0) body.GroundSteps(g[7 + 4 * nw], g[8 + 4 * nw], g[9 + 4 * nw], (int)g[10 + 4 * nw], g[11 + 4 * nw]);
@@ -117,7 +117,7 @@ namespace ClioMotion.Test
                     if (extra.Length >= 10 && extra[6] != 0) b.Put(extra[7], extra[8], extra[9]);
                     if (extra.Length >= 12) { b.Dive(extra[10]); if (extra[11] != 0) b.Dart(); }
                     if (extra.Length >= 16) { if (extra[12] != 0) b.LookAt(extra[13], extra[14], extra[15]); else b.LookAnywhere(); }
-                    if (extra.Length >= 18) { b.Low(extra[16]); b.Parcel(extra[17]); }
+                    if (extra.Length >= 18) { b.Low(extra[16]); b.Parcel(extra[17]); } if (extra.Length >= 20) b.Blows(extra[18], extra[19] != 0);
                     if (!b.StepNumbers(inp, 1.0 / hz)) return (n, wrong + 1, worst, "step " + i + " failed");
                     b.Events(counts);
                     for (int e = 0; e < counts.Length; e++) tally[e] += counts[e];

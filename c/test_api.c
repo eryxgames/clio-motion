@@ -261,6 +261,20 @@ int main(void) {
       check(fabs(y1 - y0) > 0.02, "other sights and another head: another height", "head");
       v[23] = 1; cm_body_events_n(p, ev, CM_NEV); for (i = 0; i < 360; i++) { cm_body_step(p, i ? NULL : v, 1.0 / 60); cm_body_props(p, q, 4); most = fmax(most, q[10]); } cm_body_events_n(p, ev, CM_NEV); pumps = ev[CM_EV_PUMP - 1];
       v[23] = 0; v[26] = 1; cm_body_step(p, v, 1.0 / 60); v[26] = 0; for (i = 0; i < 420; i++) { cm_body_step(p, i ? NULL : v, 1.0 / 60); cm_body_props(p, q, 4); held += q[11]; } cm_body_events_n(p, ev, CM_NEV); loaded = ev[CM_EV_LOADED - 1];
+      /* a gun with four barrels that take turns, and then all at once; blows with a blade that take him forward */
+      {
+        static const double four_at[12] = { 0.90, 0.03, -0.03, 0.90, 0.03, 0.03, 0.90, -0.03, -0.03, 0.90, -0.03, 0.03 };
+        double at[24], e11[11 * 16], seen = 0, x0, st2[8];
+        int k, m;
+        check(cm_body_thing_bores(p, 0, 4, four_at, 1) == 1 && cm_body_thing_bores(p, 0, 9, four_at, 1) == 0, "a gun's barrels", "bores");
+        v[23] = v[26] = 0; v[25] = 1; for (i = 0; i < 240; i++) cm_body_step(p, i ? NULL : v, 1.0 / 60);
+        v[23] = 1; for (i = 0; i < 60; i++) { cm_body_step(p, i ? NULL : v, 1.0 / 60); m = cm_body_happened(p, e11, 16); for (k = 0; k < m; k++) if (e11[11 * k] == CM_EV_FIRE) seen += pow(10, e11[11 * k + 3]); }
+        check(cm_body_muzzles(p, 0, 1, at) == 4 && cm_body_muzzles(p, 0, 0, at) == 1 && seen >= 2222 && seen < 3334, "the barrels take turns", "turns");
+        cm_body_thing_bores(p, 0, 4, four_at, 4); cm_body_step(p, NULL, 1.0 / 60); check(cm_body_muzzles(p, 0, 0, at) == 4 && fabs(sqrt((at[0] - at[6]) * (at[0] - at[6]) + (at[1] - at[7]) * (at[1] - at[7]) + (at[2] - at[8]) * (at[2] - at[8])) - 0.06) < 1e-9, "or all at once", "salvo");
+        v[23] = 0; v[25] = 3; v[19] = 0; for (i = 0; i < 240; i++) cm_body_step(p, i ? NULL : v, 1.0 / 60);
+        cm_body_blows(p, 1, 1); cm_body_state(p, st2); x0 = st2[0]; v[54] = 1; cm_body_step(p, v, 1.0 / 60); v[54] = 0; for (i = 0; i < 240; i++) cm_body_step(p, i ? NULL : v, 1.0 / 60);
+        cm_body_state(p, st2); check(fabs(fabs(st2[0] - x0) - 0.59) < 0.08, "a blow he goes on from", "go");
+      }
       check(pumps >= 14 && fabs(most - 0.105) < 0.003, "the fore-end is worked", "pump"); check(loaded >= 7 && held > 60, "loaded round by round, two a second", "load");
     }
     free(p);

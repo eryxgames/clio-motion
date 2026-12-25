@@ -18,7 +18,8 @@ from __future__ import annotations
 
 import math
 
-from . import people, weight
+from . import blades, people, weight
+from .blades import SWINGS
 from .ground import step_ground
 from .kernel import G, TAU, clamp, decay, idle_noise, ik2, lerp, lob, reach_chain, smooth, wrap_pi
 
@@ -96,7 +97,6 @@ def kit_fits(ch, name):
 def kits_of(ch):
     """The kits a character can carry; none for one that holds nothing in its hands."""
     return [k for k in KITS if kit_fits(ch, k)] if ch["mount"].get("type") == "held" else []
-SWINGS = {"slash": {"dur": 0.62}, "chop": {"dur": 0.70}, "thrust": {"dur": 0.55}}
 CRATE = {"d": 0.44, "h": 0.36, "w": 0.50}
 PUNCH = {"jab": {"hand": 1, "dur": 0.34, "hit": 0.36}, "cross": {"hand": 0, "dur": 0.50, "hit": 0.42}, "hook": {"hand": 1, "dur": 0.56, "hit": 0.46}}
 PROP_PTS = ("o", "muzzle", "body", "grip", "gripLow", "fore", "magA", "magB")
@@ -412,7 +412,12 @@ def _fire_control(S, ch, inp, dt, st=None):
         weight.shoved(S, ch, st, g, D)
     S.lean.v -= ((kit and kit.get("bodyKick")) or m.get("bodyKick") or 0.5) * (1 - felt if S.recoil and kit else lerp(1, 75 / (ch.get("mass") or 75), felt) if felt > 0 else 1)
     S.spent = True
-    S.events.append({"type": "fire", "gun": g})
+    ev = {"type": "fire", "gun": g}
+    if D.get("bores"):                                       # which barrel it went through
+        n_b = len(D["bores"])
+        ev["bore"] = S.shot[g] = S.bore[g] % n_b
+        S.bore[g] = (ev["bore"] + (D.get("salvo") or 1)) % n_b
+    S.events.append(ev)
     if kit and kit.get("auto") and S.ammo[g] == 0:           # a launcher is loaded again as soon as it has fired
         start_reload(S, ch)
 
@@ -470,7 +475,7 @@ def _reach_for(S, ch, B, name, o, k):
             "got": None, "r": 0.0, "aired": False, "dmin": 1e9}
 
 
-def _act_tick(S, ch, inp, dt, B):
+def _act_tick(S, ch, inp, st, dt, B):
     """Timed actions for upright characters.  Each one takes over the hands and adds to the lean, the turn of the
     torso and the crouch, while the legs carry on underneath."""
     AC = {"lean": 0.0, "tw": 0.0, "ext": 0.0, "load": 0.0, "wind": 0.0, "hit": 0.0}
@@ -484,10 +489,12 @@ def _act_tick(S, ch, inp, dt, B):
     S.act_crouch = 0.12 * g + 0.10 * clamp(S.block.x, 0, 1)
     S.act_back = 0.0
     S.act_rise = 0.0
+    blades.ready(S, a, g, k, S.kit == "sword" and S.armed.x > 0.5 and ground and not S.carry and not S.jump, dt)
+    # swing = {"kind": "slash" | "chop" | "backhand" | "thrust", "pace": 1, "go": False}: one blow; the next can follow as soon as a cut is done
     swing = inp.get("swing")
-    if swing and S.kit == "sword" and S.armed.x > 0.8 and ground and not S.carry and not S.jump and (not a or (a["name"] == "swing" and a["t"] > 0.8 * a["dur"])):
-        sk0 = swing.get("kind") if swing.get("kind") in SWINGS else "slash"
-        a = S.act = {"name": "swing", "kind": sk0, "t": 0.0, "dur": SWINGS[sk0]["dur"] * k, "done": False, "live": False, "prevTip": None}
+    if swing and S.kit == "sword" and S.armed.x > 0.8 and ground and not S.carry and not S.jump and (
+            not a or (a["name"] == "swing" and a["T"] > SWINGS[a["kind"]]["wind"] + 0.96 * SWINGS[a["kind"]]["cut"])):
+        a = S.act = blades.begin(S, ch, st, swing, k)
     throw = inp.get("throw")
     if throw is not None and throw is not False and idle and not S.carry and not S.item and g < 0.3:
         tg = throw.get("target") if isinstance(throw, dict) else None
@@ -577,20 +584,7 @@ def _act_tick(S, ch, inp, dt, B):
                 AC["lean"] = (a["th"] - 0.42 * a["c"]) * dn
             AC["tw"] = 0.5 * a["turn"] * out
         elif name == "swing":
-            # wind up, land, recover
-            AC["wind"] = smooth(0, 0.26, q) * (1 - smooth(0.28, 0.42, q))
-            AC["hit"] = smooth(0.28, 0.42, q) * (1 - smooth(0.56, 1, q))
-            a["live"] = 0.28 < q < 0.50
-            if a["kind"] == "slash":
-                AC["tw"] = 0.80 * AC["wind"] - 0.70 * AC["hit"]
-                AC["lean"] = 0.08 * AC["hit"]
-            elif a["kind"] == "chop":
-                AC["tw"] = 0.15 * AC["wind"] - 0.12 * AC["hit"]
-                AC["lean"] = -0.08 * AC["wind"] + 0.20 * AC["hit"]
-            else:
-                AC["tw"] = 0.20 * AC["wind"] - 0.22 * AC["hit"]
-                AC["lean"] = 0.16 * AC["hit"]
-            S.act_back = -0.08 * k * AC["hit"]              # the weight goes into it
+            blades.strike(S, a, AC, k, dt)
         elif name == "punch":
             track = inp.get("track")
             if track and q < 0.7 * a["hit"]:
@@ -599,11 +593,17 @@ def _act_tick(S, ch, inp, dt, B):
                 AC["ext"] = smooth(0, 0.36, q) * (1 - smooth(0.46, 1, q))
                 AC["tw"] = 0.22 * AC["ext"]
                 AC["lean"] = 0.05 * AC["ext"]
+                S.bl.hy -= 0.20 * smooth(0, 0.26, q) * (1 - smooth(0.42, 1, q))
+                S.act_back = -0.05 * k * AC["ext"]
+                S.bl.heel[0] = 0.20 * AC["ext"]
             elif a["kind"] == "cross":
                 # the hips and shoulders turn first and the fist follows
                 AC["ext"] = smooth(0.10, 0.42, q) * (1 - smooth(0.52, 1, q))
-                AC["tw"] = -0.85 * smooth(0, 0.40, q) * (1 - smooth(0.52, 1, q))
+                AC["tw"] = -0.85 * smooth(0.05, 0.42, q) * (1 - smooth(0.52, 1, q))
                 AC["lean"] = 0.12 * AC["ext"]
+                S.bl.hy += 0.58 * smooth(0, 0.32, q) * (1 - smooth(0.50, 1, q))
+                S.act_back = -0.09 * k * AC["ext"]
+                S.bl.heel[0] = 0.55 * smooth(0, 0.34, q) * (1 - smooth(0.52, 0.95, q))
             else:
                 sw = smooth(0.22, 0.46, q)
                 ret = smooth(0.60, 1, q)
@@ -611,6 +611,10 @@ def _act_tick(S, ch, inp, dt, B):
                 AC["ext"] = sw * (1 - ret)
                 AC["tw"] = 0.2 * smooth(0, 0.22, q) * (1 - sw) - 0.6 * AC["ext"]
                 AC["lean"] = 0.04 * AC["ext"]
+                sh0 = smooth(0.16, 0.40, q)
+                S.bl.hy += (0.14 * smooth(0, 0.18, q) * (1 - sh0) - 0.36 * sh0) * (1 - ret)
+                S.act_back = -0.05 * k * AC["ext"]
+                S.bl.heel[1] = 0.50 * sh0 * (1 - smooth(0.60, 0.95, q))
             if a["t"] < 0.1:
                 AC["tw"] = lerp(a["tw0"], AC["tw"], smooth(0, 0.1, a["t"]))
         if a["t"] >= a["dur"] or (a.get("got") is not None and a["t"] - a["got"] >= a["back"]):
@@ -618,6 +622,8 @@ def _act_tick(S, ch, inp, dt, B):
                 S.carry = None
             S.act = None
     S.ac_tw = AC["tw"]
+    if not a or a["name"] != "swing":
+        S.bl.rest()
     if S.carry:
         AC["lean"] -= 0.08 * S.carry["ca"]                  # lean back against the load
     AC["tw"] += 0.35 * g
@@ -634,7 +640,7 @@ def upper_body(S, ch, inp, st, dt, legs, B):
     # kits: the weapons are put away before changing to another set, then the new ones come up
     kit_want = (inp.get("kit") if inp.get("kit") and kit_fits(ch, inp.get("kit")) else S.kit) if m["type"] == "held" else None
     if kind_ch == "biped":
-        AC = _act_tick(S, ch, inp, dt, B)
+        AC = _act_tick(S, ch, inp, st, dt, B)
     elif ch.get("beast"):
         AC = _beast_tick(S, ch, inp, dt)
     elif ch.get("arthro"):
@@ -650,6 +656,7 @@ def upper_body(S, ch, inp, st, dt, legs, B):
         S.kit = kit_want
         S.ammo = full_ammo(S.kit, ch)
         S.gun = 0
+        S.bore, S.shot = [0, 0], [0, 0]
     if not ready and S.act and S.act["name"] == "reload":
         S.act = None
     if inp.get("reload"):
@@ -830,6 +837,7 @@ def upper_body(S, ch, inp, st, dt, legs, B):
         eH[1] = smooth(0.45, 1, eP[0])                       # the other hand meets it on its way up
 
     props, hold = [], [None, None]
+    SG = sp0 = None
     # what is in the hands is behind when they move off, and goes on when they stop
     if LD and kit and kit["props"] and S.mode == "ground":
         HD = weight.hold_on(S, ch, st, dt, B["to_w"](chest), S.h + S.twist.x, weight.heft(ch, S, 0, kit["props"][0]), 0 if kit.get("civil") else S.aim_k)
@@ -876,19 +884,6 @@ def upper_body(S, ch, inp, st, dt, legs, B):
                 # one-handed: the pistol comes down to the belt, the magazine drops into the holder and a fresh one is pushed home
                 place = _mix_place(place, _belt_place(i, root, u, f), smooth(0, 0.3, rel) * (1 - smooth(0.66, 1, rel)))
                 slide = 0.10 * (smooth(0.30, 0.42, rel) - smooth(0.48, 0.60, rel))
-            if kind == "sword" and an == "swing":
-                wd, ht = AC["wind"], AC["hit"]
-                if act["kind"] == "slash":
-                    place["th"] = lerp(place["th"], 0.30 - 0.2 * ht, max(wd, ht))
-                    so = [-0.05 * wd + 0.20 * ht, 0.14 * wd + 0.16 * ht]
-                elif act["kind"] == "chop":
-                    place["th"] = lerp(lerp(place["th"], 2.35, wd), -0.30, ht)
-                    so = [-0.06 * wd + 0.22 * ht, 0.30 * wd + 0.12 * ht]
-                else:
-                    place["th"] = lerp(place["th"], 0.05, max(wd, ht))
-                    so = [-0.14 * wd + 0.30 * ht, 0.14 * wd + 0.20 * ht]
-                    place["z"] = lerp(place["z"], chest[2] + 0.12, ht)
-                place["o"] = [place["o"][0] + f[0] * so[0] + u[0] * so[1], place["o"][1] + f[1] * so[0] + u[1] * so[1]]
             if kind == "case":
                 # it swings a little with the arm that holds it, against the leg on that side
                 cs = -0.09 * st["arm"] * gp["moving"] * S.legs[0].fwd
@@ -905,16 +900,26 @@ def upper_body(S, ch, inp, st, dt, legs, B):
                         tt = math.asin(clamp((hy - gw - PT["wheel"]) / PT["len"], 0.12, 0.97))
                         place = {"o": [hx - PT["len"] * math.cos(tt), hy - PT["len"] * math.sin(tt)], "th": tt, "z": place["z"]}
             if kind == "shield":
-                # blocking brings the shield up and across in front of the face and chest; a swing of the sword opens it a little
+                # blocking brings the shield up and across in front of the face and chest; a blow with the sword makes it move aside
                 bk2 = clamp(S.block.x, 0, 1)
-                opn = 0.5 * AC["hit"] if an == "swing" else 0
-                place["o"] = [place["o"][0] + f[0] * (0.08 * bk2 - 0.06 * opn) + u[0] * 0.20 * bk2,
-                              place["o"][1] + f[1] * (0.08 * bk2 - 0.06 * opn) + u[1] * 0.20 * bk2]
-                place["z"] = lerp(place["z"], chest[2] - 0.04, bk2) - 0.08 * opn
+                rm = blades.shield_room(S, act) if an == "swing" else [0, 0, 0]
+                place["o"] = [place["o"][0] + f[0] * (0.08 * bk2 + rm[0]) + u[0] * (0.20 * bk2 + rm[1]),
+                              place["o"][1] + f[1] * (0.08 * bk2 + rm[0]) + u[1] * (0.20 * bk2 + rm[1])]
+                place["z"] = lerp(place["z"], chest[2] - 0.04, bk2) + rm[2]
             place = _mix_place(_stow_place(kind, i, root, u, f, chest[2]), place, eP[i])
             w = prop_at(kind, place["o"], place["th"], place["z"], place.get("yaw") or 0, ch, bh["fore"] if bh and i == 0 else 0, place.get("roll") or 0)
+            if kind == "sword":
+                w, SG, sp0 = blades.swung(S, ch, chest, u, tws, twd, twp, w, act if an == "swing" else None)
+            elif kind == "shield" and an == "swing":        # (it stays before him, whichever way his shoulders turn)
+                kt = -0.55 * AC["tw"]
+                for key in PROP_PTS:
+                    if w[key]:
+                        w[key] = twp(w[key], chest, kt)
+                w["dir"], w["up"] = twd(w["dir"], kt), twd(w["up"], kt)
             w["flash"] = S.flash[i]
             w["stow"] = 1 - eP[i]
+            if weight.thing(ch, kind).get("bores"):
+                w["bore"] = S.shot[i]
             if both:                                        # where the other hand lies round the first
                 w["fore"] = _add(_lerp3(w["grip"], w["gripLow"], 0.35), _mul(w["dir"], 0.02))
             if slide:
@@ -1161,6 +1166,8 @@ def upper_body(S, ch, inp, st, dt, legs, B):
             sh[1] += gv * f[1]
         if SK:
             sh = _add(sh, give[s])
+        if SG and s == 0:
+            sh = _add(sh, SG)
         # nothing in the hand: the arm swings against the leg on its own side
         th = -st["arm"] * (0.42 + 0.45 * gp["run"]) * gp["moving"] * S.legs[s].fwd + lean * 0.3 + 0.9 * S.air_b - 0.6 * B["prep"] - 0.6 * FL * S.flinch_dir
         el = 0.22 + 1.25 * gp["run"] + 0.35 * max(0, th) + 0.3 * S.crouch + 0.4 * S.air_b + 0.6 * abs(FL)
@@ -1189,6 +1196,8 @@ def upper_body(S, ch, inp, st, dt, legs, B):
         hk = eH[s] if hold[s] else 0
         hand = _lerp3(free, hold[s], hk) if hold[s] else free
         pole = _lerp3([-1, -0.25, side * (lerp(0.2, 0.7, gp["run"]) if hu else 0.2)], [-0.5, -0.9, side * 0.6], hk)
+        if sp0 and s == 0:
+            pole = _lerp3(pole, sp0[1], sp0[0])
         if HO[s] and HO[s]["k"] > 0:
             hand = _lerp3(hand, HO[s]["p"], HO[s]["k"])
             pole = _lerp3(pole, HO[s]["pole"], HO[s]["k"])
@@ -1250,7 +1259,7 @@ def upper_body(S, ch, inp, st, dt, legs, B):
     pose["chest"] = chest
     pose["head"] = head
     # the head: it goes round with the aim, not with the shoulders' swing, and looks where the person looks
-    ty = tws - bt - (0.85 * RC.t.x if RC else 0)
+    ty = tws - bt - (0.85 * RC.t.x if RC else 0) - (0.85 * AC["tw"] if an in ("swing", "punch") else 0)
     hyw, hpt, eyw, ept = ty, gz, ty, gz
     if ch.get("human") and B.get("om") is not None:
         lk = inp.get("look")
@@ -1285,7 +1294,7 @@ def upper_body(S, ch, inp, st, dt, legs, B):
         gw = B["to_w"](pose["grenade"]["p"])
         tgt = act["target"] or B["to_w"]([S.x + 9 * ch["L"], S.g_ref.x, 0])
         S.events.append({"type": "throw", "pos": gw, "vel": lob(gw, tgt, 15 * math.sqrt(ch["L"] / 0.92)), "target": list(tgt)})
-    if an == "swing" and not act["done"] and q >= 0.40:
+    if an == "swing" and not act["done"] and act["T"] >= SWINGS[act["kind"]]["wind"] + SWINGS[act["kind"]]["lands"] * SWINGS[act["kind"]]["cut"]:
         # as it lands, tell the game where the blade is (hilt and point) and which way it is travelling
         act["done"] = True
         bh, bp = B["to_w"](props[0]["body"]), B["to_w"](props[0]["muzzle"])

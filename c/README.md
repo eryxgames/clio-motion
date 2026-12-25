@@ -143,7 +143,7 @@ axes if wanted. The 82 numbers are listed at `cm_input_from_numbers`: they are t
 recorded runs keep the inputs in.
 
 `test_api.c` (part of `make test`) uses every call on every character. `python/tests/test_native.py`
-plays all 176 recorded runs through the library from Python and gets the reference's skeletons,
+plays all 188 recorded runs through the library from Python and gets the reference's skeletons,
 events and modes. On Linux the library asks for the maths functions as the oldest C library
 has them, so one built on a new system loads on an old one.
 
@@ -169,6 +169,11 @@ Since 0.42 a rifle or a shotgun is held in the hollow of the shoulder and looked
 through the flat interface `cm_body_thing_hold(b, kind, v4)` after `cm_body_thing`, and `cm_body_head(b, v7)` for a model of your own. What is in the
 hands, how far back the pump is and whether the other hand has a round: `cm_body_props(b, out, n)`, fourteen numbers each. The event
 `CM_EV_PUMP` is the 42nd; an array for counts needs `CM_NEV` places.
+
+Since 0.43 a blow with a blade has a pace and may be gone on from (`cm_input.swing_pace`, `swing_go`; `cm_body_blows(b, pace, go)` for all that
+follow), there is a fourth, `CM_SWING_BACKHAND`, and they take longer than before: see `js/README.md`. A gun may have several barrels: `cm_held` has
+`bores`, `n_bores` and `salvo`, through the flat interface `cm_body_thing_bores(b, kind, n, places, salvo)`. `cm_muzzles`, or `cm_body_muzzles(b, i, all, out)`, says where the
+shots come out: put the flash there. The event `CM_EV_FIRE` has the number of the barrel in `kind`. `cm_input_from_numbers_n` reads 102 numbers.
 
 Since 0.39 people fall, get up, trip and slip, and wear wings (`clio_motion_falls.c`, `clio_motion_wings.c`). It takes room beside
 the state, which you give and which stays where it is; a body without it is as it was.

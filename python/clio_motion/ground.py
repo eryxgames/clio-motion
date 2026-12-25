@@ -18,7 +18,7 @@ from __future__ import annotations
 
 import math
 
-from . import people, weight
+from . import blades, people, weight
 from .kernel import G, TAU, Spring, clamp, decay, ease, frac, gait_params, idle_noise, idle_period, ik2, lerp, smooth, wrap_pi
 
 FALL = 0.5        # a drop deeper than this part of a leg is fallen down, not stepped
@@ -158,6 +158,7 @@ class State:
         self.act = None
         self.act_crouch = 0.0
         self.act_back = 0.0
+        self.bl = blades.Blow(Spring)                       # what a blow does to hips and feet (blades.py)
         # a small thing in one hand; up on the toes and a hop for one out of reach; out of a hard landing; stopped by a face
         self.item = None
         self.act_rise = 0.0
@@ -187,6 +188,7 @@ class State:
         self.flash = [0.0, 0.0]
         self.cool = 0.0
         self.gun = 0
+        self.bore, self.shot = [0, 0], [0, 0]               # of a gun with several barrels: the one that is next, and the one the last shot went through
         self.kit = mount.get("kit")
         self.ammo = None
         self.block = Spring()
@@ -705,8 +707,8 @@ def step_ground(S, ch, inp, st, terrain_w, dt, upper=None):
     S.mv[1] += (mvz - S.mv[1]) * kmv
     mvl = [S.mv[0] * hc + S.mv[1] * hs, -S.mv[0] * hs + S.mv[1] * hc]
     mvs = math.sqrt(mvl[0] * mvl[0] + mvl[1] * mvl[1])
-    S.px += (hc * S.v * dx - hs * S.v * dz + S.kv[0] + S.mv[0]) * dt
-    S.pz += (hs * S.v * dx + hc * S.v * dz + S.kv[1] + S.mv[1]) * dt
+    S.px += (hc * S.v * dx - hs * S.v * dz + S.kv[0] + S.mv[0] + hc * S.bl.v) * dt
+    S.pz += (hs * S.v * dx + hc * S.v * dz + S.kv[1] + S.mv[1] + hs * S.bl.v) * dt
     S.kv[0] *= kd
     S.kv[1] *= kd
     # fighting stance: the feet stand staggered while on guard
@@ -723,7 +725,12 @@ def step_ground(S, ch, inp, st, terrain_w, dt, upper=None):
         if stK > 0:
             so = fight["stance"][k]
             return [r0[0] + stK * so[0], r0[1] + stK * so[1]]
-        return [r0[0] + people.EASY * max(S.tall, 0) * (1 - gp["moving"]) + stR * (0.17 if k else -0.20), r0[1] + stR * (-1 if k else 1) * (0.04 + 0.05 * (RC.hip if RC else 0))] if human else r0
+        if not human:
+            return r0
+        r = [r0[0] + people.EASY * max(S.tall, 0) * (1 - gp["moving"]) + stR * (0.17 if k else -0.20), r0[1] + stR * (-1 if k else 1) * (0.04 + 0.05 * (RC.hip if RC else 0))]
+        if standing:                                        # (and where a blow puts them)
+            r = [r[0] + S.bl.f[k][0] * (L / 0.92), r[1] + S.bl.f[k][1] * (L / 0.92)]
+        return r
 
     # feet are remembered in the world: find where each one is in the body's frame this step
     for lg in S.legs:
@@ -1131,6 +1138,7 @@ def step_ground(S, ch, inp, st, terrain_w, dt, upper=None):
         hr = lerp(0.055, 0.080, gp["run"]) * W["hips"] * ch["sway"] * hk * math.cos(TAU * (ps_r - lerp(0.22, 0.13, gp["run"]))) + 0.055 * S.rest.x.x
         if RC:
             hy -= 0.22 * RC.w.x                             # (the hips turned to the foot that is behind)
+        hy += S.bl.hy
     hips, ankles, foot_yaw, need = [], [], [], 0.0
     for i in range(n):
         lg = S.legs[i]
@@ -1167,7 +1175,7 @@ def step_ground(S, ch, inp, st, terrain_w, dt, upper=None):
                 if human:                                   # how fast it tips, for the swing to go on with, and how far it is over its toes
                     lg.turn = clamp((lg.alpha - was) / dt * gp["Tn"], 0, 15)
                     lg.roll = F["toe"] * people.toe_roll(behind, most) * gp["moving"] * (1 - gp["run"])
-            al = lg.alpha + (0 if lg.swing else TIPTOE * S.act_rise)
+            al = lg.alpha + (0 if lg.swing else TIPTOE * S.act_rise + (S.bl.heel[i] if human and i < 2 else 0))
             rot = al - (0 if lg.swing else lg.slope)
             ca, sa = math.cos(rot), math.sin(rot)
             up2 = 0 if lg.swing else lg.roll

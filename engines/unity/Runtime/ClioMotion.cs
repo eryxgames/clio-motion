@@ -105,6 +105,9 @@ namespace ClioMotion
         [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] static extern int cm_body_thing_now(IntPtr body, int kind, double[] numbers);
         [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] static extern int cm_body_thing_hold(IntPtr body, int kind, double[] four);
         [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] static extern int cm_body_props(IntPtr body, double[] numbers, int most);
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] static extern int cm_body_thing_bores(IntPtr body, int kind, int n, double[] places, int salvo);
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] static extern int cm_body_muzzles(IntPtr body, int i, int all, double[] places);
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] static extern void cm_body_blows(IntPtr body, double pace, int go);
         [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] static extern void cm_body_head(IntPtr body, double[] seven);
 
         IntPtr mem, fallsRoom, wingsRoom;
@@ -203,7 +206,11 @@ namespace ClioMotion
         public void Reload() { Input[26] = 1; }
         public void Throw(double x, double y, double z) { Input[27] = 2; Input[28] = x; Input[29] = y; Input[30] = z; }
         public void Punch(int kind, double x, double y, double z) { Input[45] = kind; Input[46] = 1; Input[47] = x; Input[48] = y; Input[49] = z; }
+        /// <summary>One blow with the blade: 1 a slash, 2 a chop, 3 a thrust, 4 a backhand. The next one can follow as soon as a cut is done.</summary>
         public void Swing(int kind) { Input[54] = kind; }
+        /// <summary>How the blows are done from now on: pace (1: as fast as people are), and whether he goes on from where one took him
+        /// instead of stepping back.</summary>
+        public void Blows(double pace = 1, bool goesOn = false) { cm_body_blows(mem, pace, goesOn ? 1 : 0); }
         public void Bite() { Input[55] = 1; }
         public void Bite(double x, double y, double z) { Input[55] = 2; Input[56] = x; Input[57] = y; Input[58] = z; }
         public void Ink() { Input[71] = 1; }
@@ -247,6 +254,12 @@ namespace ClioMotion
         /// far back a fore-end that is worked is (m), 1 while the other hand has a round for it, the flash at its muzzle, how much it is put
         /// away. In the library's axes: x forward, y up, z right. Returns how many things.</summary>
         public int Props(double[] numbers) { return cm_body_props(mem, numbers, numbers.Length / 14); }
+        /// <summary>Where the shots come out of a gun, after Hold: three numbers for each barrel (at most eight; none: at its end), along it from its rear end,
+        /// up, to the right; and how many go off together with one shot (1: they take turns). js/thing.js finds them on a model.</summary>
+        public void Barrels(Thing kind, double[] places, int together = 1) { cm_body_thing_bores(mem, (int)kind, places == null ? 0 : places.Length / 3, places, together); }
+        /// <summary>And where that is now, for a flash: the ends of the barrels the last shot went through, or of every one, of the i-th thing in the
+        /// hands. places: room for twenty-four numbers, in the library's axes. Returns how many barrels.</summary>
+        public int Muzzles(int i, bool all, double[] places) { if (places == null || places.Length < 24) throw new ArgumentException("room for twenty-four numbers"); return cm_body_muzzles(mem, i, all ? 1 : 0, places); }
 
         /// <summary>One step of dt seconds with Input. False if the step failed.</summary>
         public bool Step(double dt)
