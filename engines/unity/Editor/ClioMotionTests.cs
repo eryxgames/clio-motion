@@ -13,6 +13,7 @@
 // ground     bodies cross hills given to the library as a grid: no part under the ground, the lowest on it
 // colliders  the capsule colliders on the bones against where the pose has the solid parts
 // falls      people pushed over from all sides: which way they go, no part in the ground, up again; a box to trip over
+// blades     two with sword and shield, their objects turned any way: a blow is seen coming and stopped by the shield, or lands
 // flight     a person on wings: off the ground, round and down again, the wings' corners where the library has them
 using System;
 using System.Collections.Generic;
@@ -217,6 +218,29 @@ namespace ClioMotion
             Clear(new[] { c });
         }
 
+        static void Blades()
+        {
+            var met = new Rod[2]; var off = new float[2]; float seen = 0, knocked = 0; Vector3 aim = Vector3.zero;
+            for (int wards = 1; wards >= 0; wards--)
+            {
+                var a = Make("soldier", Vector3.zero); var b = Make("soldier", Vector3.zero); var turn = Quaternion.Euler(0, 40, 0);
+                a.transform.SetPositionAndRotation(new Vector3(3, 1, -2), turn); b.transform.SetPositionAndRotation(a.transform.position + turn * new Vector3(0, 0, 1.62f), turn * Quaternion.Euler(0, 180, 0));
+                a.Body.Armed = true; a.Body.Kit = Kit.Sword; b.Body.Kit = wards == 1 ? Kit.Sword : Kit.Hands; b.Body.Armed = wards == 1;
+                for (int f = 0; f < 300; f++)
+                {
+                    aim = a.transform.position + turn * new Vector3(0, 1.62f, 1.62f);
+                    if (f == 180) a.Strike(1, aim);
+                    a.CanMeet(b); a.StepAndPose(1 / Hz); seen = Mathf.Max(seen, a.Coming);
+                    if (wards == 1 && !b.Parry(a)) b.StopParry();
+                    if (a.Met(out Rod what, out int who, out Vector3 at, out Vector3 push)) { met[wards] = what; off[wards] = Vector3.Distance(at, aim); b.Struck(what, push); }
+                    Vector3 p = b.Position; b.StepAndPose(1 / Hz); knocked = Mathf.Max(knocked, Mathf.Abs(b.Position.z - p.z));
+                }
+                Clear(new[] { a, b });
+            }
+            Ok(met[1] == Rod.Shield && met[0] == Rod.Head && off[0] < 0.25f && off[1] < 0.8f && seen > 0.3f && seen < 0.8f && knocked > 1e-4f,
+               "blades: a blow is seen " + F(seen, "f2") + " s before it lands; warded off it meets the " + met[1] + ", and otherwise the " + met[0] + ", " + F(off[0] * 100, "f0") + " cm from where it was aimed");
+        }
+
         static void Falls()
         {
             var bodies = new List<ClioMotionBody>(); int went = 0, up = 0; float sink = 0, off = 0; string deep = ""; const int N = 8;
@@ -272,7 +296,7 @@ namespace ClioMotion
         {
             failed = 0;
             Debug.Log("Unity " + Application.unityVersion + ", CLIo Motion " + Body.Version);
-            foreach (Action scene in new Action[] { Parade, Aim, Ground, Colliders, Falls, Flight })
+            foreach (Action scene in new Action[] { Parade, Aim, Ground, Colliders, Falls, Blades, Flight })
             {
                 try { scene(); }
                 catch (Exception e) { failed++; Debug.LogError("FAIL  " + scene.Method.Name + " stopped: " + e); }

@@ -20,7 +20,7 @@ namespace ClioMotion.Test
         static readonly Event[] Tally = {
             Event.Fire, Event.Reload, Event.Loaded, Event.Throw, Event.Grab, Event.Putdown, Event.Punch, Event.Strike, Event.Land, Event.Jump,
             Event.Hit, Event.Drop, Event.Bite, Event.Pounce, Event.Pinch, Event.Sting, Event.Ink, Event.Grip, Event.Top, Event.Die, Event.Mount,
-            Event.Dismount, Event.Take, Event.Place, Event.Fall, Event.Bump, Event.Impact, Event.Splash, Event.Dart, Event.Pump };
+            Event.Dismount, Event.Take, Event.Place, Event.Fall, Event.Bump, Event.Impact, Event.Splash, Event.Dart, Event.Pump, Event.Met };
         static int bad;
 
         static double[] Nums(string[] w, int from, int n = -1)
@@ -47,7 +47,7 @@ namespace ClioMotion.Test
             var changes = new Dictionary<int, double[]>(); var mchanges = new Dictionary<int, double[]>();
             var more = new Dictionary<int, double[]>();
             var calls = new Dictionary<int, List<double[]>>(); var mcalls = new Dictionary<int, List<double[]>>();
-            var wants = new List<double[]>();
+            var wants = new List<double[]>(); double[] things = null, foeAt = null; string foe = null; var fchanges = new Dictionary<int, double[]>();      // what a blade can meet; one who fights him
             double[] style = null, ladder = null; string mname = null; double life = 0; int seed = 0; double[] ways = null, body_of = new double[3]; var own = new List<double[]>();
             foreach (var ln in lines.Skip(2))
             {
@@ -64,6 +64,9 @@ namespace ClioMotion.Test
                     case "s": style = Nums(w, 1, 7); life = double.Parse(w[8], CultureInfo.InvariantCulture); seed = (int)double.Parse(w[9], CultureInfo.InvariantCulture); if (w.Length > 13) ways = Nums(w, 10, 4); break;
                     case "o": body_of = Nums(w, 1, 3); break;
                     case "h": own.Add(Nums(w, 1)); break;
+                    case "n": var nv = Nums(w, 1); things = new double[10 * (int)nv[0]]; for (int q = 0; q < (int)nv[0]; q++) Array.Copy(nv, 1 + 9 * q, things, 10 * q, 9); break;
+                    case "f": foe = w[1]; foeAt = Nums(w, 2, 3); break;
+                    case "q": fchanges[int.Parse(w[1])] = Nums(w, 2); break;
                     case "m": mname = w[1]; break;
                     case "l": ladder = Nums(w, 1, 6); break;
                     case "p": wants.Add(Nums(w, 2)); break;
@@ -76,10 +79,10 @@ namespace ClioMotion.Test
                 var w = Words(ln);
                 if (w.Length > 0 && w[0] == "k") skel[int.Parse(w[1])] = (w[2], int.Parse(w[3]), Nums(w, 4));
             }
-            Body Make(string name)
+            Body Make(string name, bool own_seed = true)
             {
                 var body = new Body(name, style);
-                if (life != 0 || seed != 0) body.Life(life, seed);
+                if (life != 0 || seed != 0) body.Life(life, own_seed ? seed : 0);
                 if (name == head[2] && ways != null)        // with 0.40: weight felt, easing, a manner, things of one's own
                 {
                     if (ways[2] != 0) body.WalkLike((Manner)(int)ways[2], ways[3]);
@@ -106,6 +109,8 @@ namespace ClioMotion.Test
                 var joints = new double[12 * Body.MaxJoints]; var moves = new double[16 * Body.MaxJoints];
                 var counts = new int[Body.EventCount]; var tally = new int[Body.EventCount];
                 int n = 0, wrong = 0, k = 0; double worst = 0; string first = null;
+                Facing here = new Facing(), there = new Facing(); Body other = foe == null ? null : Make(foe, false); double[] fin = zero;
+                if (other != null) other.Place(foeAt[0], foeAt[1], foeAt[2]);
                 for (int i = 0; i < steps; i++)
                 {
                     if (mcalls.TryGetValue(i, out var mc)) foreach (var c in mc) Do(m, c);
@@ -118,13 +123,19 @@ namespace ClioMotion.Test
                     if (extra.Length >= 12) { b.Dive(extra[10]); if (extra[11] != 0) b.Dart(); }
                     if (extra.Length >= 16) { if (extra[12] != 0) b.LookAt(extra[13], extra[14], extra[15]); else b.LookAnywhere(); }
                     if (extra.Length >= 18) { b.Low(extra[16]); b.Parcel(extra[17]); } if (extra.Length >= 20) b.Blows(extra[18], extra[19] != 0);
-                    if (!b.StepNumbers(inp, 1.0 / hz)) return (n, wrong + 1, worst, "step " + i + " failed");
+                    if (other != null)                       // the other one first
+                    {
+                        if (fchanges.TryGetValue(i, out var nf)) fin = nf;
+                        there.Go(other, b, fin.Take(Body.InputCount).ToArray(), fin.Skip(Body.InputCount).ToArray(), things, 1.0 / hz); here.Struck(other);
+                    }
+                    if (!here.Go(b, other, inp, extra, things, 1.0 / hz)) return (n, wrong + 1, worst, "step " + i + " failed");
+                    if (other != null) there.Struck(b);
                     b.Events(counts);
                     for (int e = 0; e < counts.Length; e++) tally[e] += counts[e];
                     if (i % every != every - 1) continue;
                     var want = wants[k];
                     bool same = (int)b.Mode == (int)want[want.Length - 1];
-                    for (int t = 0; t < Tally.Length; t++) same &= tally[(int)Tally[t]] == (int)want[want.Length - 32 + t];
+                    for (int t = 0; t < Tally.Length; t++) same &= tally[(int)Tally[t]] == (int)want[want.Length - 33 + t];
                     if (!same) { wrong++; first = first ?? "sample " + k + ": events or mode"; }
                     if (skel.TryGetValue(k, out var sk))
                     {
@@ -154,6 +165,24 @@ namespace ClioMotion.Test
                 }
                 return (n, wrong, worst, first);
             }
+        }
+
+        // two who face each other: where the blow goes, what one sees coming, what his blade can meet, and what he was struck by
+        sealed class Facing
+        {
+            double[] seen, blow; Rod on;
+            public bool Go(Body me, Body him, double[] v, double[] x, double[] things, double dt)
+            {
+                if (x.Length < 38) return me.StepNumbers(v, dt);
+                if (x[20] != 0) me.StrikeAt(x[21], x[22], x[23]); else me.StrikeAhead();
+                if (x[24] == 2) { var c = new double[9]; if (him.Coming(c) > 0) seen = c; if (seen != null) me.Parry(seen); else me.StopParry(); }
+                else { seen = null; if (x[24] != 0) me.Parry(new[] { x[25], x[26], x[27], x[28], x[29], x[30], x[31] * x[32], x[31] * x[33], x[31] * x[34] }, (Ward)(int)x[35]); else me.StopParry(); }
+                if (x[37] == 2) me.Near(him); else me.Near(x[37] != 0 ? things : null);
+                if (x[36] != 0) me.HitOn(v[8], v[9], v[10], x[36] == 1 ? Rod.Shield : x[36] == 2 ? Rod.Sword : Rod.None);
+                if (blow != null) { v = (double[])v.Clone(); v[7] = 1; Array.Copy(blow, 0, v, 8, 3); me.HitOn(blow[0], blow[1], blow[2], on); blow = null; }
+                return me.StepNumbers(v, dt);
+            }
+            public void Struck(Body by) { var m = new double[12]; if (by.Met(m) && m[2] == 1) { blow = new[] { 0.085 * m[10] * m[6], 0.085 * m[10] * m[7], 0.085 * m[10] * m[8] }; on = (Rod)(int)m[1]; } }
         }
 
         // a recorded fall, trip, slip or flight (spec/falls): where he is, his mode and his skeleton

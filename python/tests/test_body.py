@@ -23,7 +23,9 @@ KITS = (None, "rifle", "pistols", "sword", "hands", "case", "trolley", "chaingun
 PUNCHES = (None, "jab", "cross", "hook")
 SWINGS = (None, "slash", "chop", "thrust", "backhand")
 TALLY = ("fire", "reload", "loaded", "throw", "grab", "putdown", "punch", "strike", "land", "jump", "hit", "drop", "bite", "pounce", "pinch", "sting", "ink",
-         "grip", "top", "die", "mount", "dismount", "take", "place", "fall", "bump", "impact", "splash", "dart", "pump")
+         "grip", "top", "die", "mount", "dismount", "take", "place", "fall", "bump", "impact", "splash", "dart", "pump", "met")
+PARRIES = (None, "shield", "sword")
+STRUCK = (None, "shield", "sword", "body")
 ITEMS = (None, "mushroom", "teacup", "book", "apple")
 THINGS = ("rifle", "pistol", "sword", "shield", "case", "trolley", "chaingun", "sidegun", "shotgun", "launcher", "flamer")
 MANNERS = (None, "man", "woman", "trained man", "trained woman")
@@ -93,7 +95,41 @@ def inputs(v):
             inp["pickup"]["mass"] = w[80]
     if len(w) > 82 and "swing" in inp:
         inp["swing"].update(pace=w[81], go=bool(w[82]))
+    if len(w) > 100:
+        if w[83] and "swing" in inp:
+            inp["swing"]["target"] = w[84:87]
+        if w[87]:                                            # (2: what he sees coming, worked out as it is played)
+            inp["parry"] = "seen" if w[87] > 1 else {"at": w[88:91], "dir": w[91:94], "blade": w[95:98] if w[94] else None, "by": PARRIES[int(w[98])]}
+        if w[99] and "hit" in inp:
+            inp["hit"]["on"] = STRUCK[int(w[99])]
+        if w[100]:
+            inp["near"] = "foe" if w[100] > 1 else "things"
     return inp
+
+
+class Facing:
+    """Two who face each other: what this one sees coming while he wards, what he has been struck by, and the other one's body for his blade to meet."""
+
+    def __init__(self):
+        self.seen = self.blow = None
+
+    def of(self, inp, other, och, opose, things):
+        o = dict(inp)
+        if inp.get("near"):
+            o["near"] = things if inp["near"] == "things" else cm.shapes(och, opose, "foe") if opose else None
+        if inp.get("parry") == "seen":
+            self.seen = cm.coming(other) or self.seen
+            o["parry"] = self.seen
+        else:
+            self.seen = None
+        if self.blow:
+            o["hit"], self.blow = self.blow, None
+        return o
+
+    def struck(self, S):
+        for e in S.events:
+            if e["type"] == "met" and e["who"] == "foe":
+                self.blow = {"impulse": [0.085 * e["push"] * x for x in e["dir"]], "on": e["what"] if e["what"] in ("shield", "sword") else "body"}
 
 
 def flat(v, acc):
@@ -143,6 +179,7 @@ def play(path):
     water = (lambda x, z: level) if level is not None else None
     seed, who, much = 0, 0, 1.0
     changes, calls, wants, ladder = {}, {}, [], None
+    things, foe, fchanges = [], None, {}                     # what a blade can meet; another one who fights him, and his inputs
     style = cm.STYLE
     mch, mchanges, mcalls = None, {}, {}                     # a run with a rider: the mount, its inputs and the calls on it
     for ln in lines[2:]:
@@ -168,6 +205,13 @@ def play(path):
             if len(v) > 31:
                 T.update(bores=[v[32 + 3 * b:35 + 3 * b] for b in range(int(v[31]))], salvo=int(v[32 + 3 * int(v[31])]))
             ch = dict(ch, things=dict(ch.get("things") or {}, **{THINGS[int(v[0])]: T}))
+        elif w[0] == "n":
+            v = [float(x) for x in w[1:]]
+            things = [{"a": v[1 + 9 * b:4 + 9 * b], "b": v[4 + 9 * b:7 + 9 * b], "r": v[7 + 9 * b], "give": v[8 + 9 * b] if v[8 + 9 * b] >= 0 else None, "what": "thing"} for b in range(int(v[0]))]
+        elif w[0] == "f":
+            foe = (cm.characters()[w[1]], [float(x) for x in w[2:5]])
+        elif w[0] == "q":
+            fchanges[int(w[1])] = inputs([float(x) for x in w[2:]])
         elif w[0] == "m":
             mch = cm.characters()[w[1]]
         elif w[0] == "j":
@@ -195,6 +239,12 @@ def play(path):
         cm.manner(S, MANNERS[who], much)
     Sm = cm.create_state(mch, terrain) if mch else None
     mount = (Sm, mch) if mch else None
+    if foe:
+        fch, at = foe
+        Sf = cm.create_state(fch, terrain)
+        cm.place(Sf, fch, terrain, *at)
+    Sf, fch = (Sf, fch) if foe else (None, None)
+    here, there, finp, pose, fpose = Facing(), Facing(), {}, None, None
     inp, minp, dt, k, tally, evsum = {}, {}, 1 / hz, 0, [0] * len(TALLY), 0.0
     bad, worst, first = 0, 0.0, None
 
@@ -232,8 +282,15 @@ def play(path):
             minp = mchanges.get(i, minp)
             cm.step(Sm, mch, minp, style, terrain, dt)
             Sm.events.clear()
+        if foe:                                              # the other one first
+            finp = fchanges.get(i, finp)
+            fpose = cm.step(Sf, fch, there.of(finp, S, ch, pose, things), style, terrain, dt)
+            here.struck(Sf)
+            Sf.events.clear()
         inp = changes.get(i, inp)
-        pose = cm.step(S, ch, inp, style, terrain, dt, mount, water)
+        pose = cm.step(S, ch, here.of(inp, Sf, fch, fpose, things) if foe or things else inp, style, terrain, dt, mount, water)
+        if foe:
+            there.struck(S)
         for e in S.events:
             if e["type"] in TALLY:
                 tally[TALLY.index(e["type"])] += 1

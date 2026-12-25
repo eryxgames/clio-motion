@@ -414,7 +414,7 @@ def step_ground(S, ch, inp, st, terrain_w, dt, upper=None):
     # a blow that does not floor the body: it slides, the torso snaps away, the knees give
     hit = inp.get("hit")
     if hit:
-        hi = hit["impulse"]
+        hi = blades.jolted(S, hit)
         hz = hi[2] if len(hi) > 2 else 0.0
         kq = math.sqrt(L / 0.92)
         hf = hi[0] * hc + hz * hs
@@ -428,7 +428,7 @@ def step_ground(S, ch, inp, st, terrain_w, dt, upper=None):
         S.rise.v += 8 * hm
         S.flinch.v += 16 * hm
         S.flinch_dir = -1 if hf < 0 else 1
-        S.events.append({"type": "hit"})
+        S.events.append({"type": "hit", "on": hit["on"]} if hit.get("on") else {"type": "hit"})
     cr_t, cr_w = max(clamp(inp.get("crouch") or 0, 0, 1), S.act_crouch or 0, 0.24 * S.recoil.q.x if S.recoil else 0), 28 / Tn0
     S.crouch_v += (cr_w * cr_w * (cr_t - S.crouch) - 2 * cr_w * S.crouch_v) * dt
     S.crouch = max(S.crouch + S.crouch_v * dt, 0)
@@ -1023,6 +1023,8 @@ def step_ground(S, ch, inp, st, terrain_w, dt, upper=None):
             bl = S.legs[i].ball
             rs = rest_of(i)
             off = math.sqrt(math.pow(bl[0] - (S.x + rs[0]), 2) + math.pow(bl[2] - rs[1], 2)) + 0.2 * L * abs(wrap_pi(S.h - S.legs[i].hd))
+            if i and S.bl.one:                               # (in a blow it is the right foot's turn, and the other one waits)
+                off = 0
             offs.append(off)
             if off > worst_d + (0 if worst < 0 else 1e-9 * L):
                 worst_d = off

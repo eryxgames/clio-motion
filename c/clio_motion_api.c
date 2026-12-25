@@ -33,6 +33,7 @@ typedef struct cm_body {
   int n_things, n_wet; cm_thing things[CM_MAX_THINGS]; double wet[MAXWET][4]; int has_minds; cm_minds minds;
   int n_last;                            /* events of the last step */
   int dressed; cm_wings_now W;
+  int aims, wards, ward_by, hits_on, n_near, has_met; double strike_at[3], ward[9], met[12]; cm_rod near_[64];      /* where his blows go, what comes at him, what his blade can meet, and what it met */
   double low, parcel, pace; int go;                                      /* how far the muzzle points down with nothing to aim at */
   int manner; cm_manner how; double much;          /* 0 none, else how */
   int has_bulk, eases; double bulk_in[5]; cm_held held[11];      /* things of his own (len 0: the built-in one) */
@@ -128,6 +129,10 @@ CM_API void cm_input_from_numbers_n(const double *v, int n, cm_input *in) {
   if (n >= CM_NIN4) { in->has_look = v[CM_NIN3] != 0; c3(in->look, v + CM_NIN3 + 1); }
   if (n >= CM_NIN5) { in->low = v[CM_NIN4]; in->pickup_mass = v[CM_NIN4 + 1]; }
   if (n >= CM_NIN6) { in->swing_pace = v[CM_NIN5]; in->swing_go = v[CM_NIN5 + 1] != 0; }
+  if (n >= CM_NIN7) {
+    const double *x = v + CM_NIN6;
+    in->has_swing_target = x[0] != 0; c3(in->swing_target, x + 1); in->has_parry = x[4] != 0; c3(in->parry_at, x + 5); c3(in->parry_dir, x + 8); in->has_parry_blade = x[11] != 0; c3(in->parry_blade, x + 12); in->parry_by = (int)x[15]; in->hit_on = (int)x[16];
+  }
 }
 static double body_water(double x, double z, void *user) { (void)x; (void)z; return ((const cm_body *)user)->water_level; }
 
@@ -225,8 +230,14 @@ CM_API int cm_body_step(void *body, const double *in, double dt) {
   b->take = 0; b->put = 0;
   b->in.low = b->low; b->in.pickup_mass = b->parcel; b->in.swing_pace = b->pace; b->in.swing_go = b->go; b->in.dive = b->dive; b->in.dart = b->dart; b->dart = 0;
   b->in.has_look = b->looks; c3(b->in.look, b->look_at);
+  b->in.has_swing_target = b->aims; c3(b->in.swing_target, b->strike_at); b->in.has_parry = b->wards; b->in.has_parry_blade = b->ward[6] != 0 || b->ward[7] != 0 || b->ward[8] != 0; c3(b->in.parry_at, b->ward); c3(b->in.parry_dir, b->ward + 3); c3(b->in.parry_blade, b->ward + 6); b->in.parry_by = b->ward_by;
+  b->in.hit_on = b->hits_on; b->hits_on = 0; b->in.near_ = b->near_; b->in.n_near = b->n_near; b->has_met = 0;
   if (cm_step(&b->S, b->ch, &b->in, &b->style, height, b, dt, &b->P) != 0) return -1;
   for (k = 0; k < b->S.n_events; k++) { int t = b->S.events[k].type; if (t >= 1 && t <= CM_NEV) b->tally[t - 1]++; }
+  for (k = 0; k < b->S.n_events; k++) if (b->S.events[k].type == CM_EV_MET && !b->has_met) {
+    const cm_event *e = &b->S.events[k];
+    b->has_met = 1; b->met[0] = e->kind; b->met[1] = e->part; b->met[2] = e->gun; c3(b->met + 3, e->pos); c3(b->met + 6, e->vel); b->met[9] = e->speed; b->met[10] = e->hard; b->met[11] = e->over;
+  }
   b->dressed = b->wings ? cm_dress(&b->S, b->ch, &b->style, dt, &b->W) : 0;
   for (; k < b->S.n_events; k++) { int t = b->S.events[k].type; if (t >= 1 && t <= CM_NEV) b->tally[t - 1]++; }      /* (wings that open or close) */
   b->n_last = b->S.n_events; b->S.n_events = 0;
@@ -455,6 +466,25 @@ CM_API void cm_body_weight(void *body, double felt, double mass, double back, do
 CM_API void cm_body_low(void *body, double amount) { ((cm_body *)body)->low = amount; }
 CM_API void cm_body_parcel(void *body, double mass) { ((cm_body *)body)->parcel = mass; }
 CM_API void cm_body_blows(void *body, double pace, int go) { ((cm_body *)body)->pace = pace; ((cm_body *)body)->go = go != 0; }
+CM_API void cm_body_strike_at(void *body, const double *at) { cm_body *b = (cm_body *)body; b->aims = at != 0; if (at) c3(b->strike_at, at); }
+CM_API void cm_body_near(void *body, int n, const double *r) {
+  cm_body *b = (cm_body *)body;
+  int i;
+  b->n_near = n < 0 || !r ? 0 : n > 64 ? 64 : n;
+  for (i = 0; i < b->n_near; i++, r += 10) { cm_rod *q = &b->near_[i]; c3(q->a, r); c3(q->b, r + 3); q->r = r[6]; q->give = r[7]; q->what = (int)r[8]; q->who = (int)r[9]; }
+}
+CM_API void cm_body_near_body(void *body, const void *other, int who) { cm_body *b = (cm_body *)body; const cm_body *o = (const cm_body *)other; b->n_near = o && o->has_pose ? cm_shapes(o->ch, &o->P, who, b->near_) : 0; }
+CM_API int cm_body_shapes(const void *body, int who, double *out, int n) {
+  const cm_body *b = (const cm_body *)body;
+  cm_rod r[CM_MAX_RODS];
+  int i, m = b->has_pose ? cm_shapes(b->ch, &b->P, who, r) : 0;
+  for (i = 0; i < m && i < n; i++, out += 10) { c3(out, r[i].a); c3(out + 3, r[i].b); out[6] = r[i].r; out[7] = r[i].give; out[8] = r[i].what; out[9] = r[i].who; }
+  return m;
+}
+CM_API int cm_body_met(const void *body, double out[12]) { const cm_body *b = (const cm_body *)body; if (b->has_met) memcpy(out, b->met, sizeof b->met); return b->has_met; }
+CM_API double cm_body_coming(const void *body, double out[9]) { return cm_coming(&((const cm_body *)body)->S, out, out + 3, out + 6); }
+CM_API void cm_body_parry(void *body, const double *coming, int by) { cm_body *b = (cm_body *)body; b->wards = coming != 0; b->ward_by = by; if (coming) memcpy(b->ward, coming, sizeof b->ward); }
+CM_API void cm_body_hit_on(void *body, int on) { ((cm_body *)body)->hits_on = on; }
 CM_API void cm_body_manner(void *body, int which, double much, const double *own) {
   cm_body *b = (cm_body *)body;
   b->manner = own || (which > 0 && which <= 4); b->much = much;

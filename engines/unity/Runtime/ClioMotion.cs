@@ -25,7 +25,7 @@ namespace ClioMotion
     {
         Hit = 0, Jump, Land, Fire, Reload, Loaded, Throw, Grab, Putdown, Punch, Strike, Drop, Bite, Pounce, Pinch, Sting, Ink,
         Grip, Top, Die, Mount, Dismount, Take, Place, Fall, Bump, Impact, Splash, Dart,
-        Knock, Thud, GetUp, SetDown, Up, Fetched, Trip, Slip, WingBeat, Alight, WingsFold, WingsUnfold, Pump
+        Knock, Thud, GetUp, SetDown, Up, Fetched, Trip, Slip, WingBeat, Alight, WingsFold, WingsUnfold, Pump, Met
     }
 
     public enum Kit { AsItIs = 0, Rifle, Pistols, Sword, Hands, Case, Trolley, Chaingun, Chainguns, Shotgun, Rpg, Flamer, Pistol }
@@ -43,10 +43,14 @@ namespace ClioMotion
     public enum Manner { Anybody = 0, Man, Woman, TrainedMan, TrainedWoman }
     public enum Thing { Rifle = 0, Pistol, Sword, Shield, Case, Trolley, Chaingun, Sidegun, Shotgun, Launcher, Flamer }
 
+    /// <summary>What a blade can meet; and what wards a blow off, or is struck by one.</summary>
+    public enum Rod { None = 0, Head, Trunk, Arm, Leg, Shield, Sword, Thing }
+    public enum Ward { AsItComes = 0, Shield, Sword }
+
     public sealed class Body : IDisposable
     {
         public const int InputCount = 82;       // CM_NIN
-        public const int EventCount = 42;       // CM_NEV
+        public const int EventCount = 43;       // CM_NEV
         public const int MaxJoints = 56;
         public const int MaxParts = 64;
         const string Lib = "clio_motion";
@@ -108,6 +112,14 @@ namespace ClioMotion
         [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] static extern int cm_body_thing_bores(IntPtr body, int kind, int n, double[] places, int salvo);
         [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] static extern int cm_body_muzzles(IntPtr body, int i, int all, double[] places);
         [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] static extern void cm_body_blows(IntPtr body, double pace, int go);
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] static extern void cm_body_strike_at(IntPtr body, double[] at);
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] static extern void cm_body_near(IntPtr body, int n, double[] rods);
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] static extern void cm_body_near_body(IntPtr body, IntPtr other, int who);
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] static extern int cm_body_shapes(IntPtr body, int who, double[] numbers, int n);
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] static extern int cm_body_met(IntPtr body, double[] numbers);
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] static extern double cm_body_coming(IntPtr body, double[] numbers);
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] static extern void cm_body_parry(IntPtr body, double[] coming, int by);
+        [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] static extern void cm_body_hit_on(IntPtr body, int on);
         [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)] static extern void cm_body_head(IntPtr body, double[] seven);
 
         IntPtr mem, fallsRoom, wingsRoom;
@@ -211,6 +223,30 @@ namespace ClioMotion
         /// <summary>How the blows are done from now on: pace (1: as fast as people are), and whether he goes on from where one took him
         /// instead of stepping back.</summary>
         public void Blows(double pace = 1, bool goesOn = false) { cm_body_blows(mem, pace, goesOn ? 1 : 0); }
+        /// <summary>Where the blows go that are asked for from now on (the input Track moves it until a cut begins); StrikeAhead: nowhere in particular again.</summary>
+        public void StrikeAt(double x, double y, double z) { cm_body_strike_at(mem, new[] { x, y, z }); }
+        public void StrikeAhead() { cm_body_strike_at(mem, null); }
+
+        // ---- two who fight
+        /// <summary>What his blade can meet, until others are given: another one's body as it stands now (give it before every step),
+        /// or rods, ten numbers each: from x y z, to x y z, how thick, how much it gives way (0 hard, 1 the blade goes through, below 0 as
+        /// usual), a Rod, and whose (a number of your own). At most 64. null: nothing.</summary>
+        public void Near(Body other, int who = 1) { cm_body_near_body(mem, other == null ? IntPtr.Zero : other.mem, who); }
+        public void Near(double[] rods) { cm_body_near(mem, rods == null ? 0 : rods.Length / 10, rods); }
+        /// <summary>This body as a blade meets it, ten numbers a rod, as Near takes them (room for 240 is enough for anybody). How many there are.</summary>
+        public int Shapes(int who, double[] numbers) { return cm_body_shapes(mem, who, numbers, numbers.Length / 10); }
+        /// <summary>What the blade met in the last step: the kind of blow, a Rod, whose, where x y z, which way it went x y z, how fast (m/s),
+        /// its push (N s), how much that gives way. numbers: room for twelve. False: nothing.</summary>
+        public bool Met(double[] numbers) { if (numbers == null || numbers.Length < 12) throw new ArgumentException("room for twelve numbers"); return cm_body_met(mem, numbers) != 0; }
+        /// <summary>His blow that is on its way: in how many seconds it lands (0: there is none); numbers: where, which way it goes there, which way
+        /// the blade points (nine). The other one's Parry takes them.</summary>
+        public double Coming(double[] numbers) { if (numbers == null || numbers.Length < 9) throw new ArgumentException("room for nine numbers"); return cm_body_coming(mem, numbers); }
+        /// <summary>Ward that blow off, from now until StopParry: with the shield if it comes from the left, from above or straight on, with the blade if
+        /// from the right.</summary>
+        public void Parry(double[] coming, Ward by = Ward.AsItComes) { if (coming == null || coming.Length < 9) throw new ArgumentException("nine numbers, from Coming"); cm_body_parry(mem, coming, (int)by); }
+        public void StopParry() { cm_body_parry(mem, null, 0); }
+        /// <summary>A push as Hit, that falls on his shield or his blade: that is knocked aside, and he gets a part of it.</summary>
+        public void HitOn(double x, double y, double z, Rod on) { Hit(x, y, z); cm_body_hit_on(mem, on == Rod.Shield ? 1 : on == Rod.Sword ? 2 : 0); }
         public void Bite() { Input[55] = 1; }
         public void Bite(double x, double y, double z) { Input[55] = 2; Input[56] = x; Input[57] = y; Input[58] = z; }
         public void Ink() { Input[71] = 1; }

@@ -484,16 +484,19 @@ def _act_tick(S, ch, inp, st, dt, B):
     ground = S.mode in ("ground", "ride")
     idle = not a and ground and not S.jump
     S.guard.step(1 if inp.get("guard") and not S.carry and not S.item and ground and not (a and a["name"] == "throw") else 0, 16, 1, dt)
-    S.block.step(1 if inp.get("block") and (inp.get("guard") or (S.kit == "sword" and S.armed.x > 0.5)) else 0, 24, 1, dt)
+    fights = S.kit == "sword" and S.armed.x > 0.5 and ground and not S.carry and not S.jump
+    warding = blades.ward_off(S, inp, B, a, fights, k, dt)
+    S.block.step(1 if (inp.get("block") and (inp.get("guard") or (S.kit == "sword" and S.armed.x > 0.5))) or warding == "shield" else 0, 24, 1, dt)
     g = clamp(S.guard.x, 0, 1)
     S.act_crouch = 0.12 * g + 0.10 * clamp(S.block.x, 0, 1)
     S.act_back = 0.0
     S.act_rise = 0.0
-    blades.ready(S, a, g, k, S.kit == "sword" and S.armed.x > 0.5 and ground and not S.carry and not S.jump, dt)
-    # swing = {"kind": "slash" | "chop" | "backhand" | "thrust", "pace": 1, "go": False}: one blow; the next can follow as soon as a cut is done
+    blades.ready(S, a, g, k, fights, dt, warding)
+    # swing = {"kind": "slash" | "chop" | "backhand" | "thrust", "pace": 1, "go": False, "target": [x, y, z]}: one blow; the next can follow as soon as
+    # a cut is done (S.act["open"])
     swing = inp.get("swing")
     if swing and S.kit == "sword" and S.armed.x > 0.8 and ground and not S.carry and not S.jump and (
-            not a or (a["name"] == "swing" and a["T"] > SWINGS[a["kind"]]["wind"] + 0.96 * SWINGS[a["kind"]]["cut"])):
+            not a or (a["name"] == "swing" and a["open"])):
         a = S.act = blades.begin(S, ch, st, swing, k)
     throw = inp.get("throw")
     if throw is not None and throw is not False and idle and not S.carry and not S.item and g < 0.3:
@@ -584,7 +587,7 @@ def _act_tick(S, ch, inp, st, dt, B):
                 AC["lean"] = (a["th"] - 0.42 * a["c"]) * dn
             AC["tw"] = 0.5 * a["turn"] * out
         elif name == "swing":
-            blades.strike(S, a, AC, k, dt)
+            blades.strike(S, a, AC, k, dt, inp.get("track"))
         elif name == "punch":
             track = inp.get("track")
             if track and q < 0.7 * a["hit"]:
@@ -621,7 +624,10 @@ def _act_tick(S, ch, inp, st, dt, B):
             if name == "putdown":
                 S.carry = None
             S.act = None
-    S.ac_tw = AC["tw"]
+    W = S.bl.ward
+    S.ac_tw = AC["tw"] + 0.20 * W.b.x
+    AC["tw"] += 0.20 * W.b.x - 0.12 * W.a.x
+    AC["lean"] -= 0.03 * (W.a.x + W.b.x)
     if not a or a["name"] != "swing":
         S.bl.rest()
     if S.carry:
@@ -664,6 +670,8 @@ def upper_body(S, ch, inp, st, dt, legs, B):
     _fire_control(S, ch, inp, dt, st)
     S.brace.step(S.brace_h if S.stun > 0 else 0, 60 / B["Tn"], 1, dt)
     br = clamp(S.brace.x, 0, 1)
+    if S.act and S.act["name"] == "swing" and S.act["target"] and not B["aim"]:
+        B["aim"] = B["to_l"](S.act["target"])
     S.lean.step((B["leanBase"] + AC["lean"]) * (1 if kind_ch == "biped" else 0.45), 38 / B["Tn"], 0.8, dt)
     felt = st.get("weight") or 0
     LW = felt if S.load and felt > 0 and S.kit and KITS[S.kit]["props"] else 0
@@ -909,8 +917,10 @@ def upper_body(S, ch, inp, st, dt, legs, B):
             place = _mix_place(_stow_place(kind, i, root, u, f, chest[2]), place, eP[i])
             w = prop_at(kind, place["o"], place["th"], place["z"], place.get("yaw") or 0, ch, bh["fore"] if bh and i == 0 else 0, place.get("roll") or 0)
             if kind == "sword":
-                w, SG, sp0 = blades.swung(S, ch, chest, u, tws, twd, twp, w, act if an == "swing" else None)
-            elif kind == "shield" and an == "swing":        # (it stays before him, whichever way his shoulders turn)
+                w, SG, sp0 = blades.swung(S, ch, inp, dt, B, chest, u, tws, twd, twp, w, act if an == "swing" else None)
+            elif kind == "shield":
+                w = blades.warded(S, ch, dt, B, chest, u, tws, twd, w, act if an == "swing" else None)
+            if kind == "shield" and an == "swing":          # (it stays before him, whichever way his shoulders turn)
                 kt = -0.55 * AC["tw"]
                 for key in PROP_PTS:
                     if w[key]:
@@ -1294,7 +1304,7 @@ def upper_body(S, ch, inp, st, dt, legs, B):
         gw = B["to_w"](pose["grenade"]["p"])
         tgt = act["target"] or B["to_w"]([S.x + 9 * ch["L"], S.g_ref.x, 0])
         S.events.append({"type": "throw", "pos": gw, "vel": lob(gw, tgt, 15 * math.sqrt(ch["L"] / 0.92)), "target": list(tgt)})
-    if an == "swing" and not act["done"] and act["T"] >= SWINGS[act["kind"]]["wind"] + SWINGS[act["kind"]]["lands"] * SWINGS[act["kind"]]["cut"]:
+    if an == "swing" and not act["done"] and act["T"] >= blades.course(act)[3] and not (act["stop"] and act["stop"]["T"] < blades.course(act)[3]):
         # as it lands, tell the game where the blade is (hilt and point) and which way it is travelling
         act["done"] = True
         bh, bp = B["to_w"](props[0]["body"]), B["to_w"](props[0]["muzzle"])

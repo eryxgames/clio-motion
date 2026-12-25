@@ -5,7 +5,7 @@ See [`../README.md`](../README.md) for how to add it and what it needs.
 
 - `Runtime/ClioMotion.cs`: the C# binding (a copy of `engines/csharp/ClioMotion.cs`; CI checks they are the same).
 - `Runtime/ClioMotionBody.cs`: the component.
-- `Editor/ClioMotionTests.cs`: the four test scenes.
+- `Editor/ClioMotionTests.cs`: the test scenes.
 - `Runtime/Plugins/x86_64/`: where the native library goes (not kept in this repository).
 - `Standin~/`: runs the package with a stand-in for Unity's own types, for a test without Unity.
 

@@ -242,6 +242,52 @@ namespace ClioMotion
             for (int k = 0; k < at.Length; k++) at[k] = FromLibrary(v[3 * k], v[3 * k + 1], v[3 * k + 2]);
             return at;
         }
+
+        // ---- two who fight (their objects anywhere in the scene, upright)
+        /// <summary>A blow with the blade at a point of the scene.</summary>
+        public void Strike(int kind, Vector3 at) { Vector3 p = transform.InverseTransformPoint(at); Body.StrikeAt(p.z, p.y, p.x); Body.Swing(kind); }
+        /// <summary>His blade can meet the other one: call it before every step (LateUpdate steps him). null: nobody.</summary>
+        public void CanMeet(ClioMotionBody other, int who = 1)
+        {
+            if (other == null) { Body.Near((double[])null); return; }
+            int n = other.Body.Shapes(who, rods);
+            var near = new double[10 * n];
+            for (int i = 0; i < n; i++)
+            {
+                for (int e = 0; e < 6; e += 3) Put(near, 10 * i + e, transform.InverseTransformPoint(other.transform.TransformPoint(FromLibrary(rods[10 * i + e], rods[10 * i + e + 1], rods[10 * i + e + 2]))));
+                for (int e = 6; e < 10; e++) near[10 * i + e] = rods[10 * i + e];
+            }
+            Body.Near(near);
+        }
+        /// <summary>In how many seconds his blow lands that is on its way; 0: there is none.</summary>
+        public float Coming { get { return (float)Body.Coming(comes); } }
+        /// <summary>Ward off the other one's blow that is on its way. Call it in every frame for as long as he should; false once there is none any more
+        /// (he goes on warding where the last one came until StopParry).</summary>
+        public bool Parry(ClioMotionBody other, Ward by = Ward.AsItComes)
+        {
+            if (!(other.Body.Coming(comes) > 0)) return false;
+            for (int e = 0; e < 9; e += 3)
+            {
+                Vector3 v = FromLibrary(comes[e], comes[e + 1], comes[e + 2]);
+                Put(comes, e, e == 0 ? transform.InverseTransformPoint(other.transform.TransformPoint(v)) : transform.InverseTransformDirection(other.transform.TransformDirection(v)));
+            }
+            Body.Parry(comes, by);
+            return true;
+        }
+        public void StopParry() { Body.StopParry(); }
+        /// <summary>What the blade met in the last step, in the scene; push: its push there, in newton-seconds. The other one takes it with Struck.</summary>
+        public bool Met(out Rod what, out int who, out Vector3 at, out Vector3 push)
+        {
+            var m = new double[12]; bool any = Body.Met(m);
+            what = (Rod)(int)m[1]; who = (int)m[2];
+            at = transform.TransformPoint(FromLibrary(m[3], m[4], m[5]));
+            push = transform.TransformDirection(FromLibrary(m[6] * m[10], m[7] * m[10], m[8] * m[10]));
+            return any;
+        }
+        /// <summary>He is struck, on his shield, his blade or his body, by a push as Met gives it; much: how much of it he feels (a push of 1 is one that nearly floors him).</summary>
+        public void Struck(Rod on, Vector3 push, float much = 0.085f) { Vector3 p = transform.InverseTransformDirection(push) * much; Body.HitOn(p.z, p.y, p.x, on); }
+        readonly double[] rods = new double[240], comes = new double[9];
+        static void Put(double[] v, int at, Vector3 p) { v[at] = p.z; v[at + 1] = p.y; v[at + 2] = p.x; }
         public float Yaw { get { return (float)Body.Facing * Mathf.Rad2Deg; } }
 
         public void AimAt(Vector3 local) { Body.Aim(local.z, local.y, local.x); }

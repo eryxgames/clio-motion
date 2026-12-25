@@ -260,6 +260,130 @@ void ClioMotionBody::blows(double pace, bool goes_on) {
 	cm_body_blows(mem, pace, goes_on ? 1 : 0);
 }
 
+// One blow with the blade (1 a slash, 2 a chop, 3 a thrust, 4 a backhand), straight ahead.
+void ClioMotionBody::swing(int kind) {
+	ERR_FAIL_NULL(mem);
+	cm_body_strike_at(mem, nullptr);
+	input[54] = kind;
+}
+
+// Two who fight. A blow at a point.
+void ClioMotionBody::strike(int kind, const Vector3 &at) {
+	ERR_FAIL_NULL(mem);
+	const double p[3] = { lib_x(at), at.y, lib_z(at) };
+	cm_body_strike_at(mem, p);
+	input[54] = kind;
+}
+
+static void to_lib(double *v, const Vector3 &p) {
+	v[0] = lib_x(p);
+	v[1] = p.y;
+	v[2] = lib_z(p);
+}
+
+// His blade can meet the other one as he stands now: call it before every step (null: nobody). from: how the other one's space lies in this one's, if
+// their nodes are not in the same place: this_node.global_transform.affine_inverse() * the_other.global_transform.
+void ClioMotionBody::near_body(const Ref<ClioMotionBody> &other, int who, const Transform3D &from) {
+	ERR_FAIL_NULL(mem);
+	double v[10 * CM_MAX_RODS];
+	int n = other.is_valid() && other->mem ? cm_body_shapes(other->mem, who, v, CM_MAX_RODS) : 0;
+	for (int i = 0; i < n; i++) {
+		for (int e = 0; e < 6; e += 3) {
+			double *q = v + 10 * i + e;
+			to_lib(q, from.xform(to_godot(q[0], q[1], q[2])));
+		}
+	}
+	cm_body_near(mem, n, v);
+}
+
+// Or anything else, until it is told otherwise: a dictionary for each rounded rod, with a and b (its ends), r (how thick), and if you like give (how much it
+// gives way: 0 hard, 1 the blade goes through), what (1 head, 2 trunk, 3 arm, 4 leg, 5 shield, 6 sword, 7 a thing), who (a number of yours).
+void ClioMotionBody::near_rods(Array rods) {
+	ERR_FAIL_NULL(mem);
+	std::vector<double> v(10 * rods.size() + 1);
+	for (int i = 0; i < rods.size(); i++) {
+		Dictionary d = rods[i];
+		to_lib(&v[10 * i], d.get("a", Vector3()));
+		to_lib(&v[10 * i + 3], d.get("b", d.get("a", Vector3())));
+		v[10 * i + 6] = d.get("r", 0.02);
+		v[10 * i + 7] = d.get("give", -1.0);
+		v[10 * i + 8] = d.get("what", 7);
+		v[10 * i + 9] = d.get("who", 0);
+	}
+	cm_body_near(mem, int(rods.size()), v.data());
+}
+
+// This body as a blade meets it, as near_rods takes it.
+Array ClioMotionBody::shapes(int who) const {
+	Array out;
+	ERR_FAIL_NULL_V(mem, out);
+	double v[10 * CM_MAX_RODS];
+	int n = cm_body_shapes(mem, who, v, CM_MAX_RODS);
+	for (int i = 0; i < n; i++) {
+		const double *q = v + 10 * i;
+		Dictionary d;
+		d["a"] = to_godot(q[0], q[1], q[2]);
+		d["b"] = to_godot(q[3], q[4], q[5]);
+		d["r"] = q[6];
+		d["what"] = int(q[8]);
+		d["who"] = int(q[9]);
+		out.push_back(d);
+	}
+	return out;
+}
+
+// What the blade met in the last step (empty: nothing): kind (of the blow), what, who, at, dir, speed (m/s), push (N s, a vector), give.
+Dictionary ClioMotionBody::met() const {
+	Dictionary d;
+	ERR_FAIL_NULL_V(mem, d);
+	double m[12];
+	if (cm_body_met(mem, m)) {
+		d["kind"] = int(m[0]);
+		d["what"] = int(m[1]);
+		d["who"] = int(m[2]);
+		d["at"] = to_godot(m[3], m[4], m[5]);
+		d["dir"] = to_godot(m[6], m[7], m[8]);
+		d["speed"] = m[9];
+		d["push"] = to_godot(m[6], m[7], m[8]) * m[10];
+		d["give"] = m[11];
+	}
+	return d;
+}
+
+// In how many seconds his blow lands that is on its way (0: there is none).
+double ClioMotionBody::coming() const {
+	ERR_FAIL_NULL_V(mem, 0);
+	double c[9];
+	return cm_body_coming(mem, c);
+}
+
+// Ward off the other one's blow that is on its way: call it before every step for as long as he should (by: 0 as it comes, 1 with the shield, 2 with the
+// blade). false: there is none any more; he goes on warding where the last one came until stop_parry.
+bool ClioMotionBody::parry(const Ref<ClioMotionBody> &other, int by, const Transform3D &from) {
+	ERR_FAIL_NULL_V(mem, false);
+	double c[9];
+	if (!other.is_valid() || !other->mem || !(cm_body_coming(other->mem, c) > 0)) {
+		return false;
+	}
+	to_lib(c, from.xform(to_godot(c[0], c[1], c[2])));
+	to_lib(c + 3, from.basis.xform(to_godot(c[3], c[4], c[5])));
+	to_lib(c + 6, from.basis.xform(to_godot(c[6], c[7], c[8])));
+	cm_body_parry(mem, c, by);
+	return true;
+}
+
+void ClioMotionBody::stop_parry() {
+	ERR_FAIL_NULL(mem);
+	cm_body_parry(mem, nullptr, 0);
+}
+
+// He is struck: what of him (as met gives it: 5 the shield, 6 the blade), by which push, and how much of it he feels.
+void ClioMotionBody::struck(int on, const Vector3 &push, double much) {
+	ERR_FAIL_NULL(mem);
+	hit(push * much);
+	cm_body_hit_on(mem, on == CM_ROD_SHIELD ? 1 : on == CM_ROD_SWORD ? 2 : 0);
+}
+
 // What is in the hands now: a dictionary each, with kind, at (its rear end), dir (the way it points), up, work (how far back a fore-end that is
 // worked is, metres), load (the other hand has a round for it), flash, stow (how much it is put away). In Godot's axes.
 Array ClioMotionBody::props() const {
@@ -692,6 +816,16 @@ void ClioMotionBody::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("barrels", "kind", "places", "together"), &ClioMotionBody::barrels, DEFVAL(1));
 	ClassDB::bind_method(D_METHOD("muzzles", "i", "all"), &ClioMotionBody::muzzles, DEFVAL(0), DEFVAL(false));
 	ClassDB::bind_method(D_METHOD("blows", "pace", "goes_on"), &ClioMotionBody::blows, DEFVAL(1.0), DEFVAL(false));
+	ClassDB::bind_method(D_METHOD("swing", "kind"), &ClioMotionBody::swing);
+	ClassDB::bind_method(D_METHOD("strike", "kind", "at"), &ClioMotionBody::strike);
+	ClassDB::bind_method(D_METHOD("near_body", "other", "who", "from"), &ClioMotionBody::near_body, DEFVAL(1), DEFVAL(Transform3D()));
+	ClassDB::bind_method(D_METHOD("near_rods", "rods"), &ClioMotionBody::near_rods);
+	ClassDB::bind_method(D_METHOD("shapes", "who"), &ClioMotionBody::shapes, DEFVAL(0));
+	ClassDB::bind_method(D_METHOD("met"), &ClioMotionBody::met);
+	ClassDB::bind_method(D_METHOD("coming"), &ClioMotionBody::coming);
+	ClassDB::bind_method(D_METHOD("parry", "other", "by", "from"), &ClioMotionBody::parry, DEFVAL(0), DEFVAL(Transform3D()));
+	ClassDB::bind_method(D_METHOD("stop_parry"), &ClioMotionBody::stop_parry);
+	ClassDB::bind_method(D_METHOD("struck", "on", "push", "much"), &ClioMotionBody::struck, DEFVAL(0.085));
 	ClassDB::bind_method(D_METHOD("head", "pocket", "nape", "face"), &ClioMotionBody::head);
 	ClassDB::bind_method(D_METHOD("call_mode", "call", "args"), &ClioMotionBody::call_mode, DEFVAL(PackedFloat64Array()));
 	ClassDB::bind_method(D_METHOD("ride", "mount_body"), &ClioMotionBody::ride);

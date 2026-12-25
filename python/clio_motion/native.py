@@ -35,7 +35,7 @@ except ImportError:                     # pragma: no cover
 HERE = os.path.dirname(os.path.abspath(__file__))
 NAMES = {"win32": "clio_motion.dll", "darwin": "libclio_motion.dylib"}
 DIRS = []                               # more folders to look in (a program that fetches the library adds its own)
-NIN, NEV = 82, 42
+NIN, NEV = 82, 43
 _MANNER = {None: 0, "": 0, "man": 1, "woman": 2, "trained man": 3, "trained woman": 4}
 # where a thing's numbers lie among the twenty-six of cm_body_thing, and how many each has
 _THING = {"len": (0, 1), "body": (1, 1), "grip": (2, 2), "gripLow": (4, 2), "fore": (7, 2), "magA": (9, 2), "magB": (11, 2), "kick": (13, 1), "rise": (14, 1), "rounds": (15, 1), "reload": (16, 1),
@@ -43,7 +43,8 @@ _THING = {"len": (0, 1), "body": (1, 1), "grip": (2, 2), "gripLow": (4, 2), "for
 _HOLD = ("butt", "eye", "near", "each")      # and what a gun for the shoulder needs besides (cm_body_thing_hold)
 EVENTS = ("hit", "jump", "land", "fire", "reload", "loaded", "throw", "grab", "putdown", "punch", "strike", "drop", "bite",
           "pounce", "pinch", "sting", "ink", "grip", "top", "die", "mount", "dismount", "take", "place", "fall", "bump", "impact", "splash", "dart",
-          "knock", "thud", "rise", "set", "up", "fetched", "trip", "slip", "beat", "alight", "fold", "unfold", "pump")
+          "knock", "thud", "rise", "set", "up", "fetched", "trip", "slip", "beat", "alight", "fold", "unfold", "pump", "met")
+RODS = ("", "head", "trunk", "arm", "leg", "shield", "sword", "thing")      # what a blade can meet
 ITEMS = {"mushroom": 1, "teacup": 2, "book": 3, "apple": 4}
 MODES = ("ground", "ladder", "ragdoll", "swim", "fly", "ledge", "ride", "fall", "rise", "soar")
 PARTS = ("hip", "back", "shoulder", "head", "elbow", "hand", "knee", "foot", "gun")
@@ -96,6 +97,8 @@ def _declare(lib):
             ("cm_body_low", None, [P, c.c_double]), ("cm_body_parcel", None, [P, c.c_double]), ("cm_body_thing", c.c_int, [P, c.c_int, D]), ("cm_body_thing_now", c.c_int, [P, c.c_int, D]),
             ("cm_body_thing_hold", c.c_int, [P, c.c_int, D]), ("cm_body_props", c.c_int, [P, D, c.c_int]), ("cm_body_head", None, [P, D]),
             ("cm_body_thing_bores", c.c_int, [P, c.c_int, c.c_int, D, c.c_int]), ("cm_body_muzzles", c.c_int, [P, c.c_int, c.c_int, D]), ("cm_body_blows", None, [P, c.c_double, c.c_int]),
+            ("cm_body_strike_at", None, [P, D]), ("cm_body_near", None, [P, c.c_int, D]), ("cm_body_near_body", None, [P, P, c.c_int]), ("cm_body_shapes", c.c_int, [P, c.c_int, D, c.c_int]),
+            ("cm_body_met", c.c_int, [P, D]), ("cm_body_coming", c.c_double, [P, D]), ("cm_body_parry", None, [P, D, c.c_int]), ("cm_body_hit_on", None, [P, c.c_int]),
             ("cm_body_item", c.c_int, [P, D]),
             ("cm_body_rig", c.c_char_p, [P]), ("cm_body_joints", c.c_int, [P, D]), ("cm_body_moves", c.c_int, [P, D]),
             ("cm_body_joint_name", c.c_char_p, [P, c.c_int]), ("cm_body_joint_parent", c.c_int, [P, c.c_int]),
@@ -349,6 +352,7 @@ class Body:
         self._sail = None
         self._out = {}
         self._fresh = False
+        self._who, self._said = [None], set()            # whom the rods near belong to; what a dictionary of inputs has set
 
     # the ground (then reset: the body starts again on it)
     def ground_flat(self):
@@ -387,6 +391,17 @@ class Body:
             sw = inp.get("swing")
             if isinstance(sw, dict):
                 self.blows(sw.get("pace") or 1.0, sw.get("go"))
+                self.strike_at(sw.get("target"))
+            for key, does in (("near", self.near), ("parry", self.parry)):      # (these hold for as long as they are given)
+                if inp.get(key):
+                    does(inp[key])
+                    self._said.add(key)
+                elif key in self._said:
+                    does()
+                    self._said.discard(key)
+            hit = inp.get("hit")
+            if isinstance(hit, dict) and hit.get("on"):
+                self.hit_on(hit["on"])
             encode(inp, self._in)
             tk, pl = inp.get("take"), inp.get("place")
             if tk:
@@ -463,6 +478,55 @@ class Body:
         """How the blows with a blade are done from now on: how fast (1: as fast as people are), and whether he goes on from where one took him
         instead of stepping back.  (In ``step`` a blow's own ``pace`` and ``go`` do the same.)"""
         self.lib.cm_body_blows(self.ptr, pace, 1 if go else 0)
+
+    def strike_at(self, at=None):
+        """Where the blows go that are asked for from now on (x, y, z in the world); None: straight ahead again.  (In ``step`` a blow's own ``target`` does the same.)"""
+        self.lib.cm_body_strike_at(self.ptr, (ctypes.c_double * 3)(*at) if at else None)
+
+    def near(self, what=(), who=1):
+        """What his blade can meet, until told otherwise: another ``Body`` as it stands now (give it before every step), or rods as ``shapes`` gives them.  Nothing: none."""
+        self._who = [None]
+        if isinstance(what, Body):
+            self._who = [None, who]
+            self.lib.cm_body_near_body(self.ptr, what.ptr, 1)
+            return
+        v = []
+        for q in what:
+            if q.get("who") not in self._who:
+                self._who.append(q["who"])
+            v += [*q["a"], *q["b"], q["r"], -1.0 if q.get("give") is None else q["give"], RODS.index(q.get("what") or "") if (q.get("what") or "") in RODS else 7, self._who.index(q.get("who"))]
+        self.lib.cm_body_near(self.ptr, len(v) // 10, (ctypes.c_double * max(1, len(v)))(*v))
+
+    def shapes(self, who=None):
+        """This body as a blade meets it: rounded rods, in the world (``clio_motion.shapes``)."""
+        v = (ctypes.c_double * 240)()
+        return [{"a": v[10 * i:10 * i + 3], "b": v[10 * i + 3:10 * i + 6], "r": v[10 * i + 6], "what": RODS[int(v[10 * i + 8])], "who": who} for i in range(self.lib.cm_body_shapes(self.ptr, 0, v, 24))]
+
+    def met(self):
+        """What the blade met in the last step (kind, what, who, at, dir, speed in m/s, push in N s, give), or None."""
+        v = (ctypes.c_double * 12)()
+        if not self.lib.cm_body_met(self.ptr, v):
+            return None
+        return {"kind": {n: k for k, n in _SWING.items()}[int(v[0])], "what": RODS[int(v[1])], "who": self._who[int(v[2])] if int(v[2]) < len(self._who) else None,
+                "at": v[3:6], "dir": v[6:9], "speed": v[9], "push": v[10], "give": v[11]}
+
+    def coming(self):
+        """His blow that is on its way (``clio_motion.coming``): at, dir, blade, and in how many seconds (t).  The other one's ``parry`` takes it.  None: there is none."""
+        v = (ctypes.c_double * 9)()
+        t = self.lib.cm_body_coming(self.ptr, v)
+        return {"at": v[0:3], "dir": v[3:6], "blade": v[6:9], "t": t} if t > 0 else None
+
+    def parry(self, what=None, by=None):
+        """Ward off what comes (as ``coming`` of the other one gives it), from now until this is called with nothing; ``by``: ``shield`` or ``sword``, or as it comes."""
+        if not what:
+            self.lib.cm_body_parry(self.ptr, None, 0)
+            return
+        by = by or what.get("by")
+        self.lib.cm_body_parry(self.ptr, (ctypes.c_double * 9)(*what["at"], *what["dir"], *(what.get("blade") or (0, 0, 0))), {"shield": 1, "sword": 2}.get(by, 0))
+
+    def hit_on(self, what=None):
+        """What the push of the next step falls on: ``shield``, ``sword``, or the body."""
+        self.lib.cm_body_hit_on(self.ptr, {"shield": 1, "sword": 2}.get(what, 0))
 
     def muzzles(self, i=0, every=False):
         """Where the shots of the i-th thing in the hands come out, in the world: the ends of the barrels the last one went through, or of every one."""
@@ -599,7 +663,7 @@ class Body:
         hard in m/s, share of the weight, over, last)."""
         v = (ctypes.c_double * (11 * 32))()
         n = self.lib.cm_body_happened(self.ptr, v, 32)
-        return [{"type": EVENTS[int(v[11 * i]) - 1], "leg": int(v[11 * i + 1]), "part": PARTS[int(v[11 * i + 2])], "kind": int(v[11 * i + 3]), "hard": v[11 * i + 4],
+        return [{"type": EVENTS[int(v[11 * i]) - 1], "leg": int(v[11 * i + 1]), "part": (RODS if int(v[11 * i]) == NEV else PARTS)[int(v[11 * i + 2])], "kind": int(v[11 * i + 3]), "hard": v[11 * i + 4],
                  "share": v[11 * i + 5], "over": v[11 * i + 6], "pos": v[11 * i + 7: 11 * i + 10], "last": v[11 * i + 10]} for i in range(n)]
 
     def wear(self, kind=None, span=0.0):

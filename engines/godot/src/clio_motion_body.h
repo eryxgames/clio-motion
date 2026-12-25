@@ -97,6 +97,16 @@ public:
 	bool barrels(int kind, PackedVector3Array places, int together);
 	PackedVector3Array muzzles(int i, bool all) const;
 	void blows(double pace, bool goes_on);
+	void swing(int kind);
+	void strike(int kind, const Vector3 &at);
+	void near_body(const Ref<ClioMotionBody> &other, int who, const Transform3D &from);
+	void near_rods(Array rods);
+	Array shapes(int who) const;
+	Dictionary met() const;
+	double coming() const;
+	bool parry(const Ref<ClioMotionBody> &other, int by, const Transform3D &from);
+	void stop_parry();
+	void struck(int on, const Vector3 &push, double much);
 	void head(double pocket, const Vector3 &nape, const Vector3 &face);
 
 	bool call_mode(int call, const PackedFloat64Array &args);

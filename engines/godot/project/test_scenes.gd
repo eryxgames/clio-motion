@@ -13,6 +13,7 @@
 # colliders  the body's solid parts as capsule shapes on the bones (for cloth, spring bones, hits): where the
 #            engine has them against where the pose has the parts
 # falls      people pushed over from all sides: which way they go, no joint in the ground, up again; a box to trip over
+# blades     two with sword and shield: a blow is seen coming and stopped by the shield, or lands
 # flight     a person on wings: off the ground, round and down again, with his wings as a mesh
 extends Node3D
 
@@ -389,6 +390,40 @@ func scene_falls() -> void:
 	ok(trips > 0, "falls: over a box he does not see he trips")
 
 
+# ---------------------------------------------------------------- blades
+func scene_blades() -> void:
+	var met := [0, 0]
+	var off := [9.0, 9.0]
+	var seen := 0.0
+	var there := Transform3D(Basis(Vector3.UP, PI), Vector3(0.0, 0.0, 1.62))      # how the other one's space lies in the first one's
+	var aim := Vector3(0.0, 1.62, 1.62)
+	for wards in 2:
+		var a := ClioMotionBody.new()
+		var b := ClioMotionBody.new()
+		a.setup("soldier")
+		b.setup("soldier")
+		a.set_armed(true)
+		a.set_kit(3)
+		b.set_armed(wards == 1)
+		b.set_kit(3 if wards == 1 else 4)
+		for f in 300:
+			if f == 180:
+				a.strike(1, aim)
+			a.near_body(b, 1, there)
+			a.step(1.0 / HZ)
+			seen = maxf(seen, a.coming())
+			if wards == 1 and not b.parry(a, 0, there.affine_inverse()):
+				b.stop_parry()
+			var m := a.met()
+			if not m.is_empty():
+				met[wards] = m["what"]
+				off[wards] = (m["at"] as Vector3).distance_to(aim)
+				b.struck(m["what"], there.basis.inverse() * (m["push"] as Vector3))
+			b.step(1.0 / HZ)
+	ok(met[1] == 5 and met[0] == 1 and off[0] < 0.25 and seen > 0.3 and seen < 0.8,
+			"blades: a blow is seen %.2f s before it lands; warded off it meets %d (5: the shield), and otherwise %d (1: the head), %.0f cm from where it was aimed" % [seen, met[1], met[0], off[0] * 100.0])
+
+
 # ---------------------------------------------------------------- flight
 func scene_flight() -> void:
 	var b := make("person")
@@ -464,6 +499,7 @@ func _ready() -> void:
 	scene_aim()
 	await scene_colliders()
 	scene_falls()
+	scene_blades()
 	scene_flight()
 	scene_ground(not headless)
 	print("scenes: all passed" if failed == 0 else "scenes: FAILED %d" % failed)

@@ -155,7 +155,7 @@ void cm_state_init(cm_state *s, const cm_character *ch, cm_terrain_fn terrain, v
   s->flinch_dir = -1;
   s->tv[0] = 1;
   s->legs = ch->legs;
-  s->armed.x = 1;
+  s->armed.x = 1; s->ward.free_.x = 1;
   s->stride_k = 1; s->tread.many = 1; s->manner = CM_PLAIN;
   cm_set_minds(s, 0);
   cm_set_seed(s, 0);
@@ -320,8 +320,13 @@ void cm_ground_core(cm_state *S, const cm_character *ch, const cm_input *inp, co
   }
   /* a blow that does not floor the body: it slides, the torso snaps away, the knees give */
   if (inp->has_hit) {
-    const double *hi = inp->hit;
-    double kq = sqrt(L / 0.92), hf = hi[0] * hc + hi[2] * hs, hlat = -hi[0] * hs + hi[2] * hc, hm = sqrt(hf * hf + hlat * hlat);
+    double hi[3] = { inp->hit[0], inp->hit[1], inp->hit[2] };
+    double kq = sqrt(L / 0.92), hf, hlat, hm;
+    if (inp->hit_on == 1 || inp->hit_on == 2) {      /* taken on the shield or on the blade: that is knocked aside, and the body gets a part of it */
+      cm_spring *J = inp->hit_on == 1 ? S->ward.ja : S->ward.jb; double c0 = cos(S->h), s0 = sin(S->h);
+      J[0].v += 1.3 * (hi[0] * c0 + hi[2] * s0); J[1].v += 1.3 * hi[1]; J[2].v += 1.3 * (-hi[0] * s0 + hi[2] * c0); hi[0] = 0.3 * hi[0]; hi[1] = 0; hi[2] = 0.3 * hi[2];
+    }
+    hf = hi[0] * hc + hi[2] * hs; hlat = -hi[0] * hs + hi[2] * hc; hm = sqrt(hf * hf + hlat * hlat);
     S->kv[0] += 0.6 * kq * hi[0]; S->kv[1] += 0.6 * kq * hi[2];
     S->lean.v += 7 * hf / kq; S->hop.v -= 1.1 * hm * kq; S->side.v += 1.2 * hlat * kq; S->rise.v += 8 * hm; S->flinch.v += 16 * hm;
     S->flinch_dir = hf < 0 ? -1 : 1;
@@ -730,6 +735,7 @@ void cm_ground_core(cm_state *S, const cm_character *ch, const cm_input *inp, co
       double rs[2], off;
       rest_of(ch, i, stK, fmax(S->tall, 0) * (1 - gp.moving), stR, S->recoil.hip, standing && ch->human ? (const double (*)[2])S->bl.f : 0, rs);
       off = sqrt(pow(bl[0] - (S->x + rs[0]), 2) + pow(bl[2] - rs[1], 2)) + 0.2 * L * fabs(cm_wrap_pi(S->h - S->leg[i].hd));
+      if (i && S->bl.one) off = 0;      /* (in a blow it is the right foot's turn, and the other one waits) */
       offs[i] = off;
       if (i == 0 || off > most) most = off;
       /* of feet equally badly placed, as mirrored ones are, the first: a later one has to be worse by more than a billionth of a leg */

@@ -25,7 +25,7 @@ import test_body  # noqa: E402
 
 TOL = 1e-6
 TALLY = ("fire", "reload", "loaded", "throw", "grab", "putdown", "punch", "strike", "land", "jump", "hit", "drop", "bite", "pounce",
-         "pinch", "sting", "ink", "grip", "top", "die", "mount", "dismount", "take", "place", "fall", "bump", "impact", "splash", "dart", "pump")
+         "pinch", "sting", "ink", "grip", "top", "die", "mount", "dismount", "take", "place", "fall", "bump", "impact", "splash", "dart", "pump", "met")
 MODES = ("ground", "ladder", "ragdoll", "swim", "fly", "ledge", "ride")
 bad = 0
 
@@ -61,6 +61,7 @@ def replay(path):
     waves, wall = [g[1 + 4 * k: 5 + 4 * k] for k in range(nw)], ((g[2 + 4 * nw], g[3 + 4 * nw]) if g[1 + 4 * nw] else None)
     changes, calls, mchanges, mcalls, wants, style, mname, ladder, more, seed = {}, {}, {}, {}, [], None, None, None, {}, 0
     ways, body_of, own = None, None, []
+    things, foe, fchanges = [], None, {}                     # what a blade can meet; another one who fights him, and his inputs
     for ln in lines[2:]:
         w = ln.split()
         if not w:
@@ -78,6 +79,13 @@ def replay(path):
                 style["weight"], style["ease"], ways = float(w[10]), float(w[11]), (test_body.MANNERS[int(float(w[12]))], float(w[13]))
         elif w[0] == "o":
             body_of = [float(x) for x in w[1:4]]
+        elif w[0] == "n":
+            v = [float(x) for x in w[1:]]
+            things = [{"a": v[1 + 9 * q:4 + 9 * q], "b": v[4 + 9 * q:7 + 9 * q], "r": v[7 + 9 * q], "give": v[8 + 9 * q] if v[8 + 9 * q] >= 0 else None, "what": "thing"} for q in range(int(v[0]))]
+        elif w[0] == "f":
+            foe = (w[1], [float(x) for x in w[2:5]])
+        elif w[0] == "q":
+            fchanges[int(w[1])] = [float(x) for x in w[2:]]
         elif w[0] == "h":
             own.append([float(x) for x in w[1:]])
         elif w[0] == "m":
@@ -94,7 +102,7 @@ def replay(path):
             if w and w[0] == "k":
                 skel[int(w[1])] = (w[2], int(w[3]), [float(x) for x in w[4:]])
 
-    def make(name):
+    def make(name, seed=seed):
         b = native.Body(name, style)
         if seed:
             b.life((style or {}).get("life", 0), seed)
@@ -127,6 +135,37 @@ def replay(path):
             body.call(5, *ladder)
         else:
             body.call(code, *c[1:])
+    other, fextra = None, []
+    if foe:
+        other = make(foe[0], 0)
+        other.place(*foe[1])
+    seen, blow = {}, {}
+
+    def fights(me, x, him):                                  # what came with 0.44: where the blow goes, what comes at him, what his blade can meet
+        if len(x) < 38:
+            return None
+        me.strike_at(x[21:24] if x[20] else None)
+        if x[24] == 2:
+            seen[me] = him.coming() or seen.get(me)
+            me.parry(seen[me])
+        else:
+            seen.pop(me, None)
+            me.parry({"at": x[25:28], "dir": x[28:31], "blade": x[32:35] if x[31] else None} if x[24] else None, (None, "shield", "sword")[int(x[35])])
+        me.near(him if x[37] == 2 else things if x[37] else (), "foe")
+        me.hit_on((None, "shield", "sword", None)[int(x[36])])
+        return blow.pop(me, None)
+
+    def struck(me, him):
+        met = me.met()
+        if met and met["who"] == "foe":
+            blow[him] = ([0.085 * met["push"] * x for x in met["dir"]], met["what"])
+
+    def go(me, dt, v, b9):
+        if b9:
+            v = (ctypes.c_double * native.NIN)(*v)
+            v[7], v[8], v[9], v[10] = 1.0, *b9[0]
+            me.hit_on(b9[1])
+        return me.step_numbers(dt, v)
     n = wrong = k = 0
     worst, first, tally = 0.0, None, dict.fromkeys(TALLY, 0)
     for i in range(steps):
@@ -137,6 +176,10 @@ def replay(path):
         if m is not None:                                    # the mount is stepped first, then its rider
             minp = mchanges.get(i, minp)
             m.step_numbers(1 / hz, minp)
+        if other is not None:                                # the other one first
+            fextra = fchanges.get(i, fextra)
+            go(other, 1 / hz, (ctypes.c_double * native.NIN)(*fextra[:native.NIN]), fights(other, fextra[native.NIN:], b))
+            struck(other, b)
         inp = changes.get(i, inp)
         extra = more.get(i, extra)
         if len(extra) >= 10 and extra[0]:
@@ -154,16 +197,18 @@ def replay(path):
             b.parcel(extra[17])
         if len(extra) >= 20:                                 # and with 0.43: a blow's pace, and whether he goes on from it
             b.blows(extra[18], extra[19])
-        if b.step_numbers(1 / hz, inp) != 0:
+        if go(b, 1 / hz, inp, fights(b, extra, other)) != 0:
             return n, wrong + 1, worst, "step %d failed" % i
+        if other is not None:
+            struck(b, other)
         for e in b.events():
             tally[e] += 1
         if i % every == every - 1:
             want = wants[k]
             got = [tally[t] for t in TALLY] + [MODES.index(b.mode)]
-            if got != [int(x) for x in want[-32:-2]] + [int(want[-1])]:
+            if got != [int(x) for x in want[-33:-2]] + [int(want[-1])]:
                 wrong += 1
-                first = first or "sample %d: events and mode %s, expected %s" % (k, got, want[-32:])
+                first = first or "sample %d: events and mode %s, expected %s" % (k, got, want[-33:])
             if k in skel:
                 name, nj, nums = skel[k]
                 joints, moves = numbers_of(b.joints(), b.moves())
@@ -433,6 +478,34 @@ def main():
             N.step(1 / 60, inp)
             far = max(far, abs(S.px - N.x), abs(S.pz - N.z))
         check(far < 1e-9, "walking like %s: the same as the Python (off by %.3g)" % (who, far))
+    # two who fight, by dictionaries: the same in the library as in the Python
+    soldier, flat0, far, seen, mets, warded = cm.characters()["soldier"], (lambda x, z=0.0: 0.0), 0.0, 0.0, [], []
+    for wards in (True, False):
+        P, N = [cm.create_state(soldier, flat0) for _ in range(2)], [native.Body("soldier", st) for _ in range(2)]
+        cm.place(P[1], soldier, flat0, 1.62, 0.0, math.pi)
+        N[1].place(1.62, 0.0, math.pi)
+        poses, hit = [None, None], None
+        for i in range(260):
+            one = {"armed": True, "kit": "sword"}
+            two = dict(one, parry=cm.coming(P[0]) if wards else None)
+            check(bool(two["parry"]) == bool(N[0].coming() if wards else None), "both see it coming") if i == 200 else None
+            if i == 170:
+                one["swing"] = {"kind": "slash", "target": [1.62, 1.5, 0.0]}
+            seen = max(seen, (N[0].coming() or {"t": 0})["t"])
+            if hit:
+                two["hit"], hit = hit, None
+            poses[0] = cm.step(P[0], soldier, dict(one, near=cm.shapes(soldier, poses[1], "him") if poses[1] else None), st, flat0, 1 / 60)
+            N[0].step(1 / 60, dict(one, near=N[1] if poses[1] else None))
+            a, b = [e for e in P[0].events if e["type"] == "met"], N[0].met()
+            check(bool(a) == bool(b), "met in one, not in the other") if bool(a) != bool(b) else None
+            if a and b:
+                mets.append((a[0]["what"], b["what"], abs(a[0]["push"] - b["push"])))
+                hit = {"impulse": [0.085 * a[0]["push"] * x for x in a[0]["dir"]], "on": a[0]["what"]}
+            P[0].events.clear()
+            poses[1] = cm.step(P[1], soldier, two, st, flat0, 1 / 60)
+            N[1].step(1 / 60, two)
+            far = max([far, abs(P[0].px - N[0].x), abs(P[1].px - N[1].x)] + [abs(x - y) for q, w in zip(poses[1]["props"], N[1].props()) for x, y in zip(q["dir"], w["dir"])])
+    check(far < 1e-9 and len(mets) == 2 and all(m[0] == m[1] and m[2] < 1e-9 for m in mets) and mets[0][0] == "shield" and 0.3 < seen < 0.7, "a sword fight by dictionaries: %s, off by %.3g, seen %.2f s before" % (mets, far, seen))
     N = native.Body("soldier", st)
     before = N.thing("rifle")
     now = N.thing("rifle", len=0.72, mass=4.9, fore=(0.2, -0.05), com=(0.12, 0.01))

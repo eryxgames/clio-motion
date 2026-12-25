@@ -275,6 +275,28 @@ int main(void) {
         cm_body_blows(p, 1, 1); cm_body_state(p, st2); x0 = st2[0]; v[54] = 1; cm_body_step(p, v, 1.0 / 60); v[54] = 0; for (i = 0; i < 240; i++) cm_body_step(p, i ? NULL : v, 1.0 / 60);
         cm_body_state(p, st2); check(fabs(fabs(st2[0] - x0) - 0.59) < 0.08, "a blow he goes on from", "go");
       }
+      /* two who fight: a blow at the other one's head, which he sees coming and stops with his shield; once more, at one with empty hands */
+      {
+        void *o = malloc((size_t)cm_body_size());
+        double head_at[3] = { 1.7, 1.62, 0 }, c[9], m[12], rods[10 * CM_MAX_RODS], what[2] = { -1, -1 }, due = 0;
+        int wards, nr;
+        for (wards = 0; wards < 2; wards++) {
+          cm_body_init(p, "soldier", NULL); cm_body_init(o, "soldier", NULL); cm_body_place(p, 0, 0, 0); cm_body_place(o, 1.7, 0, 3.14159265358979); memset(v, 0, sizeof v); v[24] = 1; v[25] = 3;
+          for (i = 0; i < 300; i++) {
+            double t;
+            v[54] = i == 180 ? 1 : 0; cm_body_strike_at(p, head_at); if (i) cm_body_near_body(p, o, 1);
+            cm_body_step(p, v, 1.0 / 60); v[54] = 0;
+            t = cm_body_coming(p, c); if (t > due) due = t;
+            cm_body_parry(o, wards && t > 0 ? c : NULL, 0);
+            if (cm_body_met(p, m)) { double h[3]; what[wards] = m[1]; for (k = 0; k < 3; k++) h[k] = 0.085 * m[10] * m[6 + k]; v[7] = 1; memcpy(v + 8, h, sizeof h); cm_body_hit_on(o, m[1] == CM_ROD_SHIELD ? 1 : 0); }
+            v[24] = wards; cm_body_step(o, v, 1.0 / 60); v[24] = 1; v[7] = v[8] = v[9] = v[10] = 0;
+          }
+        }
+        nr = cm_body_shapes(o, 1, rods, CM_MAX_RODS); for (k = 0, i = 0; i < nr; i++) if (rods[10 * i + 8] == CM_ROD_SHIELD) k++;
+        check(what[1] == CM_ROD_SHIELD, "a blow is stopped by a shield", "ward"); check(what[0] == CM_ROD_HEAD, "or it lands where it was aimed", "aim");
+        check(due > 0.2 && due < 0.7 && nr == 17 && k == 5, "a blow is seen coming, a body in simple shapes", "shapes");
+        cm_body_near(p, 0, NULL); free(o);
+      }
       check(pumps >= 14 && fabs(most - 0.105) < 0.003, "the fore-end is worked", "pump"); check(loaded >= 7 && held > 60, "loaded round by round, two a second", "load");
     }
     free(p);

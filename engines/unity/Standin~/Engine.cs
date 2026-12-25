@@ -49,6 +49,7 @@ namespace UnityEngine {
     public Matrix4x4 worldToLocalMatrix => localToWorldMatrix.inverse;
     public Vector3 TransformPoint(Vector3 p) => localToWorldMatrix.MultiplyPoint3x4(p);
     public Vector3 InverseTransformPoint(Vector3 p) => worldToLocalMatrix.MultiplyPoint3x4(p);
+    public Vector3 TransformDirection(Vector3 d) => rotation * d; public Vector3 InverseTransformDirection(Vector3 d) => Quaternion.Inverse(rotation) * d;
     public Quaternion rotation { get => par != null ? par.rotation * localRotation : localRotation; set => localRotation = par != null ? Quaternion.Inverse(par.rotation) * value : value; }
     public Vector3 position { get => par != null ? par.TransformPoint(localPosition) : localPosition; set => localPosition = par != null ? par.InverseTransformPoint(value) : value; }
     public Vector3 up => rotation * Vector3.up; public Vector3 lossyScale => par != null ? new Vector3(par.lossyScale.x * localScale.x, par.lossyScale.y * localScale.y, par.lossyScale.z * localScale.z) : localScale;
@@ -71,6 +72,8 @@ namespace UnityEngine {
   public struct Quaternion {
     public float x, y, z, w; public Quaternion(float x, float y, float z, float w) { this.x = x; this.y = y; this.z = z; this.w = w; }
     public static Quaternion identity => new Quaternion(0, 0, 0, 1);
+    static Quaternion Turn(float x, float y, float z, float deg) { double h = deg * Math.PI / 360; float s = (float)Math.Sin(h); return new Quaternion(x * s, y * s, z * s, (float)Math.Cos(h)); }
+    public static Quaternion Euler(float x, float y, float z) => Turn(0, 1, 0, y) * Turn(1, 0, 0, x) * Turn(0, 0, 1, z);
     public static Quaternion Inverse(Quaternion q) => new Quaternion(-q.x, -q.y, -q.z, q.w);
     public static Quaternion operator *(Quaternion a, Quaternion b) => new Quaternion(a.w * b.x + a.x * b.w + a.y * b.z - a.z * b.y, a.w * b.y - a.x * b.z + a.y * b.w + a.z * b.x, a.w * b.z + a.x * b.y - a.y * b.x + a.z * b.w, a.w * b.w - a.x * b.x - a.y * b.y - a.z * b.z);
     public static Vector3 operator *(Quaternion q, Vector3 v) { var u = new Vector3(q.x, q.y, q.z); var t = 2 * Vector3.Cross(u, v); return v + q.w * t + Vector3.Cross(u, t); }
