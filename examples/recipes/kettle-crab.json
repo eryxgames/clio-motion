@@ -1,0 +1,56 @@
+{
+  "recipe": 1,
+  "name": "Kettle crab",
+  "about": "A copper kettle that has grown six jointed legs. Every piece is stiff. An example for docs/recipes.md.",
+  "kind": "machine",
+  "skin": "hard",
+  "skeleton": { "like": "creature", "legs": 6, "height": 0.42, "length": 0.46, "width": 0.36, "stance": 1.02, "spine": 1, "head": false },
+  "bones": {
+    "Jaw": { "from": "Body", "by": [0, 0.300, -0.02] }
+  },
+  "faces": 9000,
+  "parts": [
+    { "name": "kettle", "color": "#b8653a", "metal": 0.75, "rough": 0.35, "shapes": [
+      { "egg": "Body", "at": [0, 0.115, 0], "r": [0.235, 0.190, 0.235] },
+      { "egg": "Body", "at": [0, 0.045, 0], "r": [0.245, 0.110, 0.245] },
+      { "ring": "Body", "at": [0, 0.045, 0], "r": [0.240, 0.012], "color": "#8a4526" },
+      { "ring": "Body", "at": [0, 0.290, 0], "r": [0.110, 0.013], "color": "#8a4526" },
+      { "path": "Body", "through": [[0, 0.08, 0.20], [0, 0.15, 0.31], [0, 0.29, 0.37], [0, 0.31, 0.42]], "r": [0.052, 0.038, 0.026, 0.028] },
+      { "path": "Body", "through": [[-0.13, 0.27, 0], [-0.125, 0.42, 0], [0, 0.49, 0], [0.125, 0.42, 0], [0.13, 0.27, 0]], "r": 0.013, "color": "#3a2b22" },
+      { "rod": "Body", "at": [-0.075, 0.468, 0], "to": [0.075, 0.468, 0], "r": 0.024, "color": "#3a2b22" }
+    ] },
+    { "name": "lid", "color": "#b8653a", "metal": 0.75, "rough": 0.35, "shapes": [
+      { "egg": "Jaw", "at": [0, 0.004, 0.02], "r": [0.104, 0.030, 0.104] },
+      { "ball": "Jaw", "at": [0, 0.044, 0.02], "r": 0.020, "color": "#3a2b22" }
+    ] },
+    { "name": "eyes", "color": "#ffd98a", "glow": 0.8, "shapes": [
+      { "ball": "Body", "at": [0.105, 0.175, 0.200], "r": 0.022, "mirror": true }
+    ] },
+    { "name": "legs", "color": "#6d4a36", "metal": 0.6, "rough": 0.45, "shapes": [
+      { "ball": "LegL1_1", "r": 0.034 }, { "limb": "LegL1_1", "r": [0.026, 0.018] },
+      { "ball": "LegL1_2", "r": 0.025 }, { "limb": "LegL1_2", "r": [0.019, 0.013] },
+      { "ball": "LegL1_3", "r": 0.018 }, { "limb": "LegL1_3", "r": [0.014, 0.006] },
+      { "ball": "LegL2_1", "r": 0.034 }, { "limb": "LegL2_1", "r": [0.026, 0.018] },
+      { "ball": "LegL2_2", "r": 0.025 }, { "limb": "LegL2_2", "r": [0.019, 0.013] },
+      { "ball": "LegL2_3", "r": 0.018 }, { "limb": "LegL2_3", "r": [0.014, 0.006] },
+      { "ball": "LegL3_1", "r": 0.034 }, { "limb": "LegL3_1", "r": [0.026, 0.018] },
+      { "ball": "LegL3_2", "r": 0.025 }, { "limb": "LegL3_2", "r": [0.019, 0.013] },
+      { "ball": "LegL3_3", "r": 0.018 }, { "limb": "LegL3_3", "r": [0.014, 0.006] }
+    ] }
+  ],
+  "clips": {
+    "Boil": { "seconds": 0.8, "moves": {
+      "Jaw": { "move": [[0, [0, 0, 0]], [0.12, [0, 0.03, 0]], [0.24, [0, 0, 0], "hit"], [0.4, [0, 0.045, 0]], [0.55, [0, 0, 0], "hit"], [0.7, [0, 0.02, 0]], [0.8, [0, 0, 0], "hit"]], "tilt": { "wave": 9, "times": 2 } },
+      "Body": { "move": { "wave": [0, 0.012, 0], "times": 4 }, "tilt": { "wave": 2.5, "times": 2 } }
+    } },
+    "Pour": { "seconds": 2.2, "loop": false, "poses": [
+      { "at": 0.25, "Body": { "nod": -8, "move": [0, 0.03, -0.03] } },
+      { "at": 0.45, "Body": { "nod": 34, "move": [0, 0.05, 0.06] } },
+      { "at": 0.75, "Body": { "nod": 36, "move": [0, 0.05, 0.06] } },
+      { "at": 1, "Body": { "nod": 0, "move": [0, 0, 0] } }
+    ] },
+    "Scuttle": { "seconds": 0.42, "steps": { "stride": 0.42, "down": 0.55, "lift": 0.07, "way": [1, 0, 0] }, "moves": {
+      "Body": { "move": { "wave": [0, 0.01, 0], "times": 2 }, "tilt": { "wave": 3, "times": 2, "at": 0.1 } }
+    } }
+  }
+}

@@ -1,0 +1,104 @@
+{
+  "recipe": 1,
+  "name": "Lamplighter",
+  "about": "A town's lamplighter: long coat, scarf with loose ends, a flat cap. Written as an example for docs/recipes.md.",
+  "skeleton": { "like": "person", "height": 1.72, "shoulders": 1.0 },
+  "bones": {
+    "Scarf": { "from": "Neck", "near": true, "through": [[0.03, -0.01, -0.075], [0.05, -0.12, -0.17], [0.05, -0.34, -0.20], [0.05, -0.55, -0.20]], "links": 4 }
+  },
+  "faces": 9000,
+  "parts": [
+    { "name": "body", "color": "#3b4252", "shapes": [
+      { "egg": "Hips", "at": [0, -0.02, 0], "r": [0.150, 0.10, 0.110] },
+      { "limb": "Spine", "r": 0.118, "wide": 1.18 },
+      { "egg": "Spine1", "at": [0, 0.05, 0.005], "r": [0.150, 0.13, 0.110] },
+      { "egg": "Spine2", "at": [0, 0.045, 0], "r": [0.165, 0.12, 0.112] },
+      { "limb": "Neck", "r": [0.062, 0.052], "color": "#d9a27f" },
+      { "limb": "LeftShoulder", "r": [0.050, 0.056] },
+      { "limb": "LeftArm", "r": [0.056, 0.050, 0.043] },
+      { "limb": "LeftForeArm", "r": [0.043, 0.044, 0.030] },
+      { "limb": "LeftUpLeg", "r": [0.088, 0.074, 0.058] },
+      { "limb": "LeftLeg", "r": [0.057, 0.058, 0.040] }
+    ] },
+    { "name": "boots", "color": "#5a3d2b", "rough": 0.6, "shapes": [
+      { "limb": "LeftLeg", "span": [0.45, 1], "r": [0.066, 0.056] },
+      { "limb": "LeftFoot", "r": [0.050, 0.044], "at": [0, 0.024, 0] },
+      { "limb": "LeftToeBase", "r": [0.044, 0.036], "at": [0, 0.022, 0] }
+    ] },
+    { "name": "coat", "over": "body", "color": "#8a2f2a", "grow": 0.014, "bones": ["Hips", "Spine", "Spine1", "Spine2", "LeftShoulder", "LeftArm", "LeftForeArm", "LeftUpLeg"], "stop": { "LeftForeArm": 0.96, "LeftUpLeg": 0.3 }, "shapes": [
+      { "rod": "Hips", "at": [0, 0.02, 0], "to": [0, -0.40, -0.005], "r": [0.112, 0.128, 0.150], "wide": 1.36, "bones": ["Hips", "LeftUpLeg", "RightUpLeg"] },
+      { "limb": "Neck", "span": [-0.2, 0.35], "r": [0.080, 0.075] }
+    ] },
+    { "name": "belt", "over": "coat", "bones": ["Hips", "Spine", "Spine1"], "from": ["Spine", 0.10], "to": ["Spine", 0.60], "grow": 0.007, "color": "#2b211c", "rough": 0.5, "shapes": [
+      { "box": "Spine", "at": [0, 0.038, 0.146], "size": [0.058, 0.062, 0.02], "round": 0.006, "color": "#d8b24a" }
+    ] },
+    { "name": "hands", "color": "#d9a27f", "shapes": [
+      { "limb": "LeftForeArm", "span": [0.8, 1], "r": 0.026 },
+      { "egg": "LeftHand", "along": 0.45, "r": [0.062, 0.030, 0.042], "turn": [0, 0, -40] },
+      { "rod": "LeftHand", "at": [0.02, -0.015, 0.02], "to": [0.055, -0.055, 0.058], "r": [0.015, 0.011] }
+    ] },
+    { "name": "head", "color": "#d9a27f", "shapes": [
+      { "egg": "Head", "at": [0, 0.105, 0.005], "r": [0.082, 0.100, 0.092] },
+      { "egg": "Head", "at": [0, 0.055, 0.030], "r": [0.060, 0.065, 0.062] },
+      { "ball": "Head", "at": [0, 0.085, 0.105], "r": 0.016 },
+      { "egg": "Head", "at": [0.082, 0.085, -0.002], "r": [0.012, 0.028, 0.018], "mirror": true }
+    ] },
+    { "name": "hair", "color": "#6b4a30", "shapes": [
+      { "egg": "Head", "at": [0, 0.115, -0.022], "r": [0.088, 0.075, 0.080] },
+      { "egg": "Head", "at": [0, 0.065, -0.050], "r": [0.066, 0.045, 0.045] }
+    ] },
+    { "name": "moustache", "color": "#6b4a30", "shapes": [
+      { "path": "Head", "through": [[0, 0.058, 0.102], [0.030, 0.052, 0.094], [0.055, 0.060, 0.072]], "r": [0.012, 0.011, 0.004], "mirror": true }
+    ] },
+    { "name": "eyes", "color": "#1c1b1a", "rough": 0.2, "shapes": [
+      { "ball": "Head", "at": [0.031, 0.112, 0.086], "r": 0.0105, "mirror": true }
+    ] },
+    { "name": "cap", "color": "#49604e", "shapes": [
+      { "egg": "Head", "at": [0, 0.168, -0.008], "r": [0.105, 0.042, 0.112], "turn": [-6, 0, 0] },
+      { "egg": "Head", "at": [0, 0.146, 0.085], "r": [0.070, 0.012, 0.050], "turn": [10, 0, 0] },
+      { "ball": "Head", "at": [0, 0.212, -0.012], "r": 0.012 }
+    ] },
+    { "name": "scarf", "color": "#e0a63a", "shapes": [
+      { "ring": "Neck", "at": [0, 0.012, 0.004], "r": [0.075, 0.026], "turn": [8, 0, 0] },
+      { "chain": "Scarf", "r": [0.022, 0.026, 0.024, 0.020], "wide": 2.2 }
+    ] },
+    { "name": "lantern", "color": "#2b211c", "skin": "hard", "metal": 0.6, "rough": 0.45, "shapes": [
+      { "box": "Hips", "at": [-0.205, -0.075, 0.03], "size": [0.080, 0.014, 0.080] },
+      { "box": "Hips", "at": [-0.205, -0.185, 0.03], "size": [0.084, 0.014, 0.084] },
+      { "rod": "Hips", "at": [-0.172, -0.18, 0.063], "to": [-0.172, -0.08, 0.063], "r": 0.006 },
+      { "rod": "Hips", "at": [-0.238, -0.18, 0.063], "to": [-0.238, -0.08, 0.063], "r": 0.006 },
+      { "rod": "Hips", "at": [-0.172, -0.18, -0.003], "to": [-0.172, -0.08, -0.003], "r": 0.006 },
+      { "rod": "Hips", "at": [-0.238, -0.18, -0.003], "to": [-0.238, -0.08, -0.003], "r": 0.006 },
+      { "ring": "Hips", "at": [-0.205, -0.045, 0.03], "r": [0.026, 0.005], "turn": [0, 0, 90] }
+    ] },
+    { "name": "flame", "color": "#ffd37a", "glow": 0.9, "shapes": [
+      { "egg": "Hips", "at": [-0.205, -0.13, 0.03], "r": [0.024, 0.044, 0.024] }
+    ] }
+  ],
+  "clips": {
+    "Greet": { "seconds": 1.8, "moves": {
+      "LeftArm": { "side": [[0, 0], [0.2, 105], [0.75, 105]] },
+      "LeftForeArm": { "bend": [[0, 14], [0.2, 80], [0.34, 35], [0.48, 80], [0.62, 35], [0.75, 80]] },
+      "Spine1": { "side": [[0, 0], [0.3, -6], [0.7, -6]] },
+      "Head": { "side": [[0, 0], [0.35, 8], [0.7, 8]], "turn": [[0, 0], [0.35, 10], [0.7, 10]] },
+      "Hips": { "move": [[0, [0, 0, 0]], [0.25, [-0.02, -0.03, 0]], [0.5, [-0.02, -0.01, 0]], [0.75, [-0.02, -0.03, 0]]] }
+    } },
+    "Light the lamp": { "seconds": 2.6, "loop": false, "poses": [
+      { "at": 0,    "Hips": { "move": [0, 0, 0] }, "LeftHand": { "reach": "rest" }, "Head": { "nod": 0 }, "Spine1": { "lean": 0 }, "LeftFoot": { "step": [0, 0, 0] } },
+      { "at": 0.16, "LeftFoot": { "step": [0, 0.09, 0.16] } },
+      { "at": 0.30, "Hips": { "move": [0.03, -0.03, 0.14] }, "LeftFoot": { "step": [0, 0, 0.30] }, "Head": { "nod": -28 }, "LeftHand": { "reach": [0.24, 1.50, 0.46] } },
+      { "at": 0.48, "Hips": { "move": [0.05, 0.0, 0.20] }, "LeftHand": { "reach": [0.16, 1.80, 0.38] }, "Spine1": { "lean": -4 } },
+      { "at": 0.68, "Hips": { "move": [0.05, 0.0, 0.20] }, "LeftHand": { "reach": [0.16, 1.82, 0.38] }, "Head": { "nod": -30 }, "Spine1": { "lean": -4 } },
+      { "at": 0.86, "LeftFoot": { "step": [0, 0.07, 0.14] } },
+      { "at": 1,    "Hips": { "move": [0, 0, 0] }, "LeftHand": { "reach": "rest" }, "Head": { "nod": 0 }, "Spine1": { "lean": 0 }, "LeftFoot": { "step": [0, 0, 0] } }
+    ] },
+    "Stamp the cold out": { "seconds": 0.9, "moves": {
+      "LeftFoot": { "step": [[0, [0, 0, 0]], [0.25, [0, 0.14, 0.04]], [0.42, [0, 0, 0], "hit"]] },
+      "RightFoot": { "like": "LeftFoot", "later": 0.5 },
+      "Hips": { "move": { "wave": [0.035, 0, 0], "at": 0.75 }, "side": { "wave": 3, "at": 0.25 } },
+      "LeftHand": { "reach": ["Head", 0.06, -0.10, 0.19] },
+      "RightHand": { "reach": ["Head", -0.06, -0.12, 0.19] },
+      "Spine1": { "lean": 9 }
+    } }
+  }
+}
