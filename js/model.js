@@ -27,7 +27,7 @@
      .matrices(moves, frame)      the same in the world of the pose: frame 'world' (the core's axes, the file's metres)
      .bake(clips, o)   the .glb again with these clips in it: model.bake(model.record(GaitBake(...), { seed: 7, manner: 'trained man', much: 1 }))
    Hands at rest are as restless as S.lifeNow says (1 if unsaid; give it st.life): js/hands.js */
-(function (root, factory) { if (typeof module === 'object' && module.exports) module.exports = factory(require('./hands.js'), require('./fingers.js'), require('./creature.js')); else root.ClioModel = factory(root.ClioHands, root.ClioFingers, root.ClioCreature); })(typeof self !== 'undefined' ? self : this, function (Hands, Fingers, Creature) {
+(function (root, factory) { if (typeof module === 'object' && module.exports) module.exports = factory(require('./hands.js'), require('./fingers.js'), require('./creature.js'), require('./trail.js')); else root.ClioModel = factory(root.ClioHands, root.ClioFingers, root.ClioCreature, root.ClioTrail); })(typeof self !== 'undefined' ? self : this, function (Hands, Fingers, Creature, Trail) {
   'use strict';
   return function (M, G) {
     var PI = Math.PI;
@@ -90,8 +90,8 @@
       if (/toe.*end|toe_?tip|toenub/.test(b)) return { r: 'toeEnd', side: p.side };
       if (/^(shoulder|clavicle|collar(bone)?)$/.test(b)) return { r: 'collar', side: p.side };
       if (/^(arm|upperarm|uparm|armupper|bicep)$/.test(b)) return { r: 'armUpper', side: p.side };
-      if (/^(forearm|lowerarm|lowarm|armlower|elbow)$/.test(b)) return { r: 'armLower', side: p.side };
-      if (/^(hand|wrist)$/.test(b)) return { r: 'hand', side: p.side };
+      if (/^(forearm|lowerarm|lowarm|armlower|elbow|fore)$/.test(b)) return { r: 'armLower', side: p.side };
+      if (/^(hand|wrist|fist)$/.test(b)) return { r: 'hand', side: p.side };
       if (/^(upleg|upperleg|thigh|legupper|hip)$/.test(b)) return { r: 'legUpper', side: p.side };
       if (/^(leg|lowerleg|lowleg|calf|shin|leglower|knee|shank)$/.test(b)) return { r: 'legLower', side: p.side };
       if (/^(foot|ankle)$/.test(b)) return { r: 'foot', side: p.side };
@@ -181,7 +181,7 @@
       var g0 = bytes && bytes.nodes ? bytes : G.read(bytes), Cr = Creature && Creature(M, G);
       if (Cr && Cr.is(g0)) {      // a body that is not a person's: js/creature.js
         var beast = Cr.open(g0, o); beast.bake = function (clips, bo) { return bake(beast, clips, bo || {}); };
-        beast.record = function (B, ro) { return B.recordAll(beast.character, ro); }; return beast;
+        beast.record = function (B, ro) { return B.recordAll(beast.character, ro); }; hangOn(beast); return beast;
       }
       var g = g0, nodes = g.nodes, n = nodes.length, j = g.json, i, k;
       var skins = (j.skins || []).map(function (s) { return { joints: s.joints, ibm: s.inverseBindMatrices != null ? g.array(s.inverseBindMatrices) : null }; });
@@ -209,8 +209,8 @@
 
       var pts = surface(g, skins, rest, ibm), model = fit(nodes, g.order, at, pts, o, isJoint);
       // hands without finger bones get them, where the shape has fingers (js/fingers.js)
-      var bare = [0, 1].filter(function (k) { return model.bones.arm[k].hand != null && !model.bones.arm[k].fingers.length; });
-      if (bare.length && Fingers && !(o && o.fingers === false)) {
+      var bare = [0, 1].filter(function (k) { return model.bones.arm[k].hand != null && !model.bones.arm[k].fingers.length && !/fist|mitt|hook|claw/i.test(nodes[model.bones.arm[k].hand].name); });
+      if (bare.length && Fingers && !(o && o.fingers === false) && !(!(o && o.fingers) && ((j.asset && j.asset.extras || {}).clio || {}).recipe)) {      // (a hand from a recipe is a mitten unless bones were given for its fingers)
         var grown = Fingers(G).add(g, bare.map(function (k) { var nm = nodes[model.bones.arm[k].hand].name; return { side: k ? 'Left' : 'Right', hand: model.bones.arm[k].hand, prefix: /hand/i.test(nm) ? nm : null }; }), rest);
         if (grown) { var o2 = {}; for (k in o || {}) o2[k] = o[k]; o2.fingers = false; var full = open(grown.bytes, o2); full.madeFingers = grown.made; return full; }
       }
@@ -229,7 +229,7 @@
         q.each = function (p, S) { now = handsOf(p, S, 0); }; q.mark = function (p, S) { p.hands = now || handsOf(p, S, 0); };
         return B.recordAll(model.character, q);
       };
-      return model;
+      hangOn(model); return model;
     }
     /* A skeleton without its file: nodes [{ name, parent, children }], order (parents first), at (each node's place at
        rest; o.up says which way is up there, y if unsaid), pts { p: [x y z ...], j: [the node each corner hangs from], n }:
@@ -611,11 +611,20 @@
       };
     }
     // ---------------------------------------------------------------- the clips written into the file
+    /* what hangs from it, with bones of its own that no part of the body is: hair, a scarf, a sash (js/trail.js). It moves
+       with every pose that comes with a state, by the time that has passed since the last one. */
+    function hangOn(model) {
+      if (!Trail) return; var b = model.bones, had = {}, solid = [], sp = [b.hips].concat(b.spine || [], b.neck || []), k; function mark(i) { if (i != null) had[i] = true; }
+      if (model.creature) model.animated.forEach(mark); else { sp.concat([b.head], b.eyes || []).forEach(mark); [0, 1].forEach(function (e) { ['upper', 'lower', 'foot', 'toe'].forEach(function (r) { mark(b.leg[e][r]); }); ['collar', 'upper', 'lower', 'hand'].forEach(function (r) { mark(b.arm[e][r]); }); b.arm[e].fingers.forEach(function (f) { f.bones.forEach(mark); }); if (b.leg[e].foot != null) solid.push([b.leg[e].upper, b.leg[e].lower], [b.leg[e].lower, b.leg[e].foot]); }); }
+      sp = sp.concat(b.head != null ? [b.head] : []).filter(function (i) { return i != null; }); for (k = 1; k < sp.length; k++) solid.push([sp[k - 1], sp[k]]);
+      var T = Trail.rig(model.nodes, model.order, model.rest0, function (i) { return !!had[i]; }, solid, (model.height || 1.7 * model.scale) / model.scale); if (!T.chains.length) return; model.trails = T;
+      var pose0 = model.pose; model.pose = function (p, S) { var mv = pose0(p, S); if (S && S.t != null) { var C = S.trailing || (S.trailing = {}), dt = C.t == null ? 0 : S.t - C.t; C.t = S.t; Trail.step(T, C, mv, dt > 0 ? Math.min(dt, 0.2) : 0); } return mv; };
+    }
     function bake(model, clips, o) {
       var g = model.glb, json = JSON.parse(JSON.stringify(g.json, function (k, v) { return k === 'cache' ? undefined : v; })), parts = [g.bin], size = g.bin.length, nodes = model.nodes, B = model.bones, ids = [B.hips].concat(B.spine, B.neck);
       [B.head, B.eyes[0], B.eyes[1]].forEach(function (i) { ids.push(i); });
       [0, 1].forEach(function (k) { ['upper', 'lower', 'foot', 'toe'].forEach(function (r) { ids.push(B.leg[k][r]); }); ['collar', 'upper', 'lower', 'hand'].forEach(function (r) { ids.push(B.arm[k][r]); }); B.arm[k].fingers.forEach(function (f) { f.bones.forEach(function (i) { ids.push(i); }); }); });
-      ids = model.animated || ids.filter(function (i) { return i != null; });
+      ids = model.animated || ids.filter(function (i) { return i != null; }); if (model.trails) model.trails.chains.forEach(function (c) { ids = ids.concat(c.bones); });
       if (!o.keep) json.animations = []; json.animations = json.animations || [];
       // the bones stand in the rest pose, each with its own place, turn and size (a matrix cannot be animated)
       model.order.forEach(function (i) {
@@ -632,9 +641,11 @@
       clips.forEach(function (c) {
         var fr = c.loop ? c.frames.concat([c.frames[0]]) : c.frames, m = fr.length, tm = new Float32Array(m), rots = {}, trs = new Float32Array(3 * m), i, an = { name: c.name, channels: [], samplers: [] }, ti;
         for (i = 0; i < m; i++) tm[i] = c.loop ? c.duration * i / (m - 1) : c.duration * i / Math.max(m - 1, 1);
+        var moves = fr.map(function (p, e) { return model.pose(p, c.loop ? { t: tm[e], v: c.speed || 0, phase: e / Math.max(m - 1, 1), stats: { run: c.name === 'run' ? 1 : 0 }, lifeNow: 0 } : null); });
+        // what hangs is played through until its end leads into its beginning; the clip stays in place, so the air comes towards it
+        if (model.trails && m > 2) { var dt = tm[1] - tm[0]; if (c.loop) { Trail.round(model.trails, moves.slice(0, m - 1), dt, [-(c.speed || 0), 0, 0]); moves[m - 1] = moves[0]; } else { var C = {}; for (i = 0; i < 60; i++) Trail.step(model.trails, C, moves[0], i ? 1 / 30 : 0); for (i = 1; i < m; i++) Trail.step(model.trails, C, moves[i], dt); } }
         fr.forEach(function (p, e) {
-          var S = { t: tm[e], v: c.speed || 0, phase: e / Math.max(m - 1, 1), stats: { run: c.name === 'run' ? 1 : 0 }, lifeNow: 0 };
-          var mv = model.pose(p, c.loop ? S : null), w = model.matrices(mv);
+          var w = model.matrices(moves[e]);
           ids.forEach(function (i) {
             var par = nodes[i].parent, l = par < 0 ? w[i] : G.mul(G.inv(w[par]), w[i]), r = G.quat(l), prev = rots[i];
             if (!prev) prev = rots[i] = new Float32Array(4 * m);

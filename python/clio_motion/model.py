@@ -161,7 +161,7 @@ _MIDDLE = ((re.compile(r"^(hips?|pelvis)$"), "hips"), (re.compile(r"^(spine|ches
            (re.compile(r"^neck\d*$"), "neck"), (re.compile(r"^head$"), "head"))
 _SIDED = tuple((re.compile(p), r) for p, r in (
     (r"toe.*end|toe_?tip|toenub", "toeEnd"), (r"^(shoulder|clavicle|collar(bone)?)$", "collar"), (r"^(arm|upperarm|uparm|armupper|bicep)$", "armUpper"),
-    (r"^(forearm|lowerarm|lowarm|armlower|elbow)$", "armLower"), (r"^(hand|wrist)$", "hand"), (r"^(upleg|upperleg|thigh|legupper|hip)$", "legUpper"),
+    (r"^(forearm|lowerarm|lowarm|armlower|elbow|fore)$", "armLower"), (r"^(hand|wrist|fist)$", "hand"), (r"^(upleg|upperleg|thigh|legupper|hip)$", "legUpper"),
     (r"^(leg|lowerleg|lowleg|calf|shin|leglower|knee|shank)$", "legLower"), (r"^(foot|ankle)$", "foot"), (r"^(toebase|toes?|toe0|ball|toe\d)$", "toe"), (r"^eye(ball)?$", "eye")))
 
 
