@@ -1,8 +1,9 @@
 # Characters from a recipe
 
 A recipe is one JSON text. It names bones, shapes and poses; the program does all exact work: the surface, how the skin
-follows the bones, legs and arms that reach where they are told, clips that close, and a report of what is wrong. Out comes a
-`.glb` with a skeleton, a skin and named clips, which also walks and runs by itself.
+follows the bones, what it is made of and painted with, legs and arms that reach where they are told, clips that close, and a
+report of what is wrong. Out comes a `.glb` with a skeleton, a skin, pictures on the skin and named clips, which also walks and
+runs by itself.
 
 **For a language model:** answer with one JSON object in a code block and nothing else in it. When the report comes back,
 change what it names and send the whole recipe again. If you are shown the picture, look at it: the report does not know what
@@ -27,7 +28,7 @@ the character is supposed to look like.
   "skeleton": { "like": "person", "height": 1.65 },
   "parts": [
     { "name": "body", "like": "skeleton", "color": "#c98f6b" },
-    { "name": "overalls", "over": "body", "bones": ["Hips", "Spine", "Spine1", "LeftUpLeg", "LeftLeg"], "stop": { "LeftLeg": 0.9 }, "grow": 0.014, "color": "#4a6b8a" },
+    { "name": "overalls", "over": "body", "bones": ["Hips", "Spine", "Spine1", "LeftUpLeg", "LeftLeg"], "stop": { "LeftLeg": 0.9 }, "grow": 0.014, "color": "#4a6b8a", "material": "cloth" },
     { "name": "eyes", "color": "#1d1c1a", "shapes": [{ "ball": "Head", "at": [0.029, 0.112, 0.076], "r": 0.010, "mirror": true }] }
   ],
   "clips": {
@@ -59,7 +60,7 @@ wider or longer), `armsDown` (40: how far below level the arms are held in the r
 | | | | `LeftFoot`, `LeftToeBase` | 0.10, 0.09, -0.02 and 0.11, 0.02, 0.10 |
 
 **`"skeleton": { "like": "creature" }`** with `legs` (4; two for a bird, up to ten), `height` (of the hips, 0.7), `length` (hips to chest), `width` (between left
-and right hips), `stance` (between left and right feet), `legBones` (3), `spine` (how many bones; 1 gives a single `Body`), `tail`
+and right hips), `stance` (between left and right feet), `legBones` (3), `spine` (3: how many bones with `Hips` and `Chest`, so 4 has `Spine1` and `Spine2` between them; 1 gives a single `Body`), `tail`
 (how many links), `tailLength`, `tailUp` (degrees), `neck` (how many links), `neckLength`, `neckUp`, `head` (its length, or `false`),
 `jaw` (`true`). Its bones: `Hips`, `Spine1` ..., `Chest` (or `Body`); `LegL1_1`, `LegL1_2`, `LegL1_3` (the left leg nearest the front, from the body
 to the foot), `LegL2_1` ...; `Tail_1` ...; `Head`, or with a neck `Head_1` ... of which the last is the skull; `Jaw`.
@@ -97,7 +98,8 @@ triangles in all (8000).
   through. `bones` says over which bones; `"stop": { "LeftForeArm": 0.9 }` ends a sleeve or a trouser leg at that share of the bone;
   `"from": ["Spine", 0.1], "to": ["Spine", 0.6]` leaves a band: a belt, a cuff, a stripe. It can have `shapes` of its own too, and there can be a coat over a
   shirt and a belt over the coat.
-- `rough` (0.85), `metal` (0), `glow` (0 to 1, or a colour) are its material.
+- `material` and `paint` say what it is made of and what is on it ([below](#material-and-paint)); `rough` (0.85), `metal` (0) and `glow` (0 to 1, or a
+  colour) go before what the material says.
 
 ### Shapes
 
@@ -123,6 +125,48 @@ Sizes that look right on a person of 1.75: head 0.08 by 0.10 by 0.09 (half), nec
 to 0.043, forearm 0.043 to 0.030, thigh 0.088 to 0.058, shin 0.057 to 0.040, eyes 0.010 at `[0.03, 0.11, 0.08]` from the `Head` joint. Let every piece go a little into the one
 it sits on.
 
+## Material and paint
+
+```json
+{ "name": "coat", "over": "body", "color": "#8a2f2a", "material": "cloth", "paint": [
+  { "stripes": "#d8b24a", "every": 0.10, "wide": 0.2, "on": ["LeftForeArm", "RightForeArm"] },
+  { "letters": "07", "bone": "Spine2", "at": [0, 0.05, -0.12], "face": "back", "size": 0.12, "color": "#f2ead8" },
+  { "wear": "#b0605a" }, { "dirt": "#4c3a30", "up": 0.5 }
+] }
+```
+
+With a `material` or `paint` anywhere, the whole character gets pictures on its surface: colour, grain, roughness, metal, and shade in its hollows.
+Nothing has to be said about how the surface is cut up. Patterns go along each bone and round it, whichever way the limb points, and run on
+over every border.
+
+**`"material": "wool"`**, one of `cloth`, `wool` (knitted), `leather`, `fur`, `skin`, `wood`, `bark`, `metal`, `rust`, `stone`, `clay`, `scales`, `feathers`, `plain`; or with more to say:
+`{ "of": "fur", "size": 0.03, "much": 1.4, "rough": 0.9 }`. `size` is how large its grain is in metres (one stitch, one scale, one tuft), `much` how strongly
+it shows (1). Fur, scales and feathers lie towards the end of the bone. A shape can have a `material` of its own: a buckle of metal on a belt of leather.
+
+**`"paint": [...]`** is put on in this order, one over the other:
+
+| paint | what it does |
+|---|---|
+| `{ "stripes": "#hex", "every": 0.07, "wide": 0.5 }` | rings round the limb; `wide` is their share of the distance, `at` moves them. `"way": "along"`: from end to end; `"way": "up"`: level, by height. `"wild": 0.6` as on a tiger |
+| `{ "checks": "#hex", "every": 0.05, "second": "#hex" }` | bands both ways, with a thin line of the second colour: tartan |
+| `{ "dots": "#hex", "every": 0.06, "r": 0.012 }` | in rows, set off against each other |
+| `{ "spots": "#hex", "size": 0.08, "much": 0.4 }` | patches without order: a cow, moss, camouflage. `much` is the share they cover |
+| `{ "fade": "#hex", "side": "down", "much": 0.8 }` | a belly, a back: `down`, `up`, `front`, `back`, `sides`. Or `"from": ["LeftLeg", 0], "to": ["LeftLeg", 1]`: along the way between two places, for dark paws or a pale tip |
+| `{ "egg": "Head", "at": [...], "r": [...], "color": "#hex", "face": "front" }` | any shape, painted on instead of built: cheeks, a mouth, a patch over one eye, a visor. With `face` (`front`, `back`, `left`, `right`, `up`, `down`) it is pressed on from there, however deep the surface lies; without it only what is inside the shape is coloured. `soft` (metres) blurs its border, `raise` lifts it (`-0.003` sinks it), `glow`, `rough`, `metal`; `"shapes": [...]` for several at once |
+| `{ "letters": "No 7", "bone": "Spine2", "at": [...], "size": 0.1, "face": "back", "color": "#hex" }` | capitals, figures and a few signs; `at` is their middle, `size` their height |
+| `{ "wear": "#hex", "much": 0.6 }` | edges rubbed bare |
+| `{ "dirt": "#hex", "much": 0.6, "up": 0.2 }` | in the hollows, and up to this height from the ground |
+
+Every one of them can have `"on": [bones]`, only there, and `"in": { a shape }`, only inside it. A shape with a colour of its own keeps clear of stripes, checks,
+dots, spots and fades (`"paint": true` on the shape: not so).
+
+Choose the grain to be seen: on a person of 1.75 a stitch of 0.012 to 0.02 and a scale of 0.03 read well from a few steps away, true sizes do not. Two or
+three layers are enough. Eyes are better built, mouths and cheeks better painted.
+
+`"texture": 1024` beside `parts` is how many points wide the pictures are (2048 for a close view, 512 for a crowd, `false` for none), `"shade": 0.55` how dark the hollows are drawn,
+`"tint": "#4a4568"` towards which colour. To paint over it yourself: `node tools/recipe.js my.json --maps` writes `my_base.png` and the others,
+`--skin my_base.png` puts yours in; the Model Stage has two buttons for the same.
+
 ## Clips
 
 ```json
@@ -133,7 +177,7 @@ it sits on.
 ```
 
 A clip loops unless `"loop": false`. It is written as **`poses`** (at a time, what each bone does; between them it goes over smoothly, and never
-further than what is written; what the first pose does not name is at rest then) or as **`moves`** (for each bone, how it goes through the clip), or both. A value in `moves` is
+further than what is written; what the first pose does not name is at rest then, and `"RightHand": "rest"` in a pose takes a bone, a hand or a foot back there) or as **`moves`** (for each bone, how it goes through the clip), or both. A value in `moves` is
 
 - a number: it stays so. `[[0, 0], [0.3, 40], [0.7, 40]]`: times and values. A loop comes back to its beginning by itself: leave the 1 out.
 - `{ "wave": 20, "times": 2, "at": 0.25, "mid": 5 }`: 20 to either side of 5, twice in the clip, the first peak at 0.25. For a chain also `"delay": 0.07`, from link to link.

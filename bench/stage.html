@@ -86,6 +86,7 @@ body.puppet #moveHead, body.puppet #moveHead ~ *:not(.always) { display: none !i
     <div class="pair"><button class="btn main" id="recipeMake">Make it</button><button class="btn" id="recipeSave">Save the recipe</button><button class="btn" id="recipeTell" hidden>Copy the report</button></div>
   </div>
   <p class="soft" id="recipeSay" role="status"></p>
+  <div class="pair" id="recipeMaps" hidden><button class="btn" id="mapSave" title="The picture that is wrapped round it, to paint over">Save its painting</button><button class="btn" id="mapUse" title="The same picture, painted over: .png or .jpg">Use mine instead</button><input type="file" id="mapFile" accept="image/png,image/jpeg" hidden></div>
   <ul class="found" id="recipeFound" hidden></ul>
   <h2 id="filmPart">Video</h2>
   <div class="pair"><button class="btn" id="film" aria-pressed="false">Make a video</button></div>
@@ -272,6 +273,9 @@ body.puppet #moveHead, body.puppet #moveHead ~ *:not(.always) { display: none !i
 </script>
 <script>
 /*__FORM__*/
+/*__UNWRAP__*/
+/*__PAINT__*/
+/*__JPEG__*/
 </script>
 <script>
 /*__RECIPE__*/

@@ -1,0 +1,51 @@
+{
+  "recipe": 1,
+  "name": "Reef lizard",
+  "about": "Scales, stripes that run wild, a pale belly and a frill of leather. An example for docs/recipes.md: material and paint.",
+  "skeleton": { "like": "creature", "legs": 4, "height": 0.32, "length": 0.62, "width": 0.24, "stance": 0.52, "spine": 3, "tail": 7, "tailLength": 0.95, "tailUp": 4, "neck": 2, "neckLength": 0.16, "neckUp": 28, "head": 0.24, "jaw": true },
+  "faces": 9000,
+  "texture": 1024,
+  "parts": [
+    { "name": "body", "color": "#3f8f86", "blend": 0.05, "material": { "of": "scales", "size": 0.022 },
+      "paint": [
+        { "stripes": "#1d4f5c", "every": 0.13, "wide": 0.42, "wild": 0.7 },
+        { "spots": "#e8b04a", "size": 0.045, "much": 0.20, "on": ["Chest", "Spine1", "Hips", "Tail", "LegL1_1", "LegL2_1"] },
+        { "fade": "#e9dcae", "side": "down" },
+        { "fade": "#d9643a", "from": ["Tail_4", 0], "to": ["Tail_7", 0.6], "on": ["Tail"] }
+      ],
+      "shapes": [
+        { "egg": "Chest", "at": [0, -0.01, 0.0], "r": [0.125, 0.105, 0.16] },
+        { "egg": "Spine1", "at": [0, -0.01, 0.0], "r": [0.130, 0.110, 0.20] },
+        { "egg": "Hips", "at": [0, 0, 0.02], "r": [0.112, 0.095, 0.16] },
+        { "limb": "Head_1", "r": [0.085, 0.070] },
+        { "limb": "Head_2", "r": [0.070, 0.066] },
+        { "egg": "Head_3", "at": [0, 0.012, 0.06], "r": [0.078, 0.056, 0.095] },
+        { "rod": "Head_3", "at": [0, 0.005, 0.08], "to": [0, -0.008, 0.21], "r": [0.056, 0.034], "wide": 1.25 },
+        { "chain": "Tail", "r": [0.080, 0.070, 0.058, 0.046, 0.034, 0.022, 0.012, 0.005] },
+        { "limb": "LegL1_1", "r": [0.050, 0.036] }, { "limb": "LegL1_2", "r": [0.034, 0.024] }, { "limb": "LegL1_3", "r": [0.026, 0.020], "wide": 1.7 },
+        { "limb": "LegL2_1", "r": [0.060, 0.042] }, { "limb": "LegL2_2", "r": [0.038, 0.026] }, { "limb": "LegL2_3", "r": [0.028, 0.020], "wide": 1.7 }
+      ] },
+    { "name": "jaw", "color": "#e9dcae", "material": { "of": "scales", "size": 0.018 }, "shapes": [
+      { "rod": "Jaw", "at": [0, -0.012, 0.0], "to": [0, -0.022, 0.17], "r": [0.036, 0.024], "wide": 1.4 }
+    ] },
+    { "name": "eyes", "color": "#f6dc6a", "rough": 0.12, "paint": [{ "egg": "Head_3", "at": [0.090, 0.052, 0.088], "r": [0.02, 0.018, 0.006], "mirror": true, "color": "#14110c" }], "shapes": [
+      { "ball": "Head_3", "at": [0.062, 0.048, 0.078], "r": 0.026, "mirror": true }
+    ] },
+    { "name": "crest", "color": "#d9643a", "material": { "of": "leather", "size": 0.012 }, "paint": [{ "fade": "#f1c86a", "side": "up" }], "shapes": [
+      { "rod": "Head_3", "at": [0, 0.060, 0.03], "to": [0, 0.125, -0.05], "r": [0.018, 0.004], "wide": 0.6 },
+      { "rod": "Head_2", "at": [0, 0.050, 0.03], "to": [0, 0.150, -0.05], "r": [0.022, 0.004], "wide": 0.6 },
+      { "rod": "Head_1", "at": [0, 0.060, 0.03], "to": [0, 0.170, -0.06], "r": [0.024, 0.004], "wide": 0.6 },
+      { "rod": "Chest", "at": [0, 0.075, 0.02], "to": [0, 0.170, -0.09], "r": [0.026, 0.004], "wide": 0.6 },
+      { "rod": "Spine1", "at": [0, 0.080, 0.06], "to": [0, 0.155, -0.05], "r": [0.026, 0.004], "wide": 0.6 },
+      { "rod": "Spine1", "at": [0, 0.075, -0.09], "to": [0, 0.135, -0.19], "r": [0.024, 0.004], "wide": 0.6 }
+    ] }
+  ],
+  "clips": {
+    "Threaten": { "seconds": 1.8, "poses": [
+      { "at": 0, "Chest": { "lean": 0 }, "Head_1": { "lean": 0 }, "Jaw": { "lean": 0 } },
+      { "at": 0.3, "Chest": { "lean": -14 }, "Head_1": { "lean": -18 }, "Head_3": { "lean": 20 }, "Jaw": { "lean": 32 } },
+      { "at": 0.62, "Chest": { "lean": -16, "tilt": 5 }, "Head_1": { "lean": -20, "turn": 18 }, "Head_3": { "lean": 20 }, "Jaw": { "lean": 28 } }
+    ] },
+    "Look about": { "seconds": 3, "moves": { "Head_1": { "turn": [[0, 0], [0.2, 28], [0.45, 28], [0.65, -28], [0.85, -28]] }, "Head_3": { "tilt": [[0, 0], [0.3, 10], [0.45, 0], [0.75, -10], [0.9, 0]] } } }
+  }
+}

@@ -1,0 +1,63 @@
+{
+  "recipe": 1,
+  "name": "Tin watchman",
+  "about": "A robot of painted tin: stiff pieces, worn edges, rust, letters, a face that is only painted on. An example for docs/recipes.md: material and paint.",
+  "skeleton": { "like": "person", "height": 1.6, "shoulders": 1.15, "legs": 0.9 },
+  "skin": "hard",
+  "faces": 9000,
+  "texture": 1024,
+  "parts": [
+    { "name": "chest", "color": "#4d7288", "material": "metal", "rough": 0.5,
+      "paint": [
+        { "stripes": "#e9dfc6", "way": "up", "every": 0.60, "wide": 0.085, "at": 0.36 },
+        { "letters": "07", "bone": "Spine2", "at": [0, -0.055, -0.13], "face": "back", "size": 0.13, "color": "#e9dfc6" },
+        { "letters": "NIGHT", "bone": "Spine2", "at": [0, 0.045, 0.14], "size": 0.050, "color": "#e9dfc6" },
+        { "wear": "#a9b2b5", "much": 0.6 }, { "dirt": "#5b3a22", "much": 0.7 }
+      ],
+      "shapes": [
+        { "box": "Spine2", "at": [0, -0.01, 0.0], "size": [0.38, 0.27, 0.26], "round": 0.035 },
+        { "ring": "Neck", "at": [0, -0.005, 0.0], "r": [0.060, 0.018] },
+        { "rod": "Spine2", "at": [0.10, -0.075, 0.125], "to": [0.10, -0.075, 0.142], "r": 0.022, "color": "#c9a24a" },
+        { "rod": "Spine2", "at": [0.04, -0.075, 0.125], "to": [0.04, -0.075, 0.142], "r": 0.022, "color": "#a8402f" }
+      ] },
+    { "name": "belly", "color": "#8b9094", "material": "rust", "shapes": [
+      { "rod": "Spine", "at": [0, -0.03, 0], "to": [0, 0.13, 0], "r": 0.085 },
+      { "ring": "Spine", "at": [0, 0.00, 0], "r": [0.088, 0.014] }, { "ring": "Spine", "at": [0, 0.045, 0], "r": [0.088, 0.014] }, { "ring": "Spine", "at": [0, 0.09, 0], "r": [0.088, 0.014] }
+    ] },
+    { "name": "hips", "color": "#4d7288", "material": "metal", "rough": 0.5, "paint": [{ "wear": "#a9b2b5", "much": 0.6 }, { "dirt": "#5b3a22", "much": 0.7 }], "shapes": [
+      { "box": "Hips", "at": [0, -0.01, 0], "size": [0.29, 0.13, 0.21], "round": 0.03 }
+    ] },
+    { "name": "head", "color": "#d3a93c", "material": "metal", "rough": 0.45,
+      "paint": [
+        { "box": "Head", "at": [0, 0.112, 0.1], "size": [0.165, 0.070, 0.04], "round": 0.03, "face": "front", "color": "#141a1e", "rough": 0.1, "raise": -0.003 },
+        { "ball": "Head", "at": [0.040, 0.112, 0.1], "r": 0.017, "mirror": true, "face": "front", "color": "#9fe8ff", "glow": 1 },
+        { "path": "Head", "through": [[-0.045, 0.048, 0.1], [0, 0.038, 0.1], [0.045, 0.048, 0.1]], "r": 0.006, "face": "front", "color": "#3a2c14", "raise": -0.002 },
+        { "wear": "#a9b2b5", "much": 0.6 }, { "dirt": "#5b3a22", "much": 0.5 }
+      ],
+      "shapes": [
+        { "rod": "Head", "at": [0, 0.055, 0], "to": [0, 0.125, 0], "r": 0.105 },
+        { "rod": "Neck", "at": [0, -0.02, 0], "to": [0, 0.11, 0.01], "r": 0.042, "color": "#8b9094", "material": "rust" },
+        { "ring": "Head", "at": [0, 0.168, 0], "r": [0.094, 0.010] },
+        { "rod": "Head", "at": [0, 0.22, 0], "to": [0, 0.29, 0], "r": [0.012, 0.007], "color": "#8b9094" }
+      ] },
+    { "name": "lamp", "color": "#ff7a3c", "rough": 0.3, "glow": 0.9, "shapes": [ { "ball": "Head", "at": [0, 0.305, 0], "r": 0.024 } ] },
+    { "name": "limbs", "color": "#8b9094", "material": "metal",
+      "paint": [{ "stripes": "#d3a93c", "every": 0.09, "wide": 0.5, "on": ["LeftForeArm", "RightForeArm"] }, { "wear": "#d8dbdd" }, { "dirt": "#5b3a22", "much": 0.8, "up": 0.22 }],
+      "shapes": [
+        { "ball": "LeftArm", "r": 0.062, "color": "#4d7288" }, { "limb": "LeftArm", "r": 0.034 }, { "ball": "LeftForeArm", "r": 0.044, "color": "#4d7288" }, { "limb": "LeftForeArm", "span": [0.1, 0.9], "r": [0.038, 0.050] },
+        { "egg": "LeftHand", "along": 0.4, "r": [0.060, 0.042, 0.046], "turn": [0, 0, -38], "color": "#4d7288" },
+        { "ball": "LeftUpLeg", "at": [0, -0.02, 0], "r": 0.062, "color": "#4d7288" }, { "limb": "LeftUpLeg", "r": 0.042 }, { "ball": "LeftLeg", "r": 0.054, "color": "#4d7288" }, { "limb": "LeftLeg", "span": [0.1, 0.95], "r": [0.044, 0.062] },
+        { "box": "LeftFoot", "at": [0.01, -0.030, 0.045], "size": [0.115, 0.085, 0.150], "round": 0.028, "color": "#4d7288" },
+        { "box": "LeftToeBase", "at": [0, 0.018, 0.032], "size": [0.118, 0.070, 0.110], "round": 0.028, "color": "#4d7288" }
+      ] }
+  ],
+  "clips": {
+    "Report": { "seconds": 2.2, "loop": false, "poses": [
+      { "at": 0.22, "Head": { "lean": 8 }, "Spine1": { "lean": 4 } },
+      { "at": 0.42, "Head": { "lean": -4 }, "Spine1": { "lean": -4 }, "RightHand": { "reach": ["Head", -0.10, 0.17, 0.10] }, "hit": true },
+      { "at": 0.75, "Head": { "lean": -4 }, "Spine1": { "lean": -4 }, "RightHand": { "reach": ["Head", -0.10, 0.17, 0.10] } },
+      { "at": 1, "Head": { "lean": 0 }, "Spine1": { "lean": 0 }, "RightHand": "rest" }
+    ] },
+    "Look round": { "seconds": 3.2, "moves": { "Head": { "turn": [[0, 0], [0.12, 55, "hit"], [0.4, 55], [0.55, -55, "hit"], [0.86, -55]] }, "Spine1": { "turn": [[0, 0], [0.2, 14], [0.42, 14], [0.62, -14], [0.88, -14]] } } }
+  }
+}

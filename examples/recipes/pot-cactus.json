@@ -14,28 +14,33 @@
     "BranchL_end": ["BranchL_2", [0.27, 0.68, 0]]
   },
   "faces": 5000,
+  "texture": 1024,
   "parts": [
-    { "name": "pot", "color": "#b5623e", "skin": "hard", "rough": 0.9, "shapes": [
+    { "name": "pot", "color": "#b5623e", "material": "clay",
+      "paint": [{ "stripes": "#f0e2c4", "way": "up", "every": 0.30, "wide": 0.10, "at": 0.10 }, { "dots": "#f0e2c4", "every": 0.05, "r": 0.009, "in": { "box": "Body", "at": [0, 0.075, 0], "size": [0.6, 0.05, 0.6] } }, { "dirt": "#5a4636", "much": 0.7 }], "skin": "hard", "rough": 0.9, "shapes": [
       { "rod": "Body", "at": [0, 0.0, 0], "to": [0, 0.210, 0], "r": [0.100, 0.148] },
       { "ring": "Body", "at": [0, 0.225, 0], "r": [0.150, 0.026] },
       { "box": "Body", "at": [0, -0.10, 0], "size": [0.6, 0.20, 0.6], "round": 0.001, "cut": true },
-      { "box": "Body", "at": [0, 0.40, 0], "size": [0.6, 0.27, 0.6], "round": 0.001, "cut": true }
+      { "box": "Body", "at": [0, 0.40, 0], "size": [0.6, 0.27, 0.6], "round": 0.001, "cut": true },
+      { "rod": "Body", "at": [0, 0.24, 0], "to": [0, 0.40, 0], "r": 0.124, "cut": true }
     ] },
-    { "name": "earth", "color": "#4a382b", "rough": 1, "shapes": [
+    { "name": "earth", "color": "#4a382b", "material": { "of": "stone", "size": 0.03, "much": 2 }, "rough": 1, "shapes": [
       { "egg": "Body", "at": [0, 0.225, 0], "r": [0.150, 0.026, 0.150] }
     ] },
-    { "name": "cactus", "color": "#5b8f4e", "blend": 0.03, "shapes": [
+    { "name": "cactus", "color": "#5b8f4e", "material": { "of": "leather", "size": 0.01 },
+      "paint": [{ "stripes": "#47763d", "way": "along", "every": 0.052, "wide": 0.45 }, { "dots": "#f2edd0", "every": 0.052, "r": 0.0045 }, { "fade": "#a9c26a", "from": ["Stem_3", 0.5], "to": ["Stem_3", 1.4], "much": 0.6 },
+        { "path": "Stem_3", "through": [[-0.034, 0.020, 0.09], [-0.018, 0.006, 0.09], [0, 0.001, 0.09], [0.018, 0.006, 0.09], [0.034, 0.020, 0.09]], "r": 0.0045, "face": "front", "color": "#1c2618" },
+        { "egg": "Stem_3", "at": [0.056, 0.030, 0.08], "r": [0.013, 0.009, 0.01], "mirror": true, "face": "front", "soft": 0.008, "color": "#c98a5a" }], "blend": 0.03, "shapes": [
       { "chain": "Stem", "r": [0.088, 0.100, 0.100, 0.078] },
       { "chain": "BranchL", "r": [0.046, 0.052, 0.044] }
     ] },
-    { "name": "flower", "color": "#e96a8d", "rough": 0.6, "shapes": [
+    { "name": "flower", "color": "#e96a8d", "paint": [{ "fade": "#f7c3cf", "side": "up", "much": 0.7 }], "rough": 0.6, "shapes": [
       { "egg": "Stem_3", "at": [0, 0.300, 0], "r": [0.060, 0.022, 0.030] },
       { "egg": "Stem_3", "at": [0, 0.302, 0], "r": [0.030, 0.022, 0.060] },
       { "ball": "Stem_3", "at": [0, 0.318, 0], "r": 0.020, "color": "#f3cf62", "blend": 0 }
     ] },
     { "name": "face", "color": "#20261c", "rough": 0.25, "shapes": [
-      { "ball": "Stem_3", "at": [0.038, 0.062, 0.090], "r": 0.017, "mirror": true },
-      { "path": "Stem_3", "through": [[-0.030, 0.018, 0.093], [0, 0.004, 0.099], [0.030, 0.018, 0.093]], "r": 0.006 }
+      { "ball": "Stem_3", "at": [0.038, 0.062, 0.090], "r": 0.017, "mirror": true }
     ] }
   ],
   "clips": {

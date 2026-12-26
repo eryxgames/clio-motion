@@ -7,8 +7,9 @@
     "Scarf": { "from": "Neck", "near": true, "through": [[0.03, -0.01, -0.075], [0.05, -0.12, -0.17], [0.05, -0.34, -0.20], [0.05, -0.55, -0.20]], "links": 4 }
   },
   "faces": 9000,
+  "texture": 1024,
   "parts": [
-    { "name": "body", "color": "#3b4252", "shapes": [
+    { "name": "body", "color": "#3b4252", "material": "cloth", "shapes": [
       { "egg": "Hips", "at": [0, -0.02, 0], "r": [0.150, 0.10, 0.110] },
       { "limb": "Spine", "r": 0.118, "wide": 1.18 },
       { "egg": "Spine1", "at": [0, 0.05, 0.005], "r": [0.150, 0.13, 0.110] },
@@ -20,49 +21,54 @@
       { "limb": "LeftUpLeg", "r": [0.088, 0.074, 0.058] },
       { "limb": "LeftLeg", "r": [0.057, 0.058, 0.040] }
     ] },
-    { "name": "boots", "color": "#5a3d2b", "rough": 0.6, "shapes": [
+    { "name": "boots", "color": "#5a3d2b", "material": "leather",
+      "paint": [{ "wear": "#a47c55", "much": 0.7 }, { "dirt": "#75654f", "up": 0.10 }], "rough": 0.6, "shapes": [
       { "limb": "LeftLeg", "span": [0.45, 1], "r": [0.066, 0.056] },
       { "limb": "LeftFoot", "r": [0.050, 0.044], "at": [0, 0.024, 0] },
       { "limb": "LeftToeBase", "r": [0.044, 0.036], "at": [0, 0.022, 0] }
     ] },
-    { "name": "coat", "over": "body", "color": "#8a2f2a", "grow": 0.014, "bones": ["Hips", "Spine", "Spine1", "Spine2", "LeftShoulder", "LeftArm", "LeftForeArm", "LeftUpLeg"], "stop": { "LeftForeArm": 0.96, "LeftUpLeg": 0.3 }, "shapes": [
+    { "name": "coat", "over": "body", "color": "#8a2f2a", "material": { "of": "cloth", "size": 0.010 },
+      "paint": [{ "shapes": [{ "ball": "Spine2", "at": [0, 0.07, 0.128], "r": 0.014 }, { "ball": "Spine1", "at": [0, 0.07, 0.128], "r": 0.014 }, { "ball": "Spine1", "at": [0, -0.03, 0.124], "r": 0.014 }], "color": "#d8b24a", "raise": 0.003, "metal": 1, "rough": 0.35 }, { "dirt": "#4c3a30", "much": 0.5, "up": 0.62 }], "grow": 0.014, "bones": ["Hips", "Spine", "Spine1", "Spine2", "LeftShoulder", "LeftArm", "LeftForeArm", "LeftUpLeg"], "stop": { "LeftForeArm": 0.96, "LeftUpLeg": 0.3 }, "shapes": [
       { "rod": "Hips", "at": [0, 0.02, 0], "to": [0, -0.40, -0.005], "r": [0.112, 0.128, 0.150], "wide": 1.36, "bones": ["Hips", "LeftUpLeg", "RightUpLeg"] },
       { "limb": "Neck", "span": [-0.2, 0.35], "r": [0.080, 0.075] }
     ] },
-    { "name": "belt", "over": "coat", "bones": ["Hips", "Spine", "Spine1"], "from": ["Spine", 0.10], "to": ["Spine", 0.60], "grow": 0.007, "color": "#2b211c", "rough": 0.5, "shapes": [
-      { "box": "Spine", "at": [0, 0.038, 0.146], "size": [0.058, 0.062, 0.02], "round": 0.006, "color": "#d8b24a" }
+    { "name": "belt", "over": "coat", "bones": ["Hips", "Spine", "Spine1"], "from": ["Spine", 0.10], "to": ["Spine", 0.60], "grow": 0.007, "color": "#2b211c", "material": "leather", "rough": 0.5, "shapes": [
+      { "box": "Spine", "at": [0, 0.038, 0.146], "size": [0.058, 0.062, 0.02], "round": 0.006, "color": "#d8b24a", "material": "metal" }
     ] },
-    { "name": "hands", "color": "#d9a27f", "shapes": [
+    { "name": "hands", "color": "#d9a27f", "material": "skin", "shapes": [
       { "limb": "LeftForeArm", "span": [0.8, 1], "r": 0.026 },
       { "egg": "LeftHand", "along": 0.45, "r": [0.062, 0.030, 0.042], "turn": [0, 0, -40] },
       { "rod": "LeftHand", "at": [0.02, -0.015, 0.02], "to": [0.055, -0.055, 0.058], "r": [0.015, 0.011] }
     ] },
-    { "name": "head", "color": "#d9a27f", "shapes": [
+    { "name": "head", "color": "#d9a27f", "material": "skin",
+      "paint": [{ "egg": "Head", "at": [0.052, 0.074, 0.080], "r": [0.024, 0.019, 0.03], "mirror": true, "soft": 0.014, "color": "#cf7660" }, { "ball": "Head", "at": [0, 0.085, 0.118], "r": 0.012, "soft": 0.010, "color": "#cf7660" }], "shapes": [
       { "egg": "Head", "at": [0, 0.105, 0.005], "r": [0.082, 0.100, 0.092] },
       { "egg": "Head", "at": [0, 0.055, 0.030], "r": [0.060, 0.065, 0.062] },
       { "ball": "Head", "at": [0, 0.085, 0.105], "r": 0.016 },
       { "egg": "Head", "at": [0.082, 0.085, -0.002], "r": [0.012, 0.028, 0.018], "mirror": true }
     ] },
-    { "name": "hair", "color": "#6b4a30", "shapes": [
+    { "name": "hair", "color": "#6b4a30", "material": "fur", "shapes": [
       { "egg": "Head", "at": [0, 0.115, -0.022], "r": [0.088, 0.075, 0.080] },
       { "egg": "Head", "at": [0, 0.065, -0.050], "r": [0.066, 0.045, 0.045] }
     ] },
-    { "name": "moustache", "color": "#6b4a30", "shapes": [
+    { "name": "moustache", "color": "#6b4a30", "material": "fur", "shapes": [
       { "path": "Head", "through": [[0, 0.058, 0.102], [0.030, 0.052, 0.094], [0.055, 0.060, 0.072]], "r": [0.012, 0.011, 0.004], "mirror": true }
     ] },
     { "name": "eyes", "color": "#1c1b1a", "rough": 0.2, "shapes": [
       { "ball": "Head", "at": [0.031, 0.112, 0.086], "r": 0.0105, "mirror": true }
     ] },
-    { "name": "cap", "color": "#49604e", "shapes": [
+    { "name": "cap", "color": "#49604e", "material": "cloth",
+      "paint": [{ "checks": "#33463a", "second": "#a9a26c", "every": 0.030 }], "shapes": [
       { "egg": "Head", "at": [0, 0.168, -0.008], "r": [0.105, 0.042, 0.112], "turn": [-6, 0, 0] },
       { "egg": "Head", "at": [0, 0.146, 0.085], "r": [0.070, 0.012, 0.050], "turn": [10, 0, 0] },
       { "ball": "Head", "at": [0, 0.212, -0.012], "r": 0.012 }
     ] },
-    { "name": "scarf", "color": "#e0a63a", "shapes": [
+    { "name": "scarf", "color": "#e0a63a", "material": { "of": "wool", "size": 0.016 },
+      "paint": [{ "stripes": "#7d2f29", "every": 0.11, "wide": 0.3 }], "shapes": [
       { "ring": "Neck", "at": [0, 0.012, 0.004], "r": [0.075, 0.026], "turn": [8, 0, 0] },
       { "chain": "Scarf", "r": [0.022, 0.026, 0.024, 0.020], "wide": 2.2 }
     ] },
-    { "name": "lantern", "color": "#2b211c", "skin": "hard", "metal": 0.6, "rough": 0.45, "shapes": [
+    { "name": "lantern", "color": "#2b211c", "material": "metal", "paint": [{ "wear": "#8d8578" }], "skin": "hard", "metal": 0.6, "rough": 0.45, "shapes": [
       { "box": "Hips", "at": [-0.205, -0.075, 0.03], "size": [0.080, 0.014, 0.080] },
       { "box": "Hips", "at": [-0.205, -0.185, 0.03], "size": [0.084, 0.014, 0.084] },
       { "rod": "Hips", "at": [-0.172, -0.18, 0.063], "to": [-0.172, -0.08, 0.063], "r": 0.006 },

@@ -7,6 +7,8 @@
      bones   [{ name, parent, p, end, limb, near, trunk }] with every rest rotation nought (near: at the root of its limb)
      parts   [{ shapes: [{ b, bs, f, lo, hi, color, cut }], blend, soft, hard, color, grow, faces, ... }]
      o.faces how many triangles in all
+     o.map   how many points wide a picture of the surface is to be (with o.unwrap: js/unwrap.js): then every mesh has uv, tan and face
+             (the piece of each face) too, all have .charts and .w, and borders between colours need no edges in the mesh
 
    What makes the difference between a shape and a character that can be moved:
    - Shapes of different limbs never melt into one another, however near they are at rest: only those of the trunk do, and
@@ -199,7 +201,7 @@
       var size = Math.max(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]), h = p.h || clamp(0.42 * (thin + (p.grow || 0)), size / 170, size / 14), f = field(bones, p), m2 = (p.grow || 0) + 2.6 * h; for (i = 0; i < 3; i++) { lo[i] -= m2; hi[i] += m2; }
       var g = nets(f, lo, hi, h); if (!g.idx.length) { made.push(null); return; } settle(f, g.pos, h, 2);
       // where one colour meets another, stiff pieces meet, or something is cut away, there is to be an edge: corners near it are slid onto it
-      var colors = [], cuts = p.shapes.filter(function (s) { return s.cut && !s.soft; }), crisp = p.hard || p.blend < 0.0015, part = solid.map(function (s, k) { if (colors.indexOf(s.color) < 0) colors.push(s.color); return crisp ? k : colors.indexOf(s.color); }), many = Math.max.apply(null, part) + 1, tone = null;
+      var colors = [], cuts = p.shapes.filter(function (s) { return s.cut && !s.soft; }), crisp = p.hard || p.blend < 0.0015, part = solid.map(function (s, k) { if (colors.indexOf(s.color) < 0) colors.push(s.color); return crisp ? k : o.map ? 0 : colors.indexOf(s.color); }), many = Math.max.apply(null, part) + 1, tone = null;
       if (many > 1 || cuts.length) {
         var gr = [0, 0, 0], nn = [0, 0, 0], n = g.pos.length / 3, vals = new Float64Array(solid.length); tone = new Int32Array(n); g.rim = new Uint8Array(n);
         // which piece the surface belongs to here (a cut counts as one), and how far this place is from the next one's
@@ -221,27 +223,36 @@
     all = { pos: new Float64Array(3 * n), idx: new Uint32Array(3 * nf), j: new Uint16Array(4 * n), w: new Float32Array(4 * n), tone: new Int32Array(n), rim: new Uint8Array(n), see: new Float64Array(nf).fill(1) };
     made.forEach(function (g, k) { all.pos.set(g.pos, 3 * g.v0); all.j.set(g.j, 4 * g.v0); all.w.set(g.w, 4 * g.v0); for (var i = 0; i < g.idx.length; i++) all.idx[3 * g.f0 + i] = g.idx[i] + g.v0; for (i = 0; i < g.pos.length / 3; i++) all.tone[g.v0 + i] = g.tone ? g.tone[i] : 0; if (g.see) all.see.set(g.see, g.f0); if (g.rim) all.rim.set(g.rim, g.v0); });
     var bend = o.bend == null ? 0.010 : o.bend, L = nf > want ? lighten(all, want, bend) : null; if (!L) { L = all; L.from = []; for (var i0 = 0; i0 < n; i0++) L.from.push(i0); L.face = []; for (i0 = 0; i0 < nf; i0++) L.face.push(i0); }
-    var out = made.map(function (g) { return { part: g.part, pos: [], nor: [], col: [], j: [], w: [], idx: [], g: g, map: {} }; }), whose = function (list, key, v) { var a = 0, b = list.length - 1; while (a < b) { var m = (a + b + 1) >> 1; if (list[m][key] <= v) a = m; else b = m - 1; } return a; };
+    var out = made.map(function (g) { return { part: g.part, pos: [], nor: [], col: [], j: [], w: [], idx: [], uv: [], face: [], g: g, map: {} }; }), whose = function (list, key, v) { var a = 0, b = list.length - 1; while (a < b) { var m = (a + b + 1) >> 1; if (list[m][key] <= v) a = m; else b = m - 1; } return a; };
     // back onto the surface, part by part
     var pv = L.from.map(function (v) { return whose(made, 'v0', v); }), one = new Float64Array(3), kk; for (kk = 0; kk < pv.length; kk++) { var g1 = made[pv[kk]]; one[0] = L.pos[3 * kk]; one[1] = L.pos[3 * kk + 1]; one[2] = L.pos[3 * kk + 2]; if (g1.gapOf && L.rim[kk]) brim(one, 0, g1.f, g1.gapOf(L.tone[kk]), g1.h); else settle(g1.f, one, 1.5 * g1.h, 2); L.pos[3 * kk] = one[0]; L.pos[3 * kk + 1] = one[1]; L.pos[3 * kk + 2] = one[2]; }
     // here and there a small face has been turned over by that: its corners are drawn towards their neighbours and laid down again
     var nb = null, tries, gn = [0, 0, 0]; for (tries = 0; tries < 10; tries++) { var odd = {}, any = 0; for (kk = 0; kk < L.face.length; kk++) { var A = 3 * L.idx[3 * kk], Bb = 3 * L.idx[3 * kk + 1], Cc = 3 * L.idx[3 * kk + 2], Q = L.pos, g3 = made[pv[L.idx[3 * kk]]], ux = Q[Bb] - Q[A], uy = Q[Bb + 1] - Q[A + 1], uz = Q[Bb + 2] - Q[A + 2], vx = Q[Cc] - Q[A], vy = Q[Cc + 1] - Q[A + 1], vz = Q[Cc + 2] - Q[A + 2]; slope(g3.f, (Q[A] + Q[Bb] + Q[Cc]) / 3, (Q[A + 1] + Q[Bb + 1] + Q[Cc + 1]) / 3, (Q[A + 2] + Q[Bb + 2] + Q[Cc + 2]) / 3, 0.12 * g3.h, gn); if ((uy * vz - uz * vy) * gn[0] + (uz * vx - ux * vz) * gn[1] + (ux * vy - uy * vx) * gn[2] < 0) { any++; odd[A / 3] = odd[Bb / 3] = odd[Cc / 3] = 1; } } if (!any) break;
       if (!nb) { nb = pv.map(function () { return []; }); for (kk = 0; kk < L.idx.length; kk += 3) for (var e3 = 0; e3 < 3; e3++) nb[L.idx[kk + e3]].push(L.idx[kk + (e3 + 1) % 3]); } Object.keys(odd).map(Number).forEach(function (v) { var s = [0, 0, 0], l = nb[v], g4 = made[pv[v]]; var edge = L.rim && L.rim[v] && g4.gapOf; if (edge) l = l.filter(function (q) { return L.rim[q]; }); if (!l.length) return; l.forEach(function (q) { for (var e = 0; e < 3; e++) s[e] += L.pos[3 * q + e] / l.length; }); for (var e = 0; e < 3; e++) one[e] = 0.5 * (s[e] + L.pos[3 * v + e]); if (edge) brim(one, 0, g4.f, g4.gapOf(L.tone[v]), g4.h); else settle(g4.f, one, 1.5 * g4.h, 1); for (e = 0; e < 3; e++) L.pos[3 * v + e] = one[e]; }); }
-    var gg = [0, 0, 0], hidden = 0;
+    var gg = [0, 0, 0], hidden = 0, cut = null, seen2 = [];
+    if (o.map) {      // the pieces of the picture are cut before the corners are parted, from what is seen only
+      for (kk = 0; kk < L.face.length; kk++) { var gm = made[whose(made, 'f0', L.face[kk])], t3 = [L.idx[3 * kk], L.idx[3 * kk + 1], L.idx[3 * kk + 2]]; if (gm.hid && t3.every(function (v) { return gm.hid(L.pos[3 * v], L.pos[3 * v + 1], L.pos[3 * v + 2], 0.002); })) continue; seen2.push(kk); }
+      var ix2 = new Uint32Array(3 * seen2.length), big2 = made.reduce(function (s, g) { return Math.max(s, g.size); }, 0); seen2.forEach(function (k, e) { for (var i = 0; i < 3; i++) ix2[3 * e + i] = L.idx[3 * k + i]; }); cut = o.unwrap(L.pos, ix2, o.map, { gap: Math.max(3, Math.round(o.map / 250)), fine: function (t) { var g = made[whose(made, 'f0', L.face[seen2[t]])]; return clamp(Math.pow(big2 / g.size, 0.30), 1, 2.6) * (g.part.fine || 1); } }); cut.at = {}; seen2.forEach(function (k, e) { cut.at[k] = e; });
+    }
     for (kk = 0; kk < L.face.length; kk++) {
       var k1 = whose(made, 'f0', L.face[kk]), g2 = made[k1], u = out[k1], t = [L.idx[3 * kk], L.idx[3 * kk + 1], L.idx[3 * kk + 2]], m = [0, 0, 0], e2; for (e2 = 0; e2 < 3; e2++) for (var a2 = 0; a2 < 3; a2++) m[a2] += L.pos[3 * t[e2] + a2] / 3;
       if (g2.hid && t.every(function (v) { return g2.hid(L.pos[3 * v], L.pos[3 * v + 1], L.pos[3 * v + 2], 0.002); }) && g2.hid(m[0], m[1], m[2], 0.002)) { hidden++; continue; }
-      var c = 0; if (g2.colors.length > 1) { var bd = 1e9; g2.solid.forEach(function (s) { var d = s.f(m[0], m[1], m[2]); if (d < bd) { bd = d; c = g2.colors.indexOf(s.color); } }); }
+      var c = 0, ck = cut ? cut.at[kk] : -1; if (cut && ck === undefined) { hidden++; continue; } if (cut) c = cut.chart[ck]; else if (g2.colors.length > 1) { var bd = 1e9; g2.solid.forEach(function (s) { var d = s.f(m[0], m[1], m[2]); if (d < bd) { bd = d; c = g2.colors.indexOf(s.color); } }); }
       for (e2 = 0; e2 < 3; e2++) {
         // the way the surface faces at this corner, seen from this face: so an edge stays an edge
         var v = t[e2], x = L.pos[3 * v], y = L.pos[3 * v + 1], z = L.pos[3 * v + 2], q = 0.12, X = x + (m[0] - x) * q, Y = y + (m[1] - y) * q, Z = z + (m[2] - z) * q; slope(g2.f, X, Y, Z, 0.06 * g2.h, gg);
         var list = u.map[v] || (u.map[v] = []), hit = -1; for (a2 = 0; a2 < list.length; a2++) if (list[a2].c === c && list[a2].n[0] * gg[0] + list[a2].n[1] * gg[1] + list[a2].n[2] * gg[2] > 0.80) { hit = a2; break; }
-        if (hit < 0) { hit = list.length; list.push({ c: c, n: gg.slice(), s: [0, 0, 0], i: u.pos.length / 3 }); u.pos.push(x, y, z); u.nor.push(0, 0, 0); u.col.push(c); for (a2 = 0; a2 < 4; a2++) { u.j.push(L.j[4 * v + a2]); u.w.push(L.w[4 * v + a2]); } }
+        if (hit < 0) { hit = list.length; list.push({ c: c, n: gg.slice(), s: [0, 0, 0], i: u.pos.length / 3 }); u.pos.push(x, y, z); u.nor.push(0, 0, 0); u.col.push(c); if (cut) u.uv.push(cut.u[3 * ck + e2] / o.map, cut.v[3 * ck + e2] / o.map); for (a2 = 0; a2 < 4; a2++) { u.j.push(L.j[4 * v + a2]); u.w.push(L.w[4 * v + a2]); } }
         var r = list[hit]; for (a2 = 0; a2 < 3; a2++) r.s[a2] += gg[a2]; u.idx.push(r.i);
       }
+      if (cut) u.face.push(c);
     }
-    out.forEach(function (u) { Object.keys(u.map).forEach(function (v) { u.map[v].forEach(function (r) { var l = len(r.s) || 1; for (var i = 0; i < 3; i++) u.nor[3 * r.i + i] = r.s[i] / l; }); }); u.color = u.g.colors; u.h = u.g.h; u.f = u.g.f; delete u.map; delete u.g; });
-    out.before = before; out.hidden = hidden; return out;
+    out.forEach(function (u) { Object.keys(u.map).forEach(function (v) { u.map[v].forEach(function (r) { var l = len(r.s) || 1; for (var i = 0; i < 3; i++) u.nor[3 * r.i + i] = r.s[i] / l; }); }); if (cut) {
+      /* which way the map's first number grows along the surface, from the faces round each corner */
+      var run = new Float64Array(u.pos.length), P = u.pos, U = u.uv; for (var f = 0; f < u.idx.length; f += 3) { var a = u.idx[f], b = u.idx[f + 1], c = u.idx[f + 2], v1 = U[2 * b + 1] - U[2 * a + 1], v2 = U[2 * c + 1] - U[2 * a + 1], D = (U[2 * b] - U[2 * a]) * v2 - (U[2 * c] - U[2 * a]) * v1 < 0 ? -1 : 1, g = [0, 1, 2].map(function (k) { return D * ((P[3 * b + k] - P[3 * a + k]) * v2 - (P[3 * c + k] - P[3 * a + k]) * v1); }); [a, b, c].forEach(function (i) { run[3 * i] += g[0]; run[3 * i + 1] += g[1]; run[3 * i + 2] += g[2]; }); }
+      u.tan = []; for (var v = 0; v < u.pos.length / 3; v++) { var T = cut.charts[u.col[v]], tg = [run[3 * v], run[3 * v + 1], run[3 * v + 2]], tn = len(tg); if (tn > 1e-12) T = { T: [tg[0] / tn, tg[1] / tn, tg[2] / tn], sign: T.sign };
+        var nx = u.nor[3 * v], ny = u.nor[3 * v + 1], nz = u.nor[3 * v + 2], d = T.T[0] * nx + T.T[1] * ny + T.T[2] * nz, tx = T.T[0] - d * nx, ty = T.T[1] - d * ny, tz = T.T[2] - d * nz, tl = Math.sqrt(tx * tx + ty * ty + tz * tz) || 1; u.tan.push(tx / tl, ty / tl, tz / tl, T.sign); } } u.color = u.g.colors; u.h = u.g.h; u.f = u.g.f; delete u.map; delete u.g; });
+    if (cut) { out.charts = cut.charts; out.w = o.map; out.filled = cut.filled; } out.before = before; out.hidden = hidden; return out;
   }
   return { shape: shape, build: build, field: field, nets: nets, lighten: lighten, smin: smin };
 });

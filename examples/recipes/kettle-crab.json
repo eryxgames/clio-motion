@@ -9,8 +9,10 @@
     "Jaw": { "from": "Body", "by": [0, 0.300, -0.02] }
   },
   "faces": 9000,
+  "texture": 1024,
   "parts": [
-    { "name": "kettle", "color": "#b8653a", "metal": 0.75, "rough": 0.35, "shapes": [
+    { "name": "kettle", "color": "#b8653a", "material": "metal",
+      "paint": [{ "letters": "TEA", "bone": "Body", "at": [0.2, 0.195, 0], "size": 0.066, "face": "left", "color": "#f3dfb8" }, { "dirt": "#4f7f70", "much": 0.8 }, { "wear": "#e0a878" }], "metal": 0.75, "rough": 0.35, "shapes": [
       { "egg": "Body", "at": [0, 0.115, 0], "r": [0.235, 0.190, 0.235] },
       { "egg": "Body", "at": [0, 0.045, 0], "r": [0.245, 0.110, 0.245] },
       { "ring": "Body", "at": [0, 0.045, 0], "r": [0.240, 0.012], "color": "#8a4526" },
@@ -19,14 +21,14 @@
       { "path": "Body", "through": [[-0.13, 0.27, 0], [-0.125, 0.42, 0], [0, 0.49, 0], [0.125, 0.42, 0], [0.13, 0.27, 0]], "r": 0.013, "color": "#3a2b22" },
       { "rod": "Body", "at": [-0.075, 0.468, 0], "to": [0.075, 0.468, 0], "r": 0.024, "color": "#3a2b22" }
     ] },
-    { "name": "lid", "color": "#b8653a", "metal": 0.75, "rough": 0.35, "shapes": [
+    { "name": "lid", "color": "#b8653a", "material": "metal", "paint": [{ "dirt": "#4f7f70", "much": 0.6 }, { "wear": "#e0a878" }], "metal": 0.75, "rough": 0.35, "shapes": [
       { "egg": "Jaw", "at": [0, 0.004, 0.02], "r": [0.104, 0.030, 0.104] },
       { "ball": "Jaw", "at": [0, 0.044, 0.02], "r": 0.020, "color": "#3a2b22" }
     ] },
     { "name": "eyes", "color": "#ffd98a", "glow": 0.8, "shapes": [
       { "ball": "Body", "at": [0.105, 0.175, 0.200], "r": 0.022, "mirror": true }
     ] },
-    { "name": "legs", "color": "#6d4a36", "metal": 0.6, "rough": 0.45, "shapes": [
+    { "name": "legs", "color": "#6d4a36", "material": "metal", "paint": [{ "dirt": "#3a3a30" }, { "wear": "#b98a64" }], "metal": 0.6, "rough": 0.45, "shapes": [
       { "ball": "LegL1_1", "r": 0.034 }, { "limb": "LegL1_1", "r": [0.026, 0.018] },
       { "ball": "LegL1_2", "r": 0.025 }, { "limb": "LegL1_2", "r": [0.019, 0.013] },
       { "ball": "LegL1_3", "r": 0.018 }, { "limb": "LegL1_3", "r": [0.014, 0.006] },

@@ -7,8 +7,10 @@
     "EarL": { "from": "Head_2", "near": true, "through": [[0.075, 0.075, -0.01], [0.125, 0.06, -0.03], [0.150, -0.05, -0.03]], "links": 2 }
   },
   "faces": 7000,
+  "texture": 1024,
   "parts": [
-    { "name": "body", "color": "#7d6a4f", "blend": 0.06, "shapes": [
+    { "name": "body", "color": "#7d6a4f", "material": "fur",
+      "paint": [{ "spots": "#5d4c37", "size": 0.11, "much": 0.35 }, { "fade": "#b9a684", "side": "down" }, { "dirt": "#4a4030", "up": 0.10 }], "blend": 0.06, "shapes": [
       { "egg": "Chest", "at": [0, -0.03, 0.02], "r": [0.150, 0.190, 0.210] },
       { "egg": "Spine1", "at": [0, 0.0, 0.10], "r": [0.135, 0.155, 0.220] },
       { "egg": "Hips", "at": [0, 0.0, 0.03], "r": [0.135, 0.150, 0.190] },
@@ -24,20 +26,21 @@
       { "rod": "LegL2_3", "along": 0.80, "at": [0, 0.0, -0.01], "to": [0, -0.012, 0.085], "r": [0.036, 0.036] },
       { "chain": "Tail", "r": [0.050, 0.062, 0.058, 0.040, 0.012] }
     ] },
-    { "name": "jaw", "color": "#6b5a43", "shapes": [
+    { "name": "jaw", "color": "#6b5a43", "material": "fur", "shapes": [
       { "rod": "Jaw", "at": [0, -0.012, 0.01], "to": [0, -0.022, 0.19], "r": [0.036, 0.026] }
     ] },
-    { "name": "nose", "color": "#26221d", "rough": 0.3, "shapes": [
+    { "name": "nose", "color": "#26221d", "material": { "of": "leather", "size": 0.008 }, "rough": 0.3, "shapes": [
       { "egg": "Head_2", "at": [0, 0.004, 0.325], "r": [0.026, 0.019, 0.018] }
     ] },
     { "name": "eyes", "color": "#d9a441", "rough": 0.15, "shapes": [
       { "ball": "Head_2", "at": [0.052, 0.050, 0.112], "r": 0.0155, "mirror": true },
       { "ball": "Head_2", "at": [0.058, 0.052, 0.122], "r": 0.0085, "mirror": true, "color": "#17130e", "blend": 0 }
     ] },
-    { "name": "ears", "color": "#5f4f3a", "shapes": [
+    { "name": "ears", "color": "#5f4f3a", "material": "fur", "shapes": [
       { "chain": "EarL", "r": [0.024, 0.036, 0.018], "wide": 0.55 }
     ] },
-    { "name": "moss", "over": "body", "bones": ["Hips", "Spine1", "Chest", "Head_1"], "grow": 0.004, "color": "#6f8a3c", "rough": 1, "shapes": [
+    { "name": "moss", "over": "body", "bones": ["Hips", "Spine1", "Chest", "Head_1"], "grow": 0.004, "color": "#6f8a3c", "material": { "of": "stone", "size": 0.03, "much": 1.6, "rough": 1 },
+      "paint": [{ "spots": "#8fa650", "size": 0.05, "much": 0.45 }, { "dots": "#d9d58a", "every": 0.055, "r": 0.006 }], "rough": 1, "shapes": [
       { "egg": "Chest", "at": [0, 0.120, 0.00], "r": [0.120, 0.085, 0.200] },
       { "egg": "Spine1", "at": [0, 0.110, 0.08], "r": [0.112, 0.068, 0.240] },
       { "egg": "Hips", "at": [0, 0.090, 0.02], "r": [0.112, 0.080, 0.190] },
