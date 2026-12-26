@@ -48,6 +48,9 @@ dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 3px 14px; m
 .field { display: block; margin: 8px 0; } .field span { display: block; color: var(--muted); font-size: 14px; margin-bottom: 3px; } .field input { width: 100%; min-height: 40px; padding: 8px 10px; border: 1px solid var(--line); background: var(--chip); border-radius: 2px; font-size: 16px; }
 .what { color: var(--muted); font-size: 14px; margin: 14px 0 -4px; } progress { width: 100%; height: 10px; accent-color: var(--accent); } #clip { display: block; width: 100%; max-height: 420px; background: var(--bg); margin: 8px 0; }
 a { color: inherit; text-decoration-color: var(--accent); }
+textarea { width: 100%; padding: 8px 10px; border: 1px solid var(--line); background: var(--chip); border-radius: 2px; font: 13px/1.45 ui-monospace, Menlo, Consolas, monospace; color: inherit; resize: vertical; }
+.found { list-style: none; margin: 8px 0; padding: 0; } .found li { padding: 8px 0; border-top: 1px solid var(--line); } .found b { display: block; font-weight: 600; } .found .error b { color: var(--accent); } .found span { display: block; color: var(--muted); font-size: 14px; }
+body.puppet #moveHead, body.puppet #moveHead ~ *:not(.always) { display: none !important; }
 @media (max-width: 760px) {
   html, body { height: auto; } body { display: block; } .stage { height: 62vh; min-height: 340px; position: sticky; top: 0; z-index: 1; } aside { height: auto; border-left: 0; border-top: 1px solid var(--line); padding: 16px 16px 40px; } h1 { font-size: 30px; } #mark { height: 28px; } .title { left: 16px; top: 10px; } .clock { top: auto; bottom: 12px; right: 12px; }
 }
@@ -62,12 +65,28 @@ a { color: inherit; text-decoration-color: var(--accent); }
 </section>
 <aside>
   <h2>The model</h2>
-  <div class="pair"><label class="btn main pick">Open a .glb<input type="file" id="file" accept=".glb,model/gltf-binary"></label><button class="btn" id="own">Our figure</button><button class="btn" id="bat">Our bat</button><button class="btn" id="save">Save with clips</button></div>
+  <div class="pair"><label class="btn main pick">Open a .glb<input type="file" id="file" accept=".glb,.json,.txt,model/gltf-binary,application/json"></label><button class="btn" id="own">Our figure</button><button class="btn" id="bat">Our bat</button><button class="btn" id="save">Save with clips</button></div>
   <p id="name"></p>
   <p id="note" class="soft" role="status"></p>
   <dl id="facts"></dl>
   <div class="seg" id="show" role="group" aria-label="What is shown"><button data-v="model">Model</button><button data-v="both">Both</button><button data-v="simple">Simple shapes</button></div>
   <button class="btn" id="bones" aria-pressed="false">Show the bones</button>
+  <div id="clipsPart" hidden>
+    <p class="what">Clips in the file</p>
+    <div class="seg" id="clips" role="group" aria-label="Clips in the file"></div>
+    <div class="pair"><button class="btn" id="lookOver">Look the clips over</button><span class="soft" id="clipSays"></span></div>
+    <ul class="found" id="clipFound" hidden></ul>
+  </div>
+  <h2 id="recipePart">From a recipe</h2>
+  <p class="soft">A short text, which a language model can write: it names bones, shapes and poses. The model, its skin and its clips are made of it here, and what is wrong with it is said in words.</p>
+  <div class="pair"><button class="btn" id="recipeHow">Copy the instructions</button><button class="btn" id="recipeOpen" aria-expanded="false" aria-controls="recipeMore">Paste or write one</button></div>
+  <div class="seg" id="recipes" role="group" aria-label="Examples"><button data-v="lamplighter">Lamplighter</button><button data-v="moss-hound">Moss hound</button><button data-v="kettle-crab">Kettle crab</button><button data-v="pot-cactus">Pot cactus</button></div>
+  <div id="recipeMore" hidden>
+    <label class="field"><span>The recipe</span><textarea id="recipe" rows="12" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder='{ "name": "...", "skeleton": { "like": "person" }, "parts": [ ... ] }'></textarea></label>
+    <div class="pair"><button class="btn main" id="recipeMake">Make it</button><button class="btn" id="recipeSave">Save the recipe</button><button class="btn" id="recipeTell" hidden>Copy the report</button></div>
+  </div>
+  <p class="soft" id="recipeSay" role="status"></p>
+  <ul class="found" id="recipeFound" hidden></ul>
   <h2 id="filmPart">Video</h2>
   <div class="pair"><button class="btn" id="film" aria-pressed="false">Make a video</button></div>
   <div class="seg" id="ideas" role="group" aria-label="Ready-made videos"><button data-v="life">Life off, life on</button><button data-v="skin">Under the skin</button><button data-v="five">Five of them</button><button class="people" data-v="hands">A hand</button><button data-v="run">Slow run</button><button class="people" data-v="fall">Knocked down</button><button class="people" data-v="up">Up again</button><button class="people" data-v="wings">On wings</button><button class="people" data-v="trip">Trips</button><button class="people" data-v="slip">Slips</button><button class="people" data-v="walks">Two walks</button><button class="people" data-v="weight">A weight</button><button class="people" data-v="arms">Aims and fires</button><button class="people" data-v="shot">A shot</button><button class="people" data-v="sights">Takes aim</button><button class="people" data-v="load">Round by round</button><button class="people" data-v="blade">Three cuts</button><button class="people" data-v="cut">A cut, slow</button><button class="people" data-v="post">At a post</button><button class="people" data-v="duel">A sword fight</button><button class="people" data-v="draw">Out of the scabbard</button><button class="people" data-v="both">Both hands</button><button class="people" data-v="cross">Longsword, katana</button><button class="people" data-v="step">The step in a cut</button><button class="people" data-v="log">Splits a log</button><button class="people" data-v="tree">Fells a tree</button><button class="people" data-v="nail">Drives a nail</button><button class="people" data-v="pick">With a pickaxe</button><button class="people" data-v="dig">Digs</button></div>
@@ -90,7 +109,7 @@ a { color: inherit; text-decoration-color: var(--accent); }
     <div id="done" hidden><video id="clip" loop muted playsinline controls></video><div class="pair"><button class="btn main" id="clipSave">Save the video</button><button class="btn" id="wavSave">Save the sound</button><button class="btn" id="logSave">Save the sound log</button></div><p class="soft" id="clipSay" role="status"></p></div>
     <p class="soft">Turn the view with a drag, come closer with a scroll or a pinch: the film is taken from there, at 1080 pixels and 30 pictures a second. A loop comes out a little longer or shorter than asked, so that its last step runs into its first.</p>
   </div>
-  <h2>Move</h2>
+  <h2 id="moveHead">Move</h2>
   <div class="seg" id="pace" role="group" aria-label="Pace"><button data-v="0">Stand</button><button data-v="1.4">Walk</button><button data-v="2.6">Jog</button><button data-v="3.8">Run</button></div>
   <div class="row"><label for="speed">Speed</label><input type="range" id="speed" min="0" max="6.5" step="0.05"><output id="speedOut" for="speed"></output></div>
   <div class="row"><label for="steer">Turn</label><input type="range" id="steer" min="-1" max="1" step="0.25"><output id="steerOut" for="steer"></output></div>
@@ -174,10 +193,10 @@ a { color: inherit; text-decoration-color: var(--accent); }
   <div class="pair"><button class="btn" id="fists" aria-pressed="false">Fists up</button><button class="btn" id="take">Take something</button><button class="btn" id="hands" aria-pressed="false">Look at the hand</button></div>
   <p class="soft">A hand with nothing in it is never quite still: it closes, rubs thumb and finger, drums, stretches. It opens before it takes a thing, and holds each its own way.</p>
   </div>
-  <h2>From Meshy</h2>
-  <p class="soft">Generate a person in a T or A pose, choose Rig, then download the .glb. A walking clip that comes with it is not needed. Models from Mixamo, Ready Player Me, VRoid and Unreal are read too. Nothing leaves this page: the file is read in your browser.</p>
-  <p class="soft" id="nature" hidden>Creatures and machines with any number of legs come from <a href="https://github.com/eryxgames/clio-rig">CLIo Rig</a>, which gives a shape without bones its skeleton.</p>
-  <p class="soft">CLIo Motion, &copy; 2026 Daniel Sandner, Apache License 2.0. <a href="https://github.com/eryxgames/clio-motion">Source</a></p>
+  <h2 class="always">From Meshy</h2>
+  <p class="soft always">Generate a person in a T or A pose, choose Rig, then download the .glb. A walking clip that comes with it is not needed. Models from Mixamo, Ready Player Me, VRoid and Unreal are read too. Nothing leaves this page: the file is read in your browser.</p>
+  <p class="soft always" id="nature" hidden>Creatures and machines with any number of legs come from <a href="https://github.com/eryxgames/clio-rig">CLIo Rig</a>, which gives a shape without bones its skeleton.</p>
+  <p class="soft always">CLIo Motion, &copy; 2026 Daniel Sandner, Apache License 2.0. <a href="https://github.com/eryxgames/clio-motion">Source</a></p>
 </aside>
 <script>
 /*__CORE__*/
@@ -215,6 +234,9 @@ a { color: inherit; text-decoration-color: var(--accent); }
 /*__CREATURE__*/
 </script>
 <script>
+/*__TRAIL__*/
+</script>
+<script>
 /*__MODEL__*/
 </script>
 <script>
@@ -247,6 +269,18 @@ a { color: inherit; text-decoration-color: var(--accent); }
 </script>
 <script>
 /*__SITE__*/
+</script>
+<script>
+/*__FORM__*/
+</script>
+<script>
+/*__RECIPE__*/
+</script>
+<script>
+/*__CLIPCHECK__*/
+</script>
+<script>
+/*__RECIPES__*/
 </script>
 <script>
 /*__STAGE__*/
