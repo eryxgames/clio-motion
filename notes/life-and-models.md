@@ -599,6 +599,33 @@ loop without running it through first.
 
 **Not there.** Colours are in the corners, not in pictures: no patterns, no letters. Hands are mittens unless fingers are given as bones. The writer's sense of form decides what it looks like; the report cannot see that a face is ugly, and says so. No language model but the one that helped to write the guide has been tried on it.
 
+## 23. What it is made of
+
+The pictures on a character were to need no word about how the surface is cut, since that is the part no text can say. Two ideas from the scripts of 22 are used: a painter with a few named materials, and light worked into the picture (a height turned into a normal map, edges lighter, hollows darker and
+towards a cool colour).
+
+**The place, not the map.** Every point of the picture is worked out from where it is on the body at rest. That is solid texturing (104, 105): the pattern fills space and the surface cuts through it, so the borders of the map cannot show. A pattern in plain space has a fault on a body, though: a
+stripe that is level on the trunk runs lengthwise on a leg. So the place is told as three numbers of the bone it belongs to: how far along, how far round, and how thick the limb is on the whole. Rings are rings on every limb, the number of stitches round it is a whole one, and fur, scales and feathers
+have a way to lie. What has no direction (stone, rust, spots, dirt) stays in plain space, in turned noise (104), since straight steps of the grid showed as straight edges on the first hound. Leather and bark are cells (106).
+
+**Seams, measured.** At corners where two pieces of the map meet, the colours of both were compared on the six examples with pictures of 512 points: on smooth skin they differ by 5.5 to 9.1 of 255 on average, where one point
+beside another inside a piece differs by 3.7 to 12.6. In creases, where one shape stands on another and the two sides are painted and shaded differently, it is 18 to 26; there a line belongs.
+
+**The map.** Pieces grow over faces that look nearly one way and are laid flat on their own plane; that stretches what looks away from it, by a factor of up to 1.7 (3.3 for small scraps), and costs nothing to work out. A map that keeps angles (107) would let pieces be larger. They are packed by their outlines and cover 59 to 67% of the
+square. One long piece (a lizard from its neck to the tip of its tail) had made all others small, 38%; a piece longer than about the side of a square that holds everything is cut across now.
+
+**Edges and rods.** Wear belongs on edges. How strongly the surface bends finds them, but a thin leg bends as strongly as the edge of a box. So it is also asked what lies behind: four radii in, a box is still solid, a rod and a ball have ended.
+
+**Shade that does not move.** Hollows are found by looking outwards from each place with the distances that the shapes give anyway. It is right for the rest pose only. On a robot the inside of each joint came out black and turned into view with the first step; stiff pieces are shaded by three tenths of what their
+neighbours take away.
+
+**Pressed on.** A mouth given as a line in space lies partly under the skin, and nobody who writes a text knows by how much. A painted shape can be pressed on from one side: what counts is how near it comes on the line through each place.
+
+**Time and size.** On two slow cores without a graphics card the six examples take 1 to 4 s with 512 points, 2.4 to 6.6 s with 1024 and 8 to 16 s with 2048; the files have 0.6 to 0.9, 1.2 to 2.1 and 2.6 to 5.3 MB. The recipes are 3 to 7 KB.
+
+**Written from the guide alone.** The lizard and the watchman were written with nothing but `docs/recipes.md` at hand. Four things went wrong, and each was a fault of the guide or of the program: how many bones `"spine": 3` gives; `"rest"` by itself; a ring across the eyes, which only the picture shows; stiff
+pieces that folded. No other language model has tried it yet.
+
 ## Sources
 
 1. Fukuchi RK, Fukuchi CA, Duarte M (2017). A public dataset of running biomechanics and the effects of running
@@ -816,3 +843,7 @@ Tools and models named: [Meshy's rigging page](https://docs.meshy.ai/), [UniRig]
 101. Garland M, Heckbert PS (1997). Surface simplification using quadric error metrics. SIGGRAPH '97. [10.1145/258734.258849](https://doi.org/10.1145/258734.258849) (not read in full)
 102. Fritsch FN, Carlson RE (1980). Monotone piecewise cubic interpolation. SIAM Journal on Numerical Analysis. [10.1137/0717021](https://doi.org/10.1137/0717021) (not read in full)
 103. Fritsch FN, Butland J (1984). A method for constructing local monotone piecewise cubic interpolants. SIAM Journal on Scientific and Statistical Computing. [10.1137/0905021](https://doi.org/10.1137/0905021) (not read in full)
+104. Perlin K (1985). An image synthesizer. SIGGRAPH Computer Graphics. [10.1145/325165.325247](https://doi.org/10.1145/325165.325247) (not read in full)
+105. Peachey DR (1985). Solid texturing of complex surfaces. SIGGRAPH '85. [10.1145/325334.325246](https://doi.org/10.1145/325334.325246) (not read in full)
+106. Worley S (1996). A cellular texture basis function. SIGGRAPH '96. [10.1145/237170.237267](https://doi.org/10.1145/237170.237267) (not read in full)
+107. Lévy B, Petitjean S, Ray N, Maillot J (2002). Least squares conformal maps for automatic texture atlas generation. ACM Transactions on Graphics. [10.1145/566654.566590](https://doi.org/10.1145/566654.566590) (not read in full)

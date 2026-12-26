@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.48.0
+
+What a character from a recipe is made of, and what is painted on it.
+
+- **Material**: a word on a part or on a single shape. Cloth, knitted wool, leather, fur, skin, wood, bark, metal, rust, stone, clay, scales, feathers: colour, grain, roughness and metal, along the bone and round it, so scales and fur lie towards the hand whichever way the arm is held.
+- **Paint**, layer over layer: stripes (round, along, level, wild), checks, dots, spots, fades, worn edges, dirt in the hollows and up from the ground; letters; and any shape painted on instead of built, for cheeks, mouths, visors and patches, pressed on from one side however deep the
+  surface lies. Each can be kept to some bones or to the inside of a shape. A shape with a colour of its own keeps clear of patterns.
+- **No seams, and nothing to say about the map**: the surface is cut and packed by itself (`js/unwrap.js`), and each point of the picture is worked out from its place on the body (`js/paint.js`), so patterns run on over the borders.
+- In the file: colour, normal, roughness with metal and shade, and glow as `.jpg` (`js/jpeg.js`, no library), tangents, one material for the whole character. 512, 1024 or 2048 points wide. A recipe with neither material nor paint gives the same kind of file as before.
+- **Painting over it**: `node tools/recipe.js my.json --maps` writes the pictures, `--skin my_base.png` takes yours. On the Model Stage: "Save its painting" and "Use mine instead".
+- **Model Stage**: shows roughness, metal, shade and glow from pictures, for every model that has them. Metal mirrors sky and floor.
+- **Stiff pieces are whole**: with `"skin": "hard"` the pieces on different bones each have a closed surface of their own. In one skin they folded at every joint. They are shaded by what moves along with them, so no black patch turns up when a joint turns.
+- Faces that the simplification had left inside out are mended: none on the lamplighter and the moss hound, at most 0.006% of the surface on the others, from up to 0.034%.
+- `"RightHand": "rest"` in a pose takes a hand, a foot or a bone back by itself. Words that nothing reads (`"colr"`, `"evry"`) are named, with the nearest one that is read.
+- Two more examples, both written from the guide alone: a reef lizard and a tin watchman. The four others are painted. The pot of the cactus has earth in it, which its own clay had covered.
+
 ## 0.47.0
 
 Characters from a recipe that a language model can write, and a look over anybody's clips.

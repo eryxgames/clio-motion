@@ -23,7 +23,10 @@ No dependencies beyond Node.js.
 | `js/winged.js` | Wings of skin or feathers for a body that has none: their corners in every step, take-off, flight and landing. |
 | `js/bat.js` | A bat as a .glb, made from formulas. |
 | `js/props.js` | The things people hold, as meshes to the core's measures. |
-| `js/recipe.js` | A character from a recipe: `ClioRecipe(ClioGlb, ClioForm).make(text)` gives a `.glb` and what was wrong. The format: [`docs/recipes.md`](../docs/recipes.md). |
+| `js/recipe.js` | A character from a recipe: `ClioRecipe(ClioGlb, ClioForm, { paint: ClioPaint, unwrap: ClioUnwrap, jpeg: ClioJpeg }).make(text)` gives a `.glb` and what was wrong. Without the last three, colours are in the corners and there are no pictures. The format: [`docs/recipes.md`](../docs/recipes.md). |
+| `js/unwrap.js` | The surface cut into pieces and laid out on a square: `ClioUnwrap(pos, idx, width, {gap, fine})`. Pieces are packed by their outlines; one that is too long for the square is cut across. |
+| `js/paint.js` | Material and paint, worked out for every point of that square from the place it has on the body: `ClioPaint(ClioForm)(bones, meshes, {shade, tint, tall})` gives colour, normal, shade with roughness and metal, and glow. `ClioPaint.MATERIALS`, `ClioPaint.LAYERS`: what there is. |
+| `js/jpeg.js` | A picture as the bytes of a `.jpg`, with no library: `ClioJpeg(bytes, width, height, quality, channels)`. |
 | `js/form.js` | Its skins: simple shapes on bones, joined into one surface, made light and shared out among the bones. |
 | `js/clipcheck.js` | Looks through the clips of any `.glb`: `ClioClipCheck(ClioGlb)(bytes)` gives numbers for each clip and `problems` in words. |
 | `js/trail.js` | Hair, scarves, sashes: chains of bones that hang from a model. `model.js` finds and moves them by itself; without this file they stay stiff. |
@@ -31,7 +34,7 @@ No dependencies beyond Node.js.
 | `js/soundsheet.js` | A film's cue sheet made into its sound, its log and its .wav. |
 | `js/test/` | Tests without a screen; `node js/test/run.js` runs them all. |
 | `tools/gaitbake.js` | Command-line baker. |
-| `tools/recipe.js` | Characters from recipes, with pictures and a report; `--check any.glb` for the clips of any model. |
+| `tools/recipe.js` | Characters from recipes, with pictures and a report; `--texture`, `--maps` and `--skin` for what is painted on them; `--check any.glb` for the clips of any model. |
 | `tools/look.js` | Pictures of a `.glb` and its clips on one sheet. |
 
 ## Use

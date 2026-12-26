@@ -72,6 +72,12 @@ Object.keys(texts).forEach((k) => {
   ok('its links keep their length', worst < 1e-6 && !nan, worst.toExponential(1)); ok('it stays out of his back', near > 0.08, near.toFixed(3) + ' m'); ok('it streams behind him as he runs', back / n > 0.12, (back / n).toFixed(2) + ' m'); ok('and never jumps', jump < 0.15, jump.toFixed(3) + ' m a picture');
 }
 
+// ---- "rest" by itself, for whatever the hand or the bone does in the clip
+{ const t = (last) => R.make({ skeleton: 'person', faces: 2000, parts: [{ name: 'body', like: 'skeleton' }], clips: { Nod: { seconds: 2, loop: false, poses: [{ at: 0.4, Head: { lean: 20, turn: 30 }, RightHand: { reach: [-0.1, 1.5, 0.3] } }, Object.assign({ at: 1 }, last)] } } }), a = t({ Head: 'rest', RightHand: 'rest' }), b = t({ Head: { lean: 0, turn: 0 }, RightHand: { reach: 'rest' } }); ok('"rest" by itself takes a bone or a hand back', a.bytes && !a.problems.length && Buffer.compare(Buffer.from(a.bytes), Buffer.from(b.bytes)) === 0, a.problems.map((p) => p.say).join(' ')); }
+
+// ---- hardly a face looks inwards
+Object.keys(made).filter((k) => /json/.test(k)).forEach((k) => { let n = 0, all = 0; skinOf(made[k].bytes).prims.forEach((p) => { for (let t = 0; t < p.I.length; t += 3) { const [a, b, c] = [p.I[t], p.I[t + 1], p.I[t + 2]].map((i) => p.P.slice(3 * i, 3 * i + 3)), e = sub(b, a), h = sub(c, a), x = [e[1] * h[2] - e[2] * h[1], e[2] * h[0] - e[0] * h[2], e[0] * h[1] - e[1] * h[0]], m = [0, 1, 2].map((q) => p.N[3 * p.I[t] + q] + p.N[3 * p.I[t + 1] + q] + p.N[3 * p.I[t + 2] + q]), ar = len(x); all += ar; if (x[0] * m[0] + x[1] * m[1] + x[2] * m[2] < 0) n += ar; } }); ok(k + ': no face looks inwards', n / all < 0.0002, (100 * n / all).toFixed(3) + '% of the surface'); });
+
 // ---- pictures
 { const s = Look.look(G, made['pot-cactus.json'].bytes, { size: 90, moments: 3 }), b = Look.png(s.rgba, s.w, s.h); let seen = 0; for (let i = 0; i < s.rgba.length; i += 4) if (s.rgba[i + 1] > s.rgba[i] + 25) seen++; ok('a picture of it', b[1] === 80 && s.w === 360 && s.h === 270 && seen > 500, s.w + ' by ' + s.h + ', ' + seen + ' green points'); }
 console.log(bad ? bad + ' failed' : 'all as it should be'); process.exit(bad ? 1 : 0);

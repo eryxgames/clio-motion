@@ -13,7 +13,7 @@ root = os.path.dirname(here)
 def recipes():
     # the guide for language models and the examples, for the stage's buttons
     read = lambda *p: open(os.path.join(root, *p), encoding='utf-8').read()
-    names = ('lamplighter', 'moss-hound', 'kettle-crab', 'pot-cactus')
+    names = ('lamplighter', 'moss-hound', 'kettle-crab', 'pot-cactus', 'reef-lizard', 'tin-watchman')
     return 'window.StageRecipes = ' + json.dumps({'guide': read('docs', 'recipes.md'), 'examples': {n: read('examples', 'recipes', n + '.json') for n in names}}, ensure_ascii=False).replace('</', '<\\/') + ';\n'
 
 

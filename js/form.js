@@ -192,6 +192,28 @@
     return { pos: pos, idx: new Uint32Array(idx), j: J, w: W, tone: tone, rim: rims, from: from, face: face };
   }
 
+  // what is still turned over lies mostly along a longer face: the edge between the two is laid the other way across them
+  function mend(L, pv, made) {
+    var P = L.pos, I = L.idx, nf = I.length / 3, g = [0, 0, 0], round, k; function up(a, b, c) {
+      var A = 3 * a, B = 3 * b, C = 3 * c, x = P[B] - P[A], y = P[B + 1] - P[A + 1], z = P[B + 2] - P[A + 2], u = P[C] - P[A], v = P[C + 1] - P[A + 1], w = P[C + 2] - P[A + 2], q = made[pv[a]], n = [y * w - z * v, z * u - x * w, x * v - y * u]; slope(q.f, (P[A] + P[B] + P[C]) / 3, (P[A + 1] + P[B + 1] + P[C + 1]) / 3, (P[A + 2] + P[B + 2] + P[C + 2]) / 3, 0.3 * q.h, g); return (n[0] * g[0] + n[1] * g[1] + n[2] * g[2]) / (len(n) || 1); }
+    for (round = 0; round < 4; round++) {
+      var bad = [], at = new Map(), done = 0; for (k = 0; k < nf; k++) if (up(I[3 * k], I[3 * k + 1], I[3 * k + 2]) < 0) bad.push(k); if (!bad.length) return; for (k = 0; k < 3 * nf; k++) { var a = I[k], b = I[k % 3 === 2 ? k - 2 : k + 1], key = a * 4294967 + b; at.set(key, at.has(key) ? -1 : k); }
+      var fresh = new Set(); bad.forEach(function (t) {
+        if (fresh.has(t)) return; var best = null, much = 0.05; for (var e = 0; e < 3; e++) { var a = I[3 * t + e], b = I[3 * t + (e + 1) % 3], c = I[3 * t + (e + 2) % 3], o = at.get(b * 4294967 + a); if (o == null || o < 0 || L.rim && L.rim[a] && L.rim[b]) continue; var to = Math.floor(o / 3), d = I[3 * to + (o % 3 + 2) % 3]; if (fresh.has(to) || d === c || at.has(c * 4294967 + d) || at.has(d * 4294967 + c)) continue; var w = Math.min(up(a, d, c), up(d, b, c)); if (w > much) { much = w; best = [to, a, b, c, d]; } }
+        if (!best) return; var q = best; I.set([q[1], q[4], q[3]], 3 * t); I.set([q[4], q[2], q[3]], 3 * q[0]); fresh.add(t); fresh.add(q[0]); done++; }); if (!done) break;
+    }
+    // and if that does not help either, a corner of it is drawn into one of its neighbours, where all faces round it then look outwards
+    var gone = new Set(), of = pv.map(function () { return []; }); for (k = 0; k < 3 * nf; k++) of[I[k]].push(Math.floor(k / 3)); function ring(v) { var s = new Set(); of[v].forEach(function (t) { if (!gone.has(t)) for (var e = 0; e < 3; e++) if (I[3 * t + e] !== v) s.add(I[3 * t + e]); }); return s; }
+    // (three faces that close round a corner are a fold standing on it: the one face under them takes their place)
+    function from(v, a, not) { var l = []; of[v].forEach(function (t) { if (gone.has(t) || t === not) return; for (var e = 0; e < 3; e++) if (I[3 * t + e] === v && I[3 * t + (e + 1) % 3] === a) l.push([t, I[3 * t + (e + 2) % 3]]); }); return l; }
+    for (k = 0; k < nf; k++) { if (gone.has(k) || up(I[3 * k], I[3 * k + 1], I[3 * k + 2]) >= 0) continue; for (var e0 = 0; e0 < 3; e0++) { var v0 = I[3 * k + e0], a0 = I[3 * k + (e0 + 1) % 3], b0 = I[3 * k + (e0 + 2) % 3], got = null; from(v0, b0, k).forEach(function (s) { from(v0, s[1], k).forEach(function (r) { if (!got && r[1] === a0 && r[0] !== s[0] && s[1] !== a0 && up(a0, b0, s[1]) > 0.15) got = [s[0], r[0], s[1]]; }); }); if (!got) continue; I.set([a0, b0, got[2]], 3 * k); of[got[2]].push(k); gone.add(got[0]); gone.add(got[1]); break; } }
+    for (k = 0; k < nf; k++) {
+      if (gone.has(k) || up(I[3 * k], I[3 * k + 1], I[3 * k + 2]) >= 0) continue; var pick = null, least = 0.15; for (var e = 0; e < 3; e++) { var v = I[3 * k + e], rv = ring(v); if (L.rim && L.rim[v]) continue; rv.forEach(function (u) { if (pv[u] !== pv[v] || L.tone && L.tone[u] !== L.tone[v]) return; var ru = ring(u), both = 0, w = 1; rv.forEach(function (x) { if (ru.has(x)) both++; }); if (both !== 2) return; of[v].forEach(function (t) { if (gone.has(t)) return; var z = [I[3 * t], I[3 * t + 1], I[3 * t + 2]]; if (z.indexOf(u) >= 0) return; w = Math.min(w, up(z[0] === v ? u : z[0], z[1] === v ? u : z[1], z[2] === v ? u : z[2])); }); if (w > least) { least = w; pick = [v, u]; } }); }
+      if (pick) of[pick[0]].forEach(function (t) { if (gone.has(t)) return; if (I[3 * t] === pick[1] || I[3 * t + 1] === pick[1] || I[3 * t + 2] === pick[1]) { gone.add(t); return; } for (var e = 0; e < 3; e++) if (I[3 * t + e] === pick[0]) I[3 * t + e] = pick[1]; of[pick[1]].push(t); });
+    }
+    if (gone.size) { var I2 = new Uint32Array(3 * (nf - gone.size)), F2 = [], j = 0; for (k = 0; k < nf; k++) if (!gone.has(k)) { I2[j++] = I[3 * k]; I2[j++] = I[3 * k + 1]; I2[j++] = I[3 * k + 2]; F2.push(L.face[k]); } L.idx = I2; L.face = F2; }
+  }
+
   // ------------------------------------------------------------------ all of it
   function build(bones, parts, o) {
     o = o || {}; var made = [], total = 0;
@@ -229,7 +251,7 @@
     // here and there a small face has been turned over by that: its corners are drawn towards their neighbours and laid down again
     var nb = null, tries, gn = [0, 0, 0]; for (tries = 0; tries < 10; tries++) { var odd = {}, any = 0; for (kk = 0; kk < L.face.length; kk++) { var A = 3 * L.idx[3 * kk], Bb = 3 * L.idx[3 * kk + 1], Cc = 3 * L.idx[3 * kk + 2], Q = L.pos, g3 = made[pv[L.idx[3 * kk]]], ux = Q[Bb] - Q[A], uy = Q[Bb + 1] - Q[A + 1], uz = Q[Bb + 2] - Q[A + 2], vx = Q[Cc] - Q[A], vy = Q[Cc + 1] - Q[A + 1], vz = Q[Cc + 2] - Q[A + 2]; slope(g3.f, (Q[A] + Q[Bb] + Q[Cc]) / 3, (Q[A + 1] + Q[Bb + 1] + Q[Cc + 1]) / 3, (Q[A + 2] + Q[Bb + 2] + Q[Cc + 2]) / 3, 0.12 * g3.h, gn); if ((uy * vz - uz * vy) * gn[0] + (uz * vx - ux * vz) * gn[1] + (ux * vy - uy * vx) * gn[2] < 0) { any++; odd[A / 3] = odd[Bb / 3] = odd[Cc / 3] = 1; } } if (!any) break;
       if (!nb) { nb = pv.map(function () { return []; }); for (kk = 0; kk < L.idx.length; kk += 3) for (var e3 = 0; e3 < 3; e3++) nb[L.idx[kk + e3]].push(L.idx[kk + (e3 + 1) % 3]); } Object.keys(odd).map(Number).forEach(function (v) { var s = [0, 0, 0], l = nb[v], g4 = made[pv[v]]; var edge = L.rim && L.rim[v] && g4.gapOf; if (edge) l = l.filter(function (q) { return L.rim[q]; }); if (!l.length) return; l.forEach(function (q) { for (var e = 0; e < 3; e++) s[e] += L.pos[3 * q + e] / l.length; }); for (var e = 0; e < 3; e++) one[e] = 0.5 * (s[e] + L.pos[3 * v + e]); if (edge) brim(one, 0, g4.f, g4.gapOf(L.tone[v]), g4.h); else settle(g4.f, one, 1.5 * g4.h, 1); for (e = 0; e < 3; e++) L.pos[3 * v + e] = one[e]; }); }
-    var gg = [0, 0, 0], hidden = 0, cut = null, seen2 = [];
+    mend(L, pv, made); var gg = [0, 0, 0], hidden = 0, cut = null, seen2 = [];
     if (o.map) {      // the pieces of the picture are cut before the corners are parted, from what is seen only
       for (kk = 0; kk < L.face.length; kk++) { var gm = made[whose(made, 'f0', L.face[kk])], t3 = [L.idx[3 * kk], L.idx[3 * kk + 1], L.idx[3 * kk + 2]]; if (gm.hid && t3.every(function (v) { return gm.hid(L.pos[3 * v], L.pos[3 * v + 1], L.pos[3 * v + 2], 0.002); })) continue; seen2.push(kk); }
       var ix2 = new Uint32Array(3 * seen2.length), big2 = made.reduce(function (s, g) { return Math.max(s, g.size); }, 0); seen2.forEach(function (k, e) { for (var i = 0; i < 3; i++) ix2[3 * e + i] = L.idx[3 * k + i]; }); cut = o.unwrap(L.pos, ix2, o.map, { gap: Math.max(3, Math.round(o.map / 250)), fine: function (t) { var g = made[whose(made, 'f0', L.face[seen2[t]])]; return clamp(Math.pow(big2 / g.size, 0.30), 1, 2.6) * (g.part.fine || 1); } }); cut.at = {}; seen2.forEach(function (k, e) { cut.at[k] = e; });

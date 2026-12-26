@@ -79,7 +79,8 @@ made elsewhere (Meshy, Mixamo ...) dropped on the page walks at once.
 - The sound of the movement: steps, breath, shell, hide, hydraulics, set off by what the body does and by what it treads on,
   live on Model Stage and in its videos. Made, not recorded.
 - Characters from a recipe: a short text that names bones, shapes and poses, which a language model can write, made into a skinned model
-  with clips, that walks at once; with a report of what is wrong in words. See [`docs/recipes.md`](docs/recipes.md).
+  with clips, that walks at once; made of cloth, fur, scales or worn metal, painted with stripes, letters and faces; with a report of
+  what is wrong in words. See [`docs/recipes.md`](docs/recipes.md).
 - A look over the clips of any `.glb`: loops that do not close, feet that slide, skin that folds, knees that bend the wrong way.
 - Creatures and machines with any number of legs, tails, tongues, jaws and pincers, and creatures that fly on wings with
   joints, on skeletons from
@@ -96,14 +97,14 @@ made elsewhere (Meshy, Mixamo ...) dropped on the page walks at once.
 
 | Folder | What it holds |
 |---|---|
-| `js/` | The reference implementation: `core.js` (motion), `rig.js` (looks), `bake.js` (clips and files), `drawing.js` (reads a drawn character), `cutout.js` (plays a 2D cutout), `fight.js` (example game code), `model.js` (moves a model made elsewhere; `fingers.js` gives its hands bones, `creature.js` is for bodies that are not people), `glb.js` (reads and writes `.glb`), `figure.js` (a detailed person), `recipe.js` and `form.js` (characters from a recipe), `clipcheck.js` (looks clips over), `trail.js` (what hangs), `foley.js` (what the movement sounds like; `soundsheet.js` does it for a film), tests. Guide: [`js/README.md`](js/README.md). |
+| `js/` | The reference implementation: `core.js` (motion), `rig.js` (looks), `bake.js` (clips and files), `drawing.js` (reads a drawn character), `cutout.js` (plays a 2D cutout), `fight.js` (example game code), `model.js` (moves a model made elsewhere; `fingers.js` gives its hands bones, `creature.js` is for bodies that are not people), `glb.js` (reads and writes `.glb`), `figure.js` (a detailed person), `recipe.js`, `form.js`, `unwrap.js`, `paint.js` and `jpeg.js` (characters from a recipe: text, shapes, the map of the surface, what is painted on it, the pictures in the file), `clipcheck.js` (looks clips over), `trail.js` (what hangs), `foley.js` (what the movement sounds like; `soundsheet.js` does it for a film), tests. Guide: [`js/README.md`](js/README.md). |
 | `tools/` | `gaitbake.js`, the command-line baker (also puts the clips on a model of your own); `recipe.js`, characters from recipes and the look over clips; `look.js`, pictures of a `.glb`; `templates.js`, which writes the templates; `blender/`, the Blender add-on; `godot/`, a cutout player for Godot 4; `clio/carry.py`, which puts the Python package into a checkout of CLIo; `spec.js` and `golden.js`, which write what the other versions are checked against; `foley.js`, the sound of a film from its cue sheet. |
 | `templates/` | For artists: a drawing template for Inkscape (`2d/`) and a skeleton with a stand-in model for Blender (`3d/`), per character. Guide: [`templates/README.md`](templates/README.md). |
 | `spec/` | The characters and their rigs as data, test vectors for the numeric kernel, and recorded runs of whole characters with their skeletons. |
 | `c/` | The C99 library. |
 | `python/` | The pure-Python version (standard library only), for CLIo. |
 | `bench/` | Gait Bench's and Model Stage's sources; `python bench/build.py` builds `docs/index.html` and `docs/stage.html`. |
-| `examples/` | Two pages to open in a browser: a drawn character run live in 2D, and a cutout played. `recipes/`: four characters as text. (`c/examples/` and `python/examples/`: a character drawn live from C and from Python.) |
+| `examples/` | Two pages to open in a browser: a drawn character run live in 2D, and a cutout played. `recipes/`: six characters as text. (`c/examples/` and `python/examples/`: a character drawn live from C and from Python.) |
 | `vendor/ballistic/` | The engine of [Ballistic Foley Lab](https://github.com/eigensoundlab/ballistic), unchanged: steps on floors. |
 | `docs/` | The two built pages, for GitHub Pages, and [`recipes.md`](docs/recipes.md), how to write a character as a recipe. |
 | `notes/` | Design notes, and what was read and measured. |
@@ -267,7 +268,7 @@ a pose; the Python recorder has to give the same.
 - The fall from a push, getting up again and jointed wings in C and Python.
 - A winged person saved as a .glb with the wings on the skeleton.
 - Models from elsewhere: four-legged ones, skirts that swing, and the same in C for Unity and Godot.
-- Recipes: pictures on the surface (so far colours are in the corners), fingers, and the same from Python.
+- Recipes: fingers, and the same from Python.
 - A release of the shared library for every machine (the workflow is written; it has not run
   yet), and `--get-motion` in CLIo to fetch it.
 - Groups: a steering layer for flocks, swarms, herds and squads that gives each member the inputs
