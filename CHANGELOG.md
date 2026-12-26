@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.47.0
+
+Characters from a recipe that a language model can write, and a look over anybody's clips.
+
+- **Recipes**: a character as one short JSON text. It names bones, shapes and poses; the code does all exact work and says in plain words what is wrong and what to change. Out comes a `.glb` with skeleton, skin and named clips, which also
+  stands, walks and runs, since its bones have the names the library knows. The whole format, made to be handed to a language model: [`docs/recipes.md`](docs/recipes.md). Four examples: `examples/recipes/`.
+- `node tools/recipe.js my.json`: the model, pictures of it and of its clips, and the report. `--check any.glb` looks over the clips of a model from anywhere; `--bones` prints where the bones are.
+- **Ready skeletons** for a person of any height and proportion and for creatures with two to ten legs, a tail, a neck and a jaw, with plain flesh on them if wanted (`"like": "skeleton"`); or bones all of one's own. The left side is written, the right one is made from it.
+- **Skins** (`js/form.js`): rounded cones, eggs, boxes, rings and paths that melt into one closed skin within a limb, and never from one limb to another. A corner is carried by the bones of the nearest shapes and their neighbours in the skeleton only. Clothing is the same
+  surface a little larger, so that nothing shows through when it bends. As many triangles as asked for, true edges where stiff pieces or colours meet, colours in the corners.
+- **Clips** out of poses, keys and waves: loops that close by themselves, curves that never go past what is written, arms that hang, feet that stay where they stand while the hips move, hands that reach for a place or for another bone, gaits that do not slide, and elbows and knees that
+  only close the right way.
+- **`js/clipcheck.js`**: does a loop close, in place and in speed; do feet slide or sink; does the skin fold, is it wrung or squeezed; does a knee bend forwards; does anything flip from one key to the next. For every `.glb` with a skin and clips.
+- **What hangs** (`js/trail.js`): chains of bones that no part of the body is (a scarf, hair, the ends of a sash) swing with every model that has them, live and in the clips that are written into it, and stay outside the body. Ears, hoods and the like come back to their shape; cloth falls.
+- Bones named `foreL` and `fistL` are known for forearms and hands.
+- **Model Stage**: "From a recipe" (paste one, drop one, or take an example; copy the instructions for a language model; copy the report back to it), "Clips in the file" for any model, "Look the clips over". A skeleton the library does not know is shown with its own clips now, where it was refused.
+- `tools/look.js`: pictures of a `.glb` and its clips on one sheet with no graphics card.
+- JavaScript only so far; the models it makes are plain glTF 2.0 (checked with the Khronos validator, opened in Blender) and go wherever such files go.
+
 ## 0.46.0
 
 Work with a hammer, an axe, a pickaxe and a shovel; and swords that begin in the feet.

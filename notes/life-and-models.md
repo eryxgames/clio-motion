@@ -571,6 +571,34 @@ the hand and the shovel, with a smooth line through them: in, loosened, up, roun
 
 **Not yet.** Kneeling; a foot on the shovel; a tool that sticks and is worked loose, more than hinted at; two people at one saw; a sledgehammer; a tool of your own model that says itself where it is held.
 
+## 22. A character as text
+
+The question was what a language model can write so that a correct, moving character comes of it. The findings it starts from were gathered with scripts in Python that such models had written: split the recipe from the geometry; bones as named
+segments; weights by one over the fourth power of the distance to the bones listed for a part; a clip as a function of a loop's time; feet to targets; what trails repeats the wave a little later; test every clip by code. All of these are in `js/recipe.js`,
+some of them taken one step further.
+
+**What is left to the writer, and what is not.** The writer says what things are and roughly where; whatever has one right answer is worked out. So a recipe has no weights, no angles of knees, no quaternions and no list of bones that a corner may follow. Three rules came out of
+trying it, each because the plain reading of a text went wrong without it: *arms hang* unless told otherwise (the rest pose of a skeleton, arms out, is nobody's way of standing); *feet stay* where they stand while the hips move, and the knees follow; *what the first
+pose does not name is at rest then* (a thing named in one pose only would otherwise be so all the time). Turns have names with one sense for both sides (forwards, outwards, closes) in place of three angles with signs.
+
+**Weights.** One over the fourth power of the distance to the bone, over all bones of a whole body, was set against `js/form.js` (the nearest shapes, by neighbours in the skeleton only, evened out along the skin) on the same person of 4,000 triangles, bent at nine places up to 135 degrees. In
+folded faces and in how thick the joints stay the two are the same: never more than 8 faces turned over, an elbow bent by 135 degrees keeps 67 to 69% of its thickness either way, a knee at 90 keeps 85%. The difference is in what bleeds: 122 corners of 1,995 were held by both legs with the
+plain rule over all bones, 21 with the other, and 70 against 28 at the chin by head and neck together. That is what listing the bones for each part prevents in the scripts; here the skeleton says it. A shape that several bones carry between them (a skirt) is shared out by the fourth power, as in the scripts.
+
+**Fewer triangles.** The surface is laid with squares (surface nets, 100), then edges are taken away by what that costs (101), with two costs added: corners carried by different bones, and corners on a border between colours or stiff pieces, are kept. The first of the two was meant to keep
+faces where it bends; measured, it hardly matters (3 folded faces against 6 to 8 without it, of 4,000). The second one does: without it a collar was a saw blade.
+
+**Curves.** Keys are joined by a monotone cubic (102, 103), closed for loops. A Catmull-Rom curve, which the scripts used, goes past its keys: a foot that is on the ground at two keys is under it between them.
+
+**What the look over finds.** On five characters made with the scripts all 11 clips close to the last digit, as they must by the way they are made. Other things came to light: in one run the thigh turns by 170 degrees from one key to the next, once for each leg, when the swinging foot passes close under the hip and the
+solver in the side plane changes its mind about the knee (its tunic hides it); feet slide 8 to 9 cm in that run and 12 to 15 cm in a stomp and a trot while they are down; fists and feet go 4 to 25 cm into the ground. With the same measure the library's own walk on four recipes slides 0.2 to 1.6 cm, its run 0.1 to 2.0 cm. Numbers like
+these depend on what counts as down: here, lower than half a percent of the body's height at both ends of a step of time, and not moving forwards faster than a foot on the ground could.
+
+**What hangs** is simulated live (weights on sticks, air, a wish to keep the shape it was made in, and the trunk and legs as things it may not enter). In a clip from a recipe it is worked out in one go instead: each link does what the bone it hangs from did a moment ago, and leans back from where that goes. That closes in a
+loop without running it through first.
+
+**Not there.** Colours are in the corners, not in pictures: no patterns, no letters. Hands are mittens unless fingers are given as bones. The writer's sense of form decides what it looks like; the report cannot see that a face is ugly, and says so. No language model but the one that helped to write the guide has been tried on it.
+
 ## Sources
 
 1. Fukuchi RK, Fukuchi CA, Duarte M (2017). A public dataset of running biomechanics and the effects of running
@@ -784,3 +812,7 @@ Tools and models named: [Meshy's rigging page](https://docs.meshy.ai/), [UniRig]
 98. Canadian Centre for Occupational Health and Safety. Shovelling. [page](https://www.ccohs.ca/oshanswers/ergonomics/shovel.html) (advice)
 99. McGorry RW, Dempsey PG, Leamon TB (2003). The effect of technique and shaft configuration in snow shoveling on physiologic, kinematic, kinetic and productivity variables. Applied Ergonomics.
     [10.1016/S0003-6870(03)00033-4](https://doi.org/10.1016/S0003-6870%2803%2900033-4) (not read in full)
+100. Gibson SFF (1998). Constrained elastic surface nets: generating smooth surfaces from binary segmented data. MICCAI '98. [10.1007/BFb0056277](https://doi.org/10.1007/BFb0056277) (not read in full)
+101. Garland M, Heckbert PS (1997). Surface simplification using quadric error metrics. SIGGRAPH '97. [10.1145/258734.258849](https://doi.org/10.1145/258734.258849) (not read in full)
+102. Fritsch FN, Carlson RE (1980). Monotone piecewise cubic interpolation. SIAM Journal on Numerical Analysis. [10.1137/0717021](https://doi.org/10.1137/0717021) (not read in full)
+103. Fritsch FN, Butland J (1984). A method for constructing local monotone piecewise cubic interpolants. SIAM Journal on Scientific and Statistical Computing. [10.1137/0905021](https://doi.org/10.1137/0905021) (not read in full)

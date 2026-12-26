@@ -23,10 +23,16 @@ No dependencies beyond Node.js.
 | `js/winged.js` | Wings of skin or feathers for a body that has none: their corners in every step, take-off, flight and landing. |
 | `js/bat.js` | A bat as a .glb, made from formulas. |
 | `js/props.js` | The things people hold, as meshes to the core's measures. |
+| `js/recipe.js` | A character from a recipe: `ClioRecipe(ClioGlb, ClioForm).make(text)` gives a `.glb` and what was wrong. The format: [`docs/recipes.md`](../docs/recipes.md). |
+| `js/form.js` | Its skins: simple shapes on bones, joined into one surface, made light and shared out among the bones. |
+| `js/clipcheck.js` | Looks through the clips of any `.glb`: `ClioClipCheck(ClioGlb)(bytes)` gives numbers for each clip and `problems` in words. |
+| `js/trail.js` | Hair, scarves, sashes: chains of bones that hang from a model. `model.js` finds and moves them by itself; without this file they stay stiff. |
 | `js/foley.js` | What a movement sounds like: marks in (a foot lands, lifts, a blow), sounds out, live or mixed into a loop. Needs `vendor/ballistic/engine.js`. |
 | `js/soundsheet.js` | A film's cue sheet made into its sound, its log and its .wav. |
 | `js/test/` | Tests without a screen; `node js/test/run.js` runs them all. |
 | `tools/gaitbake.js` | Command-line baker. |
+| `tools/recipe.js` | Characters from recipes, with pictures and a report; `--check any.glb` for the clips of any model. |
+| `tools/look.js` | Pictures of a `.glb` and its clips on one sheet. |
 
 ## Use
 
