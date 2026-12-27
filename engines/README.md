@@ -18,7 +18,7 @@ matrix a joint: `world = move * rest`, in glTF's axes.
 | Blender, the add-on (import a rig, bind, check, export; clips put on the export and played back) | `python tools/blender/test_addon.py` | Blender 5.3.1 as a Python module | 149 checks pass; bones within 1.8 mm of the rig's joints in every clip |
 | Blender, live: six test scenes | `python tools/blender/test_scenes.py --render` | the same | all pass (below) |
 | Blender, people on skeletons of their own | `python tools/blender/test_people.py out/figure.glb` | the same | five models over hills: ankles within 0.5 mm, planted feet within 2.4 mm a frame |
-| C#: every recorded run through the binding | `dotnet run --project engines/csharp/test -- spec` | .NET 8 on Linux | 176 runs and 19 falls and flights, 0 wrong (4.9e-9) |
+| C#: every recorded run through the binding | `dotnet run --project engines/csharp/test -- spec` | .NET 8 on Linux | 177 runs and 19 falls and flights, 0 wrong (4.9e-9) |
 | Unity, the package's own arithmetic: its six test scenes | `dotnet run --project engines/unity/Standin~` | .NET 8 on Linux, with a small stand-in for Unity's vectors, matrices and transforms | all pass |
 | Unity itself: the same six scenes | menu **CLIo Motion > Run the test scenes** | **not run: no Unity here** | |
 | Godot, the extension | `scons platform=windows use_mingw=yes` in `engines/godot` | built for Windows against Godot's 4.3 interface | compiles and links |

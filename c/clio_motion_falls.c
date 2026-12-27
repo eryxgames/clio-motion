@@ -1474,7 +1474,23 @@ static void stumble_after(cm_state *S, const cm_character *ch, double dt) {
 /* ------------------------------------------------------------------------------------------ the step everybody calls */
 static int step_it(cm_state *S, const cm_character *ch, const cm_input *inp, const cm_style *st, cm_terrain_fn terrain, void *user, double dt, cm_pose *pose);
 /* (S->last stays as the rules have it: what is eased is the pose that is handed out) */
+/* Longer than this and the springs run away, so a longer step is made in several: when a picture is late, and for whoever is small,
+   on whose clock a picture takes long. What is done once, as a jump or a push, goes with the first of them. */
+#define LONGEST (1.0 / 30)
+static int one(cm_state *S, const cm_character *ch, const cm_input *inp, const cm_style *st, cm_terrain_fn terrain, void *user, double dt, cm_pose *pose);
 int cm_step(cm_state *S, const cm_character *ch, const cm_input *inp, const cm_style *st, cm_terrain_fn terrain, void *user, double dt, cm_pose *pose) {
+  double parts = ceil(dt / LONGEST - 0.01);
+  int n = parts > 1 ? (int)(parts < 10000 ? parts : 10000) : 1, i, r;
+  cm_input rest;
+  if (n == 1) return one(S, ch, inp, st, terrain, user, dt, pose);
+  r = one(S, ch, inp, st, terrain, user, dt / n, pose);
+  rest = *inp;
+  rest.jump = 0; rest.has_hit = rest.has_pounce = rest.has_throw = rest.has_pickup = rest.putdown = rest.take = rest.place = rest.punch = rest.swing = rest.reload = 0;
+  rest.bite = rest.pinch = rest.sting = rest.grab = rest.ink = rest.dart = rest.climb = rest.drop = rest.die = 0;
+  for (i = 1; i < n && !r; i++) r = one(S, ch, &rest, st, terrain, user, dt / n, pose);
+  return r;
+}
+static int one(cm_state *S, const cm_character *ch, const cm_input *inp, const cm_style *st, cm_terrain_fn terrain, void *user, double dt, cm_pose *pose) {
   int ev0 = S->n_events, r = step_it(S, ch, inp, st, terrain, user, dt, pose);
   if (!r && st->ease > 0 && S->eased) cm_ease_pose(S, ch, dt, st->ease, ev0, pose);
   return r;

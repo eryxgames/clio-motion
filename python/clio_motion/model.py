@@ -640,13 +640,14 @@ def _measure(b, p0, parents, base, points):
         if g in ("foot0", "foot1"):
             x = p[0] - p0[legs[int(g[4])]["foot"]][0]
             tip = max(tip, x)
-            if p[1] < 0.05:
+            if p[1] < max(0.05, 0.5 * ank):
                 heel = min(heel, x)
     whole = to is None or tip > -1e8 and to < 0.42 * tip       # a foot in one piece turns over its tip
-    fb = clamp(to, 0.04, 0.26) if not whole else clamp(0.86 * tip, 0.04, 0.26) if tip > 0 else bf["fb"]
-    foot = {"ah": clamp(ank, 0.03, 0.2), "fb": fb, "toe": clamp(tip - fb, 0.02, 0.15) if tip > -1e8 else bf["toe"], "hb": clamp(-heel, 0.0, 0.12) if heel < 1e8 else bf["hb"],
+    fb = clamp(to, 0.04, 0.6) if not whole else clamp(0.86 * tip, 0.04, 0.6) if tip > 0 else bf["fb"]
+    # a robot's or a toy's feet can be half as long as its legs: the upper limits are only there for a bone out of place
+    foot = {"ah": clamp(ank, 0.03, 0.6), "fb": fb, "toe": clamp(tip - fb, 0.02, 0.3) if tip > -1e8 else bf["toe"], "hb": clamp(-heel, 0.0, 0.5) if heel < 1e8 else bf["hb"],
             "heelLift": bf["heelLift"], "strike": bf["strike"]}
-    hip_y, hip_w = two(lambda k: p0[legs[k]["upper"]][1]), clamp(two(lambda k: abs(p0[legs[k]["upper"]][2])), 0.05, 0.2)
+    hip_y, hip_w = two(lambda k: p0[legs[k]["upper"]][1]), clamp(two(lambda k: abs(p0[legs[k]["upper"]][2])), 0.05, 0.6)
     has = all(a.get(x) is not None for a in arms for x in ("upper", "lower", "hand"))
     sh_y = two(lambda k: p0[arms[k]["upper"]][1]) if has else p0[b["neck"][0]][1] - 0.05 if b["neck"] else hip_y + bt["len"] - 0.04
     torso = clamp(sh_y - hip_y + 0.04, 0.3, 0.85)
@@ -666,6 +667,8 @@ def _measure(b, p0, parents, base, points):
                 wide[k].append(abs(p[2]))
         elif g.startswith(("fore", "shank")):
             s = int(g[-1])
+            if g[0] == "f" and arms[s].get("hand") is None:       # an arm that ends in a gun has no hand
+                continue
             a, c = (p0[arms[s]["lower"]], p0[arms[s]["hand"]]) if g[0] == "f" else (p0[legs[s]["lower"]], p0[legs[s]["foot"]])
             ax, r = _unit(_sub(c, a)), _sub(p, a)
             if 0.3 < _dot(r, ax) / max(_len(_sub(c, a)), 1e-6) < 0.9:

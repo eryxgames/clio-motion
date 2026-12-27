@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased
+
+Robots with large feet, toys, and swarms of small bodies.
+
+- **Large feet and wide hips**: the lengths of a model's feet and the width of its hips were cut to a person's, so a mech walked with
+  its soles in the ground (up to 6 % of its height). They are taken as they are now, in Python too.
+- **Arms that end in guns**: a model with a forearm and no hand could not be opened.
+- **Small bodies**: a person of 30 cm at 30 pictures a second, one of 5 cm at 60, and creatures under some 10 cm came apart, because a
+  picture is a long step on their clock. `M.step` (`cm_step`, `step`) makes a step longer than 1/30 s in several; so does a picture that
+  is late, for a body of any size. People and the library's own animals at 30 pictures a second or more move as before, number for
+  number.
+- **Small creatures made about their middle** stand on the ground, not in it.
+- **Clips in a file** (`model.bake`) take as long as the body's size makes them: a walk of 1 s for a person is 2.3 s for one of 9 m and
+  0.2 s for one of 5 cm. They were as long as a person's, whatever the size.
+
 ## 0.40.0
 
 What is carried has a weight and a momentum. People walk like a man, a woman, a trained man or a trained woman. A gun of your own
