@@ -64,5 +64,22 @@ s = model.fit([("joint_%d" % i, p) for i, (_, p) in enumerate(nodes)], places, p
 ok(s.by_shape and s.bones["hips"] == m.bones["hips"] and all(s.bones["leg"][k][x] == m.bones["leg"][k][x] for k in (0, 1) for x in ("upper", "lower", "foot", "toe"))
    and all(s.bones["arm"][k][x] == m.bones["arm"][k][x] for k in (0, 1) for x in ("collar", "upper", "lower", "hand")), "bones with no names to go by: found by their places")
 ok(model.role_of("DEF-shin.L") == ("legLower", 1, None) and model.role_of("upperarm_twist_01_l") is None and model.role_of("mixamorig:LeftForeArm")[0] == "armLower", "names from other programs are read")
+# a robot nearly all feet, whose arms end in guns: what is below the ankles stays, the legs above are a third as long
+up = lambda p: [p[0], p[1] if p[1] < 0.12 else 0.12 + 0.3 * (p[1] - 0.12) if p[1] < 0.93 else p[1] - 0.7 * 0.81, p[2]]
+r = model.fit([("Barrel_%d" % i if "Hand" in n else n, p) for i, (n, p) in enumerate(nodes)], [up(p) for p in places], [up(p) + [p[3]] for p in points])
+f, g = r.measures["foot"], m.measures["foot"]
+ok(r.bones["arm"][0].get("hand") is None and all(abs(f[k] * r.scale - g[k] * m.scale) < 1e-6 for k in ("ah", "fb", "toe", "hb")), "a robot nearly all feet, with guns for hands: read, and its feet are as long as they are (%.2f of a leg)" % (f["fb"] + f["toe"]))
+# a picture that is late: the same as on time, and what is done once is done once
+flat0, person = (lambda x, z=0.0: 0.0), m.character
+def go(hz, k):
+    S, jumps = m.state(flat0, 3), 0
+    for i in range(4 * hz):
+        for j in range(k):
+            step(S, person, {"speed": 1.4, "steer": 0.3, "jump": i == 2 * hz and j == 0}, J["style"], flat0, 1 / hz / k)
+            jumps += sum(e["type"] == "jump" for e in S.events)
+            S.events.clear()
+    return S.px, S.pz, S.h, jumps
+a, b = go(10, 1), go(10, 3)
+ok(a[3] == b[3] == 1 and max(abs(x - y) for x, y in zip(a, b)) < 1e-9, "ten pictures a second: the same walk as with thirty steps, and one jump")
 print("%d FAILED" % bad if bad else "models: all passed")
 sys.exit(1 if bad else 0)

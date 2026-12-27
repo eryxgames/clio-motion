@@ -477,7 +477,9 @@ A person made and rigged in Meshy, Mixamo, Ready Player Me, VRoid, Unreal or Ble
 
 `model.character` is a character with the model's own lengths, so its feet land where that body puts them.
 `model.scale` is its size against ours: step it with `dt / Math.sqrt(model.scale)`, and its speeds and places are times
-`scale`. Bones are found by their names or, failing that, by where they are; `open(bytes, { map: { head: 'Skull' } })`
+`scale`. A small body lives fast, so a picture is a long step for it: `M.step` makes one longer than 1/30 s (for a creature, longer than
+its size allows) in several, and whatever is done once goes with the first. A game with a swarm of small ones pays for that:
+crawlers of 1 cm at 30 pictures a second take about twice the time of large ones. Bones are found by their names or, failing that, by where they are; `open(bytes, { map: { head: 'Skull' } })`
 names one by hand. `model.bake(clips)` writes clips into the file; from the command line:
 
     node tools/gaitbake.js person --fit my.glb --seed 7 --out out     # out/my_clio.glb

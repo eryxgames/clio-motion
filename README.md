@@ -123,7 +123,7 @@ the bottom, each stage checked against the reference before the next one starts.
 Stage 1 agrees with the reference to the last bit or two on 1,935 recorded cases, in both languages
 (some of them are stage 5a's rule for placing a part's picture).
 Stage 2 reproduces 40 recorded runs (1,446 sampled poses of every character) to the ten digits they are
-recorded with. Stages 3 and 4 reproduce 176 whole-body runs (8,604 poses of all
+recorded with. Stages 3 and 4 reproduce 177 whole-body runs (8,620 poses of all
 twenty-five characters: every number of the pose, the count of each event, what the events carry, and
 the mode the body is in); thirteen of them are in water or of the bodies with no legs. Stage 5a
 reproduces the skeleton of every third of those poses (2,868:

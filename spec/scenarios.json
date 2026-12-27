@@ -10427,6 +10427,24 @@
     ]
    ],
    "stage": 3
+  },
+  {
+   "id": "soldier_12hz_late_pictures",
+   "character": "soldier",
+   "seconds": 7,
+   "script": [
+    [0, {"speed": 1.4, "steer": 0.3}],
+    [2.0, {"jump": true}],
+    [2.09, {"jump": false}],
+    [3.5, {"speed": 0, "guard": true}],
+    [4.5, {"punch": {"kind": "cross"}}],
+    [4.59, {"punch": null}],
+    [5.5, {"hit": {"impulse": [-1.6, 0, 0.4]}}],
+    [5.59, {"hit": null}]
+   ],
+   "hz": 12,
+   "every": 5,
+   "stage": 3
   }
  ]
 }
