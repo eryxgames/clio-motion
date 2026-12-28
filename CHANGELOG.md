@@ -2,10 +2,15 @@
 
 ## 0.49.0
 
-LETTERS
+Letters and a logo of your choice in films; and robots with large feet, toys, and swarms of small bodies.
 
-Robots with large feet, toys, and swarms of small bodies.
-
+- **Model Stage, "Letters"** (under "Make a video"): the font, size, weight and capitals of the headline and of the small text, shown in the film's frame at once. The list shows your own words in each of 22 fonts (Big Shoulders Display and Gemunu Libre first), from Google Fonts. "Add a font
+  file" takes .ttf, .otf, .woff and .woff2 (they can be dropped on the page, too); any other font by its name, from the device or from Google Fonts. What is chosen stays in this browser for the next time; a font file never leaves it.
+- A size is the same height in every font: the capitals of a headline are as high in Fraunces as in Big Shoulders, so that a change of font shows the font. The number beside it is the font's own size in pixels of the film. A headline takes three lines if it is made larger than a fifth over the usual.
+- Small letters with tails, and capitals with hooks and rings (Ř, Ů), get the room they need between the lines. If a font lacks a letter of your words, its name and the letter are said.
+- **Another project's logo**: "Another project" under "Name and background" takes an .svg, .png, .jpg or .webp (or drop it on the page), with a size, a line under it and a source line of its own. Empty margins are cut off, so that it stands where the words begin. A logo that is a plain
+  shape takes the colour of the letters, so it is seen on the light and on the dark background.
+- Films in which nothing of this is changed look as before, point for point.
 - **Large feet and wide hips**: the lengths of a model's feet and the width of its hips were cut to a person's, so a mech walked with
   its soles in the ground (up to 6 % of its height). They are taken as they are now, in Python too.
 - **Arms that end in guns**: a model with a forearm and no hand could not be opened.

@@ -49,6 +49,7 @@ dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 3px 14px; m
 .what { color: var(--muted); font-size: 14px; margin: 14px 0 -4px; } progress { width: 100%; height: 10px; accent-color: var(--accent); } #clip { display: block; width: 100%; max-height: 420px; background: var(--bg); margin: 8px 0; }
 a { color: inherit; text-decoration-color: var(--accent); }
 textarea { width: 100%; padding: 8px 10px; border: 1px solid var(--line); background: var(--chip); border-radius: 2px; font: 13px/1.45 ui-monospace, Menlo, Consolas, monospace; color: inherit; resize: vertical; }
+.faces { max-height: 252px; overflow-y: auto; border: 1px solid var(--line); border-radius: 2px; margin: 8px 0; background: var(--chip); overscroll-behavior: contain; } .faces p { margin: 0; padding: 9px 10px 3px; font-size: 13px; } .faces button { display: block; width: 100%; min-height: 44px; padding: 5px 10px 7px; border: 0; background: none; text-align: left; cursor: pointer; } .faces button:hover { background: var(--bg); } .faces small { display: block; font-size: 13px; color: var(--muted); } .faces span { display: block; font-size: 23px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .faces [aria-pressed=true] { box-shadow: inset 0 0 0 2px var(--accent); } .faces .off { opacity: 0.45; } #typeSay:empty, #logoSay:empty { display: none; }
 .found { list-style: none; margin: 8px 0; padding: 0; } .found li { padding: 8px 0; border-top: 1px solid var(--line); } .found b { display: block; font-weight: 600; } .found .error b { color: var(--accent); } .found span { display: block; color: var(--muted); font-size: 14px; }
 body.puppet #moveHead, body.puppet #moveHead ~ *:not(.always) { display: none !important; }
 @media (max-width: 760px) {
@@ -95,13 +96,28 @@ body.puppet #moveHead, body.puppet #moveHead ~ *:not(.always) { display: none !i
     <div class="seg" id="shape" role="group" aria-label="Shape"><button data-v="4:5">Feed 4:5</button><button data-v="9:16">Story 9:16</button><button data-v="16:9">Wide 16:9</button></div>
     <label class="field"><span>Headline</span><input type="text" id="head" maxlength="60"></label>
     <label class="field"><span>Line under it</span><input type="text" id="sub" maxlength="110"></label>
+    <p class="what">Letters</p>
+    <div class="seg" id="letters" role="group" aria-label="Letters of"><button data-v="head">Headline</button><button data-v="sub">Small text</button></div>
+    <div class="faces" id="faces" role="group" aria-label="Font"></div>
+    <div class="row"><label for="typeSize">Size</label><input type="range" id="typeSize" min="50" max="200" step="5"><output id="typeSizeOut" for="typeSize"></output></div>
+    <div class="row"><label for="typeWeight">Weight</label><input type="range" id="typeWeight" min="100" max="900" step="100"><output id="typeWeightOut" for="typeWeight"></output></div>
+    <div class="pair"><button class="btn" id="typeCaps" aria-pressed="true">Capitals</button><button class="btn" id="typeFile">Add a font file</button><button class="btn" id="typeBack" hidden>As it was</button><button class="btn" id="typeForget" hidden>Forget my fonts</button><input type="file" id="typeFiles" accept=".ttf,.otf,.woff,.woff2,font/*" multiple hidden></div>
+    <label class="field"><span>Another font by its name, from this device or Google Fonts</span><input type="text" id="typeName" maxlength="60" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Bricolage Grotesque"></label>
+    <p class="soft" id="typeSay" role="status"></p>
     <p class="what">Picture</p>
     <div class="seg" id="shot" role="group" aria-label="Picture"><button data-v="stage">As on the stage</button><button data-v="life">Life off and on</button><button class="people" data-v="walks">Two walks</button><button class="people" data-v="weight">Weight off and on</button><button data-v="skin">Model over rules</button></div>
     <p class="what">Camera</p>
     <div class="seg" id="swing" role="group" aria-label="Camera"><button data-v="still">Still</button><button data-v="sway">Sways</button><button data-v="round">All round</button></div>
     <div class="seg" id="deed" role="group" aria-label="What happens"><button data-v="none">Just moves</button><button class="people" data-v="take">Takes an apple</button><button class="people" data-v="punch">Punches</button><button class="people" data-v="fire">Aims and fires</button><button class="people" data-v="shot">Fires</button><button class="people" data-v="load">Fires and loads</button><button class="people" data-v="blows">Three cuts and a thrust</button><button class="people" data-v="draw">Draws, cuts, puts away</button><button class="people" data-v="duel">A sword fight</button><button data-v="jump">Jumps</button><button data-v="hit">Is shoved</button><button class="people" data-v="knock">Is knocked down</button><button class="people" data-v="soar">Takes off</button></div>
     <p class="what">Name and background</p>
-    <div class="seg" id="title" role="group" aria-label="Name"><button data-v="lab">eigensound lab</button><button data-v="page">Model Stage</button><button data-v="none">None</button></div>
+    <div class="seg" id="title" role="group" aria-label="Name"><button data-v="lab">eigensound lab</button><button data-v="page">Model Stage</button><button data-v="own">Another project</button><button data-v="none">None</button></div>
+    <div id="ownLogo" hidden>
+      <div class="pair"><button class="btn" id="logoFile">Choose a logo</button><button class="btn" id="logoInk" hidden aria-pressed="false" title="For a logo that is a plain shape: dark on light, light on dark">In the letters' colour</button><button class="btn" id="logoGone" hidden>Take it away</button><input type="file" id="logoFiles" accept=".svg,.png,.jpg,.jpeg,.webp,image/*" hidden></div>
+      <div class="row" id="logoSizeRow" hidden><label for="logoSize">Logo size</label><input type="range" id="logoSize" min="40" max="400" step="5"><output id="logoSizeOut" for="logoSize"></output></div>
+      <label class="field"><span>Line under the logo</span><input type="text" id="logoLine" maxlength="60"></label>
+      <label class="field"><span>Source line</span><input type="text" id="logoSource" maxlength="120"></label>
+      <p class="soft" id="logoSay" role="status"></p>
+    </div>
     <div class="seg" id="back" role="group" aria-label="Background"><button data-v="light">Light</button><button data-v="dark">Dark</button></div>
     <div class="row"><label for="secs">Length</label><input type="range" id="secs" min="3" max="20" step="1"><output id="secsOut" for="secs"></output></div>
     <div class="pair"><button class="btn" id="loop" aria-pressed="true">Loop</button><button class="btn" id="slow2" aria-pressed="false">Quarter speed</button><button class="btn" id="source" aria-pressed="true">Source line</button><button class="btn" id="withSound" aria-pressed="true">With sound</button></div>
@@ -254,6 +270,8 @@ body.puppet #moveHead, body.puppet #moveHead ~ *:not(.always) { display: none !i
 /*__TAKE__*/
 </script>
 <script>
+/*__TYPE__*/
+/*__BRAND__*/
 /*__FILM__*/
 </script>
 <script>

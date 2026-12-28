@@ -49,6 +49,7 @@ dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 3px 14px; m
 .what { color: var(--muted); font-size: 14px; margin: 14px 0 -4px; } progress { width: 100%; height: 10px; accent-color: var(--accent); } #clip { display: block; width: 100%; max-height: 420px; background: var(--bg); margin: 8px 0; }
 a { color: inherit; text-decoration-color: var(--accent); }
 textarea { width: 100%; padding: 8px 10px; border: 1px solid var(--line); background: var(--chip); border-radius: 2px; font: 13px/1.45 ui-monospace, Menlo, Consolas, monospace; color: inherit; resize: vertical; }
+.faces { max-height: 252px; overflow-y: auto; border: 1px solid var(--line); border-radius: 2px; margin: 8px 0; background: var(--chip); overscroll-behavior: contain; } .faces p { margin: 0; padding: 9px 10px 3px; font-size: 13px; } .faces button { display: block; width: 100%; min-height: 44px; padding: 5px 10px 7px; border: 0; background: none; text-align: left; cursor: pointer; } .faces button:hover { background: var(--bg); } .faces small { display: block; font-size: 13px; color: var(--muted); } .faces span { display: block; font-size: 23px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .faces [aria-pressed=true] { box-shadow: inset 0 0 0 2px var(--accent); } .faces .off { opacity: 0.45; } #typeSay:empty, #logoSay:empty { display: none; }
 .found { list-style: none; margin: 8px 0; padding: 0; } .found li { padding: 8px 0; border-top: 1px solid var(--line); } .found b { display: block; font-weight: 600; } .found .error b { color: var(--accent); } .found span { display: block; color: var(--muted); font-size: 14px; }
 body.puppet #moveHead, body.puppet #moveHead ~ *:not(.always) { display: none !important; }
 @media (max-width: 760px) {
@@ -95,13 +96,28 @@ body.puppet #moveHead, body.puppet #moveHead ~ *:not(.always) { display: none !i
     <div class="seg" id="shape" role="group" aria-label="Shape"><button data-v="4:5">Feed 4:5</button><button data-v="9:16">Story 9:16</button><button data-v="16:9">Wide 16:9</button></div>
     <label class="field"><span>Headline</span><input type="text" id="head" maxlength="60"></label>
     <label class="field"><span>Line under it</span><input type="text" id="sub" maxlength="110"></label>
+    <p class="what">Letters</p>
+    <div class="seg" id="letters" role="group" aria-label="Letters of"><button data-v="head">Headline</button><button data-v="sub">Small text</button></div>
+    <div class="faces" id="faces" role="group" aria-label="Font"></div>
+    <div class="row"><label for="typeSize">Size</label><input type="range" id="typeSize" min="50" max="200" step="5"><output id="typeSizeOut" for="typeSize"></output></div>
+    <div class="row"><label for="typeWeight">Weight</label><input type="range" id="typeWeight" min="100" max="900" step="100"><output id="typeWeightOut" for="typeWeight"></output></div>
+    <div class="pair"><button class="btn" id="typeCaps" aria-pressed="true">Capitals</button><button class="btn" id="typeFile">Add a font file</button><button class="btn" id="typeBack" hidden>As it was</button><button class="btn" id="typeForget" hidden>Forget my fonts</button><input type="file" id="typeFiles" accept=".ttf,.otf,.woff,.woff2,font/*" multiple hidden></div>
+    <label class="field"><span>Another font by its name, from this device or Google Fonts</span><input type="text" id="typeName" maxlength="60" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Bricolage Grotesque"></label>
+    <p class="soft" id="typeSay" role="status"></p>
     <p class="what">Picture</p>
     <div class="seg" id="shot" role="group" aria-label="Picture"><button data-v="stage">As on the stage</button><button data-v="life">Life off and on</button><button class="people" data-v="walks">Two walks</button><button class="people" data-v="weight">Weight off and on</button><button data-v="skin">Model over rules</button></div>
     <p class="what">Camera</p>
     <div class="seg" id="swing" role="group" aria-label="Camera"><button data-v="still">Still</button><button data-v="sway">Sways</button><button data-v="round">All round</button></div>
     <div class="seg" id="deed" role="group" aria-label="What happens"><button data-v="none">Just moves</button><button class="people" data-v="take">Takes an apple</button><button class="people" data-v="punch">Punches</button><button class="people" data-v="fire">Aims and fires</button><button class="people" data-v="shot">Fires</button><button class="people" data-v="load">Fires and loads</button><button class="people" data-v="blows">Three cuts and a thrust</button><button class="people" data-v="draw">Draws, cuts, puts away</button><button class="people" data-v="duel">A sword fight</button><button data-v="jump">Jumps</button><button data-v="hit">Is shoved</button><button class="people" data-v="knock">Is knocked down</button><button class="people" data-v="soar">Takes off</button></div>
     <p class="what">Name and background</p>
-    <div class="seg" id="title" role="group" aria-label="Name"><button data-v="lab">eigensound lab</button><button data-v="page">Model Stage</button><button data-v="none">None</button></div>
+    <div class="seg" id="title" role="group" aria-label="Name"><button data-v="lab">eigensound lab</button><button data-v="page">Model Stage</button><button data-v="own">Another project</button><button data-v="none">None</button></div>
+    <div id="ownLogo" hidden>
+      <div class="pair"><button class="btn" id="logoFile">Choose a logo</button><button class="btn" id="logoInk" hidden aria-pressed="false" title="For a logo that is a plain shape: dark on light, light on dark">In the letters' colour</button><button class="btn" id="logoGone" hidden>Take it away</button><input type="file" id="logoFiles" accept=".svg,.png,.jpg,.jpeg,.webp,image/*" hidden></div>
+      <div class="row" id="logoSizeRow" hidden><label for="logoSize">Logo size</label><input type="range" id="logoSize" min="40" max="400" step="5"><output id="logoSizeOut" for="logoSize"></output></div>
+      <label class="field"><span>Line under the logo</span><input type="text" id="logoLine" maxlength="60"></label>
+      <label class="field"><span>Source line</span><input type="text" id="logoSource" maxlength="120"></label>
+      <p class="soft" id="logoSay" role="status"></p>
+    </div>
     <div class="seg" id="back" role="group" aria-label="Background"><button data-v="light">Light</button><button data-v="dark">Dark</button></div>
     <div class="row"><label for="secs">Length</label><input type="range" id="secs" min="3" max="20" step="1"><output id="secsOut" for="secs"></output></div>
     <div class="pair"><button class="btn" id="loop" aria-pressed="true">Loop</button><button class="btn" id="slow2" aria-pressed="false">Quarter speed</button><button class="btn" id="source" aria-pressed="true">Source line</button><button class="btn" id="withSound" aria-pressed="true">With sound</button></div>
@@ -10320,6 +10336,145 @@ var EigensoundLogo = { w: 213, h: 39, d: 'M170.20 37.80C169.88 37.48 169.88 1.52
 </script>
 <script>
 // Copyright 2026 Daniel Sandner. Licensed under the Apache License, Version 2.0 (see LICENSE). SPDX-License-Identifier: Apache-2.0
+/* The letters in films from the Model Stage: which font, how large, how heavy, for the headline and for the small text. Fonts come
+   from Google Fonts, from this device by their name, or from a file. A size means the same height on the screen in every font: the
+   capitals of a headline (and the small letters of the text) are made as high as those of the two fonts the stage began with, so
+   that a change of font shows another font and not another size.
+
+   `type.px(role, n)` is n of those pixels in the font's own; `type.font(role, n)` is what a canvas takes. Roles: head, name (what
+   goes with the headline: labels, the page's name), sub. */
+var StageType = function (a) {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); }, KEEP = 'clio-letters', REST = { head: '"Big Shoulders Display", "Arial Narrow", Impact, sans-serif', sub: '"Instrument Sans", "Segoe UI", system-ui, sans-serif' };
+  // [what they are like, [name, lightest, heaviest]]: every hundred between the two is there
+  var FACES = [
+    ['The stage\'s own', ['Big Shoulders Display', 100, 900], ['Gemunu Libre', 200, 800], ['Instrument Sans', 400, 700]],
+    ['Narrow', ['Barlow Condensed', 100, 900], ['Saira Condensed', 100, 900], ['Oswald', 200, 700], ['Archivo Narrow', 400, 700], ['Teko', 300, 700], ['Bebas Neue', 400, 400], ['League Gothic', 400, 400], ['Anton', 400, 400]],
+    ['Technical', ['Chakra Petch', 300, 700], ['Rajdhani', 300, 700], ['Exo 2', 100, 900], ['IBM Plex Mono', 100, 700]],
+    ['Wide', ['Space Grotesk', 300, 700], ['Sora', 100, 800], ['Syne', 400, 800], ['Unbounded', 200, 900]],
+    ['To read', ['Barlow', 100, 900], ['IBM Plex Sans', 100, 700], ['Source Serif 4', 200, 900], ['Fraunces', 100, 900]]
+  ];
+  var FIRST = { head: { face: 'Big Shoulders Display', size: 1, weight: 900, caps: true }, sub: { face: 'Instrument Sans', size: 1, weight: 500, caps: false } }, type = JSON.parse(JSON.stringify(FIRST)), which = 'head', mine = [], asked = {}, sizes = {}, g = document.createElement('canvas').getContext('2d');
+  function clamp(x, l, h) { return Math.max(l, Math.min(h, x)); }
+  function known(name) { var q = null; FACES.forEach(function (s) { s.slice(1).forEach(function (f) { if (f[0] === name) q = f; }); }); return q || mine.filter(function (f) { return f[0] === name; })[0] || null; }
+  function quoted(name) { return '"' + name.replace(/["\\]/g, '') + '"'; }
+  function heavy(role) { var t = type[role === 'sub' ? 'sub' : 'head'], q = known(t.face), w = role === 'name' ? Math.min(t.weight, 700) : t.weight; return q ? clamp(w, q[1], q[2]) : w; }
+  function css(role, px) { var r = role === 'sub' ? 'sub' : 'head'; return heavy(role) + ' ' + px + 'px ' + quoted(type[r].face) + ', ' + REST[r]; }
+  // how high its letters are, in parts of the font's size
+  function high(font, c) { g.font = font; return g.measureText(c).actualBoundingBoxAscent / 200; }
+  function fit(role) { var r = role === 'sub' ? 'sub' : 'head', k = role + css(role, 200), c = r === 'sub' ? 'x' : 'H'; if (sizes[k] == null) { var h = high(css(role, 200), c), h0 = r === 'sub' ? high('500 200px ' + REST.sub, 'x') : 0.8; sizes[k] = h > 0.05 && h0 > 0.05 && type[r].face !== FIRST[r].face ? clamp(h0 / h, 0.4, 2.5) : 1; } return sizes[k]; }
+  function px(role, n) { return n * fit(role); }
+  function font(role, n) { return css(role, Math.round(100 * px(role, n)) / 100); }
+  var note = ''; function said(t) { note = t || ''; $('typeSay').textContent = [note, lacks()].filter(Boolean).join(' '); }
+  // letters of the words that the font does not have (they come from the next one, and look like it)
+  function lacks() {
+    return ['head', 'sub'].map(function (r) { var t = type[r], w = a.words(r), l = []; if (t.caps) w = w.toUpperCase(); w.split('').forEach(function (c) { if (/\s/.test(c) || l.indexOf(c) >= 0) return; var q = ['monospace', 'serif'].map(function (b) { g.font = heavy(r) + ' 200px ' + quoted(t.face) + ', ' + b; return g.measureText(c).width; }); if (Math.abs(q[0] - q[1]) > 0.5) l.push(c); }); return l.length && l.length < 24 ? t.face + ' has no ' + l.join(' ') + '. ' : ''; }).filter(function (s, i, l) { return s && l.indexOf(s) === i; }).join('');
+  }
+
+  // ------------------------------------------------------------- getting them
+  function here(name) { return ['monospace', 'serif'].some(function (b) { g.font = '80px ' + b; var w = g.measureText('mmmwwillI1@Qq').width; g.font = '80px ' + quoted(name) + ', ' + b; return Math.abs(g.measureText('mmmwwillI1@Qq').width - w) > 0.5; }); }
+  function sheet(name, weights) { return new Promise(function (yes, no) { var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=' + encodeURIComponent(name).replace(/%20/g, '+') + (weights ? ':wght@' + weights : '') + '&display=swap'; l.onload = function () { yes(name); }; l.onerror = function () { l.remove(); no(new Error(name)); }; document.head.appendChild(l); }); }
+  function every(lo, hi) { var l = [], w; for (w = lo; w <= hi; w += 100) l.push(w); return l.join(';'); }
+  // the style sheet of a font, once; of one that is not in the list it has to be found out which weights there are
+  function ask(name) {
+    if (asked[name]) return asked[name]; var q = known(name); if (q && q[3]) return asked[name] = Promise.resolve(name); if (q && q[4]) return asked[name] = Promise.resolve(name);
+    if (q) return asked[name] = here(name) ? Promise.resolve(name) : sheet(name, q[1] === q[2] ? '' : every(q[1], q[2])).catch(function (e) { delete asked[name]; throw e; });
+    var tries = [[100, 900], [200, 900], [300, 900], [400, 900], [100, 800], [200, 800], [300, 800], [400, 800], [100, 700], [200, 700], [300, 700], [400, 700]], n = 0;
+    return asked[name] = (function next() { var t = tries[n++]; if (t) return sheet(name, every(t[0], t[1])).then(function () { return t; }, next); return sheet(name, '400;700').then(function () { return [400, 700]; }, function () { return sheet(name, '').then(function () { return [400, 400]; }); }); })().then(function (t) { mine.push([name, t[0], t[1], false, true]); return name; }).catch(function (e) { delete asked[name]; throw e; });
+  }
+  // ready to be drawn: with the letters that are in `text`, since a font comes in pieces (Latin, letters with hooks and rings ...)
+  function ready(text) {
+    if (!document.fonts) return Promise.resolve(); var t = (text || '') + 'HxModel Stage'; return Promise.all(['head', 'name', 'sub'].map(function (r) { return ask(type[r === 'sub' ? 'sub' : 'head'].face).catch(function () { }).then(function () { return document.fonts.load(css(r, 60), t); }).catch(function () { }); })).then(function () { sizes = {}; });
+  }
+  function choose(name) {
+    var t = type[which]; said('Getting ' + name + ' ...'); return ask(name).then(function () { t.face = name; var q = known(name); return ready(a.words()).then(function () { said(q && q[1] === q[2] && !q[3] ? name + ' has one weight.' : ''); keep(); draw(); toIt(); said(note); }); }, function () { said('There is no "' + name + '" on this device, and it did not come from Google Fonts.'); });
+  }
+  function byName(name) {
+    name = name.trim().replace(/\s+/g, ' '); if (!name) return; var q = null; FACES.concat([[''].concat(mine)]).forEach(function (s) { s.slice(1).forEach(function (f) { if (f[0].toLowerCase() === name.toLowerCase()) q = f; }); }); if (q) return choose(q[0]);
+    if (here(name)) { mine.push([name, 100, 900, false, true]); asked[name] = Promise.resolve(name); return choose(name); } return choose(name.replace(/(^|\s)[a-z]/g, function (c) { return c.toUpperCase(); }));
+  }
+
+  // ------------------------------------------------------------- files, and what is kept for the next time (in this browser only)
+  function store(mode, f) { return new Promise(function (yes, no) { try { var r = indexedDB.open(KEEP, 1); r.onupgradeneeded = function () { r.result.createObjectStore('files'); }; r.onerror = function () { no(r.error); }; r.onsuccess = function () { try { var t = r.result.transaction('files', mode), q = f(t.objectStore('files')); t.oncomplete = function () { r.result.close(); yes(q && q.result); }; t.onerror = function () { no(t.error); }; } catch (e) { no(e); } }; } catch (e) { no(e); } }); }
+  function add(name, bytes) { var f = new FontFace(name, bytes, { weight: '1 1000' }); return f.load().then(function () { mine = mine.filter(function (q) { return q[0] !== name; }); document.fonts.add(f); mine.unshift([name, 100, 900, f]); asked[name] = Promise.resolve(name); sizes = {}; return name; }); }
+  function files(list) {
+    var last = null, bad = []; return [].slice.call(list).reduce(function (p, f) { return p.then(function () { return f.arrayBuffer(); }).then(function (b) { var name = f.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').replace(/([a-z])([A-Z])/g, '$1 $2').replace(/\[.*\]/, '').trim() || 'My font'; return add(name, b.slice(0)).then(function () { last = name; return store('readwrite', function (s) { return s.put(b, name); }).catch(function () { }); }); }).catch(function () { bad.push(f.name); }); }, Promise.resolve())
+      .then(function () { return last ? choose(last) : draw(); }).then(function () { if (bad.length) said(bad.join(', ') + ': not a font this browser can read. It takes .ttf, .otf, .woff and .woff2.'); });
+  }
+  function keep() { try { localStorage.setItem(KEEP, JSON.stringify({ type: type, names: mine.filter(function (q) { return q[4]; }).map(function (q) { return q.slice(0, 3); }) })); } catch (e) { } }
+  function recall() {
+    var was = null; try { was = JSON.parse(localStorage.getItem(KEEP)); } catch (e) { } if (was && was.names) was.names.forEach(function (q) { if (typeof q[0] === 'string') mine.push([q[0], +q[1] || 100, +q[2] || 900, false, true]); });
+    var got = store('readonly', function (s) { return s.getAllKeys(); }).then(function (k) { return Promise.all((k || []).map(function (n) { return store('readonly', function (s) { return s.get(n); }).then(function (b) { return add(n, b); }).catch(function () { }); })); }).catch(function () { });
+    got.then(function () { if (!was || !was.type) return; ['head', 'sub'].forEach(function (r) { var t = was.type[r] || {}; if (typeof t.face === 'string' && known(t.face)) type[r].face = t.face; if (t.size > 0) type[r].size = clamp(+t.size, 0.5, 2); if (t.weight > 0) type[r].weight = clamp(+t.weight, 100, 900); type[r].caps = !!t.caps; }); mine.filter(function (q) { return q[4] && (q[0] === type.head.face || q[0] === type.sub.face) && !here(q[0]); }).forEach(function (q) { asked[q[0]] = sheet(q[0], q[1] === q[2] ? '' : every(q[1], q[2])).catch(function () { }); }); return ready(a.words()); }).then(draw);
+  }
+
+  // ------------------------------------------------------------- the controls
+  var built = false, seen = null;
+  function row(f) { var b = document.createElement('button'), n = document.createElement('small'), s = document.createElement('span'); b.dataset.v = f[0]; n.textContent = f[0]; b.appendChild(n); b.appendChild(s); return b; }
+  // (a font is fetched when its line comes into view)
+  function build() {
+    var box = $('faces'), y = box.scrollTop; box.textContent = ''; if (seen) seen.disconnect(); seen = typeof IntersectionObserver === 'function' ? new IntersectionObserver(function (l) { l.forEach(function (e) { if (!e.isIntersecting) return; seen.unobserve(e.target); var b = e.target; ask(b.dataset.v).then(function () { b.lastChild.style.fontFamily = quoted(b.dataset.v) + ', ' + REST.sub; }, function () { b.classList.add('off'); b.title = 'It did not come from Google Fonts'; }); }); }, { root: box, rootMargin: '120px' }) : null;
+    (mine.length ? [['Mine'].concat(mine)] : []).concat(FACES).forEach(function (s) { var h = document.createElement('p'); h.className = 'soft'; h.textContent = s[0]; box.appendChild(h); s.slice(1).forEach(function (f) { var b = row(f); box.appendChild(b); if (seen) seen.observe(b); }); }); box.scrollTop = y; built = mine.length + 1;
+  }
+  function draw() {
+    if (built !== mine.length + 1) build(); var t = type[which], q = known(t.face), w = a.words(which) || (which === 'head' ? 'Headline' : 'The line under it'); if (t.caps) w = w.toUpperCase(); if (w.length > 40) w = w.slice(0, 40);
+    [].forEach.call($('faces').querySelectorAll('button'), function (b) { var f = known(b.dataset.v), on = b.dataset.v === t.face; b.setAttribute('aria-pressed', on); b.lastChild.textContent = w; b.lastChild.style.fontWeight = f ? clamp(t.weight, f[1], f[2]) : t.weight; });
+    [].forEach.call($('letters').children, function (b) { b.setAttribute('aria-pressed', b.dataset.v === which); }); var s = $('typeSize'); s.value = Math.round(100 * t.size); var h = $('typeWeight'); h.min = q ? q[1] : 100; h.max = q ? q[2] : 900; h.disabled = h.min === h.max; h.value = q ? clamp(t.weight, q[1], q[2]) : t.weight; $('typeWeightOut').textContent = h.value; $('typeCaps').setAttribute('aria-pressed', t.caps); $('typeForget').hidden = !mine.length; $('typeBack').hidden = JSON.stringify(type) === JSON.stringify(FIRST); told = ''; a.changed();
+  }
+  // what came of it in the picture: the size of the letters, in pixels of the film
+  var told = ''; function tell(o) { var t = which === 'head' ? o.emHead : o.emSub, s = t ? Math.round(t) + ' px' + (which === 'head' && o.tight ? ' max' : '') : ''; if (s !== told) { told = s; $('typeSizeOut').textContent = s; } }
+  function toIt() { var on = $('faces').querySelector('[aria-pressed=true]'), box = $('faces'); if (!on) return; var y = on.getBoundingClientRect().top - box.getBoundingClientRect().top; if (y < 0 || y > box.clientHeight - 50) box.scrollTop += y - 60; }
+  $('letters').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { which = b.dataset.v; draw(); toIt(); } });
+  $('faces').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) choose(b.dataset.v); });
+  $('typeSize').addEventListener('input', function () { type[which].size = this.value / 100; told = ''; keep(); draw(); }); $('typeWeight').addEventListener('input', function () { type[which].weight = +this.value; sizes = {}; keep(); draw(); ready(a.words()); }); $('typeCaps').addEventListener('click', function () { type[which].caps = !type[which].caps; keep(); draw(); });
+  $('typeFile').addEventListener('click', function () { $('typeFiles').click(); }); $('typeFiles').addEventListener('change', function () { var l = [].slice.call(this.files); this.value = ''; if (l.length) files(l); });
+  $('typeName').addEventListener('change', function () { var v = this.value; this.value = ''; byName(v); }); $('typeName').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); this.blur(); } });
+  $('typeBack').addEventListener('click', function () { type.head = Object.assign({}, FIRST.head); type.sub = Object.assign({}, FIRST.sub); sizes = {}; said(''); keep(); draw(); });
+  $('typeForget').addEventListener('click', function () { mine.forEach(function (q) { if (q[3]) document.fonts.delete(q[3]); delete asked[q[0]]; }); var gone = mine.map(function (q) { return q[0]; }); mine = []; ['head', 'sub'].forEach(function (r) { if (gone.indexOf(type[r].face) >= 0) type[r].face = FIRST[r].face; }); sizes = {}; said(''); store('readwrite', function (s) { return s.clear(); }).catch(function () { }); keep(); draw(); });
+  recall();
+  return { type: type, font: font, px: px, ready: ready, tell: tell, draw: function () { if (!built) return; draw(); ready(a.words()).then(function () { said(note); }); }, open: function () { draw(); toIt(); }, files: files, choose: function (r, name) { which = r; return byName(name); }, put: function (r, o) { Object.assign(type[r], o); sizes = {}; keep(); draw(); }, FACES: FACES };
+};
+
+// Copyright 2026 Daniel Sandner. Licensed under the Apache License, Version 2.0 (see LICENSE). SPDX-License-Identifier: Apache-2.0
+/* The mark of another project in films from the Model Stage: a picture (.svg, .png, .jpg, .webp) in the place of the lab's logo, a
+   line under it, and the source line. Empty margins of the picture are cut off, so that the mark stands where the words begin.
+   A mark that is only a shape can take the colour of the letters, and is then seen on the light and on the dark background. */
+var StageBrand = function (a) {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); }, KEEP = 'clio-logo', HIGH = 640, own = { src: '', name: '', line: '', source: null, size: 1, ink: false }, art = null, inked = {};
+  function said(t) { $('logoSay').textContent = t || ''; }
+  function canvas(w, h) { var c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+  // the picture, drawn once as large as it will ever be needed, without its empty margins
+  function read(src) {
+    return new Promise(function (yes, no) { var im = new Image(); im.onload = function () { yes(im); }; im.onerror = function () { no(new Error('not a picture this browser can read')); }; im.src = src; }).then(function (im) {
+      var w = im.naturalWidth || 300, h = im.naturalHeight || 150, svg = /^data:image\/svg/.test(src), k = svg ? Math.min(HIGH / h, 2400 / w) : Math.min(1, HIGH / h, 2400 / w), c = canvas(Math.max(1, Math.round(w * k)), Math.max(1, Math.round(h * k))), g = c.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0, c.width, c.height);
+      var d = g.getImageData(0, 0, c.width, c.height).data, x0 = c.width, y0 = c.height, x1 = -1, y1 = -1, x, y, n = 0, clear = 0, lo = [255, 255, 255], hi = [0, 0, 0]; for (y = 0; y < c.height; y++) for (x = 0; x < c.width; x++) { var i = 4 * (y * c.width + x), al = d[i + 3]; if (al < 250) clear++; if (al < 12) continue; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); if (al > 200) { n++; for (var e = 0; e < 3; e++) { lo[e] = Math.min(lo[e], d[i + e]); hi[e] = Math.max(hi[e], d[i + e]); } } }
+      if (x1 < 0) throw new Error('there is nothing in it to see'); var t = canvas(x1 - x0 + 1, y1 - y0 + 1); t.getContext('2d').drawImage(c, -x0, -y0);
+      // one colour, black, grey or white, on nothing: a shape
+      var one = n > 0 && clear > 0.02 * c.width * c.height && hi.every(function (v, e) { return v - lo[e] < 24; }) && Math.max(hi[0], hi[1], hi[2]) - Math.min(lo[0], lo[1], lo[2]) < 40; return { c: t, w: t.width, h: t.height, shape: clear > 0.02 * c.width * c.height, one: one };
+    });
+  }
+  function tinted(ink) { if (!inked[ink]) { var c = canvas(art.w, art.h), g = c.getContext('2d'); g.drawImage(art.c, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = ink; g.fillRect(0, 0, c.width, c.height); inked[ink] = c; } return inked[ink]; }
+  // how high and wide it is in the film: 58 high like the lab's, but never wider than there is room
+  function box(room) { if (!art) return null; var h = 58 * own.size, w = h * art.w / art.h, k = Math.min(1, room / w); return { w: w * k, h: h * k }; }
+  function draw(g, x, y, room, ink) { var b = box(room); if (!b) return 0; g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(own.ink && art.shape ? tinted(ink) : art.c, x, y, b.w, b.h); return b.h; }
+  function keep() { try { localStorage.setItem(KEEP, JSON.stringify(own)); } catch (e) { return false; } return true; }
+  function show() { $('logoSize').value = Math.round(100 * own.size); $('logoSizeOut').textContent = Math.round(58 * own.size) + ' px'; $('logoInk').setAttribute('aria-pressed', !!(own.ink && art && art.shape)); $('logoInk').hidden = !(art && art.shape); $('logoFile').textContent = art ? 'Another picture' : 'Choose a logo'; $('logoGone').hidden = !art; $('logoSizeRow').hidden = !art; if ($('logoLine').value !== own.line) $('logoLine').value = own.line; var s = own.source == null ? a.source : own.source; if ($('logoSource').value !== s) $('logoSource').value = s; a.changed(); }
+  function set(src, name, fresh) { return read(src).then(function (p) { art = p; inked = {}; own.src = src; own.name = name; if (fresh) own.ink = p.one; if (fresh) said(keep() ? '' : 'It is too large to be kept for the next time.'); show(); return true; }); }
+  function file(f) {
+    return new Promise(function (yes, no) { var r = new FileReader(); r.onload = function () { yes(r.result); }; r.onerror = function () { no(new Error('it could not be read')); }; r.readAsDataURL(f); }).then(function (src) {
+      if (/\.svg$/i.test(f.name) || f.type === 'image/svg+xml') { var t = decodeURIComponent(escape(atob(src.split(',')[1]))), d = new DOMParser().parseFromString(t, 'image/svg+xml'), e = d.documentElement; if (e.nodeName !== 'svg') throw new Error('not an .svg'); var v = (e.getAttribute('viewBox') || '').trim().split(/[\s,]+/).map(Number); if (v.length === 4 && v[2] > 0 && v[3] > 0) { e.setAttribute('width', v[2]); e.setAttribute('height', v[3]); } src = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(new XMLSerializer().serializeToString(d)))); }
+      return set(src, f.name, true); }).catch(function (e) { said(f.name + ': ' + (e && e.message || 'not a picture this browser can read') + '. It takes .svg, .png, .jpg and .webp.'); return false; });
+  }
+  $('logoFile').addEventListener('click', function () { $('logoFiles').click(); }); $('logoFiles').addEventListener('change', function () { var f = this.files[0]; this.value = ''; if (f) file(f); });
+  $('logoSize').addEventListener('input', function () { own.size = this.value / 100; keep(); show(); }); $('logoInk').addEventListener('click', function () { own.ink = !own.ink; keep(); show(); });
+  $('logoLine').addEventListener('input', function () { own.line = this.value; keep(); a.changed(); }); $('logoSource').addEventListener('input', function () { own.source = this.value === a.source ? null : this.value; keep(); a.changed(); });
+  $('logoGone').addEventListener('click', function () { art = null; inked = {}; own = { src: '', name: '', line: '', source: null, size: 1, ink: false }; try { localStorage.removeItem(KEEP); } catch (e) { } said(''); show(); });
+  (function () { var was = null; try { was = JSON.parse(localStorage.getItem(KEEP)); } catch (e) { } if (was) { if (typeof was.line === 'string') own.line = was.line; if (typeof was.source === 'string') own.source = was.source; if (was.size > 0) own.size = Math.max(0.4, Math.min(4, +was.size)); own.ink = !!was.ink; if (/^data:image\//.test(was.src || '')) set(was.src, String(was.name || ''), false).catch(function () { }); } show(); })();
+  return { box: box, draw: draw, file: file, get line() { return own.line.trim(); }, get source() { return (own.source == null ? a.source : own.source).trim(); }, get ready() { return !!art; }, put: function (o) { Object.assign(own, o); keep(); show(); } };
+};
+
+// Copyright 2026 Daniel Sandner. Licensed under the Apache License, Version 2.0 (see LICENSE). SPDX-License-Identifier: Apache-2.0
 /* Films from the Model Stage: a framed picture in the shape a feed or a story wants, with a title, that repeats without a
    jump. The stage's own parts come in as `a` (see the call in stage.js). A film is simulated first, frame by frame, then
    drawn at full size and handed to the browser's H.264 encoder, so a slow machine makes the same film, only later.
@@ -10331,7 +10486,7 @@ var StageFilm = function (a) {
   var FPS = 30, RUN = 10, T = Math.tan(0.31), $ = function (id) { return document.getElementById(id); };
   var SHAPES = { '4:5': { w: 1080, h: 1350, box: [60, 58, 1020, 1292] }, '9:16': { w: 1080, h: 1920, box: [60, 300, 1020, 1580] }, '16:9': { w: 1920, h: 1080, box: [84, 66, 1836, 1014] } };
   var PALS = { light: { air: 'd5dcd7', floor: 'a9b3ab', lines: '7f8b83', accent: 'cf4f08', ink: '18201e' }, dark: { air: '131a19', floor: '3a4542', lines: '5d6b66', accent: 'ff7b2e', ink: 'e9eeea' } };
-  var DISPLAY = '"Big Shoulders Display", "Arial Narrow", Impact, sans-serif', BODY = '"Instrument Sans", "Segoe UI", system-ui, sans-serif', SOURCE = 'CLIo Motion, Daniel Sandner. doi.org/10.5281/zenodo.25193046';
+  var SOURCE = 'CLIo Motion, Daniel Sandner. doi.org/10.5281/zenodo.25193046';
   // films worth making: one thing shown in each, and said in one line (seed: a person who happens to look about within the few seconds)
   var IDEAS = {
     life: { set: { seed: 114, speed: 1.35, n: 1, kit: 'hands', slow: false, close: false }, cam: [0.62, 0.05], f: { shot: 'life', turn: 'still', secs: 8, act: 'none', head: 'Same walk, with and without life', sub: 'Every step, glance and sway comes out a little different.' } },
@@ -10369,15 +10524,23 @@ var StageFilm = function (a) {
   function linear(c) { return c.map(function (x) { return Math.pow(x, 2.2); }); }
   function pal() { return PALS[f.ground]; }
 
-  // ------------------------------------------------------------- the lettering
+  // ------------------------------------------------------------- the lettering (which font and how large: js of its own, type.js)
+  var Brand = StageBrand({ source: SOURCE, changed: function () { at = null; } });      // the mark of another project (brand.js)
+  function source() { return f.title === 'own' ? Brand.source : SOURCE; }
+  var Type = StageType({ words: function (r) { return r ? f[r].trim() : f.head + f.sub + f.head.toUpperCase() + f.sub.toUpperCase() + source() + Brand.line; }, changed: function () { at = null; } });
   function wrap(g, t, w) { var out = [], l = ''; t.split(/\s+/).forEach(function (x) { if (l && g.measureText(l + ' ' + x).width > w) { out.push(l); l = x; } else l = l ? l + ' ' + x : x; }); if (l) out.push(l); return out; }
   // where the words go and what is left for the figure, in the shape's own pixels
   function layout(g) {
-    var s = SHAPES[f.shape], b = s.box, wide = s.w > s.h, W = wide ? 0.46 * s.w : b[2] - b[0], o = { b: b, lines: [], top: b[3] }, y = b[3], size = 104, h;
-    if (f.source) { o.source = y - 4; y -= 46; }
-    if (f.sub.trim()) { g.font = '500 35px ' + BODY; o.sub = wrap(g, f.sub.trim(), W); y -= 46 * o.sub.length; o.subY = y + 34; y -= 14; }
-    if (f.head.trim()) { do { size -= 4; g.font = '900 ' + size + 'px ' + DISPLAY; h = wrap(g, f.head.trim().toUpperCase(), W); } while (h.length > 2 && size > 60 || h.length === 2 && size > 76 && g.measureText(h[1]).width < 0.3 * W); o.head = h; o.size = size; y -= size * h.length; o.headY = y + 0.80 * size; y -= 8; }
-    o.top = y; var name = a.set.close && !wide ? 0.12 * s.w : 0; o.fig = wide ? [f.head.trim() || f.sub.trim() ? 0.40 * s.w : 0, b[1] - 10, s.w, b[3] - 6] : [name, b[1] + (f.title === 'none' ? 0 : 62), s.w, o.top - (f.shot === 'stage' ? 22 : 84)];
+    var s = SHAPES[f.shape], b = s.box, wide = s.w > s.h, W = wide ? 0.46 * s.w : b[2] - b[0], o = { b: b, lines: [], top: b[3] }, y = b[3], T1 = Type.type.head, T2 = Type.type.sub, big = T1.size, small = T2.size, size = 100 * big + 4, h, t;
+    // (everything is counted in the heights of the first two fonts; a larger headline may take three lines)
+    if (f.source && source()) { var z = 25 * small; g.font = Type.font('sub', z); z *= Math.min(1, W / g.measureText(source()).width); o.src = z; o.source = y - 4 * small; y -= Math.max(46 * z / 25, 30); }
+    if (f.sub.trim()) { t = f.sub.trim(); if (T2.caps) t = t.toUpperCase(); g.font = Type.font('sub', 35 * small); o.sub = wrap(g, t, W); o.gap = 46 * small; o.emSub = Type.px('sub', 35 * small); y -= o.gap * o.sub.length; o.subY = y + 34 * small; y -= 14; }
+    if (f.head.trim()) {
+      t = f.head.trim(); if (T1.caps) t = t.toUpperCase(); var least = 60 * Math.min(1, big), lines = big > 1.2 ? 3 : 2; do { size -= 4; g.font = Type.font('head', size); h = wrap(g, t, W); var over1 = h.some(function (l) { return g.measureText(l).width > W; }); } while ((h.length > lines || over1) && size > (over1 ? 24 : least) || h.length === lines && size > 76 * big && g.measureText(h[lines - 1]).width < 0.3 * W);
+      // letters with a mark above or a tail below need more room between the lines than bare capitals
+      var up = 0, down = 0; h.forEach(function (l) { var m = g.measureText(l); up = Math.max(up, m.actualBoundingBoxAscent / size); down = Math.max(down, m.actualBoundingBoxDescent / size); }); o.pitch = size * Math.max(1, up + (down > 0.17 ? down + 0.06 : 0.1)); o.head = h; o.size = size; o.emHead = Type.px('head', size); o.tight = size < 100 * big - 0.5; y -= o.pitch * h.length; o.headY = y + 0.80 * size; y -= 8 + (up > 0.84 ? (up - 0.8) * size : 0);
+    }
+    o.top = y; var name = a.set.close && !wide ? 0.12 * s.w : 0, mark = f.title === 'own' ? Brand.box(wide ? W : b[2] - b[0]) : null, room = f.title === 'none' ? 0 : f.title === 'own' ? (mark ? mark.h + 4 : 0) + (mark && mark.h > 80 && Brand.line ? 40 : 0) : 62; o.mark = wide ? W : b[2] - b[0]; o.fig = wide ? [f.head.trim() || f.sub.trim() ? 0.40 * s.w : 0, b[1] - 10, s.w, b[3] - 6] : [name, b[1] + room, s.w, o.top - (f.shot === 'stage' ? 22 : 84)];
     return o;
   }
   function write(g, W, H, u) {
@@ -10387,18 +10550,19 @@ var StageFilm = function (a) {
     if (a.set.close && f.title !== 'none') { var c1 = rgb(p.air).map(function (x) { return Math.round(255 * x); }).join(','), q1 = g.createLinearGradient(0, 0, 0, b[1] + 230); [[0, 0.98], [0.55, 0.88], [1, 0]].forEach(function (e) { q1.addColorStop(e[0], 'rgba(' + c1 + ',' + e[1] + ')'); }); g.fillStyle = q1; g.fillRect(0, 0, s.w, b[1] + 230); }
     var cols = panels();
     if (pair()) {
-      var mid = (cols[0].x + cols[0].w) * s.w; g.fillStyle = ink; g.globalAlpha = 0.28; g.fillRect(mid - 1.5, wide ? 0 : o.fig[1] - 10, 3, wide ? s.h : o.fig[3] - o.fig[1] + 74); g.globalAlpha = 1; g.textAlign = 'center'; g.font = '700 46px ' + DISPLAY;
+      var mid = (cols[0].x + cols[0].w) * s.w; g.fillStyle = ink; g.globalAlpha = 0.28; g.fillRect(mid - 1.5, wide ? 0 : o.fig[1] - 10, 3, wide ? s.h : o.fig[3] - o.fig[1] + 74); g.globalAlpha = 1; g.textAlign = 'center'; g.font = Type.font('name', 46);
       cols.forEach(function (q, n) { g.fillStyle = n ? '#' + p.accent : ink; g.fillText(q.label, (q.x + q.w / 2) * s.w, wide ? b[3] : o.fig[3] + 48); });
     }
     if (f.shot === 'skin') {
-      var x = sweep(u) * s.w, ly = wide ? b[3] : o.fig[3] + 48; g.fillStyle = '#' + p.accent; if (x > 1 && x < s.w - 1) { g.fillRect(x - 3, 0, 6, wide ? s.h : ly + 16); g.font = '700 46px ' + DISPLAY; g.textAlign = 'right'; g.fillText('The rules', x - 24, ly); g.fillStyle = ink; g.textAlign = 'left'; g.fillText('The model', x + 24, ly); }
+      var x = sweep(u) * s.w, ly = wide ? b[3] : o.fig[3] + 48; g.fillStyle = '#' + p.accent; if (x > 1 && x < s.w - 1) { g.fillRect(x - 3, 0, 6, wide ? s.h : ly + 16); g.font = Type.font('name', 46); g.textAlign = 'right'; g.fillText('The rules', x - 24, ly); g.fillStyle = ink; g.textAlign = 'left'; g.fillText('The model', x + 24, ly); }
     }
     g.textAlign = 'left'; g.fillStyle = ink;
-    if (f.title === 'lab') { var L = EigensoundLogo, z = 58 / L.h; g.save(); g.translate(b[0], b[1]); g.scale(z, z); g.fill(new Path2D(L.d), 'evenodd'); g.restore(); g.font = '700 33px ' + DISPLAY; g.fillText('Model Stage', b[0] + 2, b[1] + 98); }
-    if (f.title === 'page') { g.font = '900 66px ' + DISPLAY; g.fillText('MODEL STAGE', b[0], b[1] + 52); }
-    if (o.head) { g.font = '900 ' + o.size + 'px ' + DISPLAY; for (i = 0; i < o.head.length; i++) g.fillText(o.head[i], b[0], o.headY + o.size * i); }
-    if (o.sub) { g.font = '500 35px ' + BODY; for (i = 0; i < o.sub.length; i++) g.fillText(o.sub[i], b[0], o.subY + 46 * i); }
-    if (o.source) { g.globalAlpha = 0.72; g.font = '500 25px ' + BODY; g.fillText(SOURCE, b[0], o.source); g.globalAlpha = 1; }
+    if (f.title === 'lab') { var L = EigensoundLogo, z = 58 / L.h; g.save(); g.translate(b[0], b[1]); g.scale(z, z); g.fill(new Path2D(L.d), 'evenodd'); g.restore(); g.font = Type.font('name', 33); g.fillText('Model Stage', b[0] + 2, b[1] + 98); }
+    if (f.title === 'own') { var mh = Brand.draw(g, b[0], b[1], o.mark, ink); if (Brand.line) { g.fillStyle = ink; g.font = Type.font('name', 33); g.fillText(Brand.line, b[0] + (mh ? 2 : 0), b[1] + (mh ? mh + 40 : 30)); } }
+    if (f.title === 'page') { g.font = Type.font('head', 66); g.fillText('MODEL STAGE', b[0], b[1] + 52); }
+    if (o.head) { g.font = Type.font('head', o.size); for (i = 0; i < o.head.length; i++) g.fillText(o.head[i], b[0], o.headY + o.pitch * i); }
+    if (o.sub) { g.font = Type.font('sub', 35 * Type.type.sub.size); for (i = 0; i < o.sub.length; i++) g.fillText(o.sub[i], b[0], o.subY + o.gap * i); }
+    if (o.source) { g.globalAlpha = 0.72; g.font = Type.font('sub', o.src); g.fillText(source(), b[0], o.source); g.globalAlpha = 1; }
     return o;
   }
 
@@ -10453,7 +10617,7 @@ var StageFilm = function (a) {
     var tr = a.second(), ws = two ? [a.grab(tr), a.grab(a.first())] : [a.grab(a.first())];
     if (!at || at.length !== ws.length) at = ws.map(middle); ws.forEach(function (w, i) { var m = middle(w); at[i] = at[i].map(function (x, e) { return Math.abs(m[e] - x) > 3 ? m[e] : e === 0 && !a.set.close ? m[e] : x + (m[e] - x) * 0.12; }); });
     var lay = layout(spare), want = 0; if (duels()) { lay.room = true; want = view(lay, panels()[0], at[0], u, ws[0]); space = space ? space + (want - space) * (want > space ? 0.2 : 0.02) : want; } else space = 0;
-    picture(ws, at, ws.map(function () { return 1; }), u, W, H, null, [space]); if (over.width !== W || over.height !== H) { over.width = W; over.height = H; } og.setTransform(1, 0, 0, 1, 0, 0); og.clearRect(0, 0, W, H); write(og, W, H, u);
+    picture(ws, at, ws.map(function () { return 1; }), u, W, H, null, [space]); if (over.width !== W || over.height !== H) { over.width = W; over.height = H; } og.setTransform(1, 0, 0, 1, 0, 0); og.clearRect(0, 0, W, H); Type.tell(write(og, W, H, u));
   }
 
   // ------------------------------------------------------------- making it
@@ -10521,7 +10685,7 @@ var StageFilm = function (a) {
     o = o || {}; var s = SHAPES[f.shape], quit = false, tell = function (what, k) { if (o.tell) o.tell(what, k); }, stop = function () { return quit; }, cfg, enc, frames = [], info = null, err = null, i;
     busy = { stop: function () { quit = true; } };
     try {
-      if (document.fonts) await Promise.all(['900 90px ' + DISPLAY, '700 46px ' + DISPLAY, '500 35px ' + BODY].map(function (q) { return document.fonts.load(q).catch(function () { }); }));
+      await Type.ready(f.head + f.sub + f.head.toUpperCase() + f.sub.toUpperCase() + source() + Brand.line);
       cfg = await config(s.w, s.h); if (!cfg) throw new Error('this browser has no H.264 encoder. Chrome, Edge and Safari have one');
       a.hold(true); var S = await simulate(tell, stop); if (!S) return null;
       var c = document.createElement('canvas'), g; c.width = s.w; c.height = s.h; g = c.getContext('2d', { alpha: false, willReadFrequently: true }); var yuv = new Uint8Array(s.w * s.h * 1.5), HD = { primaries: 'bt709', transfer: 'bt709', matrix: 'bt709', fullRange: false };
@@ -10544,7 +10708,7 @@ var StageFilm = function (a) {
 
   // ------------------------------------------------------------- the controls
   function put(k, v) { f[k] = v; at = null; if (k === 'ground') a.colours(); a.sync(); }
-  function open(on) { f.on = on; at = null; document.body.classList.toggle('film', on); if (!on) { a.second(null); [a.cv, over].forEach(function (c) { c.removeAttribute('style'); }); } a.colours(); a.sync(); }
+  function open(on) { f.on = on; if (on) Type.open(); at = null; document.body.classList.toggle('film', on); if (!on) { a.second(null); [a.cv, over].forEach(function (c) { c.removeAttribute('style'); }); } a.colours(); a.sync(); }
   // the same films with a creature or a machine in them: its own pace, and words that fit it
   var BEASTS = {
     life: { pace: 0.35, head: 'Same walk, with and without life', sub: 'Tail, jaw and head go their own way.', cam: [0.85, 0.10] },
@@ -10562,7 +10726,7 @@ var StageFilm = function (a) {
   function pick(id) { var q = idea4(id), k; idea = id; for (k in q.set) if (k !== 'kit') a.set[k] = k === 'blow' ? Object.assign({}, q.set.blow) : q.set[k]; if (q.set.kit != null) a.take(q.set.kit); if (id === 'weight' || id === 'arms' || id === 'shot' || id === 'load' || id === 'sights' || id === 'blade' || id === 'cut') a.set.wear = ''; if (/^(post|duel|draw|both|cross)$/.test(id)) a.set.wear = ''; a.set.foe = q.set.foe || ''; a.set.foeKit = q.set.foeKit || ''; a.set.home = !!q.set.home; a.set.stance = ''; for (k in q.f) f[k] = q.f[k]; a.cam.yaw = q.cam[0]; a.cam.pit = q.cam[1]; a.cam.dist = q.cam[2] || (q.set.n > 1 ? 5.6 : 3.6); a.set.steer = 0; a.set.crouch = 0; a.set.guard = false; a.level(); a.recast(); at = null; if (f.on) a.colours(); else open(true); }
   function colours() { var p = pal(); return { fog: rgb(p.air), floor: linear(rgb(p.floor)), line: linear(rgb(p.lines)), accent: rgb(p.accent) }; }
   function own() { idea = 'stage'; }
-  return { f: f, get on() { return f.on; }, live: live, colours: colours, make: make, stop: function () { if (busy) busy.stop(); }, get busy() { return !!busy; }, pick: pick, open: open, put: put, own: own, get idea() { return idea; }, IDEAS: IDEAS, SHAPES: SHAPES };
+  return { f: f, get on() { return f.on; }, live: live, colours: colours, make: make, stop: function () { if (busy) busy.stop(); }, get busy() { return !!busy; }, pick: pick, open: open, put: put, own: own, get idea() { return idea; }, type: Type, brand: Brand, IDEAS: IDEAS, SHAPES: SHAPES };
 };
 
 </script>
@@ -15402,7 +15566,7 @@ root.BFX = { qrCode: qrCode, qrSvg: qrSvg, packPlan: packPlan, unpackPlan: unpac
      o { nature, floor, space, mass, body, breath, room, seed, lufs, focus: 'all' or 'lead', file, date, author }              */
 (function (root, factory) { if (typeof module === 'object' && module.exports) module.exports = factory(); else root.ClioSoundSheet = factory(); })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
-  var FLOOR = { flat: 'concrete', rough: 'dirt', stairs: 'wood', hills: 'grass' }, VERSION = '0.48.0';
+  var FLOOR = { flat: 'concrete', rough: 'dirt', stairs: 'wood', hills: 'grass' }, VERSION = '0.49.0';
   return function (Foley) {
     // what a model is likely to be made of, by its name and kind
     function guess(m) { if (!m || m.kind === 'person') return 'person'; if (m.kind === 'machine') return (m.legs || []).length > 4 || m.height > 1.4 ? 'hydraulic' : 'servo'; return (m.legs || []).length > 4 ? 'insect' : 'beast'; }
@@ -17352,7 +17516,7 @@ window.StageRecipes = {"guide": "# Characters from a recipe\n\nA recipe is one J
   function take(file) { if (!file) return; if (/\.(json|txt)$/i.test(file.name)) { file.text().then(function (t) { $('recipe').value = t; openRecipe(true); makeRecipe(t); }); return; } if (!/\.glb$/i.test(file.name)) { note(/\.gltf$/i.test(file.name) ? 'A .gltf comes in several files. Export it as one .glb.' : 'This reads .glb files. In Meshy, choose GLB when you download.', true); return; } note('Reading ' + file.name + ' ...'); file.arrayBuffer().then(function (b) { return show(b, file.name); }).catch(function (e) { note(e.message, true); }); }
   $('file').addEventListener('change', function () { take(this.files[0]); this.value = ''; });
   ['dragenter', 'dragover'].forEach(function (n) { document.addEventListener(n, function (e) { e.preventDefault(); document.body.classList.add('drag'); }); }); ['dragleave', 'drop'].forEach(function (n) { document.addEventListener(n, function (e) { e.preventDefault(); if (n === 'drop' || !e.relatedTarget) document.body.classList.remove('drag'); }); });
-  document.addEventListener('drop', function (e) { take(e.dataTransfer && e.dataTransfer.files[0]); });
+  document.addEventListener('drop', function (e) { var l = e.dataTransfer && [].slice.call(e.dataTransfer.files), t = l && l.filter(function (q) { return /\.(ttf|otf|woff2?)$/i.test(q.name); }), pic = l && l.filter(function (q) { return /\.(svg|png|jpe?g|webp)$/i.test(q.name); })[0]; if (t && t.length) { if (!Film.on) Film.open(true); Film.type.files(t); $('letters').scrollIntoView({ block: 'nearest' }); return; } if (pic) { if (!Film.on) Film.open(true); Film.put('title', 'own'); Film.brand.file(pic); $('ownLogo').scrollIntoView({ block: 'nearest' }); return; } take(l && l[0]); });
   $('save').addEventListener('click', function () {
     var bt = this; bt.disabled = true; note('Recording the clips ...'); setTimeout(function () {
       try {
@@ -17407,12 +17571,12 @@ window.StageRecipes = {"guide": "# Characters from a recipe\n\nA recipe is one J
   Film = StageFilm({ plays: plays, set: set, cam: cam, cv: cv, fit: fit, bladed: bladed, tooled: tooled, two: twoHands, grab: grab, paint: paint, viewFrom: viewFrom, midst: midst, room: room, troupe: troupe, as: manners, armed: function () { return !beast() && /rifle|shotgun|rpg|chaingun|flamer|pistol/.test(set.kit); }, spin: function () { return M.KITS[set.kit].spin || 0; }, take: function (k) { var own = gun && set.gun && !beast(); if (k === 'arms' || k === 'heavy') k = own ? KITOF[gun.t.like] : k === 'heavy' ? 'chaingun' : M.KITS[set.kit].civil || set.kit === 'hands' || bladed() ? 'rifle' : set.kit; if (beast()) { set.kit = 'hands'; recast(); } else hold(k); }, run: run, short: function (t) { t.cast.forEach(function (c) { if (c.S.ammo && !M.KITS[c.S.kit].melee) c.S.ammo[0] = Math.max(1, M.thing(c.ch, M.KITS[c.S.kit].props[0]).rounds - 1); }); }, strike: function (t, L) { t.cast.forEach(function (c) { c.blows = L.slice(); }); }, lay: lay, putBack: putBack, box3: box3, blow: blow, flight: flight, span: function () { return cast[0] && cast[0].S.wear ? cast[0].S.wear.span : 0; }, recast: recast, colours: colours, sync: sync, tall: tallNow,
     scale: function () { return model ? model.scale : 1; }, long: function () { return beast() ? longNow() : 0; }, model: function () { return model; }, first: function () { return tr; }, second: function (t) { if (t !== undefined) tr2 = t; return tr2; }, sound: function () { return Sound; }, heard: heardNow, flat: function () { return land.kind === 'flat'; }, level: function () { land.kind = 'flat'; }, hold: function (h) { held = filming = h; } });
   window.Stage.film = Film; $('mark').setAttribute('viewBox', '0 0 ' + EigensoundLogo.w + ' ' + EigensoundLogo.h); $('mark').firstElementChild.setAttribute('d', EigensoundLogo.d);
-  seg('ideas', function () { return Film.on ? Film.idea : ''; }, function (v) { Film.pick(v); note(''); });
+  seg('ideas', function () { return Film.on ? Film.idea : ''; }, function (v) { Film.pick(v); Film.type.open(); note(''); });
   [['shape', 'shape'], ['shot', 'shot'], ['swing', 'turn'], ['title', 'title'], ['back', 'ground'], ['deed', 'act']].forEach(function (q) { seg(q[0], function () { return Film.f[q[1]]; }, function (v) { Film.put(q[1], v); if (q[0] === 'deed' && (v === 'duel') !== (set.foe === 'duel')) { set.foe = v === 'duel' ? 'duel' : ''; if (set.foe) { set.speed = 0; if (set.n > 1) set.n = 1; hold(bladed() ? set.kit : 'sword'); } else recast(); } if (q[0] === 'deed') { set.home = v === 'draw'; if (v === 'draw' && !bladed()) hold('katana'); } if (q[0] === 'shot' || q[0] === 'deed') Film.own(); }); });
-  ['head', 'sub'].forEach(function (k) { $(k).addEventListener('input', function () { Film.f[k] = this.value; }); segs.push(function () { if ($(k).value !== Film.f[k]) $(k).value = Film.f[k]; }); });
+  ['head', 'sub'].forEach(function (k) { $(k).addEventListener('input', function () { Film.f[k] = this.value; Film.type.draw(); }); segs.push(function () { if ($(k).value !== Film.f[k]) $(k).value = Film.f[k]; }); });
   $('secs').addEventListener('input', function () { Film.put('secs', +this.value); }); segs.push(function () { $('secs').value = Film.f.secs; $('secsOut').textContent = Film.f.secs + ' s'; });
   act('loop', function () { Film.put('loop', !Film.f.loop); }); act('source', function () { Film.put('source', !Film.f.source); }); act('slow2', function () { set.slow = !set.slow; }); act('withSound', function () { Film.put('sound', !Film.f.sound); }); act('film', function () { Film.open(!Film.on); if (Film.on) $('filmPart').scrollIntoView({ block: 'start', behavior: 'smooth' }); });
-  segs.push(function () { press($('loop'), Film.f.loop); press($('source'), Film.f.source); press($('slow2'), set.slow); press($('withSound'), Film.f.sound); press($('film'), Film.on); $('film').textContent = Film.on ? 'Back to the stage' : 'Make a video'; $('filmMore').hidden = !Film.on; document.querySelector('.title').dataset.t = Film.f.title; $('deed').hidden = set.slow && !/^(knock|blows|shot|draw)$/.test(Film.f.act); });
+  segs.push(function () { press($('loop'), Film.f.loop); press($('source'), Film.f.source); press($('slow2'), set.slow); press($('withSound'), Film.f.sound); press($('film'), Film.on); $('film').textContent = Film.on ? 'Back to the stage' : 'Make a video'; $('filmMore').hidden = !Film.on; document.querySelector('.title').dataset.t = Film.f.title; $('ownLogo').hidden = Film.f.title !== 'own'; $('deed').hidden = set.slow && !/^(knock|blows|shot|draw)$/.test(Film.f.act); });
   var clip = null, clipUrl = null, sounded = null;
   function also(id, ext, type, get) { $(id).addEventListener('click', function () { if (clip && sounded) handOver(clip.file.replace(/\.mp4$/, ext), new Blob([get(sounded)], { type: type })).then(function (t) { if (t) $('clipSay').textContent = t; }, function (e) { $('clipSay').textContent = 'Not saved: ' + (e && e.message || 'declined') + '.'; }); }); }
   also('wavSave', '.wav', 'audio/wav', function (r) { return r.wavBytes(); }); also('logSave', '.sound.json', 'application/json', function (r) { return JSON.stringify(r.log, null, 1); });

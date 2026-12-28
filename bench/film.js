@@ -10,7 +10,7 @@ var StageFilm = function (a) {
   var FPS = 30, RUN = 10, T = Math.tan(0.31), $ = function (id) { return document.getElementById(id); };
   var SHAPES = { '4:5': { w: 1080, h: 1350, box: [60, 58, 1020, 1292] }, '9:16': { w: 1080, h: 1920, box: [60, 300, 1020, 1580] }, '16:9': { w: 1920, h: 1080, box: [84, 66, 1836, 1014] } };
   var PALS = { light: { air: 'd5dcd7', floor: 'a9b3ab', lines: '7f8b83', accent: 'cf4f08', ink: '18201e' }, dark: { air: '131a19', floor: '3a4542', lines: '5d6b66', accent: 'ff7b2e', ink: 'e9eeea' } };
-  var DISPLAY = '"Big Shoulders Display", "Arial Narrow", Impact, sans-serif', BODY = '"Instrument Sans", "Segoe UI", system-ui, sans-serif', SOURCE = 'CLIo Motion, Daniel Sandner. doi.org/10.5281/zenodo.25193046';
+  var SOURCE = 'CLIo Motion, Daniel Sandner. doi.org/10.5281/zenodo.25193046';
   // films worth making: one thing shown in each, and said in one line (seed: a person who happens to look about within the few seconds)
   var IDEAS = {
     life: { set: { seed: 114, speed: 1.35, n: 1, kit: 'hands', slow: false, close: false }, cam: [0.62, 0.05], f: { shot: 'life', turn: 'still', secs: 8, act: 'none', head: 'Same walk, with and without life', sub: 'Every step, glance and sway comes out a little different.' } },
@@ -48,15 +48,23 @@ var StageFilm = function (a) {
   function linear(c) { return c.map(function (x) { return Math.pow(x, 2.2); }); }
   function pal() { return PALS[f.ground]; }
 
-  // ------------------------------------------------------------- the lettering
+  // ------------------------------------------------------------- the lettering (which font and how large: js of its own, type.js)
+  var Brand = StageBrand({ source: SOURCE, changed: function () { at = null; } });      // the mark of another project (brand.js)
+  function source() { return f.title === 'own' ? Brand.source : SOURCE; }
+  var Type = StageType({ words: function (r) { return r ? f[r].trim() : f.head + f.sub + f.head.toUpperCase() + f.sub.toUpperCase() + source() + Brand.line; }, changed: function () { at = null; } });
   function wrap(g, t, w) { var out = [], l = ''; t.split(/\s+/).forEach(function (x) { if (l && g.measureText(l + ' ' + x).width > w) { out.push(l); l = x; } else l = l ? l + ' ' + x : x; }); if (l) out.push(l); return out; }
   // where the words go and what is left for the figure, in the shape's own pixels
   function layout(g) {
-    var s = SHAPES[f.shape], b = s.box, wide = s.w > s.h, W = wide ? 0.46 * s.w : b[2] - b[0], o = { b: b, lines: [], top: b[3] }, y = b[3], size = 104, h;
-    if (f.source) { o.source = y - 4; y -= 46; }
-    if (f.sub.trim()) { g.font = '500 35px ' + BODY; o.sub = wrap(g, f.sub.trim(), W); y -= 46 * o.sub.length; o.subY = y + 34; y -= 14; }
-    if (f.head.trim()) { do { size -= 4; g.font = '900 ' + size + 'px ' + DISPLAY; h = wrap(g, f.head.trim().toUpperCase(), W); } while (h.length > 2 && size > 60 || h.length === 2 && size > 76 && g.measureText(h[1]).width < 0.3 * W); o.head = h; o.size = size; y -= size * h.length; o.headY = y + 0.80 * size; y -= 8; }
-    o.top = y; var name = a.set.close && !wide ? 0.12 * s.w : 0; o.fig = wide ? [f.head.trim() || f.sub.trim() ? 0.40 * s.w : 0, b[1] - 10, s.w, b[3] - 6] : [name, b[1] + (f.title === 'none' ? 0 : 62), s.w, o.top - (f.shot === 'stage' ? 22 : 84)];
+    var s = SHAPES[f.shape], b = s.box, wide = s.w > s.h, W = wide ? 0.46 * s.w : b[2] - b[0], o = { b: b, lines: [], top: b[3] }, y = b[3], T1 = Type.type.head, T2 = Type.type.sub, big = T1.size, small = T2.size, size = 100 * big + 4, h, t;
+    // (everything is counted in the heights of the first two fonts; a larger headline may take three lines)
+    if (f.source && source()) { var z = 25 * small; g.font = Type.font('sub', z); z *= Math.min(1, W / g.measureText(source()).width); o.src = z; o.source = y - 4 * small; y -= Math.max(46 * z / 25, 30); }
+    if (f.sub.trim()) { t = f.sub.trim(); if (T2.caps) t = t.toUpperCase(); g.font = Type.font('sub', 35 * small); o.sub = wrap(g, t, W); o.gap = 46 * small; o.emSub = Type.px('sub', 35 * small); y -= o.gap * o.sub.length; o.subY = y + 34 * small; y -= 14; }
+    if (f.head.trim()) {
+      t = f.head.trim(); if (T1.caps) t = t.toUpperCase(); var least = 60 * Math.min(1, big), lines = big > 1.2 ? 3 : 2; do { size -= 4; g.font = Type.font('head', size); h = wrap(g, t, W); var over1 = h.some(function (l) { return g.measureText(l).width > W; }); } while ((h.length > lines || over1) && size > (over1 ? 24 : least) || h.length === lines && size > 76 * big && g.measureText(h[lines - 1]).width < 0.3 * W);
+      // letters with a mark above or a tail below need more room between the lines than bare capitals
+      var up = 0, down = 0; h.forEach(function (l) { var m = g.measureText(l); up = Math.max(up, m.actualBoundingBoxAscent / size); down = Math.max(down, m.actualBoundingBoxDescent / size); }); o.pitch = size * Math.max(1, up + (down > 0.17 ? down + 0.06 : 0.1)); o.head = h; o.size = size; o.emHead = Type.px('head', size); o.tight = size < 100 * big - 0.5; y -= o.pitch * h.length; o.headY = y + 0.80 * size; y -= 8 + (up > 0.84 ? (up - 0.8) * size : 0);
+    }
+    o.top = y; var name = a.set.close && !wide ? 0.12 * s.w : 0, mark = f.title === 'own' ? Brand.box(wide ? W : b[2] - b[0]) : null, room = f.title === 'none' ? 0 : f.title === 'own' ? (mark ? mark.h + 4 : 0) + (mark && mark.h > 80 && Brand.line ? 40 : 0) : 62; o.mark = wide ? W : b[2] - b[0]; o.fig = wide ? [f.head.trim() || f.sub.trim() ? 0.40 * s.w : 0, b[1] - 10, s.w, b[3] - 6] : [name, b[1] + room, s.w, o.top - (f.shot === 'stage' ? 22 : 84)];
     return o;
   }
   function write(g, W, H, u) {
@@ -66,18 +74,19 @@ var StageFilm = function (a) {
     if (a.set.close && f.title !== 'none') { var c1 = rgb(p.air).map(function (x) { return Math.round(255 * x); }).join(','), q1 = g.createLinearGradient(0, 0, 0, b[1] + 230); [[0, 0.98], [0.55, 0.88], [1, 0]].forEach(function (e) { q1.addColorStop(e[0], 'rgba(' + c1 + ',' + e[1] + ')'); }); g.fillStyle = q1; g.fillRect(0, 0, s.w, b[1] + 230); }
     var cols = panels();
     if (pair()) {
-      var mid = (cols[0].x + cols[0].w) * s.w; g.fillStyle = ink; g.globalAlpha = 0.28; g.fillRect(mid - 1.5, wide ? 0 : o.fig[1] - 10, 3, wide ? s.h : o.fig[3] - o.fig[1] + 74); g.globalAlpha = 1; g.textAlign = 'center'; g.font = '700 46px ' + DISPLAY;
+      var mid = (cols[0].x + cols[0].w) * s.w; g.fillStyle = ink; g.globalAlpha = 0.28; g.fillRect(mid - 1.5, wide ? 0 : o.fig[1] - 10, 3, wide ? s.h : o.fig[3] - o.fig[1] + 74); g.globalAlpha = 1; g.textAlign = 'center'; g.font = Type.font('name', 46);
       cols.forEach(function (q, n) { g.fillStyle = n ? '#' + p.accent : ink; g.fillText(q.label, (q.x + q.w / 2) * s.w, wide ? b[3] : o.fig[3] + 48); });
     }
     if (f.shot === 'skin') {
-      var x = sweep(u) * s.w, ly = wide ? b[3] : o.fig[3] + 48; g.fillStyle = '#' + p.accent; if (x > 1 && x < s.w - 1) { g.fillRect(x - 3, 0, 6, wide ? s.h : ly + 16); g.font = '700 46px ' + DISPLAY; g.textAlign = 'right'; g.fillText('The rules', x - 24, ly); g.fillStyle = ink; g.textAlign = 'left'; g.fillText('The model', x + 24, ly); }
+      var x = sweep(u) * s.w, ly = wide ? b[3] : o.fig[3] + 48; g.fillStyle = '#' + p.accent; if (x > 1 && x < s.w - 1) { g.fillRect(x - 3, 0, 6, wide ? s.h : ly + 16); g.font = Type.font('name', 46); g.textAlign = 'right'; g.fillText('The rules', x - 24, ly); g.fillStyle = ink; g.textAlign = 'left'; g.fillText('The model', x + 24, ly); }
     }
     g.textAlign = 'left'; g.fillStyle = ink;
-    if (f.title === 'lab') { var L = EigensoundLogo, z = 58 / L.h; g.save(); g.translate(b[0], b[1]); g.scale(z, z); g.fill(new Path2D(L.d), 'evenodd'); g.restore(); g.font = '700 33px ' + DISPLAY; g.fillText('Model Stage', b[0] + 2, b[1] + 98); }
-    if (f.title === 'page') { g.font = '900 66px ' + DISPLAY; g.fillText('MODEL STAGE', b[0], b[1] + 52); }
-    if (o.head) { g.font = '900 ' + o.size + 'px ' + DISPLAY; for (i = 0; i < o.head.length; i++) g.fillText(o.head[i], b[0], o.headY + o.size * i); }
-    if (o.sub) { g.font = '500 35px ' + BODY; for (i = 0; i < o.sub.length; i++) g.fillText(o.sub[i], b[0], o.subY + 46 * i); }
-    if (o.source) { g.globalAlpha = 0.72; g.font = '500 25px ' + BODY; g.fillText(SOURCE, b[0], o.source); g.globalAlpha = 1; }
+    if (f.title === 'lab') { var L = EigensoundLogo, z = 58 / L.h; g.save(); g.translate(b[0], b[1]); g.scale(z, z); g.fill(new Path2D(L.d), 'evenodd'); g.restore(); g.font = Type.font('name', 33); g.fillText('Model Stage', b[0] + 2, b[1] + 98); }
+    if (f.title === 'own') { var mh = Brand.draw(g, b[0], b[1], o.mark, ink); if (Brand.line) { g.fillStyle = ink; g.font = Type.font('name', 33); g.fillText(Brand.line, b[0] + (mh ? 2 : 0), b[1] + (mh ? mh + 40 : 30)); } }
+    if (f.title === 'page') { g.font = Type.font('head', 66); g.fillText('MODEL STAGE', b[0], b[1] + 52); }
+    if (o.head) { g.font = Type.font('head', o.size); for (i = 0; i < o.head.length; i++) g.fillText(o.head[i], b[0], o.headY + o.pitch * i); }
+    if (o.sub) { g.font = Type.font('sub', 35 * Type.type.sub.size); for (i = 0; i < o.sub.length; i++) g.fillText(o.sub[i], b[0], o.subY + o.gap * i); }
+    if (o.source) { g.globalAlpha = 0.72; g.font = Type.font('sub', o.src); g.fillText(source(), b[0], o.source); g.globalAlpha = 1; }
     return o;
   }
 
@@ -132,7 +141,7 @@ var StageFilm = function (a) {
     var tr = a.second(), ws = two ? [a.grab(tr), a.grab(a.first())] : [a.grab(a.first())];
     if (!at || at.length !== ws.length) at = ws.map(middle); ws.forEach(function (w, i) { var m = middle(w); at[i] = at[i].map(function (x, e) { return Math.abs(m[e] - x) > 3 ? m[e] : e === 0 && !a.set.close ? m[e] : x + (m[e] - x) * 0.12; }); });
     var lay = layout(spare), want = 0; if (duels()) { lay.room = true; want = view(lay, panels()[0], at[0], u, ws[0]); space = space ? space + (want - space) * (want > space ? 0.2 : 0.02) : want; } else space = 0;
-    picture(ws, at, ws.map(function () { return 1; }), u, W, H, null, [space]); if (over.width !== W || over.height !== H) { over.width = W; over.height = H; } og.setTransform(1, 0, 0, 1, 0, 0); og.clearRect(0, 0, W, H); write(og, W, H, u);
+    picture(ws, at, ws.map(function () { return 1; }), u, W, H, null, [space]); if (over.width !== W || over.height !== H) { over.width = W; over.height = H; } og.setTransform(1, 0, 0, 1, 0, 0); og.clearRect(0, 0, W, H); Type.tell(write(og, W, H, u));
   }
 
   // ------------------------------------------------------------- making it
@@ -200,7 +209,7 @@ var StageFilm = function (a) {
     o = o || {}; var s = SHAPES[f.shape], quit = false, tell = function (what, k) { if (o.tell) o.tell(what, k); }, stop = function () { return quit; }, cfg, enc, frames = [], info = null, err = null, i;
     busy = { stop: function () { quit = true; } };
     try {
-      if (document.fonts) await Promise.all(['900 90px ' + DISPLAY, '700 46px ' + DISPLAY, '500 35px ' + BODY].map(function (q) { return document.fonts.load(q).catch(function () { }); }));
+      await Type.ready(f.head + f.sub + f.head.toUpperCase() + f.sub.toUpperCase() + source() + Brand.line);
       cfg = await config(s.w, s.h); if (!cfg) throw new Error('this browser has no H.264 encoder. Chrome, Edge and Safari have one');
       a.hold(true); var S = await simulate(tell, stop); if (!S) return null;
       var c = document.createElement('canvas'), g; c.width = s.w; c.height = s.h; g = c.getContext('2d', { alpha: false, willReadFrequently: true }); var yuv = new Uint8Array(s.w * s.h * 1.5), HD = { primaries: 'bt709', transfer: 'bt709', matrix: 'bt709', fullRange: false };
@@ -223,7 +232,7 @@ var StageFilm = function (a) {
 
   // ------------------------------------------------------------- the controls
   function put(k, v) { f[k] = v; at = null; if (k === 'ground') a.colours(); a.sync(); }
-  function open(on) { f.on = on; at = null; document.body.classList.toggle('film', on); if (!on) { a.second(null); [a.cv, over].forEach(function (c) { c.removeAttribute('style'); }); } a.colours(); a.sync(); }
+  function open(on) { f.on = on; if (on) Type.open(); at = null; document.body.classList.toggle('film', on); if (!on) { a.second(null); [a.cv, over].forEach(function (c) { c.removeAttribute('style'); }); } a.colours(); a.sync(); }
   // the same films with a creature or a machine in them: its own pace, and words that fit it
   var BEASTS = {
     life: { pace: 0.35, head: 'Same walk, with and without life', sub: 'Tail, jaw and head go their own way.', cam: [0.85, 0.10] },
@@ -241,5 +250,5 @@ var StageFilm = function (a) {
   function pick(id) { var q = idea4(id), k; idea = id; for (k in q.set) if (k !== 'kit') a.set[k] = k === 'blow' ? Object.assign({}, q.set.blow) : q.set[k]; if (q.set.kit != null) a.take(q.set.kit); if (id === 'weight' || id === 'arms' || id === 'shot' || id === 'load' || id === 'sights' || id === 'blade' || id === 'cut') a.set.wear = ''; if (/^(post|duel|draw|both|cross)$/.test(id)) a.set.wear = ''; a.set.foe = q.set.foe || ''; a.set.foeKit = q.set.foeKit || ''; a.set.home = !!q.set.home; a.set.stance = ''; for (k in q.f) f[k] = q.f[k]; a.cam.yaw = q.cam[0]; a.cam.pit = q.cam[1]; a.cam.dist = q.cam[2] || (q.set.n > 1 ? 5.6 : 3.6); a.set.steer = 0; a.set.crouch = 0; a.set.guard = false; a.level(); a.recast(); at = null; if (f.on) a.colours(); else open(true); }
   function colours() { var p = pal(); return { fog: rgb(p.air), floor: linear(rgb(p.floor)), line: linear(rgb(p.lines)), accent: rgb(p.accent) }; }
   function own() { idea = 'stage'; }
-  return { f: f, get on() { return f.on; }, live: live, colours: colours, make: make, stop: function () { if (busy) busy.stop(); }, get busy() { return !!busy; }, pick: pick, open: open, put: put, own: own, get idea() { return idea; }, IDEAS: IDEAS, SHAPES: SHAPES };
+  return { f: f, get on() { return f.on; }, live: live, colours: colours, make: make, stop: function () { if (busy) busy.stop(); }, get busy() { return !!busy; }, pick: pick, open: open, put: put, own: own, get idea() { return idea; }, type: Type, brand: Brand, IDEAS: IDEAS, SHAPES: SHAPES };
 };
