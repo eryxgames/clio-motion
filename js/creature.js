@@ -33,7 +33,7 @@
     function frac(x) { return x - Math.floor(x); }
     function wrap(a) { return a - 2 * PI * Math.round(a / (2 * PI)); }
     function decay(k, dt) { return 1 - Math.exp(-k * dt); }
-    function spring(s, to, w, z, dt) { s[1] += (w * w * (to - s[0]) - 2 * z * w * s[1]) * dt; s[0] += s[1] * dt; }
+    function spring(s, to, w, z, dt) { for (var n = Math.max(1, Math.ceil(dt * w / 0.8)), h = dt / n; n-- > 0;) { s[1] += (w * w * (to - s[0]) - 2 * z * w * s[1]) * h; s[0] += s[1] * h; } }      // (a small body's are stiff: in more steps)
     function qmul(a, b) { return [a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0], a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3], a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]]; }
     function qinv(q) { return [-q[0], -q[1], -q[2], q[3]]; }
     function turn(q, v) { var t = mul(cross(q, v), 2); return add(add(v, mul(t, q[3])), cross(q, t)); }
@@ -62,7 +62,7 @@
       // what else hangs from it: feelers, stumps, arms that do not walk; and wings, each an arm, a hand and fingers
       var hangs = []; nodes.forEach(function (q) { var m = /^((Feeler|Stub|Arm)[RLC]?\d*)(_1)?$/.exec(q.name); if (m && !hangs.some(function (c) { return c.name === m[1]; })) { var c = chain(m[1]); if (c) { c.kind = m[2]; hangs.push(c); } } });
       var wings = !Wings ? [] : ['R', 'L'].filter(function (s) { return name['Wing' + s + '_1'] != null; }).map(function (s) { var w = 'Wing' + s, f = [], i = 1; while (name[w + '_F' + i + '_1'] != null) { var c = [name[w + '_F' + i + '_1'], name[w + '_F' + i + '_2'], name[w + '_F' + i + '_end']].filter(function (x) { return x != null; }); f.push(c); i++; } return Wings.rig(s, p0, { arm: [name[w + '_1'], name[w + '_2'], name[w + '_3']], fingers: f }); }), flies = wings.length === 2 && legs.length < 4;
-      var ground = 1e9; legs.forEach(function (l) { ground = Math.min(ground, l.end[1]); }); ground = Math.min(ground, 0) < -0.02 ? ground : 0;
+      var ground = 1e9; legs.forEach(function (l) { ground = Math.min(ground, l.end[1]); }); var hipUp = 0; legs.forEach(function (l) { hipUp = Math.max(hipUp, p0[l.bones[0]][1] - ground); }); ground = Math.min(ground, 0) < -Math.min(0.02, 0.04 * hipUp) ? ground : 0;
 
       // the sole of each foot: the lowest corner that hangs from the leg's last bones (a foot may be in the air in the file);
       // and some of the corners of each bone, for how thick the legs are
@@ -93,7 +93,7 @@
       var L = 0; legs.forEach(function (l) { L += 0.5 * (hip[l.name].y - ground + hip[l.name].reach) / legs.length; });
       // ---- the character: the core's plainest body with many legs, with these legs under it
       var four = legs.length <= 4, ch = {}, base = M.CHARACTERS[four ? 'quad' : 'spider']; for (k in base) ch[k] = base[k]; delete ch.saddle; delete ch.room;
-      ch.id = 'creature'; ch.loose = kind === 'machine' ? 0.6 : legs.length > 4 ? 1.6 : 1.15; ch.label = ex.name || 'Creature'; ch.L = L; ch.rootHeight = r0[1] - ground; ch.crouchDrop = 0.25; ch.runDrop = 0.02; ch.jumpH = four ? 0.5 : 0.15; ch.bob = st.bob; ch.sway = st.sway; ch.liftWalk = st.lift; ch.liftRun = 1.15 * st.lift; ch.runStride = 1.05; ch.thick = st.thick * L; ch.viewH = 2.2 * L;
+      ch.id = 'creature'; ch.finest = Math.min(0.1 * Math.sqrt(L / GRAV), 1 / 30); ch.loose = kind === 'machine' ? 0.6 : legs.length > 4 ? 1.6 : 1.15; ch.label = ex.name || 'Creature'; ch.L = L; ch.rootHeight = r0[1] - ground; ch.crouchDrop = 0.25; ch.runDrop = 0.02; ch.jumpH = four ? 0.5 : 0.15; ch.bob = st.bob; ch.sway = st.sway; ch.liftWalk = st.lift; ch.liftRun = 1.15 * st.lift; ch.runStride = 1.05; ch.thick = st.thick * L; ch.viewH = 2.2 * L;
       // on four legs a hind foot comes down where the fore foot stood: just outside it, so that neither waits for the other
       if (four) legs.forEach(function (l) { var f = legs.filter(function (q) { return q.side === l.side && q.nr === l.nr - 1; })[0], out = f && Math.abs(hip[f.name].cz) + 2 * ch.thick + 0.03 * L; if (f && Math.abs(hip[l.name].cz) < out) hip[l.name].cz = (hip[l.name].cz < 0 ? -1 : 1) * out; });
       ch.legs = legs.map(function (l) {

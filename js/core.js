@@ -3862,7 +3862,18 @@
 
   var api;                                       // what this file hands out: fall.js adds itself to it
   // st.ease (0..1): how much of the breaks in a part's speed is taken out at the end (js/ease.js)
+  /* Longer than this and the springs run away, so a longer step is made in several: when a picture is late, and for whoever is small,
+     on whose clock a picture takes long (a person of 30 cm lives 2.5 times as fast as we do). Creatures have their own (ch.finest,
+     js/creature.js). What is done once, as a jump or a push, goes with the first of them. */
+  var LONGEST = 1 / 30, ONCE = ['jump', 'hit', 'die', 'pounce', 'throw', 'pickup', 'putdown', 'take', 'place', 'punch', 'swing', 'reload', 'bite', 'pinch', 'sting', 'grab', 'ink', 'dart', 'climb', 'drop'];
   function step(S, ch, inp, st, env, dt) {
+    var n = Math.min(Math.ceil(dt / (ch.finest || LONGEST) - 0.01), 10000), i, p, rest;
+    if (!(n > 1)) return one(S, ch, inp, st, env, dt);
+    rest = Object.assign({}, inp); ONCE.forEach(function (k) { delete rest[k]; });
+    for (i = 0; i < n; i++) p = one(S, ch, i ? rest : inp, st, env, dt / n);
+    return p;
+  }
+  function one(S, ch, inp, st, env, dt) {
     S.now = (S.now || 0) + dt; if (S.raw) { S.pose = S.raw; S.raw = null; } if (S.recoil && S.mode !== 'ground') S.recoil = null;
     var ev0 = S.events.length, p = move(S, ch, inp, st, env, dt);
     if (p && p.props && ch.kind === 'biped' && !p.sheath && bladeOf(S)) p.sheath = worn(S, ch, p);

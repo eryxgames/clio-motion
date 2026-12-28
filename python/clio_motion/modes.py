@@ -750,7 +750,23 @@ def step_ride(S, ch, inp, st, terrain, dt, mount):
     return S.pose
 
 
+LONGEST = 1 / 30          # longer than this and the springs run away
+ONCE = ("jump", "hit", "die", "pounce", "throw", "pickup", "putdown", "take", "place", "punch", "swing", "reload", "bite", "pinch", "sting", "grab", "ink", "dart", "climb", "drop")
+
+
 def step(S, ch, inp, st, terrain, dt, mount=None, water=None):
+    """One step of a whole character in whatever mode it is in (see ``step_it``).  A long one is made in several: when a picture
+    is late, and for whoever is small, on whose clock a picture takes long.  What is done once goes with the first of them."""
+    n = min(math.ceil(dt / LONGEST - 0.01), 10000)
+    if n <= 1:
+        return _one(S, ch, inp, st, terrain, dt, mount, water)
+    rest = {k: v for k, v in inp.items() if k not in ONCE}
+    for i in range(n):
+        pose = _one(S, ch, rest if i else inp, st, terrain, dt / n, mount, water)
+    return pose
+
+
+def _one(S, ch, inp, st, terrain, dt, mount=None, water=None):
     """One step of a whole character in whatever mode it is in (see ``step_it``); with ``st["ease"]`` its pose is eased (eased.py), and ``S.raw`` the one that is not."""
     if S.raw is not None:
         S.pose, S.raw = S.raw, None

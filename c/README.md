@@ -143,7 +143,7 @@ axes if wanted. The 82 numbers are listed at `cm_input_from_numbers`: they are t
 recorded runs keep the inputs in.
 
 `test_api.c` (part of `make test`) uses every call on every character. `python/tests/test_native.py`
-plays all 199 recorded runs through the library from Python and gets the reference's skeletons,
+plays all 208 recorded runs through the library from Python and gets the reference's skeletons,
 events and modes. On Linux the library asks for the maths functions as the oldest C library
 has them, so one built on a new system loads on an old one.
 

@@ -10874,6 +10874,24 @@
   {"id":"gunner_with_a_pickaxe","character":"gunner","seconds":14,"seed":7,"style":{"life":1,"weight":1},"script":[[0,"call","place",1.26,0,0],[0,{"armed":true,"kit":"pickaxe"}],[2,{"work":{"at":[1.5,0.1,0],"into":[0.3,-1,0],"deep":0.05}}],[7,{"!hit":{"impulse":[-0.8,0,0.4]}}],[9,{"work":null}],[9.8,{"stance":"shoulder","speed":1.2}],[12.4,{"speed":0,"armed":false}]],"stage":3},
   {"id":"soldier_digs","character":"soldier","seconds":19,"seed":8,"style":{"life":1,"weight":1},"ground":{"waves":[[0.03,0.8,0.3,1]]},"script":[[0,{"armed":true,"kit":"shovel"}],[2,{"work":true}],[9,{"work":{"at":[0.75,0,0.1],"into":[0.4,-1,0],"to":[0.2,0.3,-1.6],"rate":0.4}}],[14.2,{"work":null}],[15.2,{"speed":1.4,"stance":"shoulder"}],[17.6,{"speed":0,"armed":false}]],"stage":3},
   {"id":"woman_digs_and_hammers_30hz","character":"woman","seconds":15,"hz":30,"every":5,"seed":9,"style":{"life":1,"weight":1},"manner":"woman","script":[[0,{"armed":true,"kit":"shovel"}],[1.8,{"work":true}],[7.4,{"work":null}],[8.2,{"kit":"hammer"}],[9.6,{"work":true}],[12.6,{"!jump":true}],[13.6,{"work":null,"speed":2.8}]],"stage":3},
-  {"id":"soldier_long_steps","character":"soldier","seconds":16,"seed":11,"style":{"life":1,"weight":1},"script":[[0,{"armed":true,"kit":"katana"}],[1.6,{"!swing":{"kind":"chop","target":[2.2,1.4,0.1],"go":true}}],[2.3,{"!swing":{"kind":"slash","go":true}}],[3,{"!swing":{"kind":"backhand"}}],[4.6,{"!swing":{"kind":"thrust","target":[4,1.3,0]}}],[6,{"kit":"longsword"}],[8.6,{"!swing":{"kind":"chop","go":true,"pace":1.2}}],[9.3,{"!swing":{"kind":"backhand","go":true,"pace":1.2}}],[10,{"!swing":{"kind":"rise"}}],[11.4,{"stance":"low"}],[12.2,{"move":[0.6,0.3]}],[13.4,{"move":null,"!swing":{"kind":"slash"}}],[14.6,{"speed":2}]],"stage":3}
+  {"id":"soldier_long_steps","character":"soldier","seconds":16,"seed":11,"style":{"life":1,"weight":1},"script":[[0,{"armed":true,"kit":"katana"}],[1.6,{"!swing":{"kind":"chop","target":[2.2,1.4,0.1],"go":true}}],[2.3,{"!swing":{"kind":"slash","go":true}}],[3,{"!swing":{"kind":"backhand"}}],[4.6,{"!swing":{"kind":"thrust","target":[4,1.3,0]}}],[6,{"kit":"longsword"}],[8.6,{"!swing":{"kind":"chop","go":true,"pace":1.2}}],[9.3,{"!swing":{"kind":"backhand","go":true,"pace":1.2}}],[10,{"!swing":{"kind":"rise"}}],[11.4,{"stance":"low"}],[12.2,{"move":[0.6,0.3]}],[13.4,{"move":null,"!swing":{"kind":"slash"}}],[14.6,{"speed":2}]],"stage":3},
+  {
+   "id": "soldier_12hz_late_pictures",
+   "character": "soldier",
+   "seconds": 7,
+   "script": [
+    [0, {"speed": 1.4, "steer": 0.3}],
+    [2.0, {"jump": true}],
+    [2.09, {"jump": false}],
+    [3.5, {"speed": 0, "guard": true}],
+    [4.5, {"punch": {"kind": "cross"}}],
+    [4.59, {"punch": null}],
+    [5.5, {"hit": {"impulse": [-1.6, 0, 0.4]}}],
+    [5.59, {"hit": null}]
+   ],
+   "hz": 12,
+   "every": 5,
+   "stage": 3
+  }
  ]
 }
