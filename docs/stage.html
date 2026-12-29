@@ -22,7 +22,7 @@ body { background: var(--bg); color: var(--ink); font: 15px/1.45 var(--body); di
 button, input { font: inherit; color: inherit; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .stage { position: relative; height: 100%; overflow: hidden; background: var(--air); }
-#view { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; } #over { display: none; pointer-events: none; } #bores { display: block; width: 100%; max-width: 260px; aspect-ratio: 1; touch-action: manipulation; cursor: crosshair; border: 1px solid var(--line); border-radius: 2px; background: var(--chip); }
+#view { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; } #over { display: none; pointer-events: none; } #note { overflow-wrap: anywhere; } #plan { display: block; width: 100%; height: 170px; margin: 10px 0 4px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); } #bores { display: block; width: 100%; max-width: 260px; aspect-ratio: 1; touch-action: manipulation; cursor: crosshair; border: 1px solid var(--line); border-radius: 2px; background: var(--chip); }
 .film .stage { background: var(--bg); } .film #view, .film #over { display: block; position: absolute; } .film .title, .film .clock { display: none; }
 .title { position: absolute; left: 20px; top: 14px; pointer-events: none; }
 h1 { font: 900 40px/1 var(--display); letter-spacing: 0.02em; text-transform: uppercase; margin: 0; } #mark { display: none; height: 34px; width: auto; fill: currentColor; }
@@ -69,6 +69,7 @@ body.puppet #moveHead, body.puppet #moveHead ~ *:not(.always) { display: none !i
   <div class="pair"><label class="btn main pick">Open a .glb<input type="file" id="file" accept=".glb,.json,.txt,model/gltf-binary,application/json"></label><button class="btn" id="own">Our figure</button><button class="btn" id="bat">Our bat</button><button class="btn" id="save">Save with clips</button></div>
   <p id="name"></p>
   <p id="note" class="soft" role="status"></p>
+  <div class="pair" id="askGun" hidden><button class="btn" id="askGunYes">It is a weapon: hold it</button></div>
   <dl id="facts"></dl>
   <div class="seg" id="show" role="group" aria-label="What is shown"><button data-v="model">Model</button><button data-v="both">Both</button><button data-v="simple">Simple shapes</button></div>
   <button class="btn" id="bones" aria-pressed="false">Show the bones</button>
@@ -168,6 +169,16 @@ body.puppet #moveHead, body.puppet #moveHead ~ *:not(.always) { display: none !i
   <p class="soft">How much one step differs from the next, how often the eyes and the head go to something, how the weight shifts when standing. With a mouse, the model looks at the pointer. Smoothing takes what is left of the breaks out of the movement, and nothing comes late by it.</p>
   <div class="pair"><button class="btn" id="other">Somebody else</button><span class="soft" id="who"></span></div>
   <div class="seg" id="many" role="group" aria-label="How many"><button data-v="1">One</button><button data-v="5">Five</button><button data-v="15">Fifteen</button></div>
+  <div id="groupRow" hidden>
+    <p class="what">How they go together</p>
+    <div class="seg" id="groupShape" role="group" aria-label="How they go together"><button data-v="loose">Loose</button><button data-v="line">Line</button><button data-v="column">Column</button><button data-v="wedge">Wedge</button><button data-v="ring">Ring</button><button data-v="box">Box</button><button data-v="oval">Oval</button></div>
+    <div class="row"><label for="gr_near">Nearest</label><input type="range" id="gr_near"><output id="gr_nearOut" for="gr_near"></output></div>
+    <div class="row"><label for="gr_far">Furthest</label><input type="range" id="gr_far"><output id="gr_farOut" for="gr_far"></output></div>
+    <div class="row" id="gr_wideRow"><label for="gr_wide">Across</label><input type="range" id="gr_wide" min="0"><output id="gr_wideOut" for="gr_wide"></output></div>
+    <div class="row" id="gr_deepRow"><label for="gr_deep">Deep</label><input type="range" id="gr_deep" min="0"><output id="gr_deepOut" for="gr_deep"></output></div>
+    <canvas id="plan" role="img" aria-label="The group from above: everybody, the room round each, and the outline"></canvas>
+    <p class="soft"><span id="groupSay" role="status"></span> Nobody comes nearer to another than the first number, or stays further from the next than the second, from middle to middle.</p>
+  </div>
   <h2 id="soundPart">Sound</h2>
   <div class="pair"><button class="btn" id="sound" aria-pressed="false">Sound on</button><span class="soft" id="heardAs"></span><span class="soft" id="soundSay" role="status"></span></div>
   <p class="what">What it is made of</p>
@@ -7525,6 +7536,157 @@ body.puppet #moveHead, body.puppet #moveHead ~ *:not(.always) { display: none !i
 });
 
 // Copyright 2026 Daniel Sandner. Licensed under the Apache License, Version 2.0 (see LICENSE). SPDX-License-Identifier: Apache-2.0
+/* Groups: where each of several stands, no nearer to another than so much and no further from the next than so much, within
+   an outline if there is one; and how they keep that while they walk. Needs nothing else of the library.
+
+   var g = Group.places({ n: 7, min: 0.8, max: 1.6, shape: 'wedge' })
+     n         how many, the first of whom leads
+     min       from the middle of one to the middle of any other, at the least (m)
+     max       from the middle of one to the middle of whoever is nearest to him, at the most (m); not under min
+     shape     loose   no outline: a handful of people, wide rather than deep, the leader in front
+               line    side by side; column: one behind the other; wedge: the leader at the point; ring: round an open middle
+               box, oval   anyhow, inside an outline
+     size      [deep, wide] (m) of the outline. A line is broken into ranks where it would be wider than this, a column into
+               files where it would be deeper. 0 or nothing: as much as they need
+     seed      another number, another arrangement
+     strict    line, column, wedge and ring in exact places: otherwise each is a little off, as far as min and max allow
+     lap       (m) a field without ends: who walks out of it in front comes in again at the back, and that is counted as near
+   g.at        [[ahead, right] ...] from the leader, who is at [0, 0]
+   g.fits      how many found room: fewer than n if the outline is too small for that many at this distance
+   g.box       [back, front, left, right]: the outline from the leader (or what they take up, where there is none)
+   g.oval      true if that box is an oval's
+   g.nearest, g.furthest    the least and the most distance from one to his nearest
+
+   var want = Group.steer(who, places, o)    what each is to do next: [{ speed, heading }] (nothing for the leader)
+     who       [{ x, z, v, h }] where each is, how fast he goes and which way; the first leads
+     places    g.at
+     o         { min, max, trail: [] kept from one time to the next (it holds the way the leader came), turn: how fast the leader
+                 turns (rad/s), pace: how much faster than the leader one may go to catch up (1.35), size: how large they are,
+                 for how close is close enough (1: people) }
+   Everybody walks to his own place by the leader: those beside him turn with him, those behind go where he went. He gives
+   way to whoever comes nearer than min, keeps room to stop behind the next, and stands still once he is there. */
+(function (root, make) { if (typeof module === 'object' && module.exports) module.exports = make(); else root.ClioGroup = make(); })(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+  var PI = Math.PI;
+  function clamp(x, a, b) { return x < a ? a : x > b ? b : x; }
+  function lerp(a, b, k) { return a + (b - a) * k; }
+  function wrap(a) { return a - 2 * PI * Math.round(a / (2 * PI)); }
+  function dice(seed) { var s = (seed || 1) * 2654435761 % 4294967296 || 1; return function () { s = (s + 0x6D2B79F5) >>> 0; var t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  // from one place to another, the short way round where the field has no ends
+  function apart(a, b, lap) { var x = a[0] - b[0]; if (lap) x -= lap * Math.round(x / lap); return Math.sqrt(x * x + (a[1] - b[1]) * (a[1] - b[1])); }
+  function nearest(P, k, lap) { var m = Infinity; for (var i = 0; i < P.length; i++) if (i !== k) m = Math.min(m, apart(P[i], P[k], lap)); return m; }
+
+  /* Anyhow, but never too near and never alone: each new one stands somewhere round one who is there already, between min and
+     max from him, if that is inside and no nearer than min to all the others. */
+  function strew(n, lo, hi, inside, first, rnd, lap, tight) {
+    var P = [first], open = [0], cell = lo / Math.SQRT2, grid = {}, wide = lap ? Math.max(1, Math.floor(lap / cell)) : 0; function key(p) { var c = Math.floor(p[0] / (lap ? lap / wide : cell)); if (lap) c = ((c % wide) + wide) % wide; return [c, Math.floor(p[1] / cell)]; } function put(p, i) { var c = key(p); (grid[c] = grid[c] || []).push(i); } put(first, 0);
+    function free(p) { var c = key(p), a, b, q; for (a = -2; a <= 2; a++) for (b = -2; b <= 2; b++) { var x = c[0] + a; if (lap) x = ((x % wide) + wide) % wide; q = grid[[x, c[1] + b]]; if (q) for (var i = 0; i < q.length; i++) if (apart(P[q[i]], p, lap) < lo - 1e-9) return false; } return true; }
+    while (P.length < n && open.length) {
+      var w = tight ? 0 : Math.floor(rnd() * open.length), o = P[open[w]], done = false; for (var t = 0; t < 30 && !done; t++) {
+        var a = 2 * PI * rnd(), u = rnd(), r = lo + (hi - lo) * (tight ? 0.04 * u : u), p = [o[0] + r * Math.cos(a), o[1] + r * Math.sin(a)]; if (lap) p[0] -= lap * Math.round(p[0] / lap); if (!inside(p) || !free(p)) continue; put(p, P.length); open.push(P.length); P.push(p); done = true;
+      }
+      if (!done) open.splice(w, 1);
+    }
+    return P;
+  }
+  // as close together as it goes: rows with every second one shifted by half
+  function packed(n, lo, deep, wide, inside) {
+    var P = [], h = lo * Math.sqrt(3) / 2; for (var r = 0; r * h <= deep + 1e-9; r++) for (var c = 0; c <= wide / lo + 1; c++) { var p = [deep / 2 - r * h, -wide / 2 + (r % 2 ? lo / 2 : 0) + c * lo]; if (inside(p)) P.push(p); }
+    P.sort(function (a, b) { return Math.hypot(a[0], a[1]) - Math.hypot(b[0], b[1]); }); return P.slice(0, n);
+  }
+
+  function places(o) {
+    var n = Math.max(1, Math.round(o.n || 1)), lo = Math.max(o.min > 0 ? o.min : 0.8, 1e-3), hi = Math.max(o.max > 0 ? o.max : 2 * lo, lo), shape = o.shape || 'loose', rnd = dice(o.seed || 1), S = o.size || [], deep = S[0] > 0 ? S[0] : 0, wide = S[1] > 0 ? S[1] : 0, d = (lo + hi) / 2, P = [], lap = o.lap || 0, box = null, k, i, t;
+    if (shape === 'line' || shape === 'column') {
+      // ranks or files, and as many of them as it takes
+      var line = shape === 'line', most = line ? wide : deep, row = most ? Math.max(1, Math.floor(most / d + 1e-9) + 1) : n; if (most && row * Math.max(1, Math.floor((line ? deep : wide) / d + 1e-9) + 1) < n) { d = lo; row = Math.max(1, Math.floor(most / d + 1e-9) + 1); } var beside = line ? deep : wide, may = beside ? Math.floor(beside / d + 1e-9) + 1 : n;
+      for (k = 0; k < n; k++) { var r = Math.floor(k / row), q = k % row, c = line ? (q % 2 ? 1 : -1) * Math.ceil(q / 2) : q; if (r >= may) break; P.push(line ? [-r * d, c * d] : [-c * d, (r % 2 ? 1 : -1) * Math.ceil(r / 2) * d]); }
+    } else if (shape === 'wedge') {
+      var a = 40 * PI / 180; for (k = 0; k < n; k++) { t = Math.ceil(k / 2); P.push([-t * d * Math.sin(a), (k % 2 ? 1 : -1) * t * d * Math.cos(a)]); }
+    } else if (shape === 'ring') {
+      var R = n > 1 ? d / (2 * Math.sin(PI / n)) : 0; for (k = 0; k < n; k++) { t = (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 2 * PI / n; P.push([R * Math.cos(t), R * Math.sin(t)]); }
+    } else {
+      var oval = shape === 'oval' || shape === 'loose', free = shape === 'loose' && !deep && !wide, need = n * d * d * (oval ? 1.25 : 1.05) * 0.95, w = wide, h = deep, best = null, gone = 0; if (free) need *= 1.4;
+      for (gone = 0; gone < 30; gone++) {
+        // an outline nobody gave grows until all have room in it
+        var grow = Math.pow(1.06, gone); if (!wide || !deep) { var ar = need * grow, el = oval ? 4 / PI : 1; if (!wide && !deep) { h = Math.sqrt(ar * el / 1.5); w = 1.5 * h; if (n < 4 && !lap) { w = Math.max(w, 2 * d); } } else if (!wide) w = ar * el / deep; else h = ar * el / wide; if (lap) { h = lap; if (!wide) w = ar * el / lap; } }
+        var H = h, V = w, inside = oval ? function (p) { return 4 * p[0] * p[0] / (H * H) + 4 * p[1] * p[1] / (V * V) <= 1 + 1e-9; } : function (p) { return (lap || Math.abs(p[0]) <= H / 2 + 1e-9) && Math.abs(p[1]) <= V / 2 + 1e-9; };
+        for (t = 0; t < (wide && deep ? 24 : 6); t++) {      // (an outline with room to spare: as far apart as lets everybody in, so that they fill it)
+          var wd = wide && deep && t < 12 ? lerp(hi, lo, t / 11) : lo, Q = strew(n, wd, hi, inside, [oval ? 0.40 * h * (free || h > 2 * lo ? 1 : 0) : h > 2 * lo ? 0.40 * h : 0, 0], rnd, lap, wide && deep ? t > 16 : t % 6 === 5); if (!best || Q.length > best.length) { best = Q; box = [h, w]; } if (best.length >= n) break;
+        }
+        if (best.length >= n) break; if (!lap) { Q = packed(n, lo, h, w, inside); if (Q.length > best.length) { best = Q; box = [h, w]; } if (best.length >= n) break; } if (wide && deep) break;
+      }
+      P = best; if (free) box = null;
+    }
+    // each a little off his exact place: no more than leaves everybody between min and max
+    if (!o.strict && P.length > 1 && hi > lo && !box && shape !== 'loose') for (k = 1; k < P.length; k++) for (t = 0; t < 8; t++) { var was = P[k], s = (hi - lo) * 0.30 * Math.pow(0.7, t), ag = 2 * PI * rnd(); P[k] = [was[0] + s * Math.cos(ag) * rnd(), was[1] + s * Math.sin(ag) * rnd()]; if (P.every(function (q, i) { var m = nearest(P, i); return m >= lo - 1e-9 && m <= hi + 1e-9; })) break; P[k] = was; }
+    // the leader is whoever is furthest in front and nearest the middle
+    var L = 0; if (box || shape === 'loose') P.forEach(function (p, i) { if (p[0] - 0.5 * Math.abs(p[1]) > P[L][0] - 0.5 * Math.abs(P[L][1]) + 1e-9) L = i; }); if (L) { t = P[0]; P[0] = P[L]; P[L] = t; }
+    var at = P.map(function (p) { return [p[0] - P[0][0], p[1] - P[0][1]]; }), g = { at: at, fits: P.length, oval: shape === 'oval' && !!box, nearest: Infinity, furthest: 0 }, B = [0, 0, 0, 0];
+    if (P.length > 1) for (i = 0; i < P.length; i++) { var m1 = nearest(at, i, lap); g.nearest = Math.min(g.nearest, m1); g.furthest = Math.max(g.furthest, m1); }
+    if (box) B = [-box[0] / 2 - P[0][0], box[0] / 2 - P[0][0], -box[1] / 2 - P[0][1], box[1] / 2 - P[0][1]]; else at.forEach(function (p) { B = [Math.min(B[0], p[0]), Math.max(B[1], p[0]), Math.min(B[2], p[1]), Math.max(B[3], p[1])]; }); g.box = B; return g;
+  }
+
+  /* Where the leader has been: each step of the way, how he faced there, and how far along it was. Those behind him go where
+     he went, as people in a column do, and do not swing out like the end of a stick when he turns. */
+  function track(T, A, need, u) {
+    var L = T[T.length - 1]; if (!L || Math.hypot(A.x - L.x, A.z - L.z) > 3 * u) { T.length = 0; L = null; } if (!L) { T.push({ x: A.x, z: A.z, h: A.h, s: 0 }); return; }
+    var d = Math.hypot(A.x - L.x, A.z - L.z); if (d > 0.08 * u) T.push({ x: A.x, z: A.z, h: A.h, s: L.s + d }); while (T.length > 2 && T[T.length - 1].s - T[1].s > need + 1) T.shift();
+  }
+  function back(T, A, far) {      // the place so far back on his way: [x, z, heading, how much the way bends there]
+    var L = T[T.length - 1], s = L.s + Math.hypot(A.x - L.x, A.z - L.z) - far; if (far <= 1e-6 || s >= L.s) { var q = far; return [A.x - q * Math.cos(A.h), A.z - q * Math.sin(A.h), A.h, 0]; }
+    for (var i = T.length - 1; i > 0; i--) if (T[i - 1].s <= s) { var a = T[i - 1], b = T[i], k = (s - a.s) / Math.max(b.s - a.s, 1e-9), dh = wrap(b.h - a.h); return [a.x + k * (b.x - a.x), a.z + k * (b.z - a.z), a.h + k * dh, dh / Math.max(b.s - a.s, 1e-9)]; }
+    var f = T[0], r = f.s - s; return [f.x - r * Math.cos(f.h), f.z - r * Math.sin(f.h), f.h, 0];      // (before he set out)
+  }
+  function steer(who, at, o) {
+    o = o || {}; var A = who[0], om = o.turn || 0, lo = o.min || 0, hi = o.max > lo ? o.max : 1e9, u = o.size || 1, ru = Math.sqrt(u), pace = o.pace || 1.35, out = [null], n = Math.min(who.length, at.length), T = o.trail || [], need = 0, k, j;
+    at.forEach(function (p) { need = Math.max(need, -p[0]); }); track(T, A, need, u); var stands = A.v < 0.06 && Math.abs(om) < 0.05;
+    for (k = 1; k < n; k++) {
+      var p = who[k], w = back(T, A, Math.max(0, -at[k][0])), c = Math.cos(w[2]), s = Math.sin(w[2]), f = Math.max(0, at[k][0]), r = at[k][1], ex = w[0] + c * f - s * r - p.x, ez = w[1] + s * f + c * r - p.z, off = Math.hypot(ex, ez);
+      // as fast as his place moves (further out in a bend: faster), and back to it from where he is
+      var on = Math.max(0, A.v * (1 - clamp(w[3], -1.5, 1.5) * r)) + (at[k][0] > -0.3 * u ? -om * r * (A.v < 0.3 ? 1 : 0) : 0), vx = on * c, vz = on * s, go = Math.min(off * 0.9 / ru, (stands ? 1.1 : 0.45 + 0.35 * A.v) * ru); if (off > 1e-6) { vx += ex / off * go; vz += ez / off * go; }
+      var tight = 0, m = 1e9, mx = 0, mz = 0, most = 1e9, fx = Math.cos(p.h), fz = Math.sin(p.h);
+      for (j = 0; j < n; j++) {
+        if (j === k) continue; var q = who[j], dx = p.x - q.x, dz = p.z - q.z, d = Math.hypot(dx, dz) || 1e-6; if (d < m) { m = d; mx = dx; mz = dz; } if (d < lo) { var x = (lo - d) * 1.6 / ru; vx += dx / d * x; vz += dz / d * x; tight = Math.max(tight, (lo - d) / lo); }
+        // behind somebody: no faster than leaves room to stop when he does
+        var ahead = -(dx * fx + dz * fz) / d; if (ahead > 0.75) most = Math.min(most, Math.max(0, q.v * (fx * Math.cos(q.h) + fz * Math.sin(q.h))) + Math.max(0, d - lo) * 1.3 / ru);
+      }
+      if (m > hi && m < 1e8) { vx -= mx / m * Math.min(0.5 * (m - hi), 0.4); vz -= mz / m * Math.min(0.5 * (m - hi), 0.4); }
+      var sp = Math.hypot(vx, vz), way = sp > 0.02 ? Math.atan2(vz, vx) : w[2];
+      if (stands) {      // he stands: so does everybody who is where he belongs
+        var still = p.v < 0.05 ? 0.22 * u : 0.10 * u; if (off < Math.max(still, Math.min(0.12 * lo, 0.35 * u)) && tight < 0.15) { out.push({ speed: 0, heading: A.h }); continue; } sp = clamp(sp, 0.35 * ru, 1.1 * ru); if (p.v > 0.6 * ru && Math.abs(wrap(way - p.h)) > 1.2) { sp = 0; way = p.h; }      // (still running: he stops before he turns back)
+      } else { way = w[2] + clamp(wrap(way - w[2]), -0.6, 0.6); sp = clamp((vx * Math.cos(way) + vz * Math.sin(way)), 0.35 * A.v, pace * A.v + 0.15 * ru); }      // (under way nobody turns round for it)
+      out.push({ speed: Math.min(sp, most), heading: way });
+    }
+    return out;
+  }
+  return { places: places, steer: steer, SHAPES: ['loose', 'line', 'column', 'wedge', 'ring', 'box', 'oval'] };
+});
+
+// Copyright 2026 Daniel Sandner. Licensed under the Apache License, Version 2.0 (see LICENSE). SPDX-License-Identifier: Apache-2.0
+/* A group seen from above, for the panel: the outline, everybody where he is now, and round each the room that is his.
+
+   var draw = StagePlan(canvas);
+   draw(g, who, o)      g: what ClioGroup.places gave; who: [{ x, z, h, v }] where each is; o: { near, at: g.at, colors: { ink, muted, line, accent } }
+   The way they face is up. */
+(function (root) {
+  'use strict';
+  root.StagePlan = function (cv) {
+    return function (g, who, o) {
+      var W = cv.clientWidth || 300, H = cv.clientHeight || 170, r = Math.min(window.devicePixelRatio || 1, 2), c = cv.getContext('2d'), col = o.colors, B = g.box, near = o.near, pad = 14 + 6, A = who[0]; if (cv.width !== Math.round(W * r) || cv.height !== Math.round(H * r)) { cv.width = Math.round(W * r); cv.height = Math.round(H * r); }
+      c.setTransform(r, 0, 0, r, 0, 0); c.clearRect(0, 0, W, H); if (!A) return;
+      var wide = B[3] - B[2] + near, deep = B[1] - B[0] + near, k = Math.min((W - 2 * pad) / wide, (H - 2 * pad) / deep, 60), mx = (B[2] + B[3]) / 2, my = (B[0] + B[1]) / 2; function X(z) { return W / 2 + (z - mx) * k; } function Y(x) { return H / 2 - (x - my) * k; }
+      var cs = Math.cos(A.h), sn = Math.sin(A.h), at = who.map(function (p) { var x = p.x - A.x, z = p.z - A.z; return [cs * x + sn * z, -sn * x + cs * z, p.h - A.h]; });
+      // the outline goes with all of them, not with the leader alone
+      if (o.at && o.at.length === at.length) { var ox = 0, oy = 0; at.forEach(function (p, i) { ox += (p[0] - o.at[i][0]) / at.length; oy += (p[1] - o.at[i][1]) / at.length; }); at.forEach(function (p) { p[0] -= ox; p[1] -= oy; }); }
+      c.strokeStyle = col.muted; c.lineWidth = 1; c.setLineDash([5, 4]); c.beginPath(); if (g.oval) c.ellipse(X(mx), Y(my), (B[3] - B[2]) / 2 * k, (B[1] - B[0]) / 2 * k, 0, 0, 2 * Math.PI); else if (o.outline) c.rect(X(B[2]), Y(B[1]), (B[3] - B[2]) * k, (B[1] - B[0]) * k); c.stroke(); c.setLineDash([]);
+      at.forEach(function (p) { c.beginPath(); c.arc(X(p[1]), Y(p[0]), near / 2 * k, 0, 2 * Math.PI); c.fillStyle = col.line; c.globalAlpha = 0.55; c.fill(); c.globalAlpha = 1; });
+      at.forEach(function (p, i) { var x = X(p[1]), y = Y(p[0]), s = Math.max(3.2, Math.min(6, 0.16 * near * k)); c.fillStyle = i ? col.ink : col.accent; c.save(); c.translate(x, y); c.rotate(p[2]); c.beginPath(); c.moveTo(0, -1.7 * s); c.lineTo(s, 0.9 * s); c.quadraticCurveTo(0, 0.3 * s, -s, 0.9 * s); c.closePath(); c.fill(); c.restore(); });
+    };
+  };
+})(typeof self !== 'undefined' ? self : this);
+
+// Copyright 2026 Daniel Sandner. Licensed under the Apache License, Version 2.0 (see LICENSE). SPDX-License-Identifier: Apache-2.0
 /* CLIo Motion - easing: a filter for the last bit of jerk
    A body in the core moves by rules that are exact: a foot stops where it lands, a hand is on what it holds, a leg is no longer
    than it is. Where one rule takes over from another, a part can change its speed from one step to the next. Flesh does not. This
@@ -10625,7 +10787,7 @@ var StageFilm = function (a) {
   }
   function view(o, q, c, u, D, least) {
     var s = SHAPES[f.shape], set = a.set, n = set.n, sc = a.scale(), tl = a.tall(), pw = q.w * s.w, x0 = Math.max(o.fig[0], q.x * s.w), x1 = Math.min(o.fig[2], (q.x + q.w) * s.w), h = o.fig[3] - o.fig[1];
-    var tall = set.close ? 0.62 : 2.02 * tl, wide = set.close ? 0.5 : a.long() ? 1.12 * a.long() * (Math.abs(Math.sin(a.cam.yaw)) + 0.45 * Math.abs(Math.cos(a.cam.yaw))) : (1.24 + 0.11 * set.speed + (a.armed() ? 0.5 * Math.abs(Math.sin(a.cam.yaw)) : 0)) * tl, span = f.act === 'soar' ? a.span() : 0, yaw = a.cam.yaw + (f.turn === 'sway' ? (n > 1 ? 0.2 : 0.32) * Math.sin(2 * Math.PI * u) : f.turn === 'round' ? 2 * Math.PI * u : 0), near = a.cam.dist / (n > 6 ? 9 : n > 1 ? 5.6 : 3.6); if (span) { tall = Math.max(tall, 0.62 * span); wide = Math.max(wide, 0.92 * span * Math.abs(Math.cos(yaw)) + 0.45 * span * Math.abs(Math.sin(yaw))); near = 1; }
+    var tall = set.close ? 0.62 : 2.02 * tl, wide = set.close ? 0.5 : a.long() ? 1.12 * a.long() * (Math.abs(Math.sin(a.cam.yaw)) + 0.45 * Math.abs(Math.cos(a.cam.yaw))) : (1.24 + 0.11 * set.speed + (a.armed() ? 0.5 * Math.abs(Math.sin(a.cam.yaw)) : 0)) * tl, span = f.act === 'soar' ? a.span() : 0, yaw = a.cam.yaw + (f.turn === 'sway' ? (n > 1 ? 0.2 : 0.32) * Math.sin(2 * Math.PI * u) : f.turn === 'round' ? 2 * Math.PI * u : 0), near = a.cam.dist / a.backOff(); if (span) { tall = Math.max(tall, 0.62 * span); wide = Math.max(wide, 0.92 * span * Math.abs(Math.cos(yaw)) + 0.45 * span * Math.abs(Math.sin(yaw))); near = 1; }
     if (o.room) return a.room(D, c, yaw, a.cam.pit, (x1 - x0) / s.h); if (typeof D !== 'number') D = n > 1 && !set.close ? reach(D, c, yaw, a.cam.pit, (x1 - x0) / s.h, h / s.h) : sc * Math.max(tall / (h / s.h), wide / ((x1 - x0) / s.h)) / (2 * T);
     if (o.ask) return D; D = Math.max(D * near, least || 0);
     return a.viewFrom(c, D, yaw, a.cam.pit, pw / s.h, (x0 + x1 - 2 * q.x * s.w) / pw - 1, 1 - (o.fig[1] + o.fig[3]) / s.h);
@@ -16953,7 +17115,7 @@ window.StageRecipes = {"guide": "# Characters from a recipe\n\nA recipe is one J
 /* Model Stage: a model from elsewhere (.glb, with a skeleton) moved live by the motion core. */
 (function () {
   'use strict';
-  var M = MotionCore, Tools = ClioTools(M), Sites = StageSites(M, Tools), R = GaitRig, G = ClioGlb, B = GaitBake(M, R), Models = ClioModel(M, G), Fall = ClioFall(M), Rise = ClioRise(M), Stumble = ClioStumble(M), Ease = ClioEase(M), Props = ClioProps(M), Wings = ClioWings(M), Winged = ClioWinged(M, Wings), Fence = GaitFence;
+  var M = MotionCore, Tools = ClioTools(M), Group = ClioGroup, Sites = StageSites(M, Tools), R = GaitRig, G = ClioGlb, B = GaitBake(M, R), Models = ClioModel(M, G), Fall = ClioFall(M), Rise = ClioRise(M), Stumble = ClioStumble(M), Ease = ClioEase(M), Props = ClioProps(M), Wings = ClioWings(M), Winged = ClioWinged(M, Wings), Fence = GaitFence;
   function $(id) { return document.getElementById(id); }
   function clamp(x, a, b) { return x < a ? a : x > b ? b : x; }
   function note(t, bad) { $('note').textContent = t; $('note').classList.toggle('bad', !!bad); }
@@ -17089,7 +17251,7 @@ window.StageRecipes = {"guide": "# Characters from a recipe\n\nA recipe is one J
   }
 
   // ------------------------------------------------------------- who is on the stage
-  var set = { clip: '', speed: 1.4, steer: 0, life: 1, crouch: 0, high: 0.6, wear: '', n: 1, show: 'model', kit: 'hands', seed: 7, watch: true, slow: false, paused: false, down: false, bones: false, blow: { push: 220, from: 'front', at: 'chest', out: false, up: true, way: '', pace: 1 }, way: '', heed: 0.3, manner: '', much: 1, chosen: false, heavy: 1, ease: 1, aim: false, foe: '', foeKit: '', stance: '', home: false, work: true, shoulder: false, site: '', tempo: 1, gun: false, twin: false, kick: 1 }, env = { terrain: height }, tr = null, tr2 = null, cast = [], STYLE = { bounce: 1, stride: 1, arm: 1, lean: 1, step: 1, snap: 0.3, life: 1, ease: 1 };
+  var set = { clip: '', speed: 1.4, steer: 0, life: 1, crouch: 0, high: 0.6, wear: '', n: 1, show: 'model', kit: 'hands', seed: 7, watch: true, slow: false, paused: false, down: false, bones: false, blow: { push: 220, from: 'front', at: 'chest', out: false, up: true, way: '', pace: 1 }, way: '', heed: 0.3, manner: '', much: 1, chosen: false, heavy: 1, ease: 1, aim: false, group: { shape: 'loose', near: 0, far: 0, wide: 0, deep: 0 }, foe: '', foeKit: '', stance: '', home: false, work: true, shoulder: false, site: '', tempo: 1, gun: false, twin: false, kick: 1 }, env = { terrain: height }, tr = null, tr2 = null, cast = [], STYLE = { bounce: 1, stride: 1, arm: 1, lean: 1, step: 1, snap: 0.3, life: 1, ease: 1 };
   var cam = { yaw: 0.75, pit: 0.12, dist: 3.6, at: [0, 0.9, 0], dt: 0 };
   /* What lies in his way: things to fall over and places to slip on, one after another, laid a few steps ahead of him as he
      goes. Whether he sees them is his affair (heed). */
@@ -17125,17 +17287,25 @@ window.StageRecipes = {"guide": "# Characters from a recipe\n\nA recipe is one J
     });
   }
   function useGun() { if (beast()) return; if (set.wear) set.wear = ''; hold(KITOF[gun.t.like]); }
-  function hold(v) { set.kit = v; if (tooled(v)) { set.speed = 0; set.work = true; } var civil = !!M.KITS[v].civil || v === 'hands', want = tooled(v) && model ? model.base : civil ? 'person' : 'soldier'; if (model && model.base !== want) { model = Models.open(model.glb, { base: want }); } recast(); }
-  function person(k) {
+  function hold(v) { set.kit = v; if (tooled(v)) { set.speed = 0; set.work = true; } suit(); recast(); }
+  // a body that can hold what is to be held: the library's soldiers carry weapons, its people cases and nothing
+  function suit() { if (!model || beast() || model.puppet) return; var v = set.kit, want = tooled(v) ? model.base : M.KITS[v].civil || v === 'hands' ? 'person' : 'soldier'; if (model.base !== want) { var own = model.own, made = model.madeFingers; model = Models.open(model.glb, { base: want }); model.own = own; if (made && !model.madeFingers) model.madeFingers = made; } }
+  function person(k, at) {
     var ch = model ? model.character : M.CHARACTERS[M.KITS[set.kit].civil || set.kit === 'hands' ? 'person' : 'soldier'], S; arm(ch); S = M.createState(ch, env); M.setSeed(S, set.seed + 31 * k); if (set.manner) M.manner(S, set.manner, set.much);
-    var side = k ? Math.ceil(k / 2) * (k % 2 ? 1 : -1) : 0, apart = beast() ? 1.1 * tallNow() * 1.3 : 1, at = set.n === 5 ? GROUP[k] : [k ? -0.35 * Math.abs(side) - 0.4 * (k % 3) : 0, side * 0.95]; at = [at[0] * apart, at[1] * apart]; M.place(S, ch, env, at[0], at[1], 0);
+    M.place(S, ch, env, at[0], at[1], 0);
     if (set.wear && !beast()) Winged.wear(S, ch, { kind: set.wear });
-    return { S: S, ch: ch, pose: null, wings: null, pace: k ? 0.95 + 0.1 * ((k * 37) % 10) / 10 : 1, home: at[1], back: set.n === 5 ? at[0] : -0.35 * Math.abs(at[1]) };
+    return { S: S, ch: ch, pose: null, wings: null };
   }
-  var GROUP = [[0, 0], [-0.45, 0.98], [-0.2, -0.95], [-1.55, 0.46], [-1.35, -0.52]];
+  /* Where each of a group stands (js/group.js): no nearer and no further than was asked, in metres of the body that is shown.
+     What was not said follows from how large it is. */
+  function girth() { if (!beast()) return 0.5 * tallNow(); if (!model.broadly) { var z = 0; (model.character.legs || []).forEach(function (l) { z = Math.max(z, 2 * Math.abs(l.rest[1])); }); model.broadly = 0.95 * Math.max(z, longNow(), model.flies ? 0.8 * model.character.wing.span : 0); } return model.broadly; }
+  function limits() { var q = set.group, b = girth(), lo = Math.max(q.near || (beast() ? 1.15 * b : 0.9 * tallNow()), b); return { least: b, near: lo, far: Math.max(q.far || 1.85 * lo, lo) }; }
+  function gathered() { var q = set.group, L = limits(); return Group.places({ n: set.n, min: L.near, max: L.far, shape: q.shape, size: [q.deep, q.wide], seed: set.seed }); }
+  function regroup() { if (duelling()) return; [tr, tr2].forEach(function (t) { if (!t) return; var g = gathered(); if (g.fits !== t.cast.length) return recast(); t.places = g; }); }
+  function backOff() { if (set.n < 2) return 3.6; var B = gathered().box, w = Math.max(B[3] - B[2], 1.25 * (B[1] - B[0])) / tallNow(); return clamp(3.3 + 1.25 * w, 3.6, 30); }
   // a troupe: the people, what is asked of them next, and what lies ready to be taken. A film may need two of them
   // (other: what is different about them, for two side by side: who they walk like, or whether they feel a weight)
-  function troupe(life, other) { clearField(); var t = { cast: [], once: {}, guardT: 0, punches: [], table: null, life: life, acc: 0, clock: 0, fx: null, other: other || null }, k; for (k = 0; k < (duelling() ? 2 : set.n); k++) t.cast.push(person(k)); manners(t); if (duelling()) spar(t); return t; }
+  function troupe(life, other) { clearField(); var t = { cast: [], once: {}, guardT: 0, punches: [], table: null, life: life, acc: 0, clock: 0, fx: null, other: other || null, trail: [] }, k; t.places = duelling() ? { at: [[0, 0], [0, 1]], fits: 2, box: [0, 0, 0, 1] } : gathered(); for (k = 0; k < t.places.fits; k++) t.cast.push(person(k, t.places.at[k])); manners(t); if (duelling()) spar(t); return t; }
   /* Two of him with swords (js/fence.js). Who is hit so hard that he goes down falls as people fall, and gets up again. */
   function bladed(k) { return !!(M.KITS[k || set.kit] || {}).blade; } function twoHands(k) { var b = (M.KITS[k || set.kit] || {}).blade; return !!b && M.BLADES[b].two; }
   function tooled(k) { return !!(M.KITS[k || set.kit] || {}).tool; }
@@ -17166,9 +17336,10 @@ window.StageRecipes = {"guide": "# Characters from a recipe\n\nA recipe is one J
   function step(t, dt) {
     if (plays() && t.cast[0].pose) { var own = model.own[set.clip], v = own.speed / model.scale; t.cast.forEach(function (c) { c.tune = (c.tune || 0) + dt * Math.sqrt(model.scale); c.S.px += v * dt * Math.sqrt(model.scale) * Math.cos(c.S.h); c.S.pz += v * dt * Math.sqrt(model.scale) * Math.sin(c.S.h); c.S.v = v / Math.sqrt(model.scale); }); return; }
     var life = t.life == null ? set.life : t.life, once = t.once; STYLE.life = life; STYLE.ease = set.ease; STYLE.weight = t.other && t.other.heavy != null ? t.other.heavy : set.heavy; if (t === tr || !tr || filming) strew(t.cast[0].S); if (set.way) t.cast.forEach(function (c) { if (c.S.path || !c.S.minds) Stumble.mind(c.S, { heed: set.heed, up: set.blow.up ? 0.7 : false, rise: again() }); });
+    var LM = t.cast.length > 1 && !t.duel ? limits() : null, A = t.cast[0].S, want = LM ? Group.steer(t.cast.map(function (c) { return { x: c.S.px, z: c.S.pz, v: c.S.v || 0, h: c.S.h }; }), set.group.shape === 'loose' ? t.places.at.map(function (p, i) { var w = i ? 0.10 * (LM.far - LM.near) : 0, q = 0.3 * (t.clock || 0) + 2.1 * i; return [p[0] + w * Math.sin(q), p[1] + w * Math.sin(0.83 * q + i)]; }) : t.places.at, { min: LM.near, max: LM.far, trail: t.trail, turn: t.was != null ? clamp((A.h - t.was) / dt, -2, 2) : 0, size: beast() ? model.character.L / 0.92 : 1 }) : null; t.was = A.h;
     t.cast.forEach(function (c, k) {
-      var S = c.S, lead = t.cast[0].S, inp = { speed: set.speed * c.pace, steer: k ? 0 : set.steer, crouch: set.crouch, kit: M.kitFits(c.ch, set.kit) ? set.kit : 'hands', armed: c.ch.id === 'soldier' && !(set.home && bladed()) }, e; if (set.stance) inp.stance = set.stance;
-      if (k) { var hc = Math.cos(lead.h), hs = Math.sin(lead.h), lat = -(S.px - lead.px) * hs + (S.pz - lead.pz) * hc, ahead = (S.px - lead.px) * hc + (S.pz - lead.pz) * hs; inp.heading = lead.h + clamp((c.home - lat) * 0.35, -0.5, 0.5); if (set.speed > 0.05) inp.speed *= clamp(1 - 0.12 * (ahead - c.back), 0.85, 1.15); }
+      var S = c.S, lead = t.cast[0].S, inp = { speed: set.speed, steer: k ? 0 : set.steer, crouch: set.crouch, kit: M.kitFits(c.ch, set.kit) ? set.kit : 'hands', armed: c.ch.id === 'soldier' && !(set.home && bladed()) }, e; if (set.stance) inp.stance = set.stance;
+      if (want && want[k]) { inp.heading = want[k].heading; inp.speed = want[k].speed; }
       if (t.duel) { var crouched = inp.crouch; inp = Fence.think(t.duel, t.duel.fighters[k], dt); inp.crouch = crouched; inp.steer = 0; }
       for (e in once) if (e !== 'pickup' || !k) inp[e] = once[e];
       if (t.guardT > 0 || set.guard) inp.guard = true;
@@ -17352,7 +17523,7 @@ window.StageRecipes = {"guide": "# Characters from a recipe\n\nA recipe is one J
   // one picture: who, seen from where, in which part of the canvas (pixels from its lower left corner)
   function paint(who, show, view, rect, o) {
     var s = model ? model.scale : 1, at = view.at; o = o || {}; eye = view.eye; vp = view.vp;
-    var R0 = (set.n > 6 ? 7 : set.n > 1 ? 3.4 : 1.9) * s, le = [at[0] + SUN[0] * 12 * s, at[1] + SUN[1] * 12 * s, at[2] + SUN[2] * 12 * s], svp = mm(ortho(R0, R0, 1 * s, 24 * s), look(le, at)), S3 = [s, 0, 0, 0, 0, s, 0, 0, 0, 0, s, 0, 0, 0, 0, 1];
+    var GB = tr && tr.places && set.n > 1 ? tr.places.box : null, R0 = (GB ? clamp(0.55 * Math.hypot(GB[1] - GB[0], GB[3] - GB[2]) + 1.7 * tallNow(), 1.9, 16) : 1.9) * s, le = [at[0] + SUN[0] * 12 * s, at[1] + SUN[1] * 12 * s, at[2] + SUN[2] * 12 * s], svp = mm(ortho(R0, R0, 1 * s, 24 * s), look(le, at)), S3 = [s, 0, 0, 0, 0, s, 0, 0, 0, 0, s, 0, 0, 0, 0, 1];
     flare = who[0] && who[0].fx && who[0].fx.glow; layLand(at[0] / s, at[2] / s); skins(who, show); var d = capsuleData(who, show);
     gl.disable(gl.SCISSOR_TEST); gl.enable(gl.DEPTH_TEST); gl.bindFramebuffer(gl.FRAMEBUFFER, shFb); gl.viewport(0, 0, SH, SH); gl.clear(gl.DEPTH_BUFFER_BIT); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 2);
     if (d.length) { gl.useProgram(capsDark.p); gl.uniformMatrix4fv(capsDark.u.uVP, false, svp); drawCaps(capsDark, d); }
@@ -17383,6 +17554,7 @@ window.StageRecipes = {"guide": "# Characters from a recipe\n\nA recipe is one J
     if (Film && Film.on) return Film.live();
     var w = cv.clientWidth, h = cv.clientHeight, dpr = Math.min(window.devicePixelRatio || 1, 2); if (!w || !h) return; fit(Math.round(w * dpr), Math.round(h * dpr));
     var s = model ? model.scale : 1, who = grab(tr), c0 = cast[0], tgt = [who[0].x, c0.S.mode === 'wings' && c0.S.air ? c0.S.air.y * s : ((c0.S.mode === 'ground' || c0.S.mode === 'fall' || c0.S.mode === 'rise' || !c0.S.mode ? height(c0.S.px, c0.S.pz) : (c0.pose ? c0.pose.root[1] - (c0.S.mode === 'soar' ? 0.95 * c0.ch.L : 0.6) : 0)) + (set.down ? 0.45 : cam.lift || (beast() ? 0.5 * model.height : 0.88 * tallNow()))) * s, who[0].z];
+    if (who.length > 1 && !tr.duel && !set.close) { tgt[0] = tgt[2] = 0; who.forEach(function (p) { tgt[0] += p.x / who.length; tgt[2] += p.z / who.length; }); }      // (the middle of them all)
     var pair = tr.duel && who[1] || who[0].post; if (pair) { var mid = midst(who); tgt[0] = mid[0]; tgt[2] = mid[1]; }
     if (set.show === 'both') { tgt[2] += 0.5 * (beast() ? 1.1 * tallNow() : 1) * s; }
     for (var i = 0; i < 3; i++) cam.at[i] += (tgt[i] - cam.at[i]) * (1 - Math.exp(-cam.dt * (i === 1 ? 5 : 26))); cam.dt = 0;
@@ -17414,7 +17586,7 @@ window.StageRecipes = {"guide": "# Characters from a recipe\n\nA recipe is one J
   cv.addEventListener('pointermove', function (e) {
     var f = fingers[e.pointerId], ids = Object.keys(fingers), r = cv.getBoundingClientRect();
     if (f) {
-      if (ids.length === 2) { var o = fingers[ids[0] == e.pointerId ? ids[1] : ids[0]], d0 = Math.hypot(f[0] - o[0], f[1] - o[1]), d1 = Math.hypot(e.clientX - o[0], e.clientY - o[1]); cam.dist = clamp(cam.dist * d0 / Math.max(d1, 1), 0.7, 14); }
+      if (ids.length === 2) { var o = fingers[ids[0] == e.pointerId ? ids[1] : ids[0]], d0 = Math.hypot(f[0] - o[0], f[1] - o[1]), d1 = Math.hypot(e.clientX - o[0], e.clientY - o[1]); cam.dist = clamp(cam.dist * d0 / Math.max(d1, 1), 0.7, set.n > 1 ? 40 : 14); }
       else { cam.yaw += (e.clientX - f[0]) * 0.008; cam.pit = clamp(cam.pit + (e.clientY - f[1]) * 0.006, -0.35, 1.4); }
       fingers[e.pointerId] = [e.clientX, e.clientY];
     }
@@ -17426,7 +17598,7 @@ window.StageRecipes = {"guide": "# Characters from a recipe\n\nA recipe is one J
     }
   });
   ['pointerup', 'pointercancel'].forEach(function (n) { cv.addEventListener(n, function (e) { delete fingers[e.pointerId]; }); }); cv.addEventListener('pointerleave', function () { ptr.on = false; });
-  cv.addEventListener('wheel', function (e) { e.preventDefault(); cam.dist = clamp(cam.dist * Math.exp(e.deltaY * 0.001), 0.7, 14); }, { passive: false });
+  cv.addEventListener('wheel', function (e) { e.preventDefault(); cam.dist = clamp(cam.dist * Math.exp(e.deltaY * 0.001), 0.7, set.n > 1 ? 40 : 14); }, { passive: false });
 
   // ------------------------------------------------------------- the controls
   function press(el, on) { el.setAttribute('aria-pressed', on ? 'true' : 'false'); }
@@ -17436,7 +17608,17 @@ window.StageRecipes = {"guide": "# Characters from a recipe\n\nA recipe is one J
   seg('ground', function () { return land.kind; }, function (v) { land.kind = v; recast(); });
   seg('way', function () { return set.way; }, function (v) { set.way = v; clearField(); if (v && land.kind === 'stairs') { land.kind = 'flat'; recast(); } if (v && set.speed < 0.3) set.speed = 1.4; });
   $('heed').addEventListener('input', function () { set.heed = +this.value; sync(); }); segs.push(function () { $('heed').value = set.heed; $('heedOut').textContent = set.heed < 0.05 ? 'never' : set.heed > 0.95 ? 'always' : Math.round(100 * set.heed) + '%'; $('heedRow').hidden = !set.way; });
-  seg('many', function () { return set.n; }, function (v) { set.n = +v; cam.dist = set.n > 6 ? 9 : set.n > 1 ? 5.6 : 3.6; recast(); });
+  seg('many', function () { return set.n; }, function (v) { set.n = +v; cam.dist = backOff(); recast(); });
+  // how a group stands: its shape, how near and how far, and within what
+  var plan = StagePlan($('plan')); function drawPlan() { if (set.n < 2 || !tr || !tr.places || $('groupRow').hidden || !$('plan').offsetParent) return; var css = getComputedStyle(document.documentElement), v = function (n) { return css.getPropertyValue(n).trim(); }; plan(tr.places, tr.cast.map(function (c) { return { x: c.S.px, z: c.S.pz, h: c.S.h }; }), { near: limits().near, at: tr.places.at, outline: set.group.shape === 'box' || !!(set.group.wide || set.group.deep) && !/wedge|ring|loose/.test(set.group.shape), colors: { ink: v('--ink'), muted: v('--muted'), line: v('--line'), accent: v('--accent') } }); }
+  seg('groupShape', function () { return set.group.shape; }, function (v) { set.group.shape = v; regroup(); cam.dist = backOff(); });
+  [['near', 'near'], ['far', 'far'], ['wide', 'wide'], ['deep', 'deep']].forEach(function (q) { $('gr_' + q[0]).addEventListener('input', function () { var v = +this.value, L; set.group[q[1]] = v; if (q[0] === 'near' && set.group.far && set.group.far < v) set.group.far = v; if (q[0] === 'far') { L = limits(); if (v < L.near) set.group.near = v; } regroup(); sync(); }); $('gr_' + q[0]).addEventListener('change', function () { cam.dist = backOff(); }); });
+  segs.push(function () {
+    $('groupRow').hidden = set.n < 2 || duelling(); if ($('groupRow').hidden) return; var L = limits(), q = set.group, m = function (v) { return v.toFixed(v < 9.95 ? 2 : 1) + ' m'; }, out = /box|oval|line|column/.test(q.shape), n1 = $('gr_near'), f1 = $('gr_far'), k = L.least, st = k > 1.5 ? 0.1 : 0.05; n1.min = f1.min = Math.ceil(k / st) * st; n1.max = Math.round(8 * k); f1.max = Math.round(14 * k); n1.step = f1.step = st; n1.value = L.near; f1.value = L.far; $('gr_nearOut').textContent = m(L.near); $('gr_farOut').textContent = m(L.far);
+    $('gr_wideRow').hidden = !out || q.shape === 'column'; $('gr_deepRow').hidden = !out || q.shape === 'line'; ['wide', 'deep'].forEach(function (e) { var r = $('gr_' + e); r.max = Math.round(28 * k); r.step = k > 1.5 ? 1 : 0.5; r.value = q[e]; $('gr_' + e + 'Out').textContent = q[e] ? m(q[e]) : 'as needed'; });
+    var g = tr && tr.places; $('groupSay').textContent = !g ? '' : g.fits < set.n ? 'Only ' + g.fits + ' of ' + set.n + ' have room in there at this distance.' : 'They take up ' + (g.box[3] - g.box[2]).toFixed(1) + ' by ' + (g.box[1] - g.box[0]).toFixed(1) + ' m.'; drawPlan();
+  });
+  setInterval(function () { if (!document.hidden && !(Film && Film.on)) drawPlan(); }, 120);
   seg('show', function () { return set.show; }, function (v) { set.show = v; });
   // a soldier's weapons need a soldier: the same model made into a character once more, from the other body
   seg('kit', function () { return set.kit; }, function (v) { hold(v); });
@@ -17449,7 +17631,7 @@ window.StageRecipes = {"guide": "# Characters from a recipe\n\nA recipe is one J
   $('tempo').addEventListener('input', function () { set.tempo = +this.value; sync(); });
   segs.push(function () { var on = tooled() && !beast(), w = { hammer: ['On a bench', 'In a wall'], axe: ['A log', 'A tree'] }[set.kit]; $('toolRow').hidden = !on; if (!on) return; press($('atWork'), !!set.work); press($('shoulder'), !!set.shoulder); $('shoulder').hidden = set.kit === 'hammer'; $('site').hidden = !w; if (w) [].forEach.call($('site').children, function (b, i) { b.textContent = w[i]; }); $('tempo').value = set.tempo; $('tempoOut').textContent = Math.round(100 * set.tempo) + ' %'; });
   seg('foe', function () { return set.foe; }, function (v) { set.foe = v; if (v) { set.speed = 0; if (set.n > 1) set.n = 1; if (v === 'duel') { cam.dist = Math.max(cam.dist, 4.6); } } recast(); }); segs.push(function () { $('foeRow').hidden = !bladed() || beast(); $('foeSay').hidden = set.foe !== 'duel'; });
-  $('gunFile').addEventListener('change', function () { take(this.files[0]); this.value = ''; }); act('gunAway', function () { set.gun = false; hold('hands'); });
+  $('gunFile').addEventListener('change', function () { takeGun(this.files[0]); this.value = ''; }); act('gunAway', function () { set.gun = false; hold('hands'); });
   range('kick', 'kick', function (v) { return Math.round(100 * v) + ' %'; }); $('kick').addEventListener('input', function () { [tr, tr2].forEach(function (t) { if (t) t.cast.forEach(function (c) { arm(c.ch); }); }); });
   seg('gunLike', function () { return gun ? (gun.t.like === 'pistol' && set.twin ? 'pistols' : gun.t.like) : ''; }, function (v) { if (/^pistol/.test(v)) { set.twin = v === 'pistols'; v = 'pistol'; } gun.o.like = v; delete gun.o.len; delete gun.o.mass; measureGun(); useGun(); }); act('gunFlip', function () { gun.o.flip = !gun.o.flip; measureGun(); useGun(); });
   $('gunLen').addEventListener('input', function () { gun.o.len = +this.value; delete gun.o.mass; measureGun(); refit(); }); $('gunMass').addEventListener('input', function () { gun.o.mass = +this.value; measureGun(); refit(); });
@@ -17530,12 +17712,17 @@ window.StageRecipes = {"guide": "# Characters from a recipe\n\nA recipe is one J
     if (saver) return saver.save({ filename: name, data: blob }).then(function () { return ''; });
     var u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = name; a.click(); setTimeout(function () { URL.revokeObjectURL(u); }, 60000); return Promise.resolve('');
   }
+  /* A file without a skeleton may be a weapon, or a figure that has yet to be rigged. That is not guessed: what was on the
+     stage stays, and he says. Under "Your own weapon" it is known. */
+  var asked = null; function askGun(g, name) { asked = g ? { g: g, name: name } : null; $('askGun').hidden = !g; if (g) note(name + ' has no skeleton, so it cannot move by itself. If it is a figure, CLIo Rig gives it one; then open it again. If it is a weapon, it can be held.'); }
+  $('askGunYes').addEventListener('click', function () { var q = asked; if (!q) return; askGun(null); if (beast()) { note('What is on the stage has no hands to hold it. Open a person first.', true); return; } openGun(q.g, q.name).catch(function (e) { note(e.message, true); }); });
+  function takeGun(file) { if (!file) return; note('Reading ' + file.name + ' ...'); file.arrayBuffer().then(function (b) { var g = G.read(b); if (!(g.json.meshes || []).length) throw new Error('There is no shape in this file.'); if (beast()) throw new Error('What is on the stage has no hands to hold it. Open a person first.'); askGun(null); return openGun(g, file.name); }).catch(function (e) { note(e.message, true); }); }
   function show(bytes, name) {
     try {
-      var g0 = G.read(bytes); if (!(g0.json.skins || []).length && (g0.json.meshes || []).length) return openGun(g0, String(name)).catch(function (e) { note(e.message, true); });
+      var g0 = G.read(bytes); askGun(null); if (!(g0.json.skins || []).length && (g0.json.meshes || []).length) { askGun(g0, String(name)); return Promise.resolve(); }
       var m; try { m = Models.open(bytes, {}); } catch (e) { if (!(g0.json.animations || []).length || !(g0.json.skins || []).length) throw e; m = puppet(g0); }
       m.own = ownClips(m.glb); return build(m).then(function (r) {
-        model = m; shapes = r.shapes; jData = null; set.clip = m.puppet ? '0' : ''; clipButtons(); if (!recipe.making) recipe.last = null; if (!set.chosen) set.manner = armoured(m) ? 'trained man' : ''; if (bytes === made) dress(); fileName = String(name).replace(/\.[^.]*$/, ''); set.show = 'model'; if (m.creature) { set.speed = 0.35 * m.character.vmax; set.guard = set.close = false; set.kit = 'hands'; cam.hand = null; } recast(); report(name, m, r); window.StageReady = (window.StageReady || 0) + 1;
+        model = m; shapes = r.shapes; jData = null; set.clip = m.puppet ? '0' : ''; clipButtons(); if (!recipe.making) recipe.last = null; if (!set.chosen) set.manner = armoured(m) ? 'trained man' : ''; if (bytes === made) dress(); fileName = String(name).replace(/\.[^.]*$/, ''); set.show = 'model'; if (m.creature) { set.speed = 0.35 * m.character.vmax; set.guard = set.close = false; set.kit = 'hands'; cam.hand = null; } suit(); recast(); report(name, model, r); window.StageReady = (window.StageReady || 0) + 1;
       });
     } catch (e) { note(e.message, true); return Promise.resolve(); }
   }
@@ -17622,7 +17809,7 @@ window.StageRecipes = {"guide": "# Characters from a recipe\n\nA recipe is one J
   segs.push(function () { var w = Sound.where(), n = Sound.Foley.NATURES[w.nature].name + (model && model.flies ? ' on the wing.' : ' on ' + w.floor + '.'); press($('sound'), Sound.on); $('sound').textContent = Sound.on ? 'Sound is on' : 'Sound on'; $('mass').value = Math.log(w.mass) / Math.LN10; $('massOut').textContent = w.mass + ' kg'; $('heardAs').textContent = n; $('breathRow').hidden = !(Sound.Foley.NATURES[w.nature].breath || w.nature === 'person'); $('shoeRow').hidden = w.nature !== 'person'; Sound.refresh(); });
   // for tests and films: the clock in someone else's hands
   window.Stage = { set: set, cam: cam, show: show, make: makeRecipe, hold: function (h) { held = h; }, advance: function (s) { while (s > 0) { advance(Math.min(s, 0.05)); s -= 0.05; } cam.hand = null; frame(); }, draw: frame, sync: sync, recast: recast, land: land, cast: function () { return cast; }, model: function () { return model; }, once: tell, sound: Sound, aimFor: function (s) { tr.aimT = s; }, fireFor: function (s) { tr.fireT = s; } };
-  Film = StageFilm({ plays: plays, set: set, cam: cam, cv: cv, fit: fit, bladed: bladed, tooled: tooled, two: twoHands, grab: grab, paint: paint, viewFrom: viewFrom, midst: midst, room: room, troupe: troupe, as: manners, armed: function () { return !beast() && /rifle|shotgun|rpg|chaingun|flamer|pistol/.test(set.kit); }, spin: function () { return M.KITS[set.kit].spin || 0; }, take: function (k) { var own = gun && set.gun && !beast(); if (k === 'arms' || k === 'heavy') k = own ? KITOF[gun.t.like] : k === 'heavy' ? 'chaingun' : M.KITS[set.kit].civil || set.kit === 'hands' || bladed() ? 'rifle' : set.kit; if (beast()) { set.kit = 'hands'; recast(); } else hold(k); }, run: run, short: function (t) { t.cast.forEach(function (c) { if (c.S.ammo && !M.KITS[c.S.kit].melee) c.S.ammo[0] = Math.max(1, M.thing(c.ch, M.KITS[c.S.kit].props[0]).rounds - 1); }); }, strike: function (t, L) { t.cast.forEach(function (c) { c.blows = L.slice(); }); }, lay: lay, putBack: putBack, box3: box3, blow: blow, flight: flight, span: function () { return cast[0] && cast[0].S.wear ? cast[0].S.wear.span : 0; }, recast: recast, colours: colours, sync: sync, tall: tallNow,
+  Film = StageFilm({ plays: plays, set: set, cam: cam, cv: cv, fit: fit, bladed: bladed, tooled: tooled, two: twoHands, grab: grab, paint: paint, viewFrom: viewFrom, midst: midst, backOff: backOff, room: room, troupe: troupe, as: manners, armed: function () { return !beast() && /rifle|shotgun|rpg|chaingun|flamer|pistol/.test(set.kit); }, spin: function () { return M.KITS[set.kit].spin || 0; }, take: function (k) { var own = gun && set.gun && !beast(); if (k === 'arms' || k === 'heavy') k = own ? KITOF[gun.t.like] : k === 'heavy' ? 'chaingun' : M.KITS[set.kit].civil || set.kit === 'hands' || bladed() ? 'rifle' : set.kit; if (beast()) { set.kit = 'hands'; recast(); } else hold(k); }, run: run, short: function (t) { t.cast.forEach(function (c) { if (c.S.ammo && !M.KITS[c.S.kit].melee) c.S.ammo[0] = Math.max(1, M.thing(c.ch, M.KITS[c.S.kit].props[0]).rounds - 1); }); }, strike: function (t, L) { t.cast.forEach(function (c) { c.blows = L.slice(); }); }, lay: lay, putBack: putBack, box3: box3, blow: blow, flight: flight, span: function () { return cast[0] && cast[0].S.wear ? cast[0].S.wear.span : 0; }, recast: recast, colours: colours, sync: sync, tall: tallNow,
     scale: function () { return model ? model.scale : 1; }, long: function () { return beast() ? longNow() : 0; }, model: function () { return model; }, first: function () { return tr; }, second: function (t) { if (t !== undefined) tr2 = t; return tr2; }, sound: function () { return Sound; }, heard: heardNow, flat: function () { return land.kind === 'flat'; }, level: function () { land.kind = 'flat'; }, hold: function (h) { held = filming = h; } });
   window.Stage.film = Film; $('mark').setAttribute('viewBox', '0 0 ' + EigensoundLogo.w + ' ' + EigensoundLogo.h); $('mark').firstElementChild.setAttribute('d', EigensoundLogo.d);
   seg('ideas', function () { return Film.on ? Film.idea : ''; }, function (v) { Film.pick(v); Film.type.open(); note(''); });

@@ -1,0 +1,30 @@
+// Copyright 2026 Daniel Sandner. Licensed under the Apache License, Version 2.0 (see LICENSE). SPDX-License-Identifier: Apache-2.0
+/* Groups (js/group.js): that nobody stands nearer to another than he may or further from the next, inside whatever outline
+   is given; that it says so when not all fit; and that a group of the library's own people keeps its places while the one
+   in front walks, turns and stops. */
+const Group = require('../group.js'), M = require('../core.js'); let bad = 0, n = 0; function ok(c, t) { n++; if (!c) { bad++; console.log('FAIL  ' + t); } else if (/^\w.*: /.test(t)) console.log('ok    ' + t); }
+const near = (at, lap) => at.map((p, i) => Math.min(...at.map((q, j) => { if (i === j) return Infinity; let x = p[0] - q[0]; if (lap) x -= lap * Math.round(x / lap); return Math.hypot(x, p[1] - q[1]); })));
+
+// ---- the places: every shape, many numbers, narrow and wide limits
+{ let worst = 9, far = 0, k = 0; for (const shape of Group.SHAPES) for (const count of [1, 2, 3, 5, 8, 15, 40]) for (const [min, max] of [[0.8, 1.6], [1, 1], [0.6, 3], [2, 2.4]]) for (const seed of [1, 2, 7]) {
+    const g = Group.places({ n: count, min, max, shape, seed }), d = near(g.at); k++;
+    if (g.fits !== count || g.at.length !== count) ok(false, `${shape}, ${count} of them: only ${g.fits} have room, though no outline was given`); if (g.at[0][0] !== 0 || g.at[0][1] !== 0) ok(false, `${shape}: the leader is not at the beginning`);
+    if (count > 1) { worst = Math.min(worst, Math.min(...d) - min); far = Math.max(far, Math.max(...d) - max); if (Math.min(...d) < min - 1e-6 || Math.max(...d) > max + 1e-6) ok(false, `${shape}, ${count}, ${min} to ${max}: ${Math.min(...d).toFixed(3)} to ${Math.max(...d).toFixed(3)}`); if (Math.abs(g.nearest - Math.min(...d)) > 1e-9 || Math.abs(g.furthest - Math.max(...d)) > 1e-9) ok(false, shape + ': it says something else than it does'); }
+    const B = g.box; if (g.at.some((p) => p[0] < B[0] - 1e-6 || p[0] > B[1] + 1e-6 || p[1] < B[2] - 1e-6 || p[1] > B[3] + 1e-6)) ok(false, `${shape}, ${count}: somebody is outside the outline`); }
+  ok(worst > -1e-6 && far < 1e-6, `the places: ${k} groups, nobody nearer than he may be or further from the next`); }
+{ const a = JSON.stringify(Group.places({ n: 9, seed: 3 }).at), b = JSON.stringify(Group.places({ n: 9, seed: 3 }).at), c = JSON.stringify(Group.places({ n: 9, seed: 4 }).at); ok(a === b && a !== c, 'the same number: the same places, another number: others'); }
+// an outline
+{ const g = Group.places({ n: 15, min: 0.8, max: 1.4, shape: 'box', size: [3, 6] }), B = g.box; ok(g.fits === 15 && Math.abs(B[1] - B[0] - 3) < 1e-9 && Math.abs(B[3] - B[2] - 6) < 1e-9, `a box of 3 by 6 m: ${g.fits} of 15 in it`);
+  const s = Group.places({ n: 40, min: 1, max: 2, shape: 'box', size: [2, 3] }), d = near(s.at); ok(s.fits >= 9 && s.fits <= 12 && Math.min(...d) >= 1 - 1e-6, `a box that is too small: ${s.fits} of 40 in 2 by 3 m, one metre apart, and it says so`);
+  const o = Group.places({ n: 12, min: 0.8, max: 1.5, shape: 'oval', size: [4, 5] }), c = [(o.box[0] + o.box[1]) / 2, (o.box[2] + o.box[3]) / 2]; ok(o.fits === 12 && o.oval && o.at.every((p) => Math.pow((p[0] - c[0]) / 2, 2) + Math.pow((p[1] - c[1]) / 2.5, 2) < 1 + 1e-6), 'an oval: everybody inside it');
+  const l = Group.places({ n: 11, min: 1, max: 1, shape: 'line', size: [0, 4], strict: true }), ranks = [...new Set(l.at.map((p) => p[0].toFixed(3)))]; ok(l.fits === 11 && ranks.length === 3 && Math.max(...l.at.map((p) => p[1])) - Math.min(...l.at.map((p) => p[1])) <= 4 + 1e-9, `a line no wider than 4 m: ${ranks.length} ranks`);
+  const f = Group.places({ n: 100, min: 1.2, max: 3, shape: 'box', lap: 20 }), df = near(f.at, 20); ok(f.fits === 100 && Math.min(...df) >= 1.2 - 1e-6, `a field without ends: ${f.fits} in it, over the seam too no nearer than ${Math.min(...df).toFixed(2)} m`); }
+
+// ---- and on the way: one leads, the others keep their places by it
+{ const ST = { bounce: 1, stride: 1, arm: 1, lean: 1, step: 1, snap: 0.3, life: 1 }, env = { terrain: () => 0 }, ch = M.CHARACTERS.person, DT = 1 / 60;
+  for (const shape of ['loose', 'wedge', 'column', 'line']) { const min = 0.9, max = 1.7, g = Group.places({ n: 5, min, max, shape, seed: 2 }), T = g.at.map((p, k) => { const S = M.createState(ch, env); M.setSeed(S, 7 + 31 * k); M.place(S, ch, env, p[0], p[1], 0); return S; }); const trail = []; let least = 9, off = 0, most = 0, turned = 0, was = 0, late = 0, nm = 0;
+    for (let i = 0; i < 24 / DT; i++) { const t = i * DT, v = t < 9 ? 1.4 : t < 15 ? 1.2 : t < 18 ? 2.5 : 0, st = t > 10 && t < 14 ? 0.5 : 0, A = T[0], who = T.map((S) => ({ x: S.px, z: S.pz, v: S.v, h: S.h })), w = Group.steer(who, g.at, { min, max, trail, turn: (A.h - was) / DT }); was = A.h;
+      T.forEach((S, k) => { const inp = k ? { speed: w[k].speed, heading: w[k].heading } : { speed: v, steer: st }; M.step(S, ch, inp, ST, env, DT); S.events.length = 0; }); if (t < 2) continue; const P = T.map((S) => [S.px, S.pz]), d = near(P); least = Math.min(least, ...d); most = Math.max(most, ...d); nm += d.filter((x) => x < min * 0.9).length;
+      const c = Math.cos(A.h), s = Math.sin(A.h); g.at.forEach((p, k) => { const e = Math.hypot(A.px + c * p[0] - s * p[1] - P[k][0], A.pz + s * p[0] + c * p[1] - P[k][1]); if (t < 9 || t > 22.5 && shape !== 'column') off = Math.max(off, e); }); if (t > 22.5) { late = Math.max(late, ...T.map((S) => S.v)); turned = Math.max(turned, ...T.map((S) => Math.abs(Math.atan2(Math.sin(S.h - A.h), Math.cos(S.h - A.h))))); } }
+    ok(least > 0.72 * min && most < 1.65 * max && off < 0.45, `${shape}, five of them, over 24 s: never nearer than ${least.toFixed(2)} m (${min} asked), never further from the next than ${most.toFixed(2)} (${max}), from their places at most ${off.toFixed(2)} m when it goes straight or stands`); ok(late < 0.06 && turned < 0.25, `${shape}: when he stands they stand (${late.toFixed(2)} m/s) and look where he looks (${(turned * 57.3).toFixed(0)} degrees off at most)`); } }
+console.log(bad ? `groups: ${bad} of ${n} FAILED` : 'groups: all passed'); process.exit(bad ? 1 : 0);

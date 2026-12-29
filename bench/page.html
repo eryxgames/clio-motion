@@ -205,6 +205,10 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
         <div class="seg" id="crowdMode" role="group" aria-label="How they are moved">
           <button data-m="whole" aria-pressed="true">Each stepped whole</button><button data-m="shared" aria-pressed="false">One stride shared</button>
         </div>
+        <div id="crowdRoom" hidden>
+          <div class="row"><label for="crowdNear">Nearest</label><input type="range" id="crowdNear"><output id="crowdNearOut" for="crowdNear"></output></div>
+          <div class="row"><label for="crowdFar">Furthest</label><input type="range" id="crowdFar"><output id="crowdFarOut" for="crowdFar"></output></div>
+        </div>
         <dl class="readouts">
           <div><dt>Bodies</dt><dd id="kN">1</dd></div>
           <div><dt>Stepping, each</dt><dd id="kStep">&ndash;</dd></div>
@@ -431,6 +435,7 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
 </script>
 <script>
 /*__FENCE__*/
+/*__GROUP__*/
 </script>
 <script>
 /*__DRAWING__*/

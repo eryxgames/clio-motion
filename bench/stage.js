@@ -2,7 +2,7 @@
 /* Model Stage: a model from elsewhere (.glb, with a skeleton) moved live by the motion core. */
 (function () {
   'use strict';
-  var M = MotionCore, Tools = ClioTools(M), Sites = StageSites(M, Tools), R = GaitRig, G = ClioGlb, B = GaitBake(M, R), Models = ClioModel(M, G), Fall = ClioFall(M), Rise = ClioRise(M), Stumble = ClioStumble(M), Ease = ClioEase(M), Props = ClioProps(M), Wings = ClioWings(M), Winged = ClioWinged(M, Wings), Fence = GaitFence;
+  var M = MotionCore, Tools = ClioTools(M), Group = ClioGroup, Sites = StageSites(M, Tools), R = GaitRig, G = ClioGlb, B = GaitBake(M, R), Models = ClioModel(M, G), Fall = ClioFall(M), Rise = ClioRise(M), Stumble = ClioStumble(M), Ease = ClioEase(M), Props = ClioProps(M), Wings = ClioWings(M), Winged = ClioWinged(M, Wings), Fence = GaitFence;
   function $(id) { return document.getElementById(id); }
   function clamp(x, a, b) { return x < a ? a : x > b ? b : x; }
   function note(t, bad) { $('note').textContent = t; $('note').classList.toggle('bad', !!bad); }
@@ -138,7 +138,7 @@
   }
 
   // ------------------------------------------------------------- who is on the stage
-  var set = { clip: '', speed: 1.4, steer: 0, life: 1, crouch: 0, high: 0.6, wear: '', n: 1, show: 'model', kit: 'hands', seed: 7, watch: true, slow: false, paused: false, down: false, bones: false, blow: { push: 220, from: 'front', at: 'chest', out: false, up: true, way: '', pace: 1 }, way: '', heed: 0.3, manner: '', much: 1, chosen: false, heavy: 1, ease: 1, aim: false, foe: '', foeKit: '', stance: '', home: false, work: true, shoulder: false, site: '', tempo: 1, gun: false, twin: false, kick: 1 }, env = { terrain: height }, tr = null, tr2 = null, cast = [], STYLE = { bounce: 1, stride: 1, arm: 1, lean: 1, step: 1, snap: 0.3, life: 1, ease: 1 };
+  var set = { clip: '', speed: 1.4, steer: 0, life: 1, crouch: 0, high: 0.6, wear: '', n: 1, show: 'model', kit: 'hands', seed: 7, watch: true, slow: false, paused: false, down: false, bones: false, blow: { push: 220, from: 'front', at: 'chest', out: false, up: true, way: '', pace: 1 }, way: '', heed: 0.3, manner: '', much: 1, chosen: false, heavy: 1, ease: 1, aim: false, group: { shape: 'loose', near: 0, far: 0, wide: 0, deep: 0 }, foe: '', foeKit: '', stance: '', home: false, work: true, shoulder: false, site: '', tempo: 1, gun: false, twin: false, kick: 1 }, env = { terrain: height }, tr = null, tr2 = null, cast = [], STYLE = { bounce: 1, stride: 1, arm: 1, lean: 1, step: 1, snap: 0.3, life: 1, ease: 1 };
   var cam = { yaw: 0.75, pit: 0.12, dist: 3.6, at: [0, 0.9, 0], dt: 0 };
   /* What lies in his way: things to fall over and places to slip on, one after another, laid a few steps ahead of him as he
      goes. Whether he sees them is his affair (heed). */
@@ -174,17 +174,25 @@
     });
   }
   function useGun() { if (beast()) return; if (set.wear) set.wear = ''; hold(KITOF[gun.t.like]); }
-  function hold(v) { set.kit = v; if (tooled(v)) { set.speed = 0; set.work = true; } var civil = !!M.KITS[v].civil || v === 'hands', want = tooled(v) && model ? model.base : civil ? 'person' : 'soldier'; if (model && model.base !== want) { model = Models.open(model.glb, { base: want }); } recast(); }
-  function person(k) {
+  function hold(v) { set.kit = v; if (tooled(v)) { set.speed = 0; set.work = true; } suit(); recast(); }
+  // a body that can hold what is to be held: the library's soldiers carry weapons, its people cases and nothing
+  function suit() { if (!model || beast() || model.puppet) return; var v = set.kit, want = tooled(v) ? model.base : M.KITS[v].civil || v === 'hands' ? 'person' : 'soldier'; if (model.base !== want) { var own = model.own, made = model.madeFingers; model = Models.open(model.glb, { base: want }); model.own = own; if (made && !model.madeFingers) model.madeFingers = made; } }
+  function person(k, at) {
     var ch = model ? model.character : M.CHARACTERS[M.KITS[set.kit].civil || set.kit === 'hands' ? 'person' : 'soldier'], S; arm(ch); S = M.createState(ch, env); M.setSeed(S, set.seed + 31 * k); if (set.manner) M.manner(S, set.manner, set.much);
-    var side = k ? Math.ceil(k / 2) * (k % 2 ? 1 : -1) : 0, apart = beast() ? 1.1 * tallNow() * 1.3 : 1, at = set.n === 5 ? GROUP[k] : [k ? -0.35 * Math.abs(side) - 0.4 * (k % 3) : 0, side * 0.95]; at = [at[0] * apart, at[1] * apart]; M.place(S, ch, env, at[0], at[1], 0);
+    M.place(S, ch, env, at[0], at[1], 0);
     if (set.wear && !beast()) Winged.wear(S, ch, { kind: set.wear });
-    return { S: S, ch: ch, pose: null, wings: null, pace: k ? 0.95 + 0.1 * ((k * 37) % 10) / 10 : 1, home: at[1], back: set.n === 5 ? at[0] : -0.35 * Math.abs(at[1]) };
+    return { S: S, ch: ch, pose: null, wings: null };
   }
-  var GROUP = [[0, 0], [-0.45, 0.98], [-0.2, -0.95], [-1.55, 0.46], [-1.35, -0.52]];
+  /* Where each of a group stands (js/group.js): no nearer and no further than was asked, in metres of the body that is shown.
+     What was not said follows from how large it is. */
+  function girth() { if (!beast()) return 0.5 * tallNow(); if (!model.broadly) { var z = 0; (model.character.legs || []).forEach(function (l) { z = Math.max(z, 2 * Math.abs(l.rest[1])); }); model.broadly = 0.95 * Math.max(z, longNow(), model.flies ? 0.8 * model.character.wing.span : 0); } return model.broadly; }
+  function limits() { var q = set.group, b = girth(), lo = Math.max(q.near || (beast() ? 1.15 * b : 0.9 * tallNow()), b); return { least: b, near: lo, far: Math.max(q.far || 1.85 * lo, lo) }; }
+  function gathered() { var q = set.group, L = limits(); return Group.places({ n: set.n, min: L.near, max: L.far, shape: q.shape, size: [q.deep, q.wide], seed: set.seed }); }
+  function regroup() { if (duelling()) return; [tr, tr2].forEach(function (t) { if (!t) return; var g = gathered(); if (g.fits !== t.cast.length) return recast(); t.places = g; }); }
+  function backOff() { if (set.n < 2) return 3.6; var B = gathered().box, w = Math.max(B[3] - B[2], 1.25 * (B[1] - B[0])) / tallNow(); return clamp(3.3 + 1.25 * w, 3.6, 30); }
   // a troupe: the people, what is asked of them next, and what lies ready to be taken. A film may need two of them
   // (other: what is different about them, for two side by side: who they walk like, or whether they feel a weight)
-  function troupe(life, other) { clearField(); var t = { cast: [], once: {}, guardT: 0, punches: [], table: null, life: life, acc: 0, clock: 0, fx: null, other: other || null }, k; for (k = 0; k < (duelling() ? 2 : set.n); k++) t.cast.push(person(k)); manners(t); if (duelling()) spar(t); return t; }
+  function troupe(life, other) { clearField(); var t = { cast: [], once: {}, guardT: 0, punches: [], table: null, life: life, acc: 0, clock: 0, fx: null, other: other || null, trail: [] }, k; t.places = duelling() ? { at: [[0, 0], [0, 1]], fits: 2, box: [0, 0, 0, 1] } : gathered(); for (k = 0; k < t.places.fits; k++) t.cast.push(person(k, t.places.at[k])); manners(t); if (duelling()) spar(t); return t; }
   /* Two of him with swords (js/fence.js). Who is hit so hard that he goes down falls as people fall, and gets up again. */
   function bladed(k) { return !!(M.KITS[k || set.kit] || {}).blade; } function twoHands(k) { var b = (M.KITS[k || set.kit] || {}).blade; return !!b && M.BLADES[b].two; }
   function tooled(k) { return !!(M.KITS[k || set.kit] || {}).tool; }
@@ -215,9 +223,10 @@
   function step(t, dt) {
     if (plays() && t.cast[0].pose) { var own = model.own[set.clip], v = own.speed / model.scale; t.cast.forEach(function (c) { c.tune = (c.tune || 0) + dt * Math.sqrt(model.scale); c.S.px += v * dt * Math.sqrt(model.scale) * Math.cos(c.S.h); c.S.pz += v * dt * Math.sqrt(model.scale) * Math.sin(c.S.h); c.S.v = v / Math.sqrt(model.scale); }); return; }
     var life = t.life == null ? set.life : t.life, once = t.once; STYLE.life = life; STYLE.ease = set.ease; STYLE.weight = t.other && t.other.heavy != null ? t.other.heavy : set.heavy; if (t === tr || !tr || filming) strew(t.cast[0].S); if (set.way) t.cast.forEach(function (c) { if (c.S.path || !c.S.minds) Stumble.mind(c.S, { heed: set.heed, up: set.blow.up ? 0.7 : false, rise: again() }); });
+    var LM = t.cast.length > 1 && !t.duel ? limits() : null, A = t.cast[0].S, want = LM ? Group.steer(t.cast.map(function (c) { return { x: c.S.px, z: c.S.pz, v: c.S.v || 0, h: c.S.h }; }), set.group.shape === 'loose' ? t.places.at.map(function (p, i) { var w = i ? 0.10 * (LM.far - LM.near) : 0, q = 0.3 * (t.clock || 0) + 2.1 * i; return [p[0] + w * Math.sin(q), p[1] + w * Math.sin(0.83 * q + i)]; }) : t.places.at, { min: LM.near, max: LM.far, trail: t.trail, turn: t.was != null ? clamp((A.h - t.was) / dt, -2, 2) : 0, size: beast() ? model.character.L / 0.92 : 1 }) : null; t.was = A.h;
     t.cast.forEach(function (c, k) {
-      var S = c.S, lead = t.cast[0].S, inp = { speed: set.speed * c.pace, steer: k ? 0 : set.steer, crouch: set.crouch, kit: M.kitFits(c.ch, set.kit) ? set.kit : 'hands', armed: c.ch.id === 'soldier' && !(set.home && bladed()) }, e; if (set.stance) inp.stance = set.stance;
-      if (k) { var hc = Math.cos(lead.h), hs = Math.sin(lead.h), lat = -(S.px - lead.px) * hs + (S.pz - lead.pz) * hc, ahead = (S.px - lead.px) * hc + (S.pz - lead.pz) * hs; inp.heading = lead.h + clamp((c.home - lat) * 0.35, -0.5, 0.5); if (set.speed > 0.05) inp.speed *= clamp(1 - 0.12 * (ahead - c.back), 0.85, 1.15); }
+      var S = c.S, lead = t.cast[0].S, inp = { speed: set.speed, steer: k ? 0 : set.steer, crouch: set.crouch, kit: M.kitFits(c.ch, set.kit) ? set.kit : 'hands', armed: c.ch.id === 'soldier' && !(set.home && bladed()) }, e; if (set.stance) inp.stance = set.stance;
+      if (want && want[k]) { inp.heading = want[k].heading; inp.speed = want[k].speed; }
       if (t.duel) { var crouched = inp.crouch; inp = Fence.think(t.duel, t.duel.fighters[k], dt); inp.crouch = crouched; inp.steer = 0; }
       for (e in once) if (e !== 'pickup' || !k) inp[e] = once[e];
       if (t.guardT > 0 || set.guard) inp.guard = true;
@@ -401,7 +410,7 @@
   // one picture: who, seen from where, in which part of the canvas (pixels from its lower left corner)
   function paint(who, show, view, rect, o) {
     var s = model ? model.scale : 1, at = view.at; o = o || {}; eye = view.eye; vp = view.vp;
-    var R0 = (set.n > 6 ? 7 : set.n > 1 ? 3.4 : 1.9) * s, le = [at[0] + SUN[0] * 12 * s, at[1] + SUN[1] * 12 * s, at[2] + SUN[2] * 12 * s], svp = mm(ortho(R0, R0, 1 * s, 24 * s), look(le, at)), S3 = [s, 0, 0, 0, 0, s, 0, 0, 0, 0, s, 0, 0, 0, 0, 1];
+    var GB = tr && tr.places && set.n > 1 ? tr.places.box : null, R0 = (GB ? clamp(0.55 * Math.hypot(GB[1] - GB[0], GB[3] - GB[2]) + 1.7 * tallNow(), 1.9, 16) : 1.9) * s, le = [at[0] + SUN[0] * 12 * s, at[1] + SUN[1] * 12 * s, at[2] + SUN[2] * 12 * s], svp = mm(ortho(R0, R0, 1 * s, 24 * s), look(le, at)), S3 = [s, 0, 0, 0, 0, s, 0, 0, 0, 0, s, 0, 0, 0, 0, 1];
     flare = who[0] && who[0].fx && who[0].fx.glow; layLand(at[0] / s, at[2] / s); skins(who, show); var d = capsuleData(who, show);
     gl.disable(gl.SCISSOR_TEST); gl.enable(gl.DEPTH_TEST); gl.bindFramebuffer(gl.FRAMEBUFFER, shFb); gl.viewport(0, 0, SH, SH); gl.clear(gl.DEPTH_BUFFER_BIT); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 2);
     if (d.length) { gl.useProgram(capsDark.p); gl.uniformMatrix4fv(capsDark.u.uVP, false, svp); drawCaps(capsDark, d); }
@@ -432,6 +441,7 @@
     if (Film && Film.on) return Film.live();
     var w = cv.clientWidth, h = cv.clientHeight, dpr = Math.min(window.devicePixelRatio || 1, 2); if (!w || !h) return; fit(Math.round(w * dpr), Math.round(h * dpr));
     var s = model ? model.scale : 1, who = grab(tr), c0 = cast[0], tgt = [who[0].x, c0.S.mode === 'wings' && c0.S.air ? c0.S.air.y * s : ((c0.S.mode === 'ground' || c0.S.mode === 'fall' || c0.S.mode === 'rise' || !c0.S.mode ? height(c0.S.px, c0.S.pz) : (c0.pose ? c0.pose.root[1] - (c0.S.mode === 'soar' ? 0.95 * c0.ch.L : 0.6) : 0)) + (set.down ? 0.45 : cam.lift || (beast() ? 0.5 * model.height : 0.88 * tallNow()))) * s, who[0].z];
+    if (who.length > 1 && !tr.duel && !set.close) { tgt[0] = tgt[2] = 0; who.forEach(function (p) { tgt[0] += p.x / who.length; tgt[2] += p.z / who.length; }); }      // (the middle of them all)
     var pair = tr.duel && who[1] || who[0].post; if (pair) { var mid = midst(who); tgt[0] = mid[0]; tgt[2] = mid[1]; }
     if (set.show === 'both') { tgt[2] += 0.5 * (beast() ? 1.1 * tallNow() : 1) * s; }
     for (var i = 0; i < 3; i++) cam.at[i] += (tgt[i] - cam.at[i]) * (1 - Math.exp(-cam.dt * (i === 1 ? 5 : 26))); cam.dt = 0;
@@ -463,7 +473,7 @@
   cv.addEventListener('pointermove', function (e) {
     var f = fingers[e.pointerId], ids = Object.keys(fingers), r = cv.getBoundingClientRect();
     if (f) {
-      if (ids.length === 2) { var o = fingers[ids[0] == e.pointerId ? ids[1] : ids[0]], d0 = Math.hypot(f[0] - o[0], f[1] - o[1]), d1 = Math.hypot(e.clientX - o[0], e.clientY - o[1]); cam.dist = clamp(cam.dist * d0 / Math.max(d1, 1), 0.7, 14); }
+      if (ids.length === 2) { var o = fingers[ids[0] == e.pointerId ? ids[1] : ids[0]], d0 = Math.hypot(f[0] - o[0], f[1] - o[1]), d1 = Math.hypot(e.clientX - o[0], e.clientY - o[1]); cam.dist = clamp(cam.dist * d0 / Math.max(d1, 1), 0.7, set.n > 1 ? 40 : 14); }
       else { cam.yaw += (e.clientX - f[0]) * 0.008; cam.pit = clamp(cam.pit + (e.clientY - f[1]) * 0.006, -0.35, 1.4); }
       fingers[e.pointerId] = [e.clientX, e.clientY];
     }
@@ -475,7 +485,7 @@
     }
   });
   ['pointerup', 'pointercancel'].forEach(function (n) { cv.addEventListener(n, function (e) { delete fingers[e.pointerId]; }); }); cv.addEventListener('pointerleave', function () { ptr.on = false; });
-  cv.addEventListener('wheel', function (e) { e.preventDefault(); cam.dist = clamp(cam.dist * Math.exp(e.deltaY * 0.001), 0.7, 14); }, { passive: false });
+  cv.addEventListener('wheel', function (e) { e.preventDefault(); cam.dist = clamp(cam.dist * Math.exp(e.deltaY * 0.001), 0.7, set.n > 1 ? 40 : 14); }, { passive: false });
 
   // ------------------------------------------------------------- the controls
   function press(el, on) { el.setAttribute('aria-pressed', on ? 'true' : 'false'); }
@@ -485,7 +495,17 @@
   seg('ground', function () { return land.kind; }, function (v) { land.kind = v; recast(); });
   seg('way', function () { return set.way; }, function (v) { set.way = v; clearField(); if (v && land.kind === 'stairs') { land.kind = 'flat'; recast(); } if (v && set.speed < 0.3) set.speed = 1.4; });
   $('heed').addEventListener('input', function () { set.heed = +this.value; sync(); }); segs.push(function () { $('heed').value = set.heed; $('heedOut').textContent = set.heed < 0.05 ? 'never' : set.heed > 0.95 ? 'always' : Math.round(100 * set.heed) + '%'; $('heedRow').hidden = !set.way; });
-  seg('many', function () { return set.n; }, function (v) { set.n = +v; cam.dist = set.n > 6 ? 9 : set.n > 1 ? 5.6 : 3.6; recast(); });
+  seg('many', function () { return set.n; }, function (v) { set.n = +v; cam.dist = backOff(); recast(); });
+  // how a group stands: its shape, how near and how far, and within what
+  var plan = StagePlan($('plan')); function drawPlan() { if (set.n < 2 || !tr || !tr.places || $('groupRow').hidden || !$('plan').offsetParent) return; var css = getComputedStyle(document.documentElement), v = function (n) { return css.getPropertyValue(n).trim(); }; plan(tr.places, tr.cast.map(function (c) { return { x: c.S.px, z: c.S.pz, h: c.S.h }; }), { near: limits().near, at: tr.places.at, outline: set.group.shape === 'box' || !!(set.group.wide || set.group.deep) && !/wedge|ring|loose/.test(set.group.shape), colors: { ink: v('--ink'), muted: v('--muted'), line: v('--line'), accent: v('--accent') } }); }
+  seg('groupShape', function () { return set.group.shape; }, function (v) { set.group.shape = v; regroup(); cam.dist = backOff(); });
+  [['near', 'near'], ['far', 'far'], ['wide', 'wide'], ['deep', 'deep']].forEach(function (q) { $('gr_' + q[0]).addEventListener('input', function () { var v = +this.value, L; set.group[q[1]] = v; if (q[0] === 'near' && set.group.far && set.group.far < v) set.group.far = v; if (q[0] === 'far') { L = limits(); if (v < L.near) set.group.near = v; } regroup(); sync(); }); $('gr_' + q[0]).addEventListener('change', function () { cam.dist = backOff(); }); });
+  segs.push(function () {
+    $('groupRow').hidden = set.n < 2 || duelling(); if ($('groupRow').hidden) return; var L = limits(), q = set.group, m = function (v) { return v.toFixed(v < 9.95 ? 2 : 1) + ' m'; }, out = /box|oval|line|column/.test(q.shape), n1 = $('gr_near'), f1 = $('gr_far'), k = L.least, st = k > 1.5 ? 0.1 : 0.05; n1.min = f1.min = Math.ceil(k / st) * st; n1.max = Math.round(8 * k); f1.max = Math.round(14 * k); n1.step = f1.step = st; n1.value = L.near; f1.value = L.far; $('gr_nearOut').textContent = m(L.near); $('gr_farOut').textContent = m(L.far);
+    $('gr_wideRow').hidden = !out || q.shape === 'column'; $('gr_deepRow').hidden = !out || q.shape === 'line'; ['wide', 'deep'].forEach(function (e) { var r = $('gr_' + e); r.max = Math.round(28 * k); r.step = k > 1.5 ? 1 : 0.5; r.value = q[e]; $('gr_' + e + 'Out').textContent = q[e] ? m(q[e]) : 'as needed'; });
+    var g = tr && tr.places; $('groupSay').textContent = !g ? '' : g.fits < set.n ? 'Only ' + g.fits + ' of ' + set.n + ' have room in there at this distance.' : 'They take up ' + (g.box[3] - g.box[2]).toFixed(1) + ' by ' + (g.box[1] - g.box[0]).toFixed(1) + ' m.'; drawPlan();
+  });
+  setInterval(function () { if (!document.hidden && !(Film && Film.on)) drawPlan(); }, 120);
   seg('show', function () { return set.show; }, function (v) { set.show = v; });
   // a soldier's weapons need a soldier: the same model made into a character once more, from the other body
   seg('kit', function () { return set.kit; }, function (v) { hold(v); });
@@ -498,7 +518,7 @@
   $('tempo').addEventListener('input', function () { set.tempo = +this.value; sync(); });
   segs.push(function () { var on = tooled() && !beast(), w = { hammer: ['On a bench', 'In a wall'], axe: ['A log', 'A tree'] }[set.kit]; $('toolRow').hidden = !on; if (!on) return; press($('atWork'), !!set.work); press($('shoulder'), !!set.shoulder); $('shoulder').hidden = set.kit === 'hammer'; $('site').hidden = !w; if (w) [].forEach.call($('site').children, function (b, i) { b.textContent = w[i]; }); $('tempo').value = set.tempo; $('tempoOut').textContent = Math.round(100 * set.tempo) + ' %'; });
   seg('foe', function () { return set.foe; }, function (v) { set.foe = v; if (v) { set.speed = 0; if (set.n > 1) set.n = 1; if (v === 'duel') { cam.dist = Math.max(cam.dist, 4.6); } } recast(); }); segs.push(function () { $('foeRow').hidden = !bladed() || beast(); $('foeSay').hidden = set.foe !== 'duel'; });
-  $('gunFile').addEventListener('change', function () { take(this.files[0]); this.value = ''; }); act('gunAway', function () { set.gun = false; hold('hands'); });
+  $('gunFile').addEventListener('change', function () { takeGun(this.files[0]); this.value = ''; }); act('gunAway', function () { set.gun = false; hold('hands'); });
   range('kick', 'kick', function (v) { return Math.round(100 * v) + ' %'; }); $('kick').addEventListener('input', function () { [tr, tr2].forEach(function (t) { if (t) t.cast.forEach(function (c) { arm(c.ch); }); }); });
   seg('gunLike', function () { return gun ? (gun.t.like === 'pistol' && set.twin ? 'pistols' : gun.t.like) : ''; }, function (v) { if (/^pistol/.test(v)) { set.twin = v === 'pistols'; v = 'pistol'; } gun.o.like = v; delete gun.o.len; delete gun.o.mass; measureGun(); useGun(); }); act('gunFlip', function () { gun.o.flip = !gun.o.flip; measureGun(); useGun(); });
   $('gunLen').addEventListener('input', function () { gun.o.len = +this.value; delete gun.o.mass; measureGun(); refit(); }); $('gunMass').addEventListener('input', function () { gun.o.mass = +this.value; measureGun(); refit(); });
@@ -579,12 +599,17 @@
     if (saver) return saver.save({ filename: name, data: blob }).then(function () { return ''; });
     var u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = name; a.click(); setTimeout(function () { URL.revokeObjectURL(u); }, 60000); return Promise.resolve('');
   }
+  /* A file without a skeleton may be a weapon, or a figure that has yet to be rigged. That is not guessed: what was on the
+     stage stays, and he says. Under "Your own weapon" it is known. */
+  var asked = null; function askGun(g, name) { asked = g ? { g: g, name: name } : null; $('askGun').hidden = !g; if (g) note(name + ' has no skeleton, so it cannot move by itself. If it is a figure, CLIo Rig gives it one; then open it again. If it is a weapon, it can be held.'); }
+  $('askGunYes').addEventListener('click', function () { var q = asked; if (!q) return; askGun(null); if (beast()) { note('What is on the stage has no hands to hold it. Open a person first.', true); return; } openGun(q.g, q.name).catch(function (e) { note(e.message, true); }); });
+  function takeGun(file) { if (!file) return; note('Reading ' + file.name + ' ...'); file.arrayBuffer().then(function (b) { var g = G.read(b); if (!(g.json.meshes || []).length) throw new Error('There is no shape in this file.'); if (beast()) throw new Error('What is on the stage has no hands to hold it. Open a person first.'); askGun(null); return openGun(g, file.name); }).catch(function (e) { note(e.message, true); }); }
   function show(bytes, name) {
     try {
-      var g0 = G.read(bytes); if (!(g0.json.skins || []).length && (g0.json.meshes || []).length) return openGun(g0, String(name)).catch(function (e) { note(e.message, true); });
+      var g0 = G.read(bytes); askGun(null); if (!(g0.json.skins || []).length && (g0.json.meshes || []).length) { askGun(g0, String(name)); return Promise.resolve(); }
       var m; try { m = Models.open(bytes, {}); } catch (e) { if (!(g0.json.animations || []).length || !(g0.json.skins || []).length) throw e; m = puppet(g0); }
       m.own = ownClips(m.glb); return build(m).then(function (r) {
-        model = m; shapes = r.shapes; jData = null; set.clip = m.puppet ? '0' : ''; clipButtons(); if (!recipe.making) recipe.last = null; if (!set.chosen) set.manner = armoured(m) ? 'trained man' : ''; if (bytes === made) dress(); fileName = String(name).replace(/\.[^.]*$/, ''); set.show = 'model'; if (m.creature) { set.speed = 0.35 * m.character.vmax; set.guard = set.close = false; set.kit = 'hands'; cam.hand = null; } recast(); report(name, m, r); window.StageReady = (window.StageReady || 0) + 1;
+        model = m; shapes = r.shapes; jData = null; set.clip = m.puppet ? '0' : ''; clipButtons(); if (!recipe.making) recipe.last = null; if (!set.chosen) set.manner = armoured(m) ? 'trained man' : ''; if (bytes === made) dress(); fileName = String(name).replace(/\.[^.]*$/, ''); set.show = 'model'; if (m.creature) { set.speed = 0.35 * m.character.vmax; set.guard = set.close = false; set.kit = 'hands'; cam.hand = null; } suit(); recast(); report(name, model, r); window.StageReady = (window.StageReady || 0) + 1;
       });
     } catch (e) { note(e.message, true); return Promise.resolve(); }
   }
@@ -671,7 +696,7 @@
   segs.push(function () { var w = Sound.where(), n = Sound.Foley.NATURES[w.nature].name + (model && model.flies ? ' on the wing.' : ' on ' + w.floor + '.'); press($('sound'), Sound.on); $('sound').textContent = Sound.on ? 'Sound is on' : 'Sound on'; $('mass').value = Math.log(w.mass) / Math.LN10; $('massOut').textContent = w.mass + ' kg'; $('heardAs').textContent = n; $('breathRow').hidden = !(Sound.Foley.NATURES[w.nature].breath || w.nature === 'person'); $('shoeRow').hidden = w.nature !== 'person'; Sound.refresh(); });
   // for tests and films: the clock in someone else's hands
   window.Stage = { set: set, cam: cam, show: show, make: makeRecipe, hold: function (h) { held = h; }, advance: function (s) { while (s > 0) { advance(Math.min(s, 0.05)); s -= 0.05; } cam.hand = null; frame(); }, draw: frame, sync: sync, recast: recast, land: land, cast: function () { return cast; }, model: function () { return model; }, once: tell, sound: Sound, aimFor: function (s) { tr.aimT = s; }, fireFor: function (s) { tr.fireT = s; } };
-  Film = StageFilm({ plays: plays, set: set, cam: cam, cv: cv, fit: fit, bladed: bladed, tooled: tooled, two: twoHands, grab: grab, paint: paint, viewFrom: viewFrom, midst: midst, room: room, troupe: troupe, as: manners, armed: function () { return !beast() && /rifle|shotgun|rpg|chaingun|flamer|pistol/.test(set.kit); }, spin: function () { return M.KITS[set.kit].spin || 0; }, take: function (k) { var own = gun && set.gun && !beast(); if (k === 'arms' || k === 'heavy') k = own ? KITOF[gun.t.like] : k === 'heavy' ? 'chaingun' : M.KITS[set.kit].civil || set.kit === 'hands' || bladed() ? 'rifle' : set.kit; if (beast()) { set.kit = 'hands'; recast(); } else hold(k); }, run: run, short: function (t) { t.cast.forEach(function (c) { if (c.S.ammo && !M.KITS[c.S.kit].melee) c.S.ammo[0] = Math.max(1, M.thing(c.ch, M.KITS[c.S.kit].props[0]).rounds - 1); }); }, strike: function (t, L) { t.cast.forEach(function (c) { c.blows = L.slice(); }); }, lay: lay, putBack: putBack, box3: box3, blow: blow, flight: flight, span: function () { return cast[0] && cast[0].S.wear ? cast[0].S.wear.span : 0; }, recast: recast, colours: colours, sync: sync, tall: tallNow,
+  Film = StageFilm({ plays: plays, set: set, cam: cam, cv: cv, fit: fit, bladed: bladed, tooled: tooled, two: twoHands, grab: grab, paint: paint, viewFrom: viewFrom, midst: midst, backOff: backOff, room: room, troupe: troupe, as: manners, armed: function () { return !beast() && /rifle|shotgun|rpg|chaingun|flamer|pistol/.test(set.kit); }, spin: function () { return M.KITS[set.kit].spin || 0; }, take: function (k) { var own = gun && set.gun && !beast(); if (k === 'arms' || k === 'heavy') k = own ? KITOF[gun.t.like] : k === 'heavy' ? 'chaingun' : M.KITS[set.kit].civil || set.kit === 'hands' || bladed() ? 'rifle' : set.kit; if (beast()) { set.kit = 'hands'; recast(); } else hold(k); }, run: run, short: function (t) { t.cast.forEach(function (c) { if (c.S.ammo && !M.KITS[c.S.kit].melee) c.S.ammo[0] = Math.max(1, M.thing(c.ch, M.KITS[c.S.kit].props[0]).rounds - 1); }); }, strike: function (t, L) { t.cast.forEach(function (c) { c.blows = L.slice(); }); }, lay: lay, putBack: putBack, box3: box3, blow: blow, flight: flight, span: function () { return cast[0] && cast[0].S.wear ? cast[0].S.wear.span : 0; }, recast: recast, colours: colours, sync: sync, tall: tallNow,
     scale: function () { return model ? model.scale : 1; }, long: function () { return beast() ? longNow() : 0; }, model: function () { return model; }, first: function () { return tr; }, second: function (t) { if (t !== undefined) tr2 = t; return tr2; }, sound: function () { return Sound; }, heard: heardNow, flat: function () { return land.kind === 'flat'; }, level: function () { land.kind = 'flat'; }, hold: function (h) { held = filming = h; } });
   window.Stage.film = Film; $('mark').setAttribute('viewBox', '0 0 ' + EigensoundLogo.w + ' ' + EigensoundLogo.h); $('mark').firstElementChild.setAttribute('d', EigensoundLogo.d);
   seg('ideas', function () { return Film.on ? Film.idea : ''; }, function (v) { Film.pick(v); Film.type.open(); note(''); });

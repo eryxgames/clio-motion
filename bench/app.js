@@ -285,7 +285,7 @@
      kept as plain numbers at 24 moments; every other body is drawn from those, at the moment its own distance
      covered puts it in the stride - so its feet stay where they were put down - at its own pace, size and start.
      The readings time the two: the stepping, the making of drawable parts from a pose, and the drawing. */
-  var crowd = null, crowdSet = { n: 0, mode: 'whole' }, crowdT = { step: 0, pose: 0, draw: 0 };
+  var crowd = null, crowdSet = { n: 0, mode: 'whole', near: 0, far: 0 }, crowdT = { step: 0, pose: 0, draw: 0 };
   function hash(k, j) { var x = Math.sin(k * 127.1 + j * 311.7) * 43758.5453; return x - Math.floor(x); }
   function crowdSpeed() { return Math.max(set.speed, 0.15 * ch.vmax); }
   function crowdCycle(v) {
@@ -309,16 +309,18 @@
     for (i = 0; i < K; i++) keys.push(frames[Math.floor(i * frames.length / K)]);
     return { keys: keys, tpl: tpl, stride: Math.max(Sl.px - x0, 1e-3), v: v, bytes: K * tpl.length * 24 };
   }
+  // how near they may come and how far from the next: what was asked, but no nearer than the body is large
+  function crowdRoom() { var hw = 0.3 * ch.L, i; for (i = 0; i < ch.legs.length; i++) hw = Math.max(hw, Math.abs(ch.legs[i].rest[1]), 0.8 * Math.abs(ch.legs[i].rest[0])); var least = Math.max(2 * hw + 0.12 * Math.max(ch.L, 0.5), 0.45), near = Math.max(crowdSet.near || 1.35 * least + 0.25, least); return { least: least, near: near, far: Math.max(crowdSet.far || 1.8 * near, near) }; }
   function crowdBuild() {
     crowd = null;
     if (!crowdSet.n || F) return;
-    var n = crowdSet.n, hw = 0.3 * ch.L, i, k;
-    for (i = 0; i < ch.legs.length; i++) hw = Math.max(hw, Math.abs(ch.legs[i].rest[1]));
-    var sz = 2 * hw + 0.6 * Math.max(ch.L, 0.5), sx = Math.max(1.3, 2.6 * ch.L), rows = Math.max(2, 2 * Math.round(Math.sqrt(n * sx / (3 * sz)) / 2)), cols = Math.ceil(n / rows);
-    crowd = { n: n, mode: crowdSet.mode, bodies: [], Lx: cols * sx, v: crowdSpeed(), cyc: null, ch: ch.id };
+    // a field without ends, three times as long as it is wide, and the one on stage among them (js/group.js)
+    var n = crowdSet.n, k, W = crowdRoom(), d = 0.5 * (W.near + W.far), Lx = Math.sqrt(3 * n * d * d), g = ClioGroup.places({ n: n + 1, min: W.near, max: W.far, shape: 'box', lap: Lx, seed: 7 }), me = 0; g.at.forEach(function (p, i) { if (Math.hypot(p[0], p[1] - (g.box[2] + g.box[3]) / 2) < Math.hypot(g.at[me][0], g.at[me][1] - (g.box[2] + g.box[3]) / 2)) me = i; }); var at = g.at.filter(function (p, i) { return i !== me; }).map(function (p) { return [p[0] - g.at[me][0], p[1] - g.at[me][1]]; });
+    crowd = { n: at.length, mode: crowdSet.mode, bodies: [], Lx: Lx, v: crowdSpeed(), cyc: null, ch: ch.id, t: 0, room: W }; n = at.length;
     if (crowd.mode === 'shared') crowd.cyc = crowdCycle(crowd.v);
     for (k = 0; k < n; k++) {
-      var r = k % rows, c = Math.floor(k / rows), b = { x: S.px + (c - (cols - 1) / 2) * sx + (hash(k, 1) - 0.5) * 0.5 * sx, z: (r - rows / 2 + 0.5) * sz + (hash(k, 2) - 0.5) * 0.3 * sz, pace: 0.88 + 0.24 * hash(k, 3), size: 0.93 + 0.14 * hash(k, 4), off: hash(k, 5), dist: 0, S: null, prims: null };
+      // each quickens and slackens in his own time, by less than would bring him too near to anybody
+      var b = { x: S.px + at[k][0], z: S.pz + at[k][1], own: at[k][0], w: 0.18 + 0.22 * hash(k, 3), p: 6.28 * hash(k, 1), drift: 0.12 * (W.far - W.near), size: 0.93 + 0.14 * hash(k, 4), off: hash(k, 5), dist: 0, S: null, prims: null };
       if (crowd.mode === 'whole') { b.S = M.createState(ch, env); M.setSeed(b.S, k + 1); M.place(b.S, ch, env, b.x, b.z, 0); }
       else b.prims = crowd.cyc.tpl.map(function (q) { var o = {}, key; for (key in q) o[key] = q[key]; o.a = [0, 0, 0]; if (q.b) o.b = [0, 0, 0]; o.r0 = q.r; return o; });
       crowd.bodies.push(b);
@@ -326,11 +328,12 @@
   }
   function crowdStep(dt) {
     if (crowd.ch !== ch.id) { crowdBuild(); if (!crowd) return; }
-    var t0 = performance.now(), i, b, v = crowdSpeed(), half = 0.5 * crowd.Lx;
+    var t0 = performance.now(), i, b, v = crowdSpeed(), half = 0.5 * crowd.Lx; crowd.t += dt; if (crowd.v0 == null) crowd.v0 = S.px; crowd.v0 += v * dt; if (Math.abs(v - set.speed) < 0.01) crowd.v0 += (S.px - crowd.v0) * Math.min(1, 1.5 * dt);      // (where the middle of the field has got to: beside the one on stage, if he walks too)
     for (i = 0; i < crowd.n; i++) {
       b = crowd.bodies[i];
-      if (b.S) { M.step(b.S, ch, { speed: v * b.pace, heading: 0 }, set.style, env, dt); b.S.events.length = 0; b.x = b.S.px; }
-      else { b.x += crowd.cyc.v * b.pace * dt; b.dist += crowd.cyc.v * b.pace * dt; }
+      var to = crowd.v0 + b.own + b.drift * Math.sin(b.w * crowd.t + b.p), off = to - b.x; off -= crowd.Lx * Math.round(off / crowd.Lx); var go = Math.max(0.6 * v, Math.min(1.4 * v, v + b.drift * b.w * Math.cos(b.w * crowd.t + b.p) + 0.6 * off));
+      if (b.S) { M.step(b.S, ch, { speed: go, heading: Math.max(-0.3, Math.min(0.3, 0.5 * (b.z - b.S.pz))) }, set.style, env, dt); b.S.events.length = 0; b.x = b.S.px; }
+      else { b.x += go * dt; b.dist += go * dt; }
     }
     crowdT.step += ((performance.now() - t0) * 1000 / crowd.n - crowdT.step) * 0.05;
     // one that has fallen out of the field comes in again at the other end
@@ -1110,7 +1113,7 @@
   var STYLE_IDS = { bounce: 'sBounce', stride: 'sStride', arm: 'sArm', lean: 'sLean', step: 'sStep', snap: 'sSnap', life: 'sLife', weight: 'sWeight', ease: 'sEase' };
   function press(el, on) { el.setAttribute('aria-pressed', on ? 'true' : 'false'); }
   function syncUI() {
-    [].forEach.call($('crowdN').children, function (b) { press(b, +b.dataset.n === crowdSet.n); }); [].forEach.call($('crowdMode').children, function (b) { press(b, b.dataset.m === crowdSet.mode); });
+    [].forEach.call($('crowdN').children, function (b) { press(b, +b.dataset.n === crowdSet.n); }); [].forEach.call($('crowdMode').children, function (b) { press(b, b.dataset.m === crowdSet.mode); }); $('crowdRoom').hidden = !crowdSet.n; if (crowdSet.n) { var CW = crowdRoom(); [['crowdNear', 'near'], ['crowdFar', 'far']].forEach(function (q) { var r = $(q[0]); r.min = Math.ceil(CW.least * 20) / 20; r.max = Math.round((q[1] === 'far' ? 12 : 7) * CW.least * 10) / 10; r.step = 0.05; r.value = CW[q[1]]; $(q[0] + 'Out').textContent = CW[q[1]].toFixed(2) + ' m'; }); }
     var biped = ch.kind === 'biped', civil = !!ch.mount.civil, k;
     [].forEach.call($('chars').children, function (b) { press(b, b.dataset.ch === set.ch); });
     [].forEach.call($('terrain').children, function (b) { press(b, b.dataset.t === set.terrain); b.disabled = set.ladder || (b.dataset.t === 'course' && !ch.jumpH) || (!!ch.fish && b.dataset.t !== 'water'); });
@@ -1256,6 +1259,7 @@
     set.ch = g[0]; if (was !== set.ch) reset(false); else syncUI();
   });
   $('crowdN').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; crowdSet.n = +b.dataset.n; if (crowdSet.n && set.view === 'side') { set.view = '34'; } crowdBuild(); syncUI(); });
+  $('crowdNear').addEventListener('input', function () { crowdSet.near = +this.value; if (crowdSet.far && crowdSet.far < crowdSet.near) crowdSet.far = crowdSet.near; crowdBuild(); syncUI(); }); $('crowdFar').addEventListener('input', function () { crowdSet.far = +this.value; if (crowdRoom().near > crowdSet.far) crowdSet.near = crowdSet.far; crowdBuild(); syncUI(); });
   $('crowdMode').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; crowdSet.mode = b.dataset.m; crowdBuild(); syncUI(); });
   $('speed').addEventListener('change', function () { if (crowd && crowd.mode === 'shared') crowdBuild(); });
   $('terrain').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b || b.disabled) return; set.terrain = b.dataset.t; reset(true); });
