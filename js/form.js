@@ -18,6 +18,7 @@
    - Where the surface is made light, corners are kept where bones share it, since that is where it has to bend. */
 (function (root, factory) { if (typeof module === 'object' && module.exports) module.exports = factory(); else root.ClioForm = factory(); })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
+  function at3(P, v) { return [P[3 * v], P[3 * v + 1], P[3 * v + 2]]; }
   function sub(a, b) { return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; }
   function dot(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
   function cross(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
@@ -257,12 +258,14 @@
       var ix2 = new Uint32Array(3 * seen2.length), big2 = made.reduce(function (s, g) { return Math.max(s, g.size); }, 0); seen2.forEach(function (k, e) { for (var i = 0; i < 3; i++) ix2[3 * e + i] = L.idx[3 * k + i]; }); cut = o.unwrap(L.pos, ix2, o.map, { gap: Math.max(3, Math.round(o.map / 250)), fine: function (t) { var g = made[whose(made, 'f0', L.face[seen2[t]])]; return clamp(Math.pow(big2 / g.size, 0.30), 1, 2.6) * (g.part.fine || 1); } }); cut.at = {}; seen2.forEach(function (k, e) { cut.at[k] = e; });
     }
     for (kk = 0; kk < L.face.length; kk++) {
-      var k1 = whose(made, 'f0', L.face[kk]), g2 = made[k1], u = out[k1], t = [L.idx[3 * kk], L.idx[3 * kk + 1], L.idx[3 * kk + 2]], m = [0, 0, 0], e2; for (e2 = 0; e2 < 3; e2++) for (var a2 = 0; a2 < 3; a2++) m[a2] += L.pos[3 * t[e2] + a2] / 3;
+      var k1 = whose(made, 'f0', L.face[kk]), g2 = made[k1], u = out[k1], t = [L.idx[3 * kk], L.idx[3 * kk + 1], L.idx[3 * kk + 2]], m = [0, 0, 0], e2; for (e2 = 0; e2 < 3; e2++) for (var a2 = 0; a2 < 3; a2++) m[a2] += L.pos[3 * t[e2] + a2] / 3; var own = cross(sub(at3(L.pos, t[1]), at3(L.pos, t[0])), sub(at3(L.pos, t[2]), at3(L.pos, t[0]))), ol = len(own), broad = ol > 0.02 * g2.h * g2.h;
       if (g2.hid && t.every(function (v) { return g2.hid(L.pos[3 * v], L.pos[3 * v + 1], L.pos[3 * v + 2], 0.002); }) && g2.hid(m[0], m[1], m[2], 0.002)) { hidden++; continue; }
       var c = 0, ck = cut ? cut.at[kk] : -1; if (cut && ck === undefined) { hidden++; continue; } if (cut) c = cut.chart[ck]; else if (g2.colors.length > 1) { var bd = 1e9; g2.solid.forEach(function (s) { var d = s.f(m[0], m[1], m[2]); if (d < bd) { bd = d; c = g2.colors.indexOf(s.color); } }); }
       for (e2 = 0; e2 < 3; e2++) {
         // the way the surface faces at this corner, seen from this face: so an edge stays an edge
         var v = t[e2], x = L.pos[3 * v], y = L.pos[3 * v + 1], z = L.pos[3 * v + 2], q = 0.12, X = x + (m[0] - x) * q, Y = y + (m[1] - y) * q, Z = z + (m[2] - z) * q; slope(g2.f, X, Y, Z, 0.06 * g2.h, gg);
+        // (the narrow side of cloth: near its corner the surface still looks to the front, so the face says it itself)
+        var od = broad ? (own[0] * gg[0] + own[1] * gg[1] + own[2] * gg[2]) / ol : 1; if (od < 0.15 && od > -0.5) gg = [own[0] / ol, own[1] / ol, own[2] / ol];
         var list = u.map[v] || (u.map[v] = []), hit = -1; for (a2 = 0; a2 < list.length; a2++) if (list[a2].c === c && list[a2].n[0] * gg[0] + list[a2].n[1] * gg[1] + list[a2].n[2] * gg[2] > 0.80) { hit = a2; break; }
         if (hit < 0) { hit = list.length; list.push({ c: c, n: gg.slice(), s: [0, 0, 0], i: u.pos.length / 3 }); u.pos.push(x, y, z); u.nor.push(0, 0, 0); u.col.push(c); if (cut) u.uv.push(cut.u[3 * ck + e2] / o.map, cut.v[3 * ck + e2] / o.map); for (a2 = 0; a2 < 4; a2++) { u.j.push(L.j[4 * v + a2]); u.w.push(L.w[4 * v + a2]); } }
         var r = list[hit]; for (a2 = 0; a2 < 3; a2++) r.s[a2] += gg[a2]; u.idx.push(r.i);

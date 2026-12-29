@@ -626,6 +626,24 @@ neighbours take away.
 **Written from the guide alone.** The lizard and the watchman were written with nothing but `docs/recipes.md` at hand. Four things went wrong, and each was a fault of the guide or of the program: how many bones `"spine": 3` gives; `"rest"` by itself; a ring across the eyes, which only the picture shows; stiff
 pieces that folded. No other language model has tried it yet.
 
+## 24. Where an elbow, a leg and a neighbour may be
+
+Five remarks from the first person who used it for long: an elbow twisted while something is held close, a log that falls apart before the axe is there, a kettle with its middle legs in its belly, an arm in the chest with a longsword held high, and groups without a distance. All measurements here are on the library's own bodies.
+
+**Elbows.** Two bones and a hand leave the elbow free on a circle. It was put to the side and down for every hand alike, which is right for a hand at a distance; with the hand before the belly the upper arm then stood 30 to 57 degrees away from the ribs. The way to it now depends on where the hand is as seen from the shoulder: low,
+by the ribs; high, further out; high and across the body, in front. Models with thick arms had their elbows let out until nothing touched, whatever it cost; it is weighed now, a turn of one radian against 1.8 cm of overlap. And the turn of the forearm, which a skin can only take along its length, had been
+given to the elbow where the arm was bent; more than half of it goes to the wrist again when the arm is folded. After it, the upper arm is at most 20 degrees out for things carried and 32 for a heavy gun, the forearm turned by no more than 32 at the elbow.
+
+**Legs.** The walk of a many-legged body was kept clear of the corner of the trunk that is nearest. On a smooth, round body corners are far apart, so the nearest says little about inside and outside, and legs that begin inside were let be. The distance to the surface itself is used now, inside or outside told by the winding number, worked out only where a leg comes by. The middle legs of the kettle went 9.5 cm in, and go 0.9 cm in.
+Deeper than 5% of the leg for a machine and 10% for an animal counts as wrong: flesh gives where a leg begins, and steel does not.
+
+**The log.** What is worked at had listened for the start of the swing. It asks where the edge is now. The edge was 151 to 157 cm above the log as it split.
+
+**Groups.** Two numbers do most of it: nobody nearer than the least, nobody further from his nearest than the most. Places are found by trying, the best of many tries for each next one, inside the outline if there is one; if not all find room, that is said and not hidden by standing closer. While they walk, those beside the leader
+turn with him as if on one board, and those behind follow the way he came, or they would cut every corner. Who comes too near gives way by the smaller turn, and slows for whoever is in front.
+
+**Recording live.** A film for a post is worked out picture by picture and may take its time. A recording cannot: pictures come when the machine has them. So each picture is stored with how long it stayed, and the sound runs by its own clock. A slow machine gives fewer pictures and keeps the right speed.
+
 ## Sources
 
 1. Fukuchi RK, Fukuchi CA, Duarte M (2017). A public dataset of running biomechanics and the effects of running

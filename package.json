@@ -1,6 +1,6 @@
 {
   "name": "clio-motion",
-  "version": "0.49.0",
+  "version": "0.50.0",
   "description": "Characters that move by rule, not by keyframe: procedural walking, running, climbing, fighting, swimming and flying for bipeds and other creatures.",
   "main": "js/core.js",
   "files": ["js/*.js", "js/README.md", "tools/gaitbake.js", "tools/recipe.js", "tools/look.js", "docs/recipes.md", "examples/recipes", "LICENSE", "NOTICE"],

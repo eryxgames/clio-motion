@@ -115,7 +115,7 @@ class Body:
     def step(self, inputs=None, dt=1 / 30, substeps=2):
         """Move the body on by dt seconds (in `substeps` steps of the library).  Returns the pose."""
         inp = dict(inputs or {})
-        if self.kit and "kit" not in inp and self.ch["mount"]["type"] == "held" and (not self.ch["mount"].get("civil") or cm.KITS[self.kit].get("tool")):
+        if self.kit and "kit" not in inp and self.ch["mount"]["type"] == "held" and (not self.ch["mount"].get("civil") or self.cm.KITS[self.kit].get("tool")):
             inp["kit"] = self.kit
         once = ("jump", "fire", "reload", "throw", "die", "hit", "bite", "pinch", "sting", "grab", "punch", "swing",
                 "take", "place", "pickup", "putdown", "ink", "dart")
@@ -231,7 +231,7 @@ class Fast(Body):
 
     def step(self, inputs=None, dt=1 / 30, substeps=2):
         inp = dict(inputs or {})
-        if self.kit and "kit" not in inp and self.ch["mount"]["type"] == "held" and (not self.ch["mount"].get("civil") or cm.KITS[self.kit].get("tool")):
+        if self.kit and "kit" not in inp and self.ch["mount"]["type"] == "held" and (not self.ch["mount"].get("civil") or self.cm.KITS[self.kit].get("tool")):
             inp["kit"] = self.kit
         once = ("jump", "reload", "throw", "die", "hit", "punch", "swing", "take", "place", "pickup", "putdown")
         for i in range(substeps):

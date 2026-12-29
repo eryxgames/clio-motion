@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.50.0
+
+Groups that keep their distance, recordings as long as you like, more recipes with ready pieces, and elbows and legs that stay out of the body.
+
+- **Groups** (`js/group.js`): the nearest and the furthest that two neighbours may stand, from middle to middle; and how they go together: loose, line, column, wedge, ring, a box or an oval, as wide and as deep as you set. If they do not all fit into the outline, it says how many do. They keep it while they walk and turn: who is
+  beside the leader turns with him, who is behind goes where he went. On the Model Stage with a plan from above; on the Gait Bench the crowd has the two distances.
+- **Record** (Model Stage, top bar): takes what is on the stage, with its sound, for as long as you like, while you change figures, tools and moves; the panels are not in the picture. With "Make a video" open it takes the film's shape, headline and logo. Saves an `.mp4`. Works in browsers that can encode video themselves (WebCodecs).
+- **Elbows**: what is held near the body is held with the upper arm by the ribs. The elbow stuck out by 30 to 57 degrees, and the forearm turned where it leaves the elbow; it is shared along the arm now. In JavaScript, C and Python.
+- **Longsword beside the head**: the hilt is held a little further out and forward, so that no forearm goes through the chest. The same for the high guard.
+- **The log waits for the axe**: it split when the swing began to come down, a metre and a half too early. It splits when the edge is in it; chips from a tree and from the ground fly at the blow, too.
+- **Legs that stay out of the body**: the walk of a many-legged body minds the whole surface of the trunk, also where a leg begins inside it. The kettle's middle legs went 9.5 cm into it, now under 1 cm. In recipes each pair of legs can have its own `width` and `stance`: `"width": [0.36, 0.45, 0.36]`.
+- **Your own weapon stays in the hands** when you change the figure, and the figure is not taken for a weapon any more. A `.glb` without a skeleton that is opened as a figure is asked about: is it a weapon?
+- **The ball at the hip** was the soldier's grenade on its belt. It is drawn in the hand and in the air only.
+- **Six more recipes**: night baker, brass diver, post heron, ribbon snake, milking stool and street sweeper; twelve in all. A long apron still lets a knee through when he runs.
+- **Ready pieces for recipes**: thirty of them, in the guide ([`docs/recipes.md`](docs/recipes.md)) and on the Model Stage under "Paste or write one": hair, hats, a backpack, a robe, horns, rust, camouflage, a wave, a bow, a leap. Only those that suit the body are shown, one press puts one in, another takes it out again. The bones are listed to press, too, and a mistake in
+  the text marks its line.
+- In recipes: `{ "spin": 2 }` for whole turns (wheels, brushes, keys), and `{ "wave": [...], "times": 2, "mid": [...] }` for a hand that goes to and fro.
+- The narrow side of cloth made from a recipe (the hem of an apron) is lit as what it is; it was shaded as if it looked to the front.
+- **The look over clips** finds limbs that go into the body, and says how far.
+- Blender: live bodies made with `Body` or `Fast` stopped with "name 'cm' is not defined" when they had something in their hands (since 0.46.0). They work again.
+- Not in C and Python yet: groups, and the fit of legs to a surface.
+
 ## 0.49.0
 
 Letters and a logo of your choice in films; and robots with large feet, toys, and swarms of small bodies.
