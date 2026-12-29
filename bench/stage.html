@@ -45,7 +45,7 @@ input[type="range"] { width: 100%; accent-color: var(--accent); height: 28px; ma
 .pick { position: relative; overflow: hidden; display: inline-flex; align-items: center; } .pick input { position: absolute; inset: 0; opacity: 0; cursor: pointer; font-size: 0; } .pick:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
 dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 3px 14px; margin: 10px 0; } dt { color: var(--muted); } dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
 #name { font-weight: 600; overflow-wrap: anywhere; } #note { min-height: 1.4em; } #note.bad { color: var(--accent); }
-.field { display: block; margin: 8px 0; } .field span { display: block; color: var(--muted); font-size: 14px; margin-bottom: 3px; } .field input { width: 100%; min-height: 40px; padding: 8px 10px; border: 1px solid var(--line); background: var(--chip); border-radius: 2px; font-size: 16px; }
+.field { display: block; margin: 8px 0; } .field span { display: block; color: var(--muted); font-size: 14px; margin-bottom: 3px; } .field input, .field select { width: 100%; min-height: 40px; padding: 8px 10px; border: 1px solid var(--line); background: var(--chip); border-radius: 2px; font-size: 16px; }
 .what { color: var(--muted); font-size: 14px; margin: 14px 0 -4px; } progress { width: 100%; height: 10px; accent-color: var(--accent); } #clip, #recClip { display: block; width: 100%; max-height: 420px; background: var(--bg); margin: 8px 0; }
 a { color: inherit; text-decoration-color: var(--accent); }
 textarea { width: 100%; padding: 8px 10px; border: 1px solid var(--line); background: var(--chip); border-radius: 2px; font: 13px/1.45 ui-monospace, Menlo, Consolas, monospace; color: inherit; resize: vertical; }
@@ -82,10 +82,15 @@ body.puppet #moveHead, body.puppet #moveHead ~ *:not(.always) { display: none !i
   <h2 id="recipePart">From a recipe</h2>
   <p class="soft">A short text, which a language model can write: it names bones, shapes and poses. The model, its skin and its clips are made of it here, and what is wrong with it is said in words.</p>
   <div class="pair"><button class="btn" id="recipeHow">Copy the instructions</button><button class="btn" id="recipeOpen" aria-expanded="false" aria-controls="recipeMore">Paste or write one</button></div>
-  <div class="seg" id="recipes" role="group" aria-label="Examples"><button data-v="lamplighter">Lamplighter</button><button data-v="moss-hound">Moss hound</button><button data-v="kettle-crab">Kettle crab</button><button data-v="pot-cactus">Pot cactus</button><button data-v="reef-lizard">Reef lizard</button><button data-v="tin-watchman">Tin watchman</button></div>
+  <div class="seg" id="recipes" role="group" aria-label="Examples"><button data-v="lamplighter">Lamplighter</button><button data-v="night-baker">Night baker</button><button data-v="brass-diver">Brass diver</button><button data-v="tin-watchman">Tin watchman</button><button data-v="moss-hound">Moss hound</button><button data-v="reef-lizard">Reef lizard</button><button data-v="post-heron">Post heron</button><button data-v="ribbon-snake">Ribbon snake</button><button data-v="kettle-crab">Kettle crab</button><button data-v="milking-stool">Milking stool</button><button data-v="pot-cactus">Pot cactus</button><button data-v="street-sweeper">Street sweeper</button></div>
   <div id="recipeMore" hidden>
     <label class="field"><span>The recipe</span><textarea id="recipe" rows="12" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder='{ "name": "...", "skeleton": { "like": "person" }, "parts": [ ... ] }'></textarea></label>
     <div class="pair"><button class="btn main" id="recipeMake">Make it</button><button class="btn" id="recipeSave">Save the recipe</button><button class="btn" id="recipeTell" hidden>Copy the report</button></div>
+    <p class="what">Put something in</p>
+    <div class="seg" id="pieceTabs" role="group" aria-label="What to put in"><button data-v="on">On it</button><button data-v="surface">Surface</button><button data-v="move">Moves</button><button data-v="bones">Bones</button></div>
+    <label class="field" id="pieceInto" hidden><span>Which part</span><select id="piecePart"></select></label>
+    <div class="faces" id="pieces" role="group" aria-label="Ready pieces"></div>
+    <div class="pair"><button class="btn" id="pieceBack" hidden>Take it out again</button><span class="soft" id="pieceSay" role="status"></span></div>
   </div>
   <p class="soft" id="recipeSay" role="status"></p>
   <div class="pair" id="recipeMaps" hidden><button class="btn" id="mapSave" title="The picture that is wrapped round it, to paint over">Save its painting</button><button class="btn" id="mapUse" title="The same picture, painted over: .png or .jpg">Use mine instead</button><input type="file" id="mapFile" accept="image/png,image/jpeg" hidden></div>
@@ -247,6 +252,7 @@ body.puppet #moveHead, body.puppet #moveHead ~ *:not(.always) { display: none !i
 /*__FALL__*/
 /*__RISE__*/
 /*__STUMBLE__*/
+/*__PIECES__*/
 /*__GROUP__*/
 /*__PLAN__*/
 /*__EASE__*/

@@ -34,4 +34,11 @@ function jolts(frames, n) { return function (i) { var a = frames(i - 1), b = fra
     check(ok && good && k === n && found.moov < found.mdat && !!found.ctts === late, 'an .mp4 of ' + n + ' frames' + (late ? ', some stored out of order' : ''));
   });
 })();
+// a recording (bench/record.js): pictures that stay for more than one frame's time, and the file in pieces
+(function () {
+  var hold = [1, 1, 3, 1, 7, 2, 2, 1], fr = hold.map(function (h, i) { return { data: new Uint8Array(50 + i).fill(i + 1), key: i === 0, at: i, hold: h }; }), all = hold.reduce(function (s, h) { return s + h; }, 0), o = { width: 640, height: 360, fps: 30, avcC: new Uint8Array([1, 100, 0, 40, 255, 225, 0, 0, 1, 0, 0]), frames: fr };
+  var whole = Mp4(o), parts = Mp4(Object.assign({ parts: true }, o)), n = 0, same = Array.isArray(parts), at = 0; parts.forEach(function (p) { for (var i = 0; i < p.length; i++) if (whole[at + i] !== p[i]) same = false; at += p.length; }); same = same && at === whole.length;
+  var t = Buffer.from(whole), p = t.indexOf('stts'), k = t.readUInt32BE(p + 8), sum = 0, count = 0; for (var i = 0; i < k; i++) { var c = t.readUInt32BE(p + 12 + 8 * i), d = t.readUInt32BE(p + 16 + 8 * i); count += c; sum += c * d; } var m = t.indexOf('mvhd'), len = t.readUInt32BE(m + 20);
+  check(same && count === hold.length && sum === 1000 * all && len === 1000 * all, 'a recording: ' + hold.length + ' pictures that last ' + all + ' frames, whole and in pieces the same');
+})();
 console.log('films: ' + (wrong ? wrong + ' wrong' : 'all passed')); if (wrong) process.exit(1);

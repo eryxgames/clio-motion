@@ -13,6 +13,10 @@ the character is supposed to look like.
 
     node tools/recipe.js my.json          # my.glb, my.png (pictures of it, at rest and in its clips), and the report
 
+**Whole examples** are in [`examples/recipes`](../examples/recipes), and on the stage as buttons. People: `lamplighter` (coat, scarf, cap), `night-baker` (apron, rolled sleeves),
+`brass-diver` (cloth and stiff metal), `tin-watchman` (all metal). Animals: `moss-hound`, `reef-lizard`, `post-heron` (two legs, a long neck), `ribbon-snake` (one chain). Things: `kettle-crab`
+(six legs), `milking-stool` (three, with bones of its own), `pot-cactus` (none), `street-sweeper` (wheels). [Ready pieces](#pieces-to-start-from) are further down.
+
 ## Where things are
 
 - Metres and degrees. `y` is up, the ground is `y = 0`. It looks along **+z**, so its **left is +x**.
@@ -60,7 +64,8 @@ wider or longer), `armsDown` (40: how far below level the arms are held in the r
 | | | | `LeftFoot`, `LeftToeBase` | 0.10, 0.09, -0.02 and 0.11, 0.02, 0.10 |
 
 **`"skeleton": { "like": "creature" }`** with `legs` (4; two for a bird, up to ten), `height` (of the hips, 0.7), `length` (hips to chest), `width` (between left
-and right hips), `stance` (between left and right feet), `legBones` (3), `spine` (3: how many bones with `Hips` and `Chest`, so 4 has `Spine1` and `Spine2` between them; 1 gives a single `Body`), `tail`
+and right hips), `stance` (between left and right feet; both may be lists with a number for each pair of legs from the front, `[0.36, 0.45, 0.36]`: the legs in the middle of a round body begin
+further out), `legBones` (3), `spine` (3: how many bones with `Hips` and `Chest`, so 4 has `Spine1` and `Spine2` between them; 1 gives a single `Body`), `tail`
 (how many links), `tailLength`, `tailUp` (degrees), `neck` (how many links), `neckLength`, `neckUp`, `head` (its length, or `false`),
 `jaw` (`true`). Its bones: `Hips`, `Spine1` ..., `Chest` (or `Body`); `LegL1_1`, `LegL1_2`, `LegL1_3` (the left leg nearest the front, from the body
 to the foot), `LegL2_1` ...; `Tail_1` ...; `Head`, or with a neck `Head_1` ... of which the last is the skull; `Jaw`.
@@ -181,6 +186,7 @@ further than what is written; what the first pose does not name is at rest then,
 
 - a number: it stays so. `[[0, 0], [0.3, 40], [0.7, 40]]`: times and values. A loop comes back to its beginning by itself: leave the 1 out.
 - `{ "wave": 20, "times": 2, "at": 0.25, "mid": 5 }`: 20 to either side of 5, twice in the clip, the first peak at 0.25. For a chain also `"delay": 0.07`, from link to link.
+- `{ "spin": 2 }`: round and round, two whole turns in the clip. For a wheel, a brush, a propeller: with `turn`, on a bone that lies along the axle.
 - `"hit"` as a third entry of a key, or `"hit": true` in a pose: it arrives at full speed and stops dead. For blows, stamps, landings.
 
 What a bone can do, in degrees from where it is at rest. **The arms hang at rest**, elbows a little bent, whatever the rest pose of the skeleton is.
@@ -200,6 +206,7 @@ place in the air a pose of its own between the two on the ground. If the hips go
 A leg whose own bones are turned (`LeftUpLeg` ...) follows those instead, and `"feet": "free"` lets all legs go with the hips: for flips.
 
 **Hands**: `"LeftHand": { "reach": [0.2, 1.3, 0.4] }` goes to that place in the model's space; `["Head", 0, 0.1, 0.12]` to one that moves along with a bone; `"rest"` lets go.
+`{ "wave": [0.1, 0, 0], "times": 2, "mid": [0.4, 1.7, 0.1] }` goes to and fro about a place, so often in the clip: waving, stirring, wiping.
 `"elbow": "down+back"` is where the elbow points. An arm of a person of 1.75 reaches 0.53 from the shoulder.
 
 **A gait of its own**, besides the walk that is made anyway: `"steps": { "stride": 1.2, "down": 0.45, "lift": 0.12, "order": { "LeftFoot": 0, "RightFoot": 0.5 } }`. Every foot is on the
@@ -211,11 +218,186 @@ hangs in this clip, `"trail": false` stops it.
 `"live": ["idle", "walk", "run", "jump"]` beside `clips` says which of the library's own motions go into the file (the first three if unsaid, `false` for none), `"manner"`: `"man"`, `"woman"`,
 `"trained man"`, `"trained woman"`.
 
+## Pieces to start from
+
+Each of these is a part of a recipe that works as it stands. `parts` are added to the parts of yours, `bones` and `clips` to its bones and clips; `paint` and `material`
+belong into one of its parts. Sizes are for a person of 1.75. The Model Stage puts them into the recipe on the page with one press.
+
+### On a person
+
+**Short hair.** Two eggs a little larger than the head and further back.
+```json
+{ "parts": [{ "name": "hair", "color": "#5b3a24", "material": "fur", "shapes": [
+  { "egg": "Head", "at": [0, 0.125, -0.020], "r": [0.090, 0.078, 0.084] }, { "egg": "Head", "at": [0, 0.070, -0.052], "r": [0.070, 0.050, 0.046] } ] }] }
+```
+**A long plait.** A chain hangs and swings by itself; it needs a part to be seen.
+```json
+{ "bones": { "Plait": { "from": "Head", "near": true, "through": [[0, 0.06, -0.09], [0, -0.03, -0.14], [0, -0.20, -0.16], [0, -0.40, -0.16]], "links": 4 } },
+  "parts": [{ "name": "plait", "color": "#5b3a24", "material": { "of": "wool", "size": 0.03, "much": 1.4 }, "shapes": [{ "chain": "Plait", "r": [0.030, 0.034, 0.028, 0.010] }] }] }
+```
+**A hat with a brim.** The brim is a flat egg.
+```json
+{ "parts": [{ "name": "hat", "color": "#6d5233", "material": "cloth", "shapes": [
+  { "egg": "Head", "at": [0, 0.205, -0.010], "r": [0.092, 0.075, 0.098] }, { "egg": "Head", "at": [0, 0.170, -0.005], "r": [0.190, 0.014, 0.200] },
+  { "ring": "Head", "at": [0, 0.184, -0.008], "r": [0.092, 0.010], "color": "#2d241b" } ] }] }
+```
+**Glasses.** Two rings turned upright and a bridge.
+```json
+{ "parts": [{ "name": "glasses", "color": "#1f2326", "material": "metal", "skin": "hard", "shapes": [
+  { "ring": "Head", "at": [0.034, 0.110, 0.098], "r": [0.022, 0.0045], "turn": [90, 0, 0], "mirror": true }, { "rod": "Head", "at": [-0.012, 0.113, 0.100], "to": [0.012, 0.113, 0.100], "r": 0.004 },
+  { "rod": "Head", "at": [0.055, 0.112, 0.092], "to": [0.086, 0.108, -0.005], "r": 0.004, "mirror": true } ] }] }
+```
+**A backpack.** A box on the chest bone, behind; the straps are bands over the body.
+```json
+{ "parts": [{ "name": "backpack", "color": "#4f6a4a", "material": "cloth", "skin": "hard", "paint": [{ "wear": "#8fa585" }], "shapes": [
+  { "box": "Spine2", "at": [0, -0.06, -0.185], "size": [0.30, 0.38, 0.17], "round": 0.05 }, { "box": "Spine2", "at": [0, -0.12, -0.275], "size": [0.22, 0.18, 0.07], "round": 0.025 },
+  { "rod": "Spine2", "at": [-0.12, 0.155, -0.18], "to": [0.12, 0.155, -0.18], "r": 0.045, "color": "#b98a4a" },
+  { "path": "Spine2", "through": [[0.085, 0.135, -0.13], [0.100, 0.150, 0.02], [0.105, 0.05, 0.125], [0.115, -0.10, 0.10], [0.13, -0.18, -0.12]], "r": 0.014, "wide": 1.8, "mirror": true, "color": "#6b4327", "material": "leather" } ] }] }
+```
+**A robe down to the shins.** The skirt is one shape that three bones carry between them.
+```json
+{ "parts": [{ "name": "robe", "color": "#5a4a7c", "material": "cloth", "paint": [{ "fade": "#d9b85a", "from": ["LeftLeg", 0.3], "to": ["LeftLeg", 0.7], "much": 0.6 }], "shapes": [
+  { "rod": "Hips", "at": [0, 0.06, 0], "to": [0, -0.62, 0], "r": [0.150, 0.165, 0.200], "wide": 1.25, "bones": ["Hips", "LeftUpLeg", "RightUpLeg", "LeftLeg", "RightLeg"] } ] }] }
+```
+**A cape.** Three chains side by side would be a lot of bones; one with a wide, flat body does.
+```json
+{ "bones": { "Cape": { "from": "Spine2", "near": true, "through": [[0, 0.13, -0.13], [0, -0.05, -0.19], [0, -0.35, -0.22], [0, -0.70, -0.24], [0, -0.98, -0.25]], "links": 5 } },
+  "parts": [{ "name": "cape", "color": "#8a2f2a", "material": "cloth", "shapes": [{ "chain": "Cape", "r": [0.024, 0.026, 0.026, 0.024, 0.020], "wide": 8 }, { "ring": "Neck", "at": [0, -0.03, 0.01], "r": [0.092, 0.026] }] }] }
+```
+**Shoulder plates.** `"skin": "hard"`: they move with the arm and do not bend.
+```json
+{ "parts": [{ "name": "plates", "color": "#8d9297", "material": "metal", "skin": "hard", "paint": [{ "wear": "#d5d9dc" }, { "dirt": "#3c3a34" }], "shapes": [
+  { "egg": "LeftArm", "at": [0.030, 0.022, 0], "r": [0.098, 0.074, 0.100], "turn": [0, 0, -36] }, { "egg": "LeftArm", "along": 0.42, "at": [0.012, 0.012, 0], "r": [0.070, 0.050, 0.078], "turn": [0, 0, -40] } ] }] }
+```
+
+**A key in the back.** What goes round has a bone that lies along its axle, so that `turn` is about it; `spin` counts whole turns. Wheels, brushes and propellers are made the same way.
+```json
+{ "bones": { "Key": { "from": "Spine1", "near": true, "by": [0, 0.03, -0.17], "end": [0, 1.18, -0.40] } },
+  "parts": [{ "name": "key", "color": "#c9a24a", "material": "metal", "skin": "hard", "shapes": [
+    { "rod": "Key", "at": [0, 0, 0.08], "to": [0, 0, -0.10], "r": 0.013 }, { "ring": "Key", "at": [0.055, 0, -0.13], "r": [0.044, 0.013], "turn": [90, 0, 0] }, { "ring": "Key", "at": [-0.055, 0, -0.13], "r": [0.044, 0.013], "turn": [90, 0, 0] } ] }],
+  "clips": { "Wound up": { "seconds": 1.5, "moves": { "Key": { "turn": { "spin": 1 } }, "Spine1": { "side": { "wave": 3, "times": 2 } }, "Head": { "turn": { "wave": 10, "times": 1 } } } } } }
+```
+
+### On an animal
+
+**Horns.** A path that gets thinner; `mirror` makes the other one.
+```json
+{ "parts": [{ "name": "horns", "color": "#cbb58c", "rough": 0.5, "skin": "hard", "shapes": [
+  { "path": "Head", "through": [[0.045, 0.060, 0.02], [0.110, 0.130, -0.01], [0.115, 0.220, 0.03]], "r": [0.022, 0.015, 0.003], "mirror": true } ] }] }
+```
+**Ears that hang.** A chain on the left side: the right one comes by itself.
+```json
+{ "bones": { "EarL": { "from": "Head", "near": true, "through": [[0.055, 0.060, 0.02], [0.115, 0.045, 0.01], [0.135, -0.045, 0.01]], "links": 2 } },
+  "parts": [{ "name": "ears", "color": "#6a4a34", "material": "fur", "shapes": [{ "chain": "EarL", "r": [0.024, 0.030, 0.012], "wide": 1.8 }] }] }
+```
+**Spikes down the back.** One shape for each place, on the bone that is nearest.
+```json
+{ "parts": [{ "name": "spikes", "color": "#d8c9a0", "rough": 0.5, "skin": "hard", "shapes": [
+  { "rod": "Chest", "at": [0, 0.08, 0.06], "to": [0, 0.26, 0.00], "r": [0.034, 0.004] }, { "rod": "Chest", "at": [0, 0.08, -0.06], "to": [0, 0.28, -0.13], "r": [0.036, 0.004] },
+  { "rod": "Hips", "at": [0, 0.08, 0.10], "to": [0, 0.27, 0.03], "r": [0.036, 0.004] }, { "rod": "Hips", "at": [0, 0.08, -0.03], "to": [0, 0.23, -0.11], "r": [0.030, 0.004] } ] }] }
+```
+**Eyes that glow.** `glow` belongs to a part, so they are one of their own.
+```json
+{ "parts": [{ "name": "eyes", "color": "#ffd76a", "glow": 0.9, "shapes": [{ "ball": "Head", "at": [0.052, 0.040, 0.075], "r": 0.016, "mirror": true }] }] }
+```
+
+### On its surface
+
+**Worn metal.** Bright on the edges, dark in the hollows.
+```json
+{ "material": "metal", "paint": [{ "wear": "#d9d4c6", "much": 0.8 }, { "dirt": "#3a332a", "much": 0.7 }] }
+```
+**Left in the rain.** Rust in spots, and running down.
+```json
+{ "material": "metal", "paint": [{ "spots": "#8a4a26", "size": 0.10, "much": 0.35 }, { "dirt": "#5a2f1a", "much": 0.9 }] }
+```
+**A tiger.** Fur, a pale belly, and stripes that are not too regular (`wild`).
+```json
+{ "material": "fur", "paint": [{ "fade": "#f3e9d6", "side": "down", "much": 0.9 }, { "stripes": "#2a1d14", "every": 0.075, "wide": 0.32, "wild": 0.7 }] }
+```
+**A cow.** Large spots over two fifths of it.
+```json
+{ "material": "fur", "paint": [{ "spots": "#2b2320", "size": 0.20, "much": 0.42 }] }
+```
+**Camouflage.** Three layers of spots over each other, each smaller than the last.
+```json
+{ "material": "cloth", "paint": [{ "spots": "#4f5b3a", "size": 0.12, "much": 0.45 }, { "spots": "#8a7a55", "size": 0.09, "much": 0.30 }, { "spots": "#2f3328", "size": 0.07, "much": 0.20 }] }
+```
+**Knitted, with a pattern.** A coarse stitch (`size`), with bands and rows of dots over it.
+```json
+{ "material": { "of": "wool", "size": 0.016, "much": 1.2 }, "paint": [{ "stripes": "#f0e6d0", "every": 0.09, "wide": 0.35 }, { "dots": "#b5452f", "every": 0.045, "r": 0.008 }] }
+```
+**Scales with a pale belly.** Two fades: pale below, dark above.
+```json
+{ "material": { "of": "scales", "size": 0.030 }, "paint": [{ "fade": "#e9dfbd", "side": "down", "much": 0.95 }, { "fade": "#24382c", "side": "up", "much": 0.6 }] }
+```
+**Mud up to the knees.** `up` is how high it goes, in metres above the ground.
+```json
+{ "paint": [{ "dirt": "#5b452f", "much": 0.9, "up": 0.45 }] }
+```
+
+### Movements of a person
+
+**A wave of the hand.** The hand goes to and fro about a place beside the head.
+```json
+{ "clips": { "Wave": { "seconds": 1.6, "moves": { "LeftHand": { "reach": { "wave": [0.11, -0.015, 0], "times": 2, "mid": [0.42, 1.72, 0.12] }, "elbow": "down+out" }, "Spine1": { "side": { "wave": 2, "mid": -4 } }, "Head": { "side": 7 } } } } }
+```
+**A bow.** The hips go back as the chest goes forward, or it would fall over.
+```json
+{ "clips": { "Bow": { "seconds": 2.2, "loop": false, "poses": [
+  { "at": 0.40, "Hips": { "move": [0, -0.01, -0.06] }, "Spine": { "lean": 26 }, "Spine1": { "lean": 26 }, "Head": { "lean": 14 }, "RightHand": { "reach": ["Spine2", -0.02, -0.06, 0.17], "elbow": "out+down" } },
+  { "at": 0.58, "Hips": { "move": [0, -0.01, -0.06] }, "Spine": { "lean": 27 }, "Spine1": { "lean": 27 }, "Head": { "lean": 14 }, "RightHand": { "reach": ["Spine2", -0.02, -0.06, 0.17], "elbow": "out+down" } },
+  { "at": 1, "Hips": { "move": [0, 0, 0] }, "Spine": { "lean": 0 }, "Spine1": { "lean": 0 }, "Head": { "lean": 0 }, "RightHand": "rest" } ] } } }
+```
+**A leap for joy.** Down first, then up; the feet come along when the legs are stretched.
+```json
+{ "clips": { "Joy": { "seconds": 1.2, "loop": false, "poses": [
+  { "at": 0.22, "Hips": { "move": [0, -0.20, 0] }, "Spine": { "lean": 16 }, "LeftArm": { "swing": -35 }, "RightArm": { "swing": -35 } },
+  { "at": 0.50, "Hips": { "move": [0, 0.34, 0] }, "Spine": { "lean": -6 }, "Head": { "lean": -14 }, "LeftArm": { "side": 150 }, "RightArm": { "side": 150 } },
+  { "at": 0.76, "Hips": { "move": [0, -0.14, 0] }, "Spine": { "lean": 12 }, "LeftArm": { "side": 40 }, "RightArm": { "side": 40 }, "hit": true },
+  { "at": 1, "Hips": { "move": [0, 0, 0] }, "Spine": { "lean": 0 }, "Head": { "lean": 0 }, "LeftArm": { "side": 0 }, "RightArm": { "side": 0 } } ] } } }
+```
+**A kick.** The weight goes onto the other leg before the foot leaves the ground.
+```json
+{ "clips": { "Kick": { "seconds": 1.1, "loop": false, "poses": [
+  { "at": 0.25, "Hips": { "move": [0.06, -0.03, 0.02], "turn": -14 }, "RightFoot": { "step": [-0.02, 0.20, -0.30] }, "LeftArm": { "swing": 34 }, "RightArm": { "swing": -26 } },
+  { "at": 0.45, "Hips": { "move": [0.06, -0.01, 0.06], "turn": 16 }, "Spine1": { "lean": -8, "turn": -10 }, "RightFoot": { "step": [0.02, 0.52, 0.55] }, "LeftArm": { "swing": -30 }, "RightArm": { "swing": 32 }, "hit": true },
+  { "at": 0.70, "Hips": { "move": [0.04, -0.03, 0.02], "turn": 4 }, "RightFoot": { "step": [0, 0.16, 0.10] } },
+  { "at": 1, "Hips": { "move": [0, 0, 0], "turn": 0 }, "Spine1": { "lean": 0, "turn": 0 }, "RightFoot": "rest", "LeftArm": { "swing": 0 }, "RightArm": { "swing": 0 } } ] } } }
+```
+**On tiptoe.** A gait of its own, slow and high.
+```json
+{ "clips": { "Sneak": { "seconds": 1.7, "steps": { "stride": 0.85, "down": 0.62, "lift": 0.20 }, "moves": {
+  "Hips": { "move": { "wave": [0, 0.015, 0], "times": 2, "mid": [0, -0.09, 0] } }, "Spine": { "lean": 12 }, "Spine1": { "lean": 12 }, "Head": { "lean": -14, "turn": { "wave": 26, "times": 1 } },
+  "LeftArm": { "swing": 34 }, "RightArm": { "swing": 34 }, "LeftForeArm": { "bend": { "wave": 8, "mid": 88 } }, "RightForeArm": { "bend": { "wave": 8, "mid": 88, "at": 0.5 } } } } } }
+```
+
+### Movements of an animal
+
+**It shakes itself.** From the head to the tail, one after the other.
+```json
+{ "clips": { "Shake": { "seconds": 0.8, "moves": { "Head": { "turn": { "wave": 26, "times": 4 } }, "Chest": { "tilt": { "wave": 9, "times": 4, "at": 0.03 } }, "Hips": { "tilt": { "wave": 7, "times": 4, "at": 0.07 } } } } } }
+```
+**It throws its head back and calls.** Down a little first; `hit` marks the moment of the call.
+```json
+{ "clips": { "Call": { "seconds": 2.4, "loop": false, "poses": [
+  { "at": 0.20, "Head": { "lean": 16 }, "Hips": { "move": [0, -0.02, -0.02] } }, { "at": 0.42, "Head": { "lean": -48 }, "Chest": { "lean": -8 }, "hit": true },
+  { "at": 0.74, "Head": { "lean": -44 }, "Chest": { "lean": -7 } }, { "at": 1, "Head": { "lean": 0 }, "Chest": { "lean": 0 }, "Hips": { "move": [0, 0, 0] } } ] } } }
+```
+**It bows down in front to play.** The whole body leans forward from the hips, twice a round, and the head looks up.
+```json
+{ "clips": { "Play": { "seconds": 1.6, "moves": { "Hips": { "lean": { "wave": 2, "times": 2, "mid": 15 }, "move": [0, 0.01, -0.06] }, "Head": { "lean": { "wave": 6, "times": 2, "mid": -22 }, "side": { "wave": 9, "times": 1 } } } } } }
+```
+**It wags its tail.** Animated, the tail no longer hangs in this clip.
+```json
+{ "clips": { "Wag": { "seconds": 0.9, "moves": { "Tail": { "side": { "wave": 13, "times": 2, "delay": 0.07 } }, "Hips": { "side": { "wave": 3, "times": 2, "at": 0.04 } } } } } }
+```
+
 ## What the report looks for
 
 Bones that do not exist, on the wrong side or in a ring; shapes without a size; parts that float; bones that carry nothing; hands and feet that cannot
 reach, and by how much; loops that do not close, or that jolt where they begin again; feet that slide or sink; skin that folds, is wrung or squeezed;
-knees that bend forwards; anything that flips from one picture to the next. The same is done for any `.glb` with
+knees that bend forwards; hands and legs that go through the body, and how deep; anything that flips from one picture to the next. The same is done for any `.glb` with
 `node tools/recipe.js --check any.glb`.
 
 ## What goes wrong most
@@ -227,5 +409,5 @@ knees that bend forwards; anything that flips from one picture to the next. The 
   centimetres). A person standing still still sways and breathes.
 - **No wind-up.** Before a fast movement a slower one the other way (a third of the time), after it a little too far and back.
 - **All keys at the same moment.** The head leads, the hand comes last: give them times of their own in `moves`.
-- **A hand through the body.** Give the way round it a pose of its own.
+- **A hand through the body.** Give the way round it a pose of its own. A hand that reaches across to the other side has the elbow in front by itself; `"elbow": "down+out"` helps in other cases.
 - **Walking written by hand.** Leave it: it is made from the length of the legs.

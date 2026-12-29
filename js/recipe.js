@@ -291,6 +291,11 @@
         if (!isNum(v.spin) || VEC[kind] || kind === 'reach') { P.push({ level: 'error', where: w, say: '"spin" is a number of whole turns, for "turn", "lean" or "side".', hint: '{ "turn": { "spin": 2 } }' }); return null; } var rounds = v.spin; if (loop && Math.abs(rounds - Math.round(rounds)) > 1e-6) { rounds = Math.round(rounds) || 1; P.push({ level: 'warning', where: w, say: 'A loop holds whole turns only: ' + v.spin + ' was made ' + rounds + '.', hint: '' }); }
         return { f: function (t) { return [360 * rounds * t + (isNum(v.at) ? v.at : 0)]; } };
       }
+      // a hand that goes to and fro about a place: the places on the way
+      if (kind === 'reach' && v && typeof v === 'object' && !Array.isArray(v) && v.wave != null) {
+        if (!isVec(v.wave) || !Array.isArray(v.mid)) { P.push({ level: 'error', where: w, say: 'A hand that waves needs how far, "wave": [x, y, z], and about which place, "mid": [x, y, z] or ["Head", x, y, z].', hint: '{ "reach": { "wave": [0.1, 0, 0], "times": 2, "mid": [0.42, 1.72, 0.12] } }' }); return null; }
+        var many = Math.max(1, Math.round(v.times || 1)), said = v.mid.slice(), first = said.length - 3, way = []; for (var qi = 0; qi < 8 * many + (loop ? 0 : 1); qi++) { var ct = Math.cos(2 * PI * (qi / 8 - many * (v.at || 0))); way.push([qi / (8 * many), said.slice(0, first).concat([0, 1, 2].map(function (e) { return said[first + e] + v.wave[e] * ct; }))]); } v = way;
+      }
       if (v && typeof v === 'object' && !Array.isArray(v) && v.wave != null) {
         var A = one(v.wave), M0 = v.mid == null ? null : one(v.mid), nT = isNum(v.times) ? v.times : 1, pk = isNum(v.at) ? v.at : 0; if (!A) return null; if (loop && Math.abs(nT - Math.round(nT)) > 1e-6) { P.push({ level: 'warning', where: w, say: 'A loop holds whole waves only: ' + nT + ' was made ' + Math.max(1, Math.round(nT)) + '.', hint: '' }); nT = Math.max(1, Math.round(nT)); }
         return { f: function (t) { var c = Math.cos(2 * PI * nT * (t - pk)); return A.map(function (a, i) { return (M0 ? M0[i] || 0 : 0) + a * c; }); }, delay: v.delay || 0 };

@@ -55,4 +55,9 @@ for (const [kind, side] of [['jab', -1], ['cross', 1], ['hook', -1]]) {
   for (let i = 0; i < 90; i++) { p = M.step(S, so, { guard: true, punch: i ? null : { kind } }, ST, env, 1 / 120); const y = side * (angle(sub(p.legs[0].hip, p.legs[1].hip)) - h0), f = p.arms[kind === 'cross' ? 0 : 1].hand; if (y > most) { most = y; at = i; } if (was) { const v = len(sub(f, was)); if (v > fist && i < 40) { fist = v; hit = i; } } was = f.slice(); heel = Math.max(heel, p.legs[side > 0 || kind === 'jab' ? 0 : 1].heel[1] - h1); }
   ok(most > (kind === 'cross' ? 0.35 : 0.12), kind + ': the hips turn by ' + deg(most)); ok(heel > (kind === 'jab' ? 0.02 : 0.06), kind + ': and the heel comes up by ' + cm(heel)); ok(kind !== 'cross' || at < hit + 12, kind + ': before the fist is there');
 }
+// the sword held high or beside the head: neither forearm goes through the chest (1: its surface, an ellipse of 20 by 12 cm about the line from the hips to the neck)
+for (const stance of ['high', 'beside']) for (const speed of [0, 1.2]) {
+  const S = M.createState(so, env); let near = 9; for (let i = 0; i < 260; i++) { const p = M.step(S, so, { kit: 'longsword', armed: true, stance, speed }, ST, env, 1 / 60); if (i < 130) continue; const lo = mul(add(p.legs[0].hip, p.legs[1].hip), 0.5), ax = sub(p.chest, lo), L = len(ax);
+    for (const a of p.arms) for (let q = 0; q <= 10; q++) { const d = sub(add(a.elbow, mul(sub(a.hand, a.elbow), q / 10)), lo), t = Math.max(0, Math.min(L + 0.05, dot(d, ax) / L)), r = sub(d, mul(ax, t / L)), x = dot(r, p.side), z = Math.sqrt(Math.max(0, dot(r, r) - x * x)); near = Math.min(near, Math.hypot(x / 0.20, z / 0.12)); } }
+  ok(near > 1.2, 'longsword ' + stance + (speed ? ', walking' : '') + ': a forearm at ' + near.toFixed(2) + ' of the chest'); }
 console.log(bad ? 'blades: ' + bad + ' of ' + n + ' FAILED' : 'blades: all ' + n + ' passed'); process.exit(bad ? 1 : 0);
