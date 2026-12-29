@@ -308,7 +308,7 @@ def _ready_place(kind, k, chest, u, f, W, kick, ch, both=False, Hb=None, up=0, r
                 "th": W, "z": chest[2] + 0.16}
     if kind in ("chaingun", "flamer"):
         return {"o": [chest[0] - 0.36 * u[0] + 0.10 * f[0] + math.cos(W) * (kick - 0.30), chest[1] - 0.36 * u[1] + 0.10 * f[1] + math.sin(W) * (kick - 0.30)],
-                "th": W, "z": chest[2] + 0.13}
+                "th": W, "z": chest[2] + (0.13 if kind == "flamer" else 0.20)}
     if kind == "sidegun":
         return {"o": [chest[0] - 0.34 * u[0] + 0.06 * f[0] + math.cos(W) * (kick - 0.26), chest[1] - 0.34 * u[1] + 0.06 * f[1] + math.sin(W) * (kick - 0.26)],
                 "th": W, "z": chest[2] + (0.25 if k == 0 else -0.25)}
@@ -1139,6 +1139,16 @@ def upper_body(S, ch, inp, st, dt, legs, B):
     # or on the hips is turned back first (unturn), so that it ends up there.
     HO, gA, crate = [None, None], clamp(S.guard.x, 0, 1), S.carry
 
+    def by_him(p, sg, tool=False):
+        """Which way the elbow of a hand that holds something points. Low and near the body the upper arm hangs and the elbow is behind and close to
+        the ribs; the higher the hand, the further out it goes. With a tool the back bends, and the arm with it."""
+        x, y = p[0] - chest[0], p[1] - chest[1]
+        hi = smooth(-0.22, 0.10, x * u[0] + y * u[1] + 0.04)
+        if not tool:
+            return [-0.45, -0.95, sg * lerp(0.24 + 0.16 * smooth(0.22, 0.42, x * f[0] + y * f[1]), 0.60, hi)]
+        a, b, c = lerp(-0.50, -0.25, hi), lerp(-0.80, -0.35, hi), lerp(0.35, 1, max(hi, 0.7 * smooth(0.35, 0.80, -f[1])))
+        return [f[0] * a + u[0] * b, f[1] * a + u[1] * b, sg * c]
+
     def unturn(p):
         return twp(p, chest, -tws)
 
@@ -1241,9 +1251,9 @@ def upper_body(S, ch, inp, st, dt, legs, B):
                 hp3 = _lerp3(there, keep, bk3)
             else:
                 hp3, hk3 = there, 1 - bk3
-        HO[ih] = {"p": hp3, "k": hk3, "pole": [-0.3, -0.6, sd2 * 0.8] if tk and tk["at"][1] > chest[1] else [-0.5, -0.8, sd2 * 0.6]}
+        HO[ih] = {"p": hp3, "k": hk3, "pole": by_him(hp3, sd2)}
     if TL and TL[1] and TL[1][1] > 0 and not HO[1]:           # (it holds what the hammer hits)
-        HO[1] = {"p": unturn(TL[1][0]), "k": TL[1][1] * eP[0], "pole": [-0.5, -0.8, -0.7]}
+        HO[1] = {"p": unturn(TL[1][0]), "k": TL[1][1] * eP[0], "pole": by_him(unturn(TL[1][0]), -1)}
     if SC and SC["k"] > 0 and not HO[1]:                     # (no further than the arm is long, to which it comes gently)
         s7, m7, k7 = _add(chest, _sub([0, 0, -T["shoulderW"]], _mul(u, 0.04))), 0.92 * (A["upper"] + A["lower"]), 0.06 * (A["upper"] + A["lower"])
         sh7 = unturn(SC["hand"])
@@ -1251,7 +1261,7 @@ def upper_body(S, ch, inp, st, dt, legs, B):
         l7 = _len(r7) or 1
         if l7 > m7:
             sh7 = _add(s7, _mul(r7, (m7 + k7 * (1 - math.exp((m7 - l7) / k7))) / l7))
-        HO[1] = {"p": _lerp3(sh7, props[0]["fore"], SC["j"]), "k": SC["k"], "pole": _lerp3([-0.7, -0.4, -0.8], [-0.5, -0.9, -0.6], SC["j"])}
+        HO[1] = {"p": _lerp3(sh7, props[0]["fore"], SC["j"]), "k": SC["k"], "pole": _lerp3([-0.7, -0.4, -0.8], by_him(props[0]["fore"], -1), SC["j"])}
 
     # out of a hard landing: free hands go to the ground ahead of the feet
     if br > 0.01:
@@ -1290,11 +1300,11 @@ def upper_body(S, ch, inp, st, dt, legs, B):
         eb, free = free_arm(s, sh)
         hk = eH[s] if hold[s] else 0
         hand = _lerp3(free, hold[s], hk) if hold[s] else free
-        pole = _lerp3([-1, -0.25, side * (lerp(0.2, 0.7, gp["run"]) if hu else 0.2)], [-0.5, -0.9, side * 0.6], hk)
+        pole = _lerp3([-1, -0.25, side * (lerp(0.2, 0.7, gp["run"]) if hu else 0.2)], by_him(hold[s], side) if hold[s] else [0, 0, 0], hk)
         if sp0 and (s == 0 or (BL["two"] and hk > 0)):
             pole = _lerp3(pole, sp0[1 + s], sp0[0])
-        if TL and TL[0] > 0 and hold[s]:                     # (elbows out: his hands go over his head, too)
-            pole = _lerp3(pole, [-0.25, -0.35, side], TL[0] * hk)
+        if TL and TL[0] > 0 and hold[s]:
+            pole = _lerp3(pole, by_him(hold[s], side, True), TL[0] * hk)
         if HO[s] and HO[s]["k"] > 0:
             hand = _lerp3(hand, HO[s]["p"], HO[s]["k"])
             pole = _lerp3(pole, HO[s]["pole"], HO[s]["k"])

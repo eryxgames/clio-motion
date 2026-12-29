@@ -29,17 +29,22 @@
       var W = { at: P.at, into: P.into, to: P.to }; if (P.deep != null) W.deep = P.deep; if (P.nails) { W.at = nailAt(P, P.nails[P.now]); var A = axes(P), b = nailAt(P, { d: P.nails[P.now].d - 0.15, up: P.side ? -0.03 : 0.035 }); W.hold = P.side ? [b[0] - 0.09 * P.k * A.f[0], b[1] - 0.03 * P.k, b[2] - 0.09 * P.k * A.f[1]] : b; } if (o.tempo && Math.abs(o.tempo - 1) > 0.02) W.rate = o.tempo * { hammer: 2, axe: 0.54, pickaxe: 0.62, shovel: 0.294 }[P.tool]; return W;
     }
     function bit(P, kind, p, v, o) { var b = { kind: kind, p: p.slice(), v: v.slice(), yaw: 6.28 * rnd(P), tip: 0, spin: 9 * (rnd(P) - 0.5), t: 0, size: 1, still: false }; for (var q in o) b[q] = o[q]; P.bits.push(b); if (P.bits.length > 26) P.bits.shift(); return b; }
+    // the log breaks when the edge is in it: each half is pushed aside by the head as it comes down between them
+    function split(P) { if (!P.log) return; var A = axes(P), d = P.k, i; P.log = 0; for (i = -1; i <= 1; i += 2) bit(P, 'half', [P.at[0], P.at[1] - 0.32 * d, P.at[2]], [A.r[0] * i * 1.5, 0.9, A.r[1] * i * 1.5], { yaw: P.h - i * Math.PI / 2, tip: 0, spin: 4.6 + 1.5 * rnd(P), fall: true, size: d }); }
+    // how far the tool's edge has gone in past the place it is aimed at (less than nothing: it is not there yet), and how far beside it is
+    function into(c) { var P = c.site, w = c.S.pose && c.S.pose.props && c.S.pose.props[0], T = Tools.TOOLS[P.tool]; if (!w || !w.up) return null; var q = [0, 1, 2].map(function (k) { return w.o[k] + w.dir[k] * T.at[0] + w.up[k] * T.at[1] - P.at[k]; }), f = q[0] * P.into[0] + q[1] * P.into[1] + q[2] * P.into[2]; return { deep: f, off: Math.sqrt(Math.max(0, q[0] * q[0] + q[1] * q[1] + q[2] * q[2] - f * f)) }; }
     function heard(c, e) {
-      var P = c.site, A, i, d; if (!P || e.type !== 'work') return; A = axes(P); d = P.k; P.n++; P.age = 0;
+      var P = c.site, A, i, d; if (!P || e.type !== 'work' || e.kind === 'swing') return; A = axes(P); d = P.k; P.n++; P.age = 0;
       if (P.nails && e.kind === 'hit') { var q = P.nails[P.now]; q.up = Math.max(0, q.up - 0.055 / 4 * (0.6 + 0.09 * e.speed)); if (q.up < 0.004) { q.up = 0.001; P.now = (P.now + 1) % P.nails.length; if (P.nails.every(function (n) { return n.up < 0.004; })) P.fresh = 0.12; } }
-      else if (P.tool === 'axe' && !P.side) { if (P.log) { P.log = 0; for (i = -1; i <= 1; i += 2) bit(P, 'half', [P.at[0], P.at[1] - 0.32 * d, P.at[2]], [A.r[0] * i * 1.5, 0.9, A.r[1] * i * 1.5], { yaw: P.h - i * Math.PI / 2, tip: 0, spin: 4.6 + 1.5 * rnd(P), fall: true, size: d }); } }
+      else if (P.tool === 'axe' && !P.side) split(P);
       else if (P.tool === 'axe') for (i = 0; i < 3; i++) bit(P, 'chip', P.at, [-0.9 * A.f[0] * rnd(P) - A.r[0] * (rnd(P) - 0.7) * 2, 1.2 + 1.5 * rnd(P), -0.9 * A.f[1] * rnd(P) - A.r[1] * (rnd(P) - 0.7) * 2], { size: 0.7 + 0.6 * rnd(P) });
       else if (P.tool === 'pickaxe') for (i = 0; i < 4; i++) bit(P, 'clod', P.at, [1.6 * (rnd(P) - 0.5), 0.7 + 1.2 * rnd(P), 1.6 * (rnd(P) - 0.5)], { size: 0.25 + 0.35 * rnd(P) });
       else if (e.kind === 'throw') { for (i = 0; i < 4; i++) bit(P, 'clod', [e.pos[0] + 0.06 * (rnd(P) - 0.5), e.pos[1] + 0.05 * rnd(P), e.pos[2] + 0.06 * (rnd(P) - 0.5)], [e.vel[0] * (0.9 + 0.2 * rnd(P)), e.vel[1] * (0.9 + 0.2 * rnd(P)), e.vel[2] * (0.9 + 0.2 * rnd(P))], { size: 0.7 + 0.5 * rnd(P), heap: i === 0 }); }
     }
     function step(c, dt, env) {
       var P = c.site; if (!P) return; P.age += dt; if (P.fresh != null) { P.fresh -= dt; if (P.fresh <= 0) { P.nails.forEach(function (n) { n.up = 0.055; }); delete P.fresh; } }
-      var a = c.S.act; if (P.tool === 'axe' && !P.side && !P.log && a && a.name === 'work' && a.stage === 0 && a.x > 0.45) { P.log = 1; P.born = 0; } if (P.born != null) { P.born += dt / 0.25; if (P.born >= 1) delete P.born; }
+      var a = c.S.act; if (P.tool === 'axe' && !P.side && P.log && a && a.name === 'work' && a.stage > 0) { var in1 = into(c); if (in1 && in1.deep > 0.01 * P.k && in1.off < 0.16 * P.k) split(P); }
+      if (P.tool === 'axe' && !P.side && !P.log && a && a.name === 'work' && a.stage === 0 && a.x > 0.45) { P.log = 1; P.born = 0; } if (P.born != null) { P.born += dt / 0.25; if (P.born >= 1) delete P.born; }
       P.bits.forEach(function (b) {
         if (b.still) return; b.t += dt; b.v[1] -= G * dt; for (var i = 0; i < 3; i++) b.p[i] += b.v[i] * dt; var fl = env.terrain(b.p[0], b.p[2]), low = b.kind === 'half' ? 0.096 * b.size * Math.sin(Math.min(b.tip, Math.PI / 2)) : 0.03 * b.size;
         if (b.fall) { b.tip = Math.min(Math.PI / 2, b.tip + b.spin * dt); } else b.yaw += b.spin * dt;

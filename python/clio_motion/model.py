@@ -563,8 +563,12 @@ class Model:
                     hand = _mix(hand, _mix(loose, _sub(held, at), h), 0.65 if turns else 1)
             if RL is not None and (not was1 or gone > 0 or not slow):
                 RL[k] = (S.now, turn(_qinv(top), hin))
-            put[a["upper"]] = qmul(_frame(du, hin), _qinv(R0["au%d" % k]))
-            put[a["lower"]] = qmul(_about(df, 0.5 * pro), q2)
+            # The turn is made along the forearm, from nothing at the elbow to all of it at the wrist: a bone turns as one, so the hand has the most
+            # of it, and a bent elbow the least. An arm all but straight turns from the shoulder, too.
+            folded = math.acos(clamp(_dot(du, df), -1, 1))
+            whole = 0.45 * pro * h * (1 - smooth(0.15, 0.7, folded))
+            put[a["upper"]] = qmul(_about(du, whole), qmul(_frame(du, hin), _qinv(R0["au%d" % k])))
+            put[a["lower"]] = qmul(_about(df, whole + (pro - whole) * lerp(0.5, 0.25, smooth(0.4, 1.4, folded))), q2)
             wv = math.sin(2 * PI * (S.phase + 0.5 * k) + 0.6) * 0.10 * (1 - h) * clamp((v or 0) / 1.2, 0, 1) if S is not None and not pose.get("down") else 0
             put[a["hand"]] = qmul(qw, _about(across, F19[18] + wv))
             if S is not None and getattr(S, "eased", None):      # where the elbow or the grip has changed its mind, that is taken gently (eased.py)

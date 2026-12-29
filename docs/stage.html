@@ -1613,7 +1613,7 @@ body.puppet #moveHead, body.puppet #moveHead ~ *:not(.always) { display: none !i
     }
     var P = { front: F, wide: w, room: room, pocket: 0.02 + (o.pocket != null ? o.pocket : 0.75 * face(0.7 * sw)) }; H.rifle = shoulderHold(ch, 'rifle', P); H.shotgun = shoulderHold(ch, 'shotgun', P);
     // fired from the hip: beside the body, where it is not too broad for the left hand to come round
-    two('chaingun', 0.6 * sw, -0.30, face(0.6 * sw) + 0.03, 0.30, 1.1); two('flamer', 0.6 * sw, -0.30, face(0.6 * sw) + 0.03, 0.30, 1.1); two('launcher', 0.85 * sw, Math.max(0.06, (o.top || 0) + 0.03), F + 0.04 - 0.50, 0.55, 0.9);
+    var bz = Math.max(sw, Math.min(w + 0.045, 1.35 * sw)); two('chaingun', bz, -0.30, bz > w ? -0.14 : face(bz) + 0.03, 0.30, 1.1); two('flamer', 0.6 * sw, -0.30, face(0.6 * sw) + 0.03, 0.30, 1.1); two('launcher', 0.85 * sw, Math.max(0.06, (o.top || 0) + 0.03), F + 0.04 - 0.50, 0.55, 0.9);
     H.sidegun = { x: 0.06, y: -0.34, z: Math.max(0.25, (o.hip || w) + 0.08), yaw: 0, fore: 0 }; H.sword = { x: Math.max(0.20, F + 0.05), y: -0.24, z: Math.max(0.21, 0.8 * sw), yaw: 0, fore: 0 }; H.shield = { x: Math.max(0.30, F + 2 * (o.arm || 0.05) + 0.03), y: -0.36, z: -0.20, yaw: 0, fore: 0 };
     H.front = F; H.side = (o.hip || w) + (o.arm || 0.05) + 0.02; return ch.bulk = H;
   }
@@ -1625,7 +1625,7 @@ body.puppet #moveHead, body.puppet #moveHead ~ *:not(.always) { display: none !i
     if (Hb) return { o: [chest[0] + Hb.y * u[0] + Hb.x * f[0] + Math.cos(W) * kick, chest[1] + Hb.y * u[1] + Hb.x * f[1] + Math.sin(W) * kick], th: kind === 'sword' ? 0.95 + 0.3 * W : kind === 'shield' ? Math.atan2(u[1], u[0]) - 0.12 : W, z: chest[2] + (k ? -Hb.z : Hb.z) * (kind === 'shield' ? -1 : 1), yaw: Hb.yaw };
     // a chaingun is fired from the hip: it turns about a point in front of the right hip, and recoil drives it straight back.
     // One of a pair is out at its own side
-    if (kind === 'chaingun' || kind === 'flamer') return { o: [chest[0] - 0.36 * u[0] + 0.10 * f[0] + Math.cos(W) * (kick - 0.30), chest[1] - 0.36 * u[1] + 0.10 * f[1] + Math.sin(W) * (kick - 0.30)], th: W, z: chest[2] + 0.13 };
+    if (kind === 'chaingun' || kind === 'flamer') return { o: [chest[0] - 0.36 * u[0] + 0.10 * f[0] + Math.cos(W) * (kick - 0.30), chest[1] - 0.36 * u[1] + 0.10 * f[1] + Math.sin(W) * (kick - 0.30)], th: W, z: chest[2] + (kind === 'flamer' ? 0.13 : 0.20) };
     // a launcher lies on the right shoulder, two fifths of it behind
     if (kind === 'launcher') return { o: [chest[0] + 0.06 * u[0] + Math.cos(W) * (kick - 0.42), chest[1] + 0.06 * u[1] + Math.sin(W) * (kick - 0.42)], th: W, z: chest[2] + 0.16 };
     if (kind === 'sidegun') return { o: [chest[0] - 0.34 * u[0] + 0.06 * f[0] + Math.cos(W) * (kick - 0.26), chest[1] - 0.34 * u[1] + 0.06 * f[1] + Math.sin(W) * (kick - 0.26)], th: W, z: chest[2] + (k === 0 ? 0.25 : -0.25) };
@@ -2527,6 +2527,13 @@ body.puppet #moveHead, body.puppet #moveHead ~ *:not(.always) { display: none !i
          must stay put in the world or on the hips is turned back first (unturn), so that it ends up there. */
       function toC(p) { var x = p[0] - chest[0], y = p[1] - chest[1]; return [x * f[0] + y * f[1], x * u[0] + y * u[1], p[2] - chest[2]]; }
       function fromC(q) { return [chest[0] + f[0] * q[0] + u[0] * q[1], chest[1] + f[1] * q[0] + u[1] * q[1], chest[2] + q[2]]; }
+      /* Which way the elbow of a hand that holds something points. Low and near the body the upper arm hangs and the elbow is
+         behind and close to the ribs; the higher the hand, the further out it goes. With a tool the back bends, and the arm with it. */
+      function byHim(p, sg, tool) {
+        var x = p[0] - chest[0], y = p[1] - chest[1], hi = smooth(-0.22, 0.10, x * u[0] + y * u[1] + 0.04), a9, b9, c9;
+        if (!tool) return [-0.45, -0.95, sg * lerp(0.24 + 0.16 * smooth(0.22, 0.42, x * f[0] + y * f[1]), 0.60, hi)];
+        a9 = lerp(-0.50, -0.25, hi); b9 = lerp(-0.80, -0.35, hi); c9 = lerp(0.35, 1, Math.max(hi, 0.7 * smooth(0.35, 0.80, -f[1]))); return [f[0] * a9 + u[0] * b9, f[1] * a9 + u[1] * b9, sg * c9];
+      }
       var HO = [null, null], gA = clamp(S.guard.x, 0, 1), crate = S.carry, sd2;
       var unturn = function (p) { return twp(p, chest, -tws); };
       var fromChest = function (fw, up2, right) { return [chest[0] + f[0] * fw + u[0] * up2, chest[1] + f[1] * fw + u[1] * up2, chest[2] + right]; };
@@ -2595,13 +2602,13 @@ body.puppet #moveHead, body.puppet #moveHead ~ *:not(.always) { display: none !i
           } else if (tk.got == null) hp3 = lerp3(keep, there, tk.r);
           else if (S.item) hp3 = lerp3(there, keep, bk3); else { hp3 = there; hk3 = 1 - bk3; }
         }
-        HO[ih] = { p: hp3, k: hk3, pole: tk && tk.at[1] > chest[1] ? [-0.3, -0.6, sd2 * 0.8] : [-0.5, -0.8, sd2 * 0.6] };
+        HO[ih] = { p: hp3, k: hk3, pole: byHim(hp3, sd2) };
       }
 
-      if (TL && TL.left && TL.left.k > 0 && !HO[1]) HO[1] = { p: unturn(TL.left.p), k: TL.left.k * eP[0], pole: [-0.5, -0.8, -0.7] };      // (it holds what the hammer hits)
+      if (TL && TL.left && TL.left.k > 0 && !HO[1]) HO[1] = { p: unturn(TL.left.p), k: TL.left.k * eP[0], pole: byHim(unturn(TL.left.p), -1) };      // (it holds what the hammer hits)
       if (SC && SC.k > 0 && !HO[1]) {      // (no further than the arm is long, to which it comes gently)
         var sh7 = unturn(SC.hand), s7 = add(chest, sub([0, 0, -T.shoulderW], mul(u, 0.04))), r7 = sub(sh7, s7), l7 = len(r7) || 1, m7 = 0.92 * (A.upper + A.lower), k7 = 0.06 * (A.upper + A.lower); if (l7 > m7) sh7 = add(s7, mul(r7, (m7 + k7 * (1 - Math.exp((m7 - l7) / k7))) / l7));
-        HO[1] = { p: lerp3(sh7, props[0].fore, SC.j), k: SC.k, pole: lerp3([-0.7, -0.4, -0.8], [-0.5, -0.9, -0.6], SC.j) };
+        HO[1] = { p: lerp3(sh7, props[0].fore, SC.j), k: SC.k, pole: lerp3([-0.7, -0.4, -0.8], byHim(props[0].fore, -1), SC.j) };
       }
 
       // out of a hard landing: free hands go to the ground ahead of the feet
@@ -2620,9 +2627,9 @@ body.puppet #moveHead, body.puppet #moveHead ~ *:not(.always) { display: none !i
         var fa9 = freeArm(s, sh), eb = fa9.eb, free = fa9.free;
         var hk = hold[s] ? eH[s] : 0;
         var hand = hold[s] ? lerp3(free, hold[s], hk) : free;
-        var pole = lerp3(hu ? [-1, -0.25, side * lerp(0.2, 0.7, gp.run)] : [-1, -0.25, side * 0.2], [-0.5, -0.9, side * 0.6], hk);
+        var pole = lerp3(hu ? [-1, -0.25, side * lerp(0.2, 0.7, gp.run)] : [-1, -0.25, side * 0.2], hold[s] ? byHim(hold[s], side) : [0, 0, 0], hk);
         if (sp0 && (s === 0 || BL.two && hk > 0)) pole = lerp3(pole, s ? sp0.left : sp0.pole, sp0.k);
-        if (TL && TL.k > 0 && hold[s]) pole = lerp3(pole, [-0.25, -0.35, side], TL.k * hk);      // (elbows out: his hands go over his head, too)
+        if (TL && TL.k > 0 && hold[s]) pole = lerp3(pole, byHim(hold[s], side, 1), TL.k * hk);
         if (HO[s] && HO[s].k > 0) { hand = lerp3(hand, HO[s].p, HO[s].k); pole = lerp3(pole, HO[s].pole, HO[s].k); }
         var kj = ik2(sh, hand, A.upper, A.lower, pole);
         arms.push({ shoulder: sh, elbow: kj.mid, hand: kj.end, side: side });
@@ -8924,7 +8931,7 @@ body.puppet #moveHead, body.puppet #moveHead ~ *:not(.always) { display: none !i
     function between(a, b) { var c = cross(a, b), w = 1 + dot(a, b), l; if (w < 1e-6) return about(unit(cross(a, Math.abs(a[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0])), PI); l = Math.sqrt(dot(c, c) + w * w); return [c[0] / l, c[1] / l, c[2] / l, w / l]; }
     function frame(x, z) { x = unit(x); z = unit(off(z, x), [0, 0, 1]); var y = cross(z, x); return G.quat([x[0], x[1], x[2], 0, y[0], y[1], y[2], 0, z[0], z[1], z[2], 0, 0, 0, 0, 1]); }
 
-    var LEG = /^(Leg([RLC])(\d+))_(\d+)$/, BODY = /^(Body|Hips|Spine\d*|Chest)$/;
+    var LEG = /^(Leg([RLC])(\d+))_(\d+)$/, BODY = /^(Body|Hips|Spine\d*|Chest)$/, FLESH = /^(Body|Hips|Spine\d*|Chest|Tail_1)$/;
     function is(g) { var n = g.nodes, legs = 0, body = 0, wings = 0; n.forEach(function (q) { if (LEG.test(q.name)) legs++; if (BODY.test(q.name)) body++; if (/^Wing[RL]_1$/.test(q.name)) wings++; }); return (legs >= 4 || wings === 2 && !!Wings) && body >= 1; }
 
     /* How it carries itself, by kind: tuck: how far its feet stand under the hips from where the file has them (0: where the
@@ -8948,7 +8955,7 @@ body.puppet #moveHead, body.puppet #moveHead ~ *:not(.always) { display: none !i
 
       // the sole of each foot: the lowest corner that hangs from the leg's last bones (a foot may be in the air in the file);
       // and some of the corners of each bone, for how thick the legs are
-      var sole = {}, skin = {}; nodes.forEach(function (nd) { if (nd.mesh == null || nd.skin == null) return; g.json.meshes[nd.mesh].primitives.forEach(function (pr) {
+      var sole = {}, skin = {}, flesh = []; nodes.forEach(function (nd) { if (nd.mesh == null || nd.skin == null) return; g.json.meshes[nd.mesh].primitives.forEach(function (pr) {
         var a = pr.attributes; if (a.JOINTS_0 == null) return; var v = g.array(a.POSITION), J = g.array(a.JOINTS_0), W = g.array(a.WEIGHTS_0), N = a.NORMAL != null ? g.array(a.NORMAL) : null, sk = skins[nd.skin], m0 = G.mul(rest[sk.joints[0]], Array.prototype.slice.call(sk.ibm, 0, 16)), some = Math.max(1, Math.floor(v.length / 3 / 30000));
         for (var e = 0; e < v.length / 3; e++) {
           var b = 0, w = 0; for (var c = 0; c < 4; c++) if (W[4 * e + c] > w) { w = W[4 * e + c]; b = J[4 * e + c]; }
@@ -8956,6 +8963,10 @@ body.puppet #moveHead, body.puppet #moveHead ~ *:not(.always) { display: none !i
           if (e % some || w <= 0.5 * (W[4 * e] + W[4 * e + 1] + W[4 * e + 2] + W[4 * e + 3])) continue; (skin[i] = skin[i] || []).push({ p: [m0[2] * x + m0[6] * y0 + m0[10] * z + m0[14], y, -(m0[0] * x + m0[4] * y0 + m0[8] * z + m0[12])],
             n: N && unit([m0[2] * N[3 * e] + m0[6] * N[3 * e + 1] + m0[10] * N[3 * e + 2], m0[1] * N[3 * e] + m0[5] * N[3 * e + 1] + m0[9] * N[3 * e + 2], -(m0[0] * N[3 * e] + m0[4] * N[3 * e + 1] + m0[8] * N[3 * e + 2])]) });
         }
+        // the faces of the body, each as its middle and its area along the way it faces
+        var I = pr.indices != null ? g.array(pr.indices) : null, nf = (I ? I.length : v.length / 3) / 3, of = []; if (pr.mode != null && pr.mode !== 4) return; function at(i) { var x = v[3 * i], y = v[3 * i + 1], z = v[3 * i + 2]; return [m0[2] * x + m0[6] * y + m0[10] * z + m0[14], m0[1] * x + m0[5] * y + m0[9] * z + m0[13], -(m0[0] * x + m0[4] * y + m0[8] * z + m0[12])]; }
+        function trunk(i) { if (of[i] == null) { var b = 0, w = -1; for (var c = 0; c < 4; c++) if (W[4 * i + c] > w) { w = W[4 * i + c]; b = J[4 * i + c]; } of[i] = FLESH.test(nodes[sk.joints[b]].name); } return of[i]; }
+        for (var f = 0; f < nf; f++) { var i0 = I ? I[3 * f] : 3 * f, i1 = I ? I[3 * f + 1] : 3 * f + 1, i2 = I ? I[3 * f + 2] : 3 * f + 2; if (!trunk(i0) || !trunk(i1) || !trunk(i2)) continue; var A = at(i0), B = at(i1), C = at(i2); flesh.push([mul(add(add(A, B), C), 1 / 3), mul(cross(sub(B, A), sub(C, A)), 0.5)]); }
       }); });
       // ---- the legs: what of each is solved for, where it touches the ground, how far it reaches
       if (!flies) {
@@ -9009,11 +9020,9 @@ body.puppet #moveHead, body.puppet #moveHead ~ *:not(.always) { display: none !i
         var N = legs.length, pairs = [], nrs = [], best, now, i, j;
         legs.forEach(function (l) { if (nrs.indexOf(l.nr) < 0 && l.side !== 'C') nrs.push(l.nr); });
         for (i = 0; i < N; i++) for (j = i + 1; j < N; j++) legs[i].balls.forEach(function (a, x) { legs[j].balls.forEach(function (b, y) { pairs.push([i, x, j, y, Math.min(a.r + b.r + 0.02 * L, len(sub(a.c, b.c)))]); }); });
-        // the body, as corners of its surface and which way they face
-        var hull = [], cell = {}; for (var e in skin) if (BODY.test(nodes[e].name) || /^Tail_1$/.test(nodes[e].name)) skin[e].forEach(function (c) { if (!c.n) return; var k = c.p.map(function (x) { return Math.round(x / (0.11 * L)); }).join(); if (!cell[k]) { cell[k] = 1; hull.push([c.p, c.n]); } });
-        function gap(c, of) { var m = 1e9, w = null; for (var i = 0; i < of.length; i++) { var h = of[i][0], a = c[0] - h[0], b = c[1] - h[1], d = c[2] - h[2], q = a * a + b * b + d * d; if (q < m) { m = q; w = of[i]; } } if (!w) return 1e9; m = Math.sqrt(m); a = dot(sub(c, w[0]), w[1]); return a < -0.5 * m ? a : m; }      // (behind the nearest corner, and not merely beside it: inside)
-        var hulls = legs.map(function (l) { var s = l.side === 'L' ? -1 : l.side === 'R' ? 1 : 0, h = l.p[0]; return hull.filter(function (q) { return (!s || s * q[0][2] > -0.05 * L) && q[0][1] < h[1] + 0.15 * L && Math.abs(q[0][0] - h[0]) < 0.9 * L; }); });
-        legs.forEach(function (l, i) { l.balls.forEach(function (b) { b.g = b.j ? Math.min(b.r, gap(b.c, hulls[i])) : -1e9; }); });
+        // how far a point is outside the body (less than nothing: inside)
+        var gap = field(flesh, L), long = N > 4 || kind === 'machine';
+        legs.forEach(function (l) { l.balls.forEach(function (b) { var g = gap(b.c); b.g = b.j || long && g > 0.4 * b.r ? Math.min(b.r, g) : -1e9; }); });      // (a thigh that is part of the body stays that; one that has come out of it stays out)
         var first = { high: ch.rootHeight / tall, travel: ch.room.travel, lag: 0, at: {}, wave: 0 }; nrs.forEach(function (nr) { first.at[nr] = { out: 0, fore: 0, knee: 0 }; });
         var rest1 = ch.legs.map(function (l) { return l.rest.slice(); }), gait1 = ch.gait, many = !gait1.run && N > 4 && N % 2 === 0;
         var sway = st.wave * (four ? 1 : 0.45), lead = legs.map(function (l, i) { var r = i; legs.forEach(function (o, e) { if (o.from === l.from && o.side === 'R') r = e; }); return r; });      // (the spine turns with the right leg of each girdle)
@@ -9025,7 +9034,7 @@ body.puppet #moveHead, body.puppet #moveHead ~ *:not(.always) { display: none !i
         }
         function along(psi, du, T) { if (psi < du) return [T * (0.5 - psi / du), 0]; var s = (psi - du) / (1 - du), u = s * s * (3 - 2 * s); return [T * (u - 0.5), Math.sin(PI * s)]; }
         function cost(w, fine, few) {
-          lay(w); var c = 0, most = 0, un = [0, 0, 0, 1], turns = fine ? 24 : few ? 8 : 12, R = room(ch, ch.rootHeight, true), T = w.travel, sets = [[ch.gait.walk, 0, T], [ch.gait.walk, 1, T]]; if (ch.gait.run) sets[1] = [ch.gait.run, 1, T]; if (T > R) c += 40 * Math.pow((T - R) / L, 2);
+          lay(w); var c = 0, most = 0, deep = 0, un = [0, 0, 0, 1], turns = fine ? 24 : few ? 8 : 12, R = room(ch, ch.rootHeight, true), T = w.travel, sets = [[ch.gait.walk, 0, T], [ch.gait.walk, 1, T]]; if (ch.gait.run) sets[1] = [ch.gait.run, 1, T]; if (T > R) c += 40 * Math.pow((T - R) / L, 2);
           sets.concat([[ch.gait.walk, 0, 0], [ch.gait.run || ch.gait.walk, 0, 0.9 * T, 0.35]]).forEach(function (g) {      // (slow, fast, standing, and in a turn)
             var du = g[0].duty[g[1]], T = g[2], es = T ? turns : 1; for (var e = 0; e < es; e++) {
               var at = legs.map(function (l, i) {
@@ -9033,32 +9042,34 @@ body.puppet #moveHead, body.puppet #moveHead ~ *:not(.always) { display: none !i
                 if (k.over > 0) c += 40 * Math.pow(k.over / L, 2); return l.balls.map(function (b) { return add(k.t[b.j], turn(k.q[b.j], b.s)); });
               });
               for (var i = 0; i < pairs.length; i++) { var q = pairs[i], x = at[q[0]][q[1]], y = at[q[2]][q[3]], d = q[4], a = x[0] - y[0], b = x[1] - y[1], z = x[2] - y[2], r = a * a + b * b + z * z; if (r < d * d) { r = d - Math.sqrt(r); if (r > most) most = r; c += r * r / (L * L) * 100 / es; } }
-              if (fine || !(e % 2)) legs.forEach(function (l, i) { if (l.side === 'L') return; l.balls.forEach(function (b, k) { if (!b.j) return; var c1 = at[i][k], r = b.g - gap([c1[0] + r0[0], c1[1] + r0[1] - ch.rootHeight, c1[2]], hulls[i]); if (r > 0) { c += 1.5 * r * r / (L * L) * 100 / es; } }); });
+              if (fine || !(e % 2)) legs.forEach(function (l, i) { if (l.side === 'L') return; l.balls.forEach(function (b, k) { if (b.g < -1e8) return; var c1 = at[i][k], r = b.g - gap([c1[0] + r0[0], c1[1] + r0[1] - ch.rootHeight, c1[2]]); if (r > 0) { if (r > deep) deep = r; c += 1.5 * r * r / (L * L) * 100 / es; } }); });
               // it has to stand on what is down: the middle of the body inside the feet
               if (N > 4 && T) { var f = ch.legs.map(function (cl, i) { var p = frac(e / es + g[0].phases[i]); return p < du ? [cl.rest[0] + along(p, du, T)[0], cl.rest[1]] : null; }).filter(Boolean), m = inside(f); if (m < 0.04 * L) c += Math.pow((0.04 * L - m) / L, 2) * 10; }
             }
           });
           nrs.forEach(function (nr) { var a = w.at[nr]; c += 0.10 * Math.pow(a.out / L, 2) + 0.10 * Math.pow(a.fore / L, 2) + 0.004 * a.knee * a.knee; }); c += 0.4 * Math.pow(Math.max(0, 0.75 * L - T) / L, 2) + 0.05 * Math.pow(1 - w.high, 2);
-          return { c: c, most: most };
+          return { c: c, most: most, deep: deep };
         }
         function inside(f) { var m = 1e9; if (f.length < 3) return -L; for (var a = 0; a < 24; a++) { var x = Math.cos(a * PI / 12), y = Math.sin(a * PI / 12), h = -1e9; f.forEach(function (q) { h = Math.max(h, q[0] * x + q[1] * y); }); m = Math.min(m, h); } return m; }
         function copy(w) { var c = { high: w.high, travel: w.travel, lag: w.lag, wave: w.wave, at: {} }; nrs.forEach(function (nr) { var a = w.at[nr]; c.at[nr] = { out: a.out, fore: a.fore, knee: a.knee }; }); return c; }
         // one knob after another, a step up or down, longer steps while it helps and shorter ones when it does not
         function search(w, few, rounds) {
-          var fine = few ? 1 : 0.5, knobs = [['travel', 0.10 * L * fine, 0.12 * L, 1.2 * L], ['high', 0.03, 1 - st.low, 1]], v = cost(w, false, few).c, k, tries = 1; if (w.wave) knobs.push(['lag', 0.05, 0.08, 0.42]);
+          var fine = few ? 1 : 0.5, knobs = [['travel', 0.10 * L * fine, least, 1.2 * L], ['high', 0.03, 1 - st.low, 1]], v = cost(w, false, few).c, k, tries = 1; if (w.wave) knobs.push(['lag', 0.05, 0.08, 0.42]);
           nrs.forEach(function (nr) { knobs.push(['out', 0.06 * L * fine, -0.15 * L, 0.45 * L, nr], ['fore', 0.06 * L * fine, -0.4 * L, 0.4 * L, nr], ['knee', 0.25 * fine, -0.5, 1.2, nr]); });
           for (k = 0; k < rounds; k++) knobs.forEach(function (q) {
             var dir = q[5] || 1; for (var s = 0; s < 2; s++) { var t = copy(w), o = q[4] != null ? t.at[q[4]] : t, x = clamp(o[q[0]] + dir * q[1], q[2], q[3]); if (x !== o[q[0]]) { o[q[0]] = x; var c = cost(t, false, few).c; tries++; if (c < v - 1e-7) { v = c; w = t; q[5] = dir; q[1] *= 1.3; return; } } dir = -dir; } q[1] *= 0.5;
           });
           return { w: w, v: v, tries: tries };
         }
-        now = cost(first, true); if (now.most < 0.012 * L) { lay(first); return { before: now.most, after: now.most, tries: 1 }; }
+        var least = 0.12 * L; now = cost(first, true); if (now.most < 0.012 * L && now.deep < (kind === 'machine' ? 0.05 : 0.10) * L) {      // (what is soft hides a little of it)
+          lay(first); return { before: now.most, after: now.most, deep: now.deep, tries: 1 }; }
+        if (now.most < 0.012 * L) least = Math.max(least, Math.min(0.8 * first.travel, 0.8 * L));      // (legs that only brush the body do not have to trip along for it)
         // from several places, since the first answer found is seldom the best: knees as in the file or turned out, both orders of the steps
-        var starts = [], tries = 0; [0, 0.5, 0.9].forEach(function (knee) { [0, 1].forEach(function (wave) { if (wave && !many) return; var w = copy(first); w.wave = wave; w.lag = 0.2; w.travel = 0.6 * L; nrs.forEach(function (nr) { w.at[nr].knee = knee; }); starts.push(w); }); });
+        var starts = [], tries = 0; [0, 0.5, 0.9].forEach(function (knee) { [0, 1].forEach(function (wave) { if (wave && !many) return; var w = copy(first); w.wave = wave; w.lag = 0.2; w.travel = Math.max(0.6 * L, least); nrs.forEach(function (nr) { w.at[nr].knee = knee; }); starts.push(w); }); });
         starts.map(function (w) { var r = search(w, true, 5); tries += r.tries; return r; }).sort(function (a, b) { return a.v - b.v; }).slice(0, 2).forEach(function (r) { r = search(r.w, false, 9); tries += r.tries; if (!best || r.v < best.v) best = r; }); best.tries = tries;
-        var end = cost(best.w, true); while (end.most > 0.03 * L && best.w.travel > 0.2 * L) { best.w.travel *= 0.94; end = cost(best.w, true); }
+        var end = cost(best.w, true); while (end.most > 0.03 * L && best.w.travel > Math.max(0.2 * L, least)) { best.w.travel *= 0.94; end = cost(best.w, true); }
         lay(best.w); ch.room = room(ch, ch.rootHeight); ch.room.travel = best.w.travel;
-        return { before: now.most, after: end.most, cost: best.v, tries: best.tries, choice: best.w };
+        return { before: now.most, after: end.most, was: now.deep, deep: end.deep, cost: best.v, tries: best.tries, choice: best.w };
       }
 
       /* One leg: hung at H from a body turned by qf, its foot at `at`, turned by Qg; Z: the body's side; wave: how far it is
@@ -9179,6 +9190,24 @@ body.puppet #moveHead, body.puppet #moveHead ~ *:not(.always) { display: none !i
         var a = l.p[j], d = sub(l.p[j + 1], a), ln = len(d), x = unit(d), n = clamp(Math.round(ln / (0.10 * L)), 1, 4), part = []; (skin[b] || []).forEach(function (c) { var e = Math.floor(clamp(dot(sub(c.p, a), x) / (ln || 1), 0, 0.999) * n); (part[e] = part[e] || []).push(c.p); });
         for (var e = 0; e < n; e++) { var q = part[e]; if (!q || q.length < 4) continue; var c = [0, 0, 0]; q.forEach(function (p) { c = add(c, mul(p, 1 / q.length)); }); var r = q.map(function (p) { return len(off(sub(p, c), x)); }).sort(function (u, v) { return u - v; })[Math.floor(0.7 * q.length)]; o.push({ j: j, c: c, s: sub(c, p0[b]), r: r }); }
       }); return o;
+    }
+
+    /* How far a point is from a surface, and on which side: the faces are gathered in cells, and from each place of a grid it is
+       seen how much of the sky round it they take up (all of it: inside) and how far off the nearest is. Asked for a point, the
+       eight places round it answer; each is worked out when it is first asked. */
+    function field(faces, L) {
+      if (!faces.length) return function () { return 1e9; }; var h = 0.09 * L, cell = {}, C = [], lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9], k;
+      faces.forEach(function (f) { var a = len(f[1]); if (!(a > 0)) return; var q = f[0], key = Math.round(q[0] / h) + ',' + Math.round(q[1] / h) + ',' + Math.round(q[2] / h) + ',' + (f[1][0] > 0 ? 1 : 0) + (f[1][1] > 0 ? 1 : 0) + (f[1][2] > 0 ? 1 : 0), c = cell[key]; if (!c) { c = cell[key] = { p: [0, 0, 0], n: [0, 0, 0], a: 0 }; C.push(c); } for (k = 0; k < 3; k++) { c.p[k] += a * q[k]; c.n[k] += f[1][k]; lo[k] = Math.min(lo[k], q[k]); hi[k] = Math.max(hi[k], q[k]); } c.a += a; });
+      C.forEach(function (c) { c.p = mul(c.p, 1 / c.a); c.u = unit(c.n); }); for (k = 0; k < 3; k++) { lo[k] -= 2 * h; hi[k] += 2 * h; }
+      var vol = (hi[0] - lo[0]) * (hi[1] - lo[1]) * (hi[2] - lo[2]), s = Math.max(0.8 * h, Math.cbrt(vol / 24000)), n = [0, 1, 2].map(function (k) { return Math.ceil((hi[k] - lo[k]) / s) + 1; }), V = new Float32Array(n[0] * n[1] * n[2]).fill(NaN);
+      function V1(x, y, z) {
+        var o = x + n[0] * (y + n[1] * z), i; if (V[o] === V[o]) return V[o]; var px = lo[0] + s * x, py = lo[1] + s * y, pz = lo[2] + s * z, w = 0, m = 1e9, b = null; for (i = 0; i < C.length; i++) { var c = C[i], a = c.p[0] - px, e = c.p[1] - py, d = c.p[2] - pz, r2 = a * a + e * e + d * d; if (r2 < m) { m = r2; b = c; } w += (c.n[0] * a + c.n[1] * e + c.n[2] * d) / Math.pow(r2 + 0.02 * h * h, 1.5); }
+        m = Math.sqrt(m); var t = b.u[0] * (px - b.p[0]) + b.u[1] * (py - b.p[1]) + b.u[2] * (pz - b.p[2]); return V[o] = m < h ? t : w / (4 * PI) > 0.5 ? -m : m;      // (near a face: how far from its plane)
+      }
+      return function (p) {
+        var X = (p[0] - lo[0]) / s, Y = (p[1] - lo[1]) / s, Z = (p[2] - lo[2]) / s, i = Math.floor(X), j = Math.floor(Y), k = Math.floor(Z); if (i < 0 || j < 0 || k < 0 || i > n[0] - 2 || j > n[1] - 2 || k > n[2] - 2) return 1e9; X -= i; Y -= j; Z -= k;
+        return (1 - Z) * ((1 - Y) * ((1 - X) * V1(i, j, k) + X * V1(i + 1, j, k)) + Y * ((1 - X) * V1(i, j + 1, k) + X * V1(i + 1, j + 1, k))) + Z * ((1 - Y) * ((1 - X) * V1(i, j, k + 1) + X * V1(i + 1, j, k + 1)) + Y * ((1 - X) * V1(i, j + 1, k + 1) + X * V1(i + 1, j + 1, k + 1)));
+      };
     }
 
     /* Which leg steps when. Four: one after another, hind foot before the fore foot of the same side, then a trot. Six or
@@ -9821,12 +9850,14 @@ body.puppet #moveHead, body.puppet #moveHead ~ *:not(.always) { display: none !i
              hand is turned, and that from where the forearm comes from: so it is worked out, and once more from the result */
           var F19 = hh.f, across = unit(cross(a.along, a.palm)), reach0 = h > 0 && Hands.GRASP[hh.kind], held = ap.hand, loose = hand, hin, q2, qw, pro;
           if (h > 0) hand = mix(loose, sub(held, mul(df, 0.9 * a.palmLen)), h);
+          var LET = 0.018;
           /* An arm that holds something goes round the chest, however thick that is: the elbow is let out, about the line from the
-             shoulder to the hand, until the forearm is clear of it. */
+             shoulder to the hand, until the forearm is clear of it. But an elbow that stands out looks worse than a sleeve against the
+             ribs, so each radian of it has to be worth LET (m). */
           if (h > 0 && F.deep && calm > 0) {
-            var line = unit(sub(hand, sh0), df), m0 = mix(sh0, hand, 0.5), arm0 = sub(M.ik2(sh0, hand, lu, lw, sub(el, m0)).mid, m0), outw = dot(cross(line, arm0), cz) * sg > 0 ? 1 : -1, was0 = into(arm0), let0 = 0, best0 = was0, way0, phi, old0, now0;
+            var line = unit(sub(hand, sh0), df), m0 = mix(sh0, hand, 0.5), arm0 = sub(M.ik2(sh0, hand, lu, lw, sub(el, m0)).mid, m0), outw = dot(cross(line, arm0), cz) * sg > 0 ? 1 : -1, was0 = into(arm0), let0 = 0, best0 = was0, cost0 = was0, way0, phi, old0, now0, pay0;
             if (was0 > 0.004) for (way0 = 0; way0 < 2; way0++) for (phi = 0.12, old0 = was0; phi < 1.7; phi += 0.12) {      // outward first; the other way only if it is much better
-              now0 = into(turn(about(line, (way0 ? -outw : outw) * phi), arm0)); if (now0 < best0 - (way0 ? 0.02 : 1e-4)) { best0 = now0; let0 = (way0 ? -1 : 1) * phi; if (now0 <= 0.004) { let0 -= (way0 ? -1 : 1) * 0.12 * (0.004 - now0) / Math.max(old0 - now0, 1e-6); way0 = 2; break; } } old0 = now0;
+              now0 = into(turn(about(line, (way0 ? -outw : outw) * phi), arm0)); pay0 = Math.max(now0, 0.004) + LET * phi + (way0 ? 0.02 : 0); if (pay0 < cost0) { cost0 = pay0; best0 = now0; let0 = (way0 ? -1 : 1) * phi; if (now0 <= 0.004) { let0 -= (way0 ? -1 : 1) * 0.12 * (0.004 - now0) / Math.max(old0 - now0, 1e-6); way0 = 2; break; } } old0 = now0;
             }
             if (let0) el = add(m0, turn(about(line, outw * let0 * h), arm0));
           }
@@ -9851,7 +9882,9 @@ body.puppet #moveHead, body.puppet #moveHead ~ *:not(.always) { display: none !i
             if (bent > 0.02) hin = unit(mix(hin, mul(hx, 1 / bent), smooth(0.08, 0.4, bent)), hin);
             if (roll) hin = roll(hin, du);
             /* the forearm turns the palm. The more level it is, the more the thumb is on top; hanging, the palm is turned a little
-               back; and round something held, the thumb lies along it. The skin shares the turn between the forearm and the hand */
+               back; and round something held, the thumb lies along it. The turn is made along the forearm, from nothing at the elbow to
+               all of it at the wrist: a bone turns as one, so the hand has the most of it, and a bent elbow the least. An arm all but
+               straight turns from the shoulder, too */
             q2 = qmul(frame(df, hin), qinv(R0['al' + k])); var level = smooth(0.25, 0.8, len(off(df, ct))), thumb0 = cross(hin, df);
             pro = towards(ct) * level - sg * (0.35 + 0.40 * (S && S.manner ? S.manner.fist : 0)) * (1 - level) * (1 - h);
             if (hh.thumb && h > 0) pro = lerp(pro, towards(hh.thumb), h * smooth(0.15, 0.5, len(off(unit(hh.thumb), df))));
@@ -9860,8 +9893,9 @@ body.puppet #moveHead, body.puppet #moveHead ~ *:not(.always) { display: none !i
           }
           if (RL && (!was1 || gone > 0 || !roll)) RL[k] = { t: S.now, h: turn(qinv(top), hin) };
           function towards(d) { var e = off(d, df), l = len(e); return l > 1e-6 ? clamp(Math.atan2(dot(cross(thumb0, e), df), dot(thumb0, e)), -1.5, 1.5) : 0; }
-          set[a.upper] = qmul(frame(du, hin), qinv(R0['au' + k]));
-          set[a.lower] = qmul(about(df, 0.5 * pro), q2);
+          var folded = Math.acos(clamp(dot(du, df), -1, 1)), whole = 0.45 * pro * h * (1 - smooth(0.15, 0.7, folded));
+          set[a.upper] = qmul(about(du, whole), qmul(frame(du, hin), qinv(R0['au' + k])));
+          set[a.lower] = qmul(about(df, whole + (pro - whole) * lerp(0.5, 0.25, smooth(0.4, 1.4, folded))), q2);
           var wv = S && calm > 0 ? Math.sin(2 * PI * (S.phase + 0.5 * k) + 0.6) * 0.10 * (1 - h) * clamp((S.v || 0) / 1.2, 0, 1) * calm : 0;
           // the wrist: loose, it trails the swing of the arm
           set[a.hand] = qmul(qw, about(across, F19[18] + wv));
@@ -15688,17 +15722,22 @@ var StageSound = function (a) {
       var W = { at: P.at, into: P.into, to: P.to }; if (P.deep != null) W.deep = P.deep; if (P.nails) { W.at = nailAt(P, P.nails[P.now]); var A = axes(P), b = nailAt(P, { d: P.nails[P.now].d - 0.15, up: P.side ? -0.03 : 0.035 }); W.hold = P.side ? [b[0] - 0.09 * P.k * A.f[0], b[1] - 0.03 * P.k, b[2] - 0.09 * P.k * A.f[1]] : b; } if (o.tempo && Math.abs(o.tempo - 1) > 0.02) W.rate = o.tempo * { hammer: 2, axe: 0.54, pickaxe: 0.62, shovel: 0.294 }[P.tool]; return W;
     }
     function bit(P, kind, p, v, o) { var b = { kind: kind, p: p.slice(), v: v.slice(), yaw: 6.28 * rnd(P), tip: 0, spin: 9 * (rnd(P) - 0.5), t: 0, size: 1, still: false }; for (var q in o) b[q] = o[q]; P.bits.push(b); if (P.bits.length > 26) P.bits.shift(); return b; }
+    // the log breaks when the edge is in it: each half is pushed aside by the head as it comes down between them
+    function split(P) { if (!P.log) return; var A = axes(P), d = P.k, i; P.log = 0; for (i = -1; i <= 1; i += 2) bit(P, 'half', [P.at[0], P.at[1] - 0.32 * d, P.at[2]], [A.r[0] * i * 1.5, 0.9, A.r[1] * i * 1.5], { yaw: P.h - i * Math.PI / 2, tip: 0, spin: 4.6 + 1.5 * rnd(P), fall: true, size: d }); }
+    // how far the tool's edge has gone in past the place it is aimed at (less than nothing: it is not there yet), and how far beside it is
+    function into(c) { var P = c.site, w = c.S.pose && c.S.pose.props && c.S.pose.props[0], T = Tools.TOOLS[P.tool]; if (!w || !w.up) return null; var q = [0, 1, 2].map(function (k) { return w.o[k] + w.dir[k] * T.at[0] + w.up[k] * T.at[1] - P.at[k]; }), f = q[0] * P.into[0] + q[1] * P.into[1] + q[2] * P.into[2]; return { deep: f, off: Math.sqrt(Math.max(0, q[0] * q[0] + q[1] * q[1] + q[2] * q[2] - f * f)) }; }
     function heard(c, e) {
-      var P = c.site, A, i, d; if (!P || e.type !== 'work') return; A = axes(P); d = P.k; P.n++; P.age = 0;
+      var P = c.site, A, i, d; if (!P || e.type !== 'work' || e.kind === 'swing') return; A = axes(P); d = P.k; P.n++; P.age = 0;
       if (P.nails && e.kind === 'hit') { var q = P.nails[P.now]; q.up = Math.max(0, q.up - 0.055 / 4 * (0.6 + 0.09 * e.speed)); if (q.up < 0.004) { q.up = 0.001; P.now = (P.now + 1) % P.nails.length; if (P.nails.every(function (n) { return n.up < 0.004; })) P.fresh = 0.12; } }
-      else if (P.tool === 'axe' && !P.side) { if (P.log) { P.log = 0; for (i = -1; i <= 1; i += 2) bit(P, 'half', [P.at[0], P.at[1] - 0.32 * d, P.at[2]], [A.r[0] * i * 1.5, 0.9, A.r[1] * i * 1.5], { yaw: P.h - i * Math.PI / 2, tip: 0, spin: 4.6 + 1.5 * rnd(P), fall: true, size: d }); } }
+      else if (P.tool === 'axe' && !P.side) split(P);
       else if (P.tool === 'axe') for (i = 0; i < 3; i++) bit(P, 'chip', P.at, [-0.9 * A.f[0] * rnd(P) - A.r[0] * (rnd(P) - 0.7) * 2, 1.2 + 1.5 * rnd(P), -0.9 * A.f[1] * rnd(P) - A.r[1] * (rnd(P) - 0.7) * 2], { size: 0.7 + 0.6 * rnd(P) });
       else if (P.tool === 'pickaxe') for (i = 0; i < 4; i++) bit(P, 'clod', P.at, [1.6 * (rnd(P) - 0.5), 0.7 + 1.2 * rnd(P), 1.6 * (rnd(P) - 0.5)], { size: 0.25 + 0.35 * rnd(P) });
       else if (e.kind === 'throw') { for (i = 0; i < 4; i++) bit(P, 'clod', [e.pos[0] + 0.06 * (rnd(P) - 0.5), e.pos[1] + 0.05 * rnd(P), e.pos[2] + 0.06 * (rnd(P) - 0.5)], [e.vel[0] * (0.9 + 0.2 * rnd(P)), e.vel[1] * (0.9 + 0.2 * rnd(P)), e.vel[2] * (0.9 + 0.2 * rnd(P))], { size: 0.7 + 0.5 * rnd(P), heap: i === 0 }); }
     }
     function step(c, dt, env) {
       var P = c.site; if (!P) return; P.age += dt; if (P.fresh != null) { P.fresh -= dt; if (P.fresh <= 0) { P.nails.forEach(function (n) { n.up = 0.055; }); delete P.fresh; } }
-      var a = c.S.act; if (P.tool === 'axe' && !P.side && !P.log && a && a.name === 'work' && a.stage === 0 && a.x > 0.45) { P.log = 1; P.born = 0; } if (P.born != null) { P.born += dt / 0.25; if (P.born >= 1) delete P.born; }
+      var a = c.S.act; if (P.tool === 'axe' && !P.side && P.log && a && a.name === 'work' && a.stage > 0) { var in1 = into(c); if (in1 && in1.deep > 0.01 * P.k && in1.off < 0.16 * P.k) split(P); }
+      if (P.tool === 'axe' && !P.side && !P.log && a && a.name === 'work' && a.stage === 0 && a.x > 0.45) { P.log = 1; P.born = 0; } if (P.born != null) { P.born += dt / 0.25; if (P.born >= 1) delete P.born; }
       P.bits.forEach(function (b) {
         if (b.still) return; b.t += dt; b.v[1] -= G * dt; for (var i = 0; i < 3; i++) b.p[i] += b.v[i] * dt; var fl = env.terrain(b.p[0], b.p[2]), low = b.kind === 'half' ? 0.096 * b.size * Math.sin(Math.min(b.tip, Math.PI / 2)) : 0.03 * b.size;
         if (b.fall) { b.tip = Math.min(Math.PI / 2, b.tip + b.spin * dt); } else b.yaw += b.spin * dt;

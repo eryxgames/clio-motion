@@ -541,12 +541,14 @@
              hand is turned, and that from where the forearm comes from: so it is worked out, and once more from the result */
           var F19 = hh.f, across = unit(cross(a.along, a.palm)), reach0 = h > 0 && Hands.GRASP[hh.kind], held = ap.hand, loose = hand, hin, q2, qw, pro;
           if (h > 0) hand = mix(loose, sub(held, mul(df, 0.9 * a.palmLen)), h);
+          var LET = 0.018;
           /* An arm that holds something goes round the chest, however thick that is: the elbow is let out, about the line from the
-             shoulder to the hand, until the forearm is clear of it. */
+             shoulder to the hand, until the forearm is clear of it. But an elbow that stands out looks worse than a sleeve against the
+             ribs, so each radian of it has to be worth LET (m). */
           if (h > 0 && F.deep && calm > 0) {
-            var line = unit(sub(hand, sh0), df), m0 = mix(sh0, hand, 0.5), arm0 = sub(M.ik2(sh0, hand, lu, lw, sub(el, m0)).mid, m0), outw = dot(cross(line, arm0), cz) * sg > 0 ? 1 : -1, was0 = into(arm0), let0 = 0, best0 = was0, way0, phi, old0, now0;
+            var line = unit(sub(hand, sh0), df), m0 = mix(sh0, hand, 0.5), arm0 = sub(M.ik2(sh0, hand, lu, lw, sub(el, m0)).mid, m0), outw = dot(cross(line, arm0), cz) * sg > 0 ? 1 : -1, was0 = into(arm0), let0 = 0, best0 = was0, cost0 = was0, way0, phi, old0, now0, pay0;
             if (was0 > 0.004) for (way0 = 0; way0 < 2; way0++) for (phi = 0.12, old0 = was0; phi < 1.7; phi += 0.12) {      // outward first; the other way only if it is much better
-              now0 = into(turn(about(line, (way0 ? -outw : outw) * phi), arm0)); if (now0 < best0 - (way0 ? 0.02 : 1e-4)) { best0 = now0; let0 = (way0 ? -1 : 1) * phi; if (now0 <= 0.004) { let0 -= (way0 ? -1 : 1) * 0.12 * (0.004 - now0) / Math.max(old0 - now0, 1e-6); way0 = 2; break; } } old0 = now0;
+              now0 = into(turn(about(line, (way0 ? -outw : outw) * phi), arm0)); pay0 = Math.max(now0, 0.004) + LET * phi + (way0 ? 0.02 : 0); if (pay0 < cost0) { cost0 = pay0; best0 = now0; let0 = (way0 ? -1 : 1) * phi; if (now0 <= 0.004) { let0 -= (way0 ? -1 : 1) * 0.12 * (0.004 - now0) / Math.max(old0 - now0, 1e-6); way0 = 2; break; } } old0 = now0;
             }
             if (let0) el = add(m0, turn(about(line, outw * let0 * h), arm0));
           }
@@ -571,7 +573,9 @@
             if (bent > 0.02) hin = unit(mix(hin, mul(hx, 1 / bent), smooth(0.08, 0.4, bent)), hin);
             if (roll) hin = roll(hin, du);
             /* the forearm turns the palm. The more level it is, the more the thumb is on top; hanging, the palm is turned a little
-               back; and round something held, the thumb lies along it. The skin shares the turn between the forearm and the hand */
+               back; and round something held, the thumb lies along it. The turn is made along the forearm, from nothing at the elbow to
+               all of it at the wrist: a bone turns as one, so the hand has the most of it, and a bent elbow the least. An arm all but
+               straight turns from the shoulder, too */
             q2 = qmul(frame(df, hin), qinv(R0['al' + k])); var level = smooth(0.25, 0.8, len(off(df, ct))), thumb0 = cross(hin, df);
             pro = towards(ct) * level - sg * (0.35 + 0.40 * (S && S.manner ? S.manner.fist : 0)) * (1 - level) * (1 - h);
             if (hh.thumb && h > 0) pro = lerp(pro, towards(hh.thumb), h * smooth(0.15, 0.5, len(off(unit(hh.thumb), df))));
@@ -580,8 +584,9 @@
           }
           if (RL && (!was1 || gone > 0 || !roll)) RL[k] = { t: S.now, h: turn(qinv(top), hin) };
           function towards(d) { var e = off(d, df), l = len(e); return l > 1e-6 ? clamp(Math.atan2(dot(cross(thumb0, e), df), dot(thumb0, e)), -1.5, 1.5) : 0; }
-          set[a.upper] = qmul(frame(du, hin), qinv(R0['au' + k]));
-          set[a.lower] = qmul(about(df, 0.5 * pro), q2);
+          var folded = Math.acos(clamp(dot(du, df), -1, 1)), whole = 0.45 * pro * h * (1 - smooth(0.15, 0.7, folded));
+          set[a.upper] = qmul(about(du, whole), qmul(frame(du, hin), qinv(R0['au' + k])));
+          set[a.lower] = qmul(about(df, whole + (pro - whole) * lerp(0.5, 0.25, smooth(0.4, 1.4, folded))), q2);
           var wv = S && calm > 0 ? Math.sin(2 * PI * (S.phase + 0.5 * k) + 0.6) * 0.10 * (1 - h) * clamp((S.v || 0) / 1.2, 0, 1) * calm : 0;
           // the wrist: loose, it trails the swing of the arm
           set[a.hand] = qmul(qw, about(across, F19[18] + wv));

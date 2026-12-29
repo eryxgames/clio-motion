@@ -188,6 +188,14 @@ static double dot3(const double a[3], const double b[3]) { return a[0] * b[0] + 
 static double len3(const double a[3]) { return sqrt(dot3(a, a)); }
 static void lerp3(const double a[3], const double b[3], double t, double o[3]) { o[0] = cm_lerp(a[0], b[0], t); o[1] = cm_lerp(a[1], b[1], t); o[2] = cm_lerp(a[2], b[2], t); }
 static void set3(double o[3], double x, double y, double z) { o[0] = x; o[1] = y; o[2] = z; }
+/* Which way the elbow of a hand that holds something points. Low and near the body the upper arm hangs and the elbow is
+   behind and close to the ribs; the higher the hand, the further out it goes. With a tool the back bends, and the arm with it. */
+static void by_him(const double p[3], const double chest[3], const double f[3], const double u[3], int sg, int tool, double o[3]) {
+  double x = p[0] - chest[0], y = p[1] - chest[1], hi = cm_smooth(-0.22, 0.10, x * u[0] + y * u[1] + 0.04), a, b, c;
+  if (!tool) { set3(o, -0.45, -0.95, sg * cm_lerp(0.24 + 0.16 * cm_smooth(0.22, 0.42, x * f[0] + y * f[1]), 0.60, hi)); return; }
+  a = cm_lerp(-0.50, -0.25, hi); b = cm_lerp(-0.80, -0.35, hi); c = cm_lerp(0.35, 1, fmax(hi, 0.7 * cm_smooth(0.35, 0.80, -f[1])));
+  set3(o, f[0] * a + u[0] * b, f[1] * a + u[1] * b, sg * c);
+}
 static void copy3(double o[3], const double a[3]) { o[0] = a[0]; o[1] = a[1]; o[2] = a[2]; }
 
 static void scale3(const double a[3], double k, double o[3]) { o[0] = a[0] * k; o[1] = a[1] * k; o[2] = a[2] * k; }
@@ -301,14 +309,14 @@ static void two_hands(const thick_t *T, int kind, double z, double y, double x, 
 }
 void cm_bulk_fit(const cm_character *ch, double front, double wide, double hip, double arm, double top, cm_bulk *H) {
   thick_t T;
-  double sw = ch->torso_shoulder_w, w = fmax(wide, 0.12);
+  double sw = ch->torso_shoulder_w, w = fmax(wide, 0.12), bz;
   if (arm == 0) arm = 0.05;
   if (hip == 0) hip = w;
   memset(H, 0, sizeof *H);
   T.F = front; T.w = w; T.room = 0.02 + arm; T.reach = 0.94 * (ch->arm_upper + ch->arm_lower); T.sw = sw; T.H = H; T.ch = ch;
   T.pocket = 0.02 + (ch->has_pocket ? ch->pocket : 0.75 * chest_face(&T, 0.7 * sw)); shoulder_hold(&T, CM_PROP_RIFLE); shoulder_hold(&T, CM_PROP_SHOTGUN);
   /* fired from the hip: beside the body, where it is not too broad for the left hand to come round */
-  two_hands(&T, CM_PROP_CHAINGUN, 0.6 * sw, -0.30, chest_face(&T, 0.6 * sw) + 0.03, 0.30, 1.1); two_hands(&T, CM_PROP_FLAMER, 0.6 * sw, -0.30, chest_face(&T, 0.6 * sw) + 0.03, 0.30, 1.1);
+  bz = fmax(sw, fmin(w + 0.045, 1.35 * sw)); two_hands(&T, CM_PROP_CHAINGUN, bz, -0.30, bz > w ? -0.04 : chest_face(&T, bz) + 0.03, 0.30, 1.1); two_hands(&T, CM_PROP_FLAMER, 0.6 * sw, -0.30, chest_face(&T, 0.6 * sw) + 0.03, 0.30, 1.1);
   two_hands(&T, CM_PROP_LAUNCHER, 0.85 * sw, fmax(0.06, top + 0.03), front + 0.04 - 0.50, 0.55, 0.9);
 #define AT(k, X, Y, Z) H->at[k].on = 1; H->at[k].x = X; H->at[k].y = Y; H->at[k].z = Z
   AT(CM_PROP_SIDEGUN, 0.06, -0.34, fmax(0.25, hip + 0.08)); AT(CM_PROP_SWORD, fmax(0.20, front + 0.05), -0.24, fmax(0.21, 0.8 * sw)); AT(CM_PROP_SHIELD, fmax(0.30, front + 2 * arm + 0.03), -0.36, -0.20);
@@ -377,7 +385,7 @@ static place_t ready_place(int kind, int k, const double chest[3], const double 
   if (kind == CM_PROP_LAUNCHER) {      /* a launcher lies on the right shoulder, two fifths of it behind */
     p.o[0] = chest[0] + 0.06 * u[0] + cos(W) * (kick - 0.42); p.o[1] = chest[1] + 0.06 * u[1] + sin(W) * (kick - 0.42); p.th = W; p.z = chest[2] + 0.16;
   } else if (kind == CM_PROP_CHAINGUN || kind == CM_PROP_FLAMER) {
-    p.o[0] = chest[0] - 0.36 * u[0] + 0.10 * f[0] + cos(W) * (kick - 0.30); p.o[1] = chest[1] - 0.36 * u[1] + 0.10 * f[1] + sin(W) * (kick - 0.30); p.th = W; p.z = chest[2] + 0.13;
+    p.o[0] = chest[0] - 0.36 * u[0] + 0.10 * f[0] + cos(W) * (kick - 0.30); p.o[1] = chest[1] - 0.36 * u[1] + 0.10 * f[1] + sin(W) * (kick - 0.30); p.th = W; p.z = chest[2] + (kind == CM_PROP_FLAMER ? 0.13 : 0.20);
   } else if (kind == CM_PROP_SIDEGUN) {
     p.o[0] = chest[0] - 0.34 * u[0] + 0.06 * f[0] + cos(W) * (kick - 0.26); p.o[1] = chest[1] - 0.34 * u[1] + 0.06 * f[1] + sin(W) * (kick - 0.26); p.th = W; p.z = chest[2] + (k == 0 ? 0.25 : -0.25);
   } else if (kind == CM_PROP_SWORD) { p.o[0] = chest[0] - 0.24 * u[0] + 0.20 * f[0]; p.o[1] = chest[1] - 0.24 * u[1] + 0.20 * f[1]; p.th = 0.95 + 0.3 * W; p.z = chest[2] + 0.21; }
@@ -2155,17 +2163,17 @@ static int body_step(cm_state *S, const cm_character *ch, const cm_input *inp, c
         else if (S->has_item) lerp3(there, keep, bk3, hp3); else { copy3(hp3, there); hk3 = 1 - bk3; }
       }
       HO[ih].on = 1; copy3(HO[ih].p, hp3); HO[ih].k = hk3;
-      if (rk && rk->target[1] > chest[1]) set3(HO[ih].pole, -0.3, -0.6, sd2 * 0.8); else set3(HO[ih].pole, -0.5, -0.8, sd2 * 0.6);
+      by_him(HO[ih].p, chest, f, u, sd2, 0, HO[ih].pole);
     }
 #undef FROM_CHEST
-    if (has_tl && TL.has_left && TL.left_k > 0 && !HO[1].on) { HO[1].on = 1; twp(u, TL.left, chest, -tws, HO[1].p); HO[1].k = TL.left_k * eP[0]; set3(HO[1].pole, -0.5, -0.8, -0.7); }      /* (it holds what the hammer hits) */
+    if (has_tl && TL.has_left && TL.left_k > 0 && !HO[1].on) { HO[1].on = 1; twp(u, TL.left, chest, -tws, HO[1].p); HO[1].k = TL.left_k * eP[0]; by_him(HO[1].p, chest, f, u, -1, 0, HO[1].pole); }      /* (it holds what the hammer hits) */
     /* the left hand at the scabbard, and from there to the hilt: no further than the arm is long, to which it comes gently */
     if (BW.on && BW.sk > 0 && !HO[1].on) {
-      static const double at_sheath[3] = { -0.7, -0.4, -0.8 }, at_hilt[3] = { -0.5, -0.9, -0.6 };
-      double q7[3], s7[3], r7[3], l7, m7 = 0.92 * (ch->arm_upper + ch->arm_lower), k7 = 0.06 * (ch->arm_upper + ch->arm_lower);
+      static const double at_sheath[3] = { -0.7, -0.4, -0.8 };
+      double at_hilt[3], q7[3], s7[3], r7[3], l7, m7 = 0.92 * (ch->arm_upper + ch->arm_lower), k7 = 0.06 * (ch->arm_upper + ch->arm_lower);
       twp(u, BW.shand, chest, -tws, q7); set3(s7, chest[0] - 0.04 * u[0], chest[1] - 0.04 * u[1], chest[2] + (-ch->torso_shoulder_w - 0.04 * u[2])); sub3(q7, s7, r7); l7 = len3(r7); if (l7 == 0) l7 = 1;
       if (l7 > m7) axpy3(s7, r7, (m7 + k7 * (1 - exp((m7 - l7) / k7))) / l7, q7);
-      HO[1].on = 1; lerp3(q7, props[0].fore, BW.sj, HO[1].p); HO[1].k = BW.sk; lerp3(at_sheath, at_hilt, BW.sj, HO[1].pole);
+      HO[1].on = 1; lerp3(q7, props[0].fore, BW.sj, HO[1].p); HO[1].k = BW.sk; by_him(props[0].fore, chest, f, u, -1, 0, at_hilt); lerp3(at_sheath, at_hilt, BW.sj, HO[1].pole);
     }
     /* out of a hard landing: free hands go to the ground ahead of the feet */
     if (br > 0.01) for (i = 0; i < 2; i++) if (!hold[i] && !HO[i].on) {
@@ -2198,9 +2206,9 @@ static int body_step(cm_state *S, const cm_character *ch, const cm_input *inp, c
       free_arm(&FA, s, sh, eb, fr_);
       hk = hold[s] ? eH[s] : 0;
       if (hold[s]) lerp3(fr_, hold[s], hk, hand); else copy3(hand, fr_);
-      set3(p0, -1, -0.25, side * (B.human ? cm_lerp(0.2, 0.7, gp->run) : 0.2)); set3(p1, -0.5, -0.9, side * 0.6); lerp3(p0, p1, hk, pole);
+      set3(p0, -1, -0.25, side * (B.human ? cm_lerp(0.2, 0.7, gp->run) : 0.2)); if (hold[s]) by_him(hold[s], chest, f, u, side, 0, p1); else set3(p1, 0, 0, 0); lerp3(p0, p1, hk, pole);
       if (BW.has_pole && (s == 0 || (BL->two && hk > 0))) lerp3(pole, s ? BW.pole_l : BW.pole, BW.k, pole);
-      if (has_tl && TL.k > 0 && hold[s]) { double pt[3]; set3(pt, -0.25, -0.35, side); lerp3(pole, pt, TL.k * hk, pole); }      /* (elbows out: his hands go over his head, too) */
+      if (has_tl && TL.k > 0 && hold[s]) { double pt[3]; by_him(hold[s], chest, f, u, side, 1, pt); lerp3(pole, pt, TL.k * hk, pole); }
       if (HO[s].on && HO[s].k > 0) { lerp3(hand, HO[s].p, HO[s].k, hand); lerp3(pole, HO[s].pole, HO[s].k, pole); }
       cm_ik2(sh, hand, ch->arm_upper, ch->arm_lower, pole, mid, end);
       /* sideways aim: everything above the hips turns about the spine */

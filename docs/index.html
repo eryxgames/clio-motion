@@ -1809,7 +1809,7 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
     }
     var P = { front: F, wide: w, room: room, pocket: 0.02 + (o.pocket != null ? o.pocket : 0.75 * face(0.7 * sw)) }; H.rifle = shoulderHold(ch, 'rifle', P); H.shotgun = shoulderHold(ch, 'shotgun', P);
     // fired from the hip: beside the body, where it is not too broad for the left hand to come round
-    two('chaingun', 0.6 * sw, -0.30, face(0.6 * sw) + 0.03, 0.30, 1.1); two('flamer', 0.6 * sw, -0.30, face(0.6 * sw) + 0.03, 0.30, 1.1); two('launcher', 0.85 * sw, Math.max(0.06, (o.top || 0) + 0.03), F + 0.04 - 0.50, 0.55, 0.9);
+    var bz = Math.max(sw, Math.min(w + 0.045, 1.35 * sw)); two('chaingun', bz, -0.30, bz > w ? -0.14 : face(bz) + 0.03, 0.30, 1.1); two('flamer', 0.6 * sw, -0.30, face(0.6 * sw) + 0.03, 0.30, 1.1); two('launcher', 0.85 * sw, Math.max(0.06, (o.top || 0) + 0.03), F + 0.04 - 0.50, 0.55, 0.9);
     H.sidegun = { x: 0.06, y: -0.34, z: Math.max(0.25, (o.hip || w) + 0.08), yaw: 0, fore: 0 }; H.sword = { x: Math.max(0.20, F + 0.05), y: -0.24, z: Math.max(0.21, 0.8 * sw), yaw: 0, fore: 0 }; H.shield = { x: Math.max(0.30, F + 2 * (o.arm || 0.05) + 0.03), y: -0.36, z: -0.20, yaw: 0, fore: 0 };
     H.front = F; H.side = (o.hip || w) + (o.arm || 0.05) + 0.02; return ch.bulk = H;
   }
@@ -1821,7 +1821,7 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
     if (Hb) return { o: [chest[0] + Hb.y * u[0] + Hb.x * f[0] + Math.cos(W) * kick, chest[1] + Hb.y * u[1] + Hb.x * f[1] + Math.sin(W) * kick], th: kind === 'sword' ? 0.95 + 0.3 * W : kind === 'shield' ? Math.atan2(u[1], u[0]) - 0.12 : W, z: chest[2] + (k ? -Hb.z : Hb.z) * (kind === 'shield' ? -1 : 1), yaw: Hb.yaw };
     // a chaingun is fired from the hip: it turns about a point in front of the right hip, and recoil drives it straight back.
     // One of a pair is out at its own side
-    if (kind === 'chaingun' || kind === 'flamer') return { o: [chest[0] - 0.36 * u[0] + 0.10 * f[0] + Math.cos(W) * (kick - 0.30), chest[1] - 0.36 * u[1] + 0.10 * f[1] + Math.sin(W) * (kick - 0.30)], th: W, z: chest[2] + 0.13 };
+    if (kind === 'chaingun' || kind === 'flamer') return { o: [chest[0] - 0.36 * u[0] + 0.10 * f[0] + Math.cos(W) * (kick - 0.30), chest[1] - 0.36 * u[1] + 0.10 * f[1] + Math.sin(W) * (kick - 0.30)], th: W, z: chest[2] + (kind === 'flamer' ? 0.13 : 0.20) };
     // a launcher lies on the right shoulder, two fifths of it behind
     if (kind === 'launcher') return { o: [chest[0] + 0.06 * u[0] + Math.cos(W) * (kick - 0.42), chest[1] + 0.06 * u[1] + Math.sin(W) * (kick - 0.42)], th: W, z: chest[2] + 0.16 };
     if (kind === 'sidegun') return { o: [chest[0] - 0.34 * u[0] + 0.06 * f[0] + Math.cos(W) * (kick - 0.26), chest[1] - 0.34 * u[1] + 0.06 * f[1] + Math.sin(W) * (kick - 0.26)], th: W, z: chest[2] + (k === 0 ? 0.25 : -0.25) };
@@ -2723,6 +2723,13 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
          must stay put in the world or on the hips is turned back first (unturn), so that it ends up there. */
       function toC(p) { var x = p[0] - chest[0], y = p[1] - chest[1]; return [x * f[0] + y * f[1], x * u[0] + y * u[1], p[2] - chest[2]]; }
       function fromC(q) { return [chest[0] + f[0] * q[0] + u[0] * q[1], chest[1] + f[1] * q[0] + u[1] * q[1], chest[2] + q[2]]; }
+      /* Which way the elbow of a hand that holds something points. Low and near the body the upper arm hangs and the elbow is
+         behind and close to the ribs; the higher the hand, the further out it goes. With a tool the back bends, and the arm with it. */
+      function byHim(p, sg, tool) {
+        var x = p[0] - chest[0], y = p[1] - chest[1], hi = smooth(-0.22, 0.10, x * u[0] + y * u[1] + 0.04), a9, b9, c9;
+        if (!tool) return [-0.45, -0.95, sg * lerp(0.24 + 0.16 * smooth(0.22, 0.42, x * f[0] + y * f[1]), 0.60, hi)];
+        a9 = lerp(-0.50, -0.25, hi); b9 = lerp(-0.80, -0.35, hi); c9 = lerp(0.35, 1, Math.max(hi, 0.7 * smooth(0.35, 0.80, -f[1]))); return [f[0] * a9 + u[0] * b9, f[1] * a9 + u[1] * b9, sg * c9];
+      }
       var HO = [null, null], gA = clamp(S.guard.x, 0, 1), crate = S.carry, sd2;
       var unturn = function (p) { return twp(p, chest, -tws); };
       var fromChest = function (fw, up2, right) { return [chest[0] + f[0] * fw + u[0] * up2, chest[1] + f[1] * fw + u[1] * up2, chest[2] + right]; };
@@ -2791,13 +2798,13 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
           } else if (tk.got == null) hp3 = lerp3(keep, there, tk.r);
           else if (S.item) hp3 = lerp3(there, keep, bk3); else { hp3 = there; hk3 = 1 - bk3; }
         }
-        HO[ih] = { p: hp3, k: hk3, pole: tk && tk.at[1] > chest[1] ? [-0.3, -0.6, sd2 * 0.8] : [-0.5, -0.8, sd2 * 0.6] };
+        HO[ih] = { p: hp3, k: hk3, pole: byHim(hp3, sd2) };
       }
 
-      if (TL && TL.left && TL.left.k > 0 && !HO[1]) HO[1] = { p: unturn(TL.left.p), k: TL.left.k * eP[0], pole: [-0.5, -0.8, -0.7] };      // (it holds what the hammer hits)
+      if (TL && TL.left && TL.left.k > 0 && !HO[1]) HO[1] = { p: unturn(TL.left.p), k: TL.left.k * eP[0], pole: byHim(unturn(TL.left.p), -1) };      // (it holds what the hammer hits)
       if (SC && SC.k > 0 && !HO[1]) {      // (no further than the arm is long, to which it comes gently)
         var sh7 = unturn(SC.hand), s7 = add(chest, sub([0, 0, -T.shoulderW], mul(u, 0.04))), r7 = sub(sh7, s7), l7 = len(r7) || 1, m7 = 0.92 * (A.upper + A.lower), k7 = 0.06 * (A.upper + A.lower); if (l7 > m7) sh7 = add(s7, mul(r7, (m7 + k7 * (1 - Math.exp((m7 - l7) / k7))) / l7));
-        HO[1] = { p: lerp3(sh7, props[0].fore, SC.j), k: SC.k, pole: lerp3([-0.7, -0.4, -0.8], [-0.5, -0.9, -0.6], SC.j) };
+        HO[1] = { p: lerp3(sh7, props[0].fore, SC.j), k: SC.k, pole: lerp3([-0.7, -0.4, -0.8], byHim(props[0].fore, -1), SC.j) };
       }
 
       // out of a hard landing: free hands go to the ground ahead of the feet
@@ -2816,9 +2823,9 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
         var fa9 = freeArm(s, sh), eb = fa9.eb, free = fa9.free;
         var hk = hold[s] ? eH[s] : 0;
         var hand = hold[s] ? lerp3(free, hold[s], hk) : free;
-        var pole = lerp3(hu ? [-1, -0.25, side * lerp(0.2, 0.7, gp.run)] : [-1, -0.25, side * 0.2], [-0.5, -0.9, side * 0.6], hk);
+        var pole = lerp3(hu ? [-1, -0.25, side * lerp(0.2, 0.7, gp.run)] : [-1, -0.25, side * 0.2], hold[s] ? byHim(hold[s], side) : [0, 0, 0], hk);
         if (sp0 && (s === 0 || BL.two && hk > 0)) pole = lerp3(pole, s ? sp0.left : sp0.pole, sp0.k);
-        if (TL && TL.k > 0 && hold[s]) pole = lerp3(pole, [-0.25, -0.35, side], TL.k * hk);      // (elbows out: his hands go over his head, too)
+        if (TL && TL.k > 0 && hold[s]) pole = lerp3(pole, byHim(hold[s], side, 1), TL.k * hk);
         if (HO[s] && HO[s].k > 0) { hand = lerp3(hand, HO[s].p, HO[s].k); pole = lerp3(pole, HO[s].pole, HO[s].k); }
         var kj = ik2(sh, hand, A.upper, A.lower, pole);
         arms.push({ shoulder: sh, elbow: kj.mid, hand: kj.end, side: side });
