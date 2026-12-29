@@ -1141,11 +1141,13 @@ def upper_body(S, ch, inp, st, dt, legs, B):
 
     def by_him(p, sg, tool=False):
         """Which way the elbow of a hand that holds something points. Low and near the body the upper arm hangs and the elbow is behind and close to
-        the ribs; the higher the hand, the further out it goes. With a tool the back bends, and the arm with it."""
+        the ribs; the higher the hand, the further out it goes; and one that is high on the other side has the elbow in front, or the arm would go
+        through the chest. With a tool the back bends, and the arm with it."""
         x, y = p[0] - chest[0], p[1] - chest[1]
         hi = smooth(-0.22, 0.10, x * u[0] + y * u[1] + 0.04)
         if not tool:
-            return [-0.45, -0.95, sg * lerp(0.24 + 0.16 * smooth(0.22, 0.42, x * f[0] + y * f[1]), 0.60, hi)]
+            cr = hi * smooth(-0.05, 0.15, -sg * (p[2] - chest[2]))
+            return [lerp(-0.45, 0.70, cr), lerp(-0.95, -0.70, cr), sg * lerp(lerp(0.24 + 0.16 * smooth(0.22, 0.42, x * f[0] + y * f[1]), 0.60, hi), 0.15, cr)]
         a, b, c = lerp(-0.50, -0.25, hi), lerp(-0.80, -0.35, hi), lerp(0.35, 1, max(hi, 0.7 * smooth(0.35, 0.80, -f[1])))
         return [f[0] * a + u[0] * b, f[1] * a + u[1] * b, sg * c]
 

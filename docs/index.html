@@ -1642,7 +1642,7 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
       sheath: { at: [0.03, -0.035, -0.17], way: [-0.43, -0.90, 0], over: [0, 0, 1], pull: 0, out: [0.45, 0.74, 0.50], roll: [0, 0, 1], hold: 0, turn: 0.22 }, draw: 0.85, away: 1.10 },
     longsword: { two: true, cuts: CUTS.longsword, feet: { front: 0.21, back: 0.27, wide: 0.05, out: [0.04, 0.75], low: 0.19, heel: 0.08 }, guards: {
         middle: { hand: [0.27, -0.26, 0.15], way: [0.90, 0.40, -0.16], over: [0, 0, 1], lead: 1, hips: -0.46, turn: 0.24 }, high: { hand: [0.13, 0.04, 0.20], way: [-0.42, 0.90, 0.05], over: [0, 0, 1], lead: 1, hips: -0.54, turn: 0.36 },
-        beside: { hand: [0.15, 0.24, 0.17], way: [0.95, -0.18, -0.25], over: [0, 1, 0], lead: 1, hips: -0.56, turn: 0.38 }, low: { hand: [0.35, -0.46, 0.02], way: [0.80, -0.60, 0], over: [0, 0, 1], lead: 0, hips: 0.30, turn: -0.12 } },
+        beside: { hand: [0.27, 0.22, 0.16], way: [0.95, -0.18, -0.25], over: [0, 1, 0], lead: 1, hips: -0.56, turn: 0.38 }, low: { hand: [0.35, -0.46, 0.02], way: [0.80, -0.60, 0], over: [0, 0, 1], lead: 0, hips: 0.30, turn: -0.12 } },
       sheath: { at: [0.05, 0.05, -0.17], way: [-0.71, -0.69, -0.12], over: [0, 0, 1], pull: 0.07, out: [0.38, 0.78, 0.50], roll: [0, 0, 1], via: { way: [0.20, 0.35, -0.91], over: [0, 1, 0] }, hold: 1, turn: 0.30 }, draw: 1.15, away: 1.70 },
     katana: { two: true, cuts: CUTS.katana, feet: { front: 0.19, back: 0.20, wide: 0.01, out: [0, 0.20], low: 0.16, heel: 0.22 }, guards: {
         middle: { hand: [0.37, -0.30, 0], way: [0.94, 0.34, 0], over: [0, 0, 1], lead: 0, hips: 0, turn: 0 }, high: { hand: [0.10, 0.44, -0.01], way: [-0.68, 0.72, 0.10], over: [0, 0, 1], lead: 1, hips: -0.24, turn: 0.06 },
@@ -1813,7 +1813,7 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
     }
     var P = { front: F, wide: w, room: room, pocket: 0.02 + (o.pocket != null ? o.pocket : 0.75 * face(0.7 * sw)) }; H.rifle = shoulderHold(ch, 'rifle', P); H.shotgun = shoulderHold(ch, 'shotgun', P);
     // fired from the hip: beside the body, clear of the ribs, where it is not too broad for the left hand to come round
-    var bz = Math.max(sw, Math.min(w + 0.045, 1.35 * sw)); two('chaingun', bz, -0.30, bz > w ? -0.04 : face(bz) + 0.03, 0.30, 1.1); two('flamer', 0.6 * sw, -0.30, face(0.6 * sw) + 0.03, 0.30, 1.1); two('launcher', 0.85 * sw, Math.max(0.06, (o.top || 0) + 0.03), F + 0.04 - 0.50, 0.55, 0.9);
+    var bz = Math.max(w, o.hip || 0) + (o.arm || 0.05) + 0.008; bz = bz < 1.35 * sw ? Math.max(sw, bz) : 0.6 * sw; two('chaingun', bz, -0.30, bz > w ? -0.04 : face(bz) + 0.03, 0.30, 1.1); two('flamer', 0.6 * sw, -0.30, face(0.6 * sw) + 0.03, 0.30, 1.1); two('launcher', 0.85 * sw, Math.max(0.06, (o.top || 0) + 0.03), F + 0.04 - 0.50, 0.55, 0.9);
     H.sidegun = { x: 0.06, y: -0.34, z: Math.max(0.25, (o.hip || w) + 0.08), yaw: 0, fore: 0 }; H.sword = { x: Math.max(0.20, F + 0.05), y: -0.24, z: Math.max(0.21, 0.8 * sw), yaw: 0, fore: 0 }; H.shield = { x: Math.max(0.30, F + 2 * (o.arm || 0.05) + 0.03), y: -0.36, z: -0.20, yaw: 0, fore: 0 };
     H.front = F; H.side = (o.hip || w) + (o.arm || 0.05) + 0.02; return ch.bulk = H;
   }
@@ -2728,10 +2728,11 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
       function toC(p) { var x = p[0] - chest[0], y = p[1] - chest[1]; return [x * f[0] + y * f[1], x * u[0] + y * u[1], p[2] - chest[2]]; }
       function fromC(q) { return [chest[0] + f[0] * q[0] + u[0] * q[1], chest[1] + f[1] * q[0] + u[1] * q[1], chest[2] + q[2]]; }
       /* Which way the elbow of a hand that holds something points. Low and near the body the upper arm hangs and the elbow is
-         behind and close to the ribs; the higher the hand, the further out it goes. With a tool the back bends, and the arm with it. */
+         behind and close to the ribs; the higher the hand, the further out it goes; and one that is high on the other side has the elbow
+         in front, or the arm would go through the chest. With a tool the back bends, and the arm with it. */
       function byHim(p, sg, tool) {
-        var x = p[0] - chest[0], y = p[1] - chest[1], hi = smooth(-0.22, 0.10, x * u[0] + y * u[1] + 0.04), a9, b9, c9;
-        if (!tool) return [-0.45, -0.95, sg * lerp(0.24 + 0.16 * smooth(0.22, 0.42, x * f[0] + y * f[1]), 0.60, hi)];
+        var x = p[0] - chest[0], y = p[1] - chest[1], hi = smooth(-0.22, 0.10, x * u[0] + y * u[1] + 0.04), cr = hi * smooth(-0.05, 0.15, -sg * (p[2] - chest[2])), a9, b9, c9;
+        if (!tool) return [lerp(-0.45, 0.70, cr), lerp(-0.95, -0.70, cr), sg * lerp(lerp(0.24 + 0.16 * smooth(0.22, 0.42, x * f[0] + y * f[1]), 0.60, hi), 0.15, cr)];
         a9 = lerp(-0.50, -0.25, hi); b9 = lerp(-0.80, -0.35, hi); c9 = lerp(0.35, 1, Math.max(hi, 0.7 * smooth(0.35, 0.80, -f[1]))); return [f[0] * a9 + u[0] * b9, f[1] * a9 + u[1] * b9, sg * c9];
       }
       var HO = [null, null], gA = clamp(S.guard.x, 0, 1), crate = S.carry, sd2;

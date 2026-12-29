@@ -140,7 +140,7 @@ static const blade_def BLADES[3] = {
     { 0.17, 0.19, 0.04, { 0.02, 0.5 }, 0.14, 0.05 }, { 0.03, -0.035, -0.17 }, { -0.43, -0.9, 0 }, { 0, 0, 1 }, 0, { 0.45, 0.74, 0.5 }, { 0, 0, 1 }, 0, { 0, 0, 0 }, { 0, 0, 0 }, 0, 0.22, 0.85, 1.1 },
   { 1, LONGSWORD, { { { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 }, 0, 0, 0 }, { { 0.27, -0.26, 0.15 }, { 0.9, 0.4, -0.16 }, { 0, 0, 1 }, 1, -0.46, 0.24 },
       { { 0.13, 0.04, 0.2 }, { -0.42, 0.9, 0.05 }, { 0, 0, 1 }, 1, -0.54, 0.36 },
-      { { 0.15, 0.24, 0.17 }, { 0.95, -0.18, -0.25 }, { 0, 1, 0 }, 1, -0.56, 0.38 },
+      { { 0.27, 0.22, 0.16 }, { 0.95, -0.18, -0.25 }, { 0, 1, 0 }, 1, -0.56, 0.38 },
       { { 0.35, -0.46, 0.02 }, { 0.8, -0.6, 0 }, { 0, 0, 1 }, 0, 0.3, -0.12 } },
     { 0.21, 0.27, 0.05, { 0.04, 0.75 }, 0.19, 0.08 }, { 0.05, 0.05, -0.17 }, { -0.71, -0.69, -0.12 }, { 0, 0, 1 }, 0.07, { 0.38, 0.78, 0.5 }, { 0, 0, 1 }, 1, { 0.2, 0.35, -0.91 }, { 0, 1, 0 }, 1, 0.3, 1.15, 1.7 },
   { 1, KATANA, { { { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 }, 0, 0, 0 }, { { 0.37, -0.3, 0 }, { 0.94, 0.34, 0 }, { 0, 0, 1 }, 0, 0, 0 },
@@ -189,10 +189,11 @@ static double len3(const double a[3]) { return sqrt(dot3(a, a)); }
 static void lerp3(const double a[3], const double b[3], double t, double o[3]) { o[0] = cm_lerp(a[0], b[0], t); o[1] = cm_lerp(a[1], b[1], t); o[2] = cm_lerp(a[2], b[2], t); }
 static void set3(double o[3], double x, double y, double z) { o[0] = x; o[1] = y; o[2] = z; }
 /* Which way the elbow of a hand that holds something points. Low and near the body the upper arm hangs and the elbow is
-   behind and close to the ribs; the higher the hand, the further out it goes. With a tool the back bends, and the arm with it. */
+   behind and close to the ribs; the higher the hand, the further out it goes; and one that is high on the other side has the elbow
+   in front, or the arm would go through the chest. With a tool the back bends, and the arm with it. */
 static void by_him(const double p[3], const double chest[3], const double f[3], const double u[3], int sg, int tool, double o[3]) {
-  double x = p[0] - chest[0], y = p[1] - chest[1], hi = cm_smooth(-0.22, 0.10, x * u[0] + y * u[1] + 0.04), a, b, c;
-  if (!tool) { set3(o, -0.45, -0.95, sg * cm_lerp(0.24 + 0.16 * cm_smooth(0.22, 0.42, x * f[0] + y * f[1]), 0.60, hi)); return; }
+  double x = p[0] - chest[0], y = p[1] - chest[1], hi = cm_smooth(-0.22, 0.10, x * u[0] + y * u[1] + 0.04), cr = hi * cm_smooth(-0.05, 0.15, -sg * (p[2] - chest[2])), a, b, c;
+  if (!tool) { set3(o, cm_lerp(-0.45, 0.70, cr), cm_lerp(-0.95, -0.70, cr), sg * cm_lerp(cm_lerp(0.24 + 0.16 * cm_smooth(0.22, 0.42, x * f[0] + y * f[1]), 0.60, hi), 0.15, cr)); return; }
   a = cm_lerp(-0.50, -0.25, hi); b = cm_lerp(-0.80, -0.35, hi); c = cm_lerp(0.35, 1, fmax(hi, 0.7 * cm_smooth(0.35, 0.80, -f[1])));
   set3(o, f[0] * a + u[0] * b, f[1] * a + u[1] * b, sg * c);
 }
@@ -316,7 +317,7 @@ void cm_bulk_fit(const cm_character *ch, double front, double wide, double hip, 
   T.F = front; T.w = w; T.room = 0.02 + arm; T.reach = 0.94 * (ch->arm_upper + ch->arm_lower); T.sw = sw; T.H = H; T.ch = ch;
   T.pocket = 0.02 + (ch->has_pocket ? ch->pocket : 0.75 * chest_face(&T, 0.7 * sw)); shoulder_hold(&T, CM_PROP_RIFLE); shoulder_hold(&T, CM_PROP_SHOTGUN);
   /* fired from the hip: beside the body, where it is not too broad for the left hand to come round */
-  bz = fmax(sw, fmin(w + 0.045, 1.35 * sw)); two_hands(&T, CM_PROP_CHAINGUN, bz, -0.30, bz > w ? -0.04 : chest_face(&T, bz) + 0.03, 0.30, 1.1); two_hands(&T, CM_PROP_FLAMER, 0.6 * sw, -0.30, chest_face(&T, 0.6 * sw) + 0.03, 0.30, 1.1);
+  bz = fmax(w, hip) + arm + 0.008; bz = bz < 1.35 * sw ? fmax(sw, bz) : 0.6 * sw; two_hands(&T, CM_PROP_CHAINGUN, bz, -0.30, bz > w ? -0.04 : chest_face(&T, bz) + 0.03, 0.30, 1.1); two_hands(&T, CM_PROP_FLAMER, 0.6 * sw, -0.30, chest_face(&T, 0.6 * sw) + 0.03, 0.30, 1.1);
   two_hands(&T, CM_PROP_LAUNCHER, 0.85 * sw, fmax(0.06, top + 0.03), front + 0.04 - 0.50, 0.55, 0.9);
 #define AT(k, X, Y, Z) H->at[k].on = 1; H->at[k].x = X; H->at[k].y = Y; H->at[k].z = Z
   AT(CM_PROP_SIDEGUN, 0.06, -0.34, fmax(0.25, hip + 0.08)); AT(CM_PROP_SWORD, fmax(0.20, front + 0.05), -0.24, fmax(0.21, 0.8 * sw)); AT(CM_PROP_SHIELD, fmax(0.30, front + 2 * arm + 0.03), -0.36, -0.20);
