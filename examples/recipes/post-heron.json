@@ -1,0 +1,66 @@
+{
+  "recipe": 1,
+  "name": "Post heron",
+  "about": "A tall wading bird with a satchel of letters. Two legs, a neck of four links, wings that lie folded. An example for docs/recipes.md.",
+  "skeleton": { "like": "creature", "legs": 2, "legBones": 4, "height": 0.74, "length": 0.42, "width": 0.13, "stance": 0.12, "spine": 2, "tail": 2, "tailLength": 0.24, "tailUp": -12, "neck": 4, "neckLength": 0.52, "neckUp": 66, "head": 0.13, "jaw": true },
+  "bones": {
+    "FoldL": { "from": "Chest", "at": [0.105, 0.83, 0.10], "end": [0.10, 0.70, -0.34] },
+    "Bag": { "from": "Chest", "at": [0.12, 0.76, 0.08], "end": [0.13, 0.56, 0.08] },
+    "Crest": { "from": "Head_5", "near": true, "through": [[0, 0.045, -0.02], [0, 0.045, -0.10], [0, 0.01, -0.18]], "links": 2 }
+  },
+  "faces": 9000,
+  "texture": 1024,
+  "parts": [
+    { "name": "body", "color": "#8fa3ad", "material": { "of": "feathers", "size": 0.040, "much": 1.1 }, "blend": 0.05,
+      "paint": [{ "fade": "#eef0ea", "side": "down", "much": 0.9 }, { "fade": "#eef0ea", "side": "front", "much": 0.5 }], "shapes": [
+      { "egg": "Hips", "at": [0, 0.02, 0.02], "r": [0.095, 0.105, 0.170] },
+      { "egg": "Chest", "at": [0, 0.02, 0.05], "r": [0.105, 0.120, 0.180] },
+      { "chain": "Tail", "r": [0.060, 0.050, 0.014], "wide": 2.0 },
+      { "limb": "LegL1_1", "r": [0.072, 0.036] }
+    ] },
+    { "name": "neck", "color": "#e9ece8", "material": { "of": "feathers", "size": 0.022, "much": 0.7 }, "blend": 0.03,
+      "paint": [{ "spots": "#3d4a52", "size": 0.03, "much": 0.22, "in": { "path": "Chest", "through": [[0, 0.02, 0.24], [0, 0.16, 0.26], [0, 0.40, 0.34]], "r": 0.05 } }], "shapes": [
+      { "limb": "Head_1", "r": [0.076, 0.044] }, { "limb": "Head_2", "r": [0.042, 0.034] }, { "limb": "Head_3", "r": [0.034, 0.030] }, { "limb": "Head_4", "r": [0.030, 0.032] },
+      { "egg": "Head_5", "at": [0, 0.012, 0.020], "r": [0.042, 0.042, 0.068] }
+    ] },
+    { "name": "cap", "color": "#2c3a46", "material": { "of": "feathers", "size": 0.018 }, "shapes": [
+      { "egg": "Head_5", "at": [0, 0.030, 0.006], "r": [0.036, 0.034, 0.066] },
+      { "chain": "Crest", "r": [0.016, 0.012, 0.003] }
+    ] },
+    { "name": "beak", "color": "#d9912e", "rough": 0.4, "shapes": [
+      { "rod": "Head_5", "at": [0, 0.010, 0.070], "to": [0, -0.010, 0.250], "r": [0.018, 0.003] },
+      { "rod": "Jaw", "at": [0, 0.004, 0.010], "to": [0, 0.004, 0.170], "r": [0.012, 0.003] }
+    ] },
+    { "name": "eyes", "color": "#f0c93a", "rough": 0.15, "shapes": [
+      { "ball": "Head_5", "at": [0.036, 0.020, 0.044], "r": 0.0105, "mirror": true }, { "ball": "Head_5", "at": [0.0435, 0.020, 0.046], "r": 0.0055, "mirror": true, "color": "#15181a" }
+    ] },
+    { "name": "wings", "color": "#64798a", "material": { "of": "feathers", "size": 0.055, "much": 1.4 }, "skin": "hard",
+      "paint": [{ "fade": "#25313c", "from": ["FoldL", 0.35], "to": ["FoldL", 1], "much": 0.95 }], "shapes": [
+      { "limb": "FoldL", "r": [0.034, 0.044, 0.030, 0.008], "wide": 2.3 }
+    ] },
+    { "name": "legs", "color": "#b98a3a", "material": { "of": "scales", "size": 0.016 }, "shapes": [
+      { "ball": "LegL1_2", "r": 0.024 }, { "limb": "LegL1_2", "r": [0.020, 0.014] }, { "ball": "LegL1_3", "r": 0.017 }, { "limb": "LegL1_3", "r": [0.015, 0.012] },
+      { "rod": "LegL1_4", "at": [0, -0.010, 0], "to": [0.030, -0.016, 0.125], "r": [0.013, 0.005], "color": "#8f6a2c" }, { "rod": "LegL1_4", "at": [0, -0.010, 0], "to": [-0.022, -0.016, 0.122], "r": [0.013, 0.005], "color": "#8f6a2c" }, { "rod": "LegL1_4", "at": [0, -0.010, 0], "to": [0, -0.016, -0.055], "r": [0.012, 0.005], "color": "#8f6a2c" }
+    ] },
+    { "name": "strap", "over": "body", "bones": ["Chest"], "from": ["Chest", 0.30], "to": ["Chest", 0.42], "grow": 0.010, "color": "#6b3f22", "material": "leather" },
+    { "name": "bag", "color": "#8a5a30", "material": "leather", "paint": [{ "letters": "POST", "bone": "Bag", "at": [0.04, -0.10, 0], "size": 0.042, "face": "left", "color": "#f1e3c0" }, { "wear": "#c49a68" }], "skin": "hard", "shapes": [
+      { "box": "Bag", "at": [0.012, -0.095, 0], "size": [0.055, 0.130, 0.175], "round": 0.014 },
+      { "box": "Bag", "at": [0.012, 0.0, 0], "size": [0.022, 0.100, 0.040], "round": 0.006 },
+      { "box": "Bag", "at": [0.020, -0.052, 0], "size": [0.056, 0.056, 0.182], "round": 0.012, "color": "#744621" }
+    ] }
+  ],
+  "clips": {
+    "Look about": { "seconds": 3.4, "moves": {
+      "Head_5": { "turn": [[0, 0], [0.10, 48, "hit"], [0.34, 48], [0.42, -40, "hit"], [0.70, -40], [0.78, 0, "hit"]], "tilt": [[0, 0], [0.12, 8], [0.34, 8], [0.44, -10], [0.70, -10], [0.80, 0]] },
+      "Head_2": { "lean": { "wave": 5, "times": 1 } }, "Head_3": { "lean": { "wave": 6, "times": 1, "at": 0.12 } },
+      "Hips": { "move": { "wave": [0, -0.006, 0], "times": 2 } }
+    } },
+    "Deliver": { "seconds": 2.6, "loop": false, "poses": [
+      { "at": 0.16, "Head_1": { "lean": -10 }, "Head_2": { "lean": -14 }, "Head_5": { "lean": 12 } },
+      { "at": 0.36, "Hips": { "lean": 16, "move": [0, -0.06, 0] }, "Head_1": { "lean": 48 }, "Head_2": { "lean": 40 }, "Head_3": { "lean": 26 }, "Head_4": { "lean": 6 }, "Head_5": { "lean": -20 }, "Jaw": { "lean": 0 } },
+      { "at": 0.44, "Hips": { "lean": 18, "move": [0, -0.07, 0] }, "Head_1": { "lean": 52 }, "Head_2": { "lean": 44 }, "Head_3": { "lean": 28 }, "Head_4": { "lean": 6 }, "Head_5": { "lean": -20 }, "Jaw": { "lean": 20 }, "hit": true },
+      { "at": 0.58, "Hips": { "lean": 14, "move": [0, -0.05, 0] }, "Head_1": { "lean": 44 }, "Head_2": { "lean": 36 }, "Head_3": { "lean": 22 }, "Head_4": { "lean": 4 }, "Head_5": { "lean": -10 }, "Jaw": { "lean": 4 } },
+      { "at": 1, "Hips": { "lean": 0, "move": [0, 0, 0] }, "Head_1": { "lean": 0 }, "Head_2": { "lean": 0 }, "Head_3": { "lean": 0 }, "Head_4": { "lean": 0 }, "Head_5": { "lean": 0 }, "Jaw": { "lean": 0 } }
+    ] }
+  }
+}

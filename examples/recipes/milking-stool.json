@@ -1,0 +1,48 @@
+{
+  "recipe": 1,
+  "name": "Milking stool",
+  "about": "A three-legged stool that has had enough of standing about. Its bones are its own, but named so that the library can walk it: LegL1_1 and on, LegC1_1 for the one in the middle. An example for docs/recipes.md.",
+  "kind": "machine",
+  "bones": {
+    "Body": { "from": null, "at": [0, 0.42, 0], "end": [0, 0.42, 0.15] },
+    "LegL1_1": ["Body", [0.105, 0.410, 0.085]],
+    "LegL1_2": ["LegL1_1", [0.175, 0.265, 0.140]],
+    "LegL1_3": ["LegL1_2", [0.205, 0.125, 0.165]],
+    "LegL1_end": ["LegL1_3", [0.225, 0, 0.180]],
+    "LegC1_1": ["Body", [0, 0.410, -0.130]],
+    "LegC1_2": ["LegC1_1", [0, 0.265, -0.215]],
+    "LegC1_3": ["LegC1_2", [0, 0.125, -0.250]],
+    "LegC1_end": ["LegC1_3", [0, 0, -0.275]]
+  },
+  "faces": 7000,
+  "texture": 1024,
+  "parts": [
+    { "name": "seat", "color": "#b98348", "material": { "of": "wood", "size": 0.05, "much": 1.2 }, "skin": "hard",
+      "paint": [
+        { "shapes": [{ "ball": "Body", "at": [0.060, 0.082, 0.20], "r": 0.014 }, { "ball": "Body", "at": [-0.060, 0.082, 0.20], "r": 0.014 }], "face": "front", "color": "#2a1c12" },
+        { "path": "Body", "through": [[-0.036, 0.058, 0.2], [0, 0.049, 0.2], [0.036, 0.058, 0.2]], "r": 0.0045, "face": "front", "color": "#2a1c12" },
+        { "wear": "#e0b883", "much": 0.8 }, { "dirt": "#4a3322", "much": 0.7 }
+      ], "shapes": [
+      { "egg": "Body", "at": [0, 0.060, 0.01], "r": [0.205, 0.058, 0.205] },
+      { "egg": "Body", "at": [0, 0.140, 0.01], "r": [0.170, 0.055, 0.170], "cut": true },
+      { "egg": "Body", "at": [0, 0.020, 0.01], "r": [0.130, 0.040, 0.130] }
+    ] },
+    { "name": "legs", "color": "#a06f3a", "material": { "of": "wood", "size": 0.03 }, "paint": [{ "wear": "#d9ac74" }, { "dirt": "#4a3322", "up": 0.07 }], "shapes": [
+      { "limb": "LegL1_1", "r": [0.030, 0.026] }, { "limb": "LegL1_2", "r": [0.026, 0.022] }, { "limb": "LegL1_3", "r": [0.022, 0.017] },
+      { "limb": "LegC1_1", "r": [0.030, 0.026] }, { "limb": "LegC1_2", "r": [0.026, 0.022] }, { "limb": "LegC1_3", "r": [0.022, 0.017] }
+    ] },
+    { "name": "cushion", "color": "#8f3b3b", "material": { "of": "wool", "size": 0.016, "much": 1.2 }, "skin": "hard", "paint": [{ "checks": "#d9c79a", "every": 0.05, "second": "#5b2424" }], "shapes": [
+      { "egg": "Body", "at": [0, 0.110, 0.01], "r": [0.150, 0.034, 0.150] }, { "ball": "Body", "at": [0, 0.140, 0.01], "r": 0.012, "color": "#d9c79a" }
+    ] }
+  ],
+  "clips": {
+    "Offer a seat": { "seconds": 2.6, "loop": false, "poses": [
+      { "at": 0.18, "Body": { "move": [0, -0.05, 0], "lean": -6 } },
+      { "at": 0.34, "Body": { "move": [0, -0.03, 0.02], "lean": 12 }, "hit": true },
+      { "at": 0.60, "Body": { "move": [0, -0.03, 0.02], "lean": 11 } },
+      { "at": 0.74, "Body": { "move": [0, -0.03, 0], "lean": -4 } },
+      { "at": 1, "Body": { "move": [0, 0, 0], "lean": 0 } }
+    ] },
+    "Shake off": { "seconds": 0.9, "moves": { "Body": { "tilt": { "wave": 9, "times": 3 }, "turn": { "wave": 10, "times": 3, "at": 0.08 }, "move": { "wave": [0, 0.012, 0], "times": 3, "mid": [0, -0.03, 0] } } } }
+  }
+}

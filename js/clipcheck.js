@@ -61,7 +61,9 @@
       if (lim.length) { var there = {}; sunk(rest, lim).forEach(function (q) { there[q[0]] = true; }); lim = lim.filter(function (v) { return !there[v]; }); }      // (what is inside at rest is meant to be)
       var knees = []; nodes.forEach(function (nd, i) { var s = word(nd.name); if (/(^|[^a-z])(lower_?leg|leg|calf|shin|knee)([^a-z]|$)/.test(s) && nd.parent >= 0 && /(up_?leg|upper_?leg|thigh)/.test(word(nodes[nd.parent].name)) && nd.children && nd.children.length) knees.push({ i: i, up: nd.parent, end: nd.children[0], name: nd.name }); });
       R.model = { height: H, floor: floor, bones: skins[0].joints.length, faces: faces, corners: corners, feet: feet.map(function (f) { return f.name; }), folded: Object.keys(was).length * every, looked: every === 1 ? 'all' : 'every ' + every + 'th face' };
-      if (Object.keys(was).length > 0.01 * tris.length) say(R.problems, 'note', 'the rest pose', Object.keys(was).length * every + ' faces are turned inside out already at rest.', 'They were left out of what follows.');
+      // (slivers do not count: what matters is how much of the surface it is)
+      function area(l) { var X = rest.X, s = 0; l.forEach(function (t) { var a = 3 * t[0], b = 3 * t[1], c = 3 * t[2], ux = X[b] - X[a], uy = X[b + 1] - X[a + 1], uz = X[b + 2] - X[a + 2], vx = X[c] - X[a], vy = X[c + 1] - X[a + 1], vz = X[c + 2] - X[a + 2]; s += Math.sqrt(Math.pow(uy * vz - uz * vy, 2) + Math.pow(uz * vx - ux * vz, 2) + Math.pow(ux * vy - uy * vx, 2)); }); return s; }
+      if (Object.keys(was).length > 0.01 * tris.length && area(Object.keys(was).map(function (t) { return tris[t]; })) > 0.004 * area(tris)) say(R.problems, 'note', 'the rest pose', Object.keys(was).length * every + ' faces are turned inside out already at rest.', 'They were left out of what follows.');
 
       j.animations.forEach(function (an, ci) {
         var name = an.name || 'clip ' + (ci + 1); if (o.clips && o.clips.indexOf(name) < 0) return; var T = G.clipLength(g, ci), C = { name: name, seconds: T, problems: [] }, W = name, L = C.problems, i, k; R.clips.push(C); if (!(T > 0)) { say(L, 'note', W, 'It holds one pose only.', ''); return; }

@@ -286,6 +286,11 @@
     }
     function valueOf(kind, v, bone, w) {      // a value, or keys, or a wave: { f(t) } or { keys } for places to reach
       var one = function (x, u) { return vecOf(kind, x, bone, u || w); };
+      // round and round: a wheel, a brush, a propeller
+      if (v && typeof v === 'object' && !Array.isArray(v) && v.spin != null) {
+        if (!isNum(v.spin) || VEC[kind] || kind === 'reach') { P.push({ level: 'error', where: w, say: '"spin" is a number of whole turns, for "turn", "lean" or "side".', hint: '{ "turn": { "spin": 2 } }' }); return null; } var rounds = v.spin; if (loop && Math.abs(rounds - Math.round(rounds)) > 1e-6) { rounds = Math.round(rounds) || 1; P.push({ level: 'warning', where: w, say: 'A loop holds whole turns only: ' + v.spin + ' was made ' + rounds + '.', hint: '' }); }
+        return { f: function (t) { return [360 * rounds * t + (isNum(v.at) ? v.at : 0)]; } };
+      }
       if (v && typeof v === 'object' && !Array.isArray(v) && v.wave != null) {
         var A = one(v.wave), M0 = v.mid == null ? null : one(v.mid), nT = isNum(v.times) ? v.times : 1, pk = isNum(v.at) ? v.at : 0; if (!A) return null; if (loop && Math.abs(nT - Math.round(nT)) > 1e-6) { P.push({ level: 'warning', where: w, say: 'A loop holds whole waves only: ' + nT + ' was made ' + Math.max(1, Math.round(nT)) + '.', hint: '' }); nT = Math.max(1, Math.round(nT)); }
         return { f: function (t) { var c = Math.cos(2 * PI * nT * (t - pk)); return A.map(function (a, i) { return (M0 ? M0[i] || 0 : 0) + a * c; }); }, delay: v.delay || 0 };

@@ -1,0 +1,68 @@
+{
+  "recipe": 1,
+  "name": "Brass diver",
+  "about": "A diver in canvas and brass: a helmet with a window on three sides, lead soles, a hose that hangs behind. Soft cloth and stiff metal on one body. An example for docs/recipes.md.",
+  "skeleton": { "like": "person", "height": 1.74, "shoulders": 1.10, "hips": 1.10 },
+  "manner": "trained man",
+  "bones": {
+    "Hose": { "from": "Head", "near": true, "through": [[0, 0.12, -0.17], [0.01, 0.06, -0.28], [0.03, -0.12, -0.33], [0.04, -0.40, -0.34]], "links": 3 },
+    "Lamp": { "from": "Spine2", "near": true, "by": [0.10, 0.02, 0.17], "end": [0.10, 1.30, 0.30] }
+  },
+  "faces": 11000,
+  "texture": 1024,
+  "parts": [
+    { "name": "suit", "color": "#c7a66b", "material": { "of": "cloth", "size": 0.014, "much": 1.2 }, "blend": 0.05,
+      "paint": [{ "stripes": "#a5814a", "every": 0.115, "wide": 0.05, "on": ["LeftArm", "RightArm", "LeftForeArm", "RightForeArm", "LeftLeg", "RightLeg", "LeftUpLeg", "RightUpLeg"] }, { "dirt": "#5c4a30", "up": 0.30 }], "shapes": [
+      { "egg": "Hips", "at": [0, -0.01, 0], "r": [0.180, 0.120, 0.142] }, { "limb": "Spine", "r": 0.146, "wide": 1.15 }, { "egg": "Spine1", "at": [0, 0.05, 0], "r": [0.180, 0.140, 0.140] }, { "egg": "Spine2", "at": [0, 0.045, 0], "r": [0.196, 0.120, 0.138] },
+      { "limb": "LeftShoulder", "r": [0.060, 0.072] }, { "limb": "LeftArm", "r": [0.074, 0.070, 0.062] }, { "limb": "LeftForeArm", "r": [0.064, 0.064, 0.052] },
+      { "limb": "LeftUpLeg", "r": [0.108, 0.094, 0.078] }, { "limb": "LeftLeg", "r": [0.078, 0.078, 0.062] }
+    ] },
+    { "name": "collar", "color": "#b9812f", "material": "metal", "metal": 0.85, "rough": 0.35, "skin": "hard", "paint": [{ "wear": "#e9c27a" }, { "dirt": "#3f6b5c", "much": 0.9 }], "shapes": [
+      { "egg": "Spine2", "at": [0, 0.105, 0.002], "r": [0.205, 0.085, 0.165] },
+      { "ball": "Spine2", "at": [0.10, 0.095, 0.150], "r": 0.013, "mirror": true }, { "ball": "Spine2", "at": [0.165, 0.105, 0.080], "r": 0.013, "mirror": true }, { "ball": "Spine2", "at": [0, 0.090, 0.168], "r": 0.013 }
+    ] },
+    { "name": "helmet", "color": "#b9812f", "material": "metal", "metal": 0.85, "rough": 0.32, "skin": "hard", "paint": [{ "wear": "#e9c27a", "much": 0.9 }, { "dirt": "#3f6b5c", "much": 0.9 }], "shapes": [
+      { "egg": "Head", "at": [0, 0.110, 0.000], "r": [0.152, 0.158, 0.156] },
+      { "ring": "Head", "at": [0, -0.030, 0], "r": [0.118, 0.022] },
+      { "ring": "Head", "at": [0, 0.115, 0.146], "r": [0.066, 0.015], "turn": [90, 0, 0] },
+      { "ring": "Head", "at": [0.142, 0.125, 0.006], "r": [0.050, 0.013], "turn": [0, 0, 90], "mirror": true },
+      { "rod": "Head", "at": [0, 0.262, -0.010], "to": [0, 0.292, -0.012], "r": 0.020 }, { "ring": "Head", "at": [0, 0.312, -0.012], "r": [0.026, 0.008], "turn": [0, 0, 90] },
+      { "rod": "Head", "at": [0, 0.120, -0.140], "to": [0, 0.120, -0.185], "r": 0.026 }
+    ] },
+    { "name": "windows", "color": "#143038", "rough": 0.08, "metal": 0.1, "skin": "hard", "shapes": [
+      { "egg": "Head", "at": [0, 0.115, 0.136], "r": [0.062, 0.062, 0.024] }, { "egg": "Head", "at": [0.134, 0.125, 0.006], "r": [0.022, 0.047, 0.047], "mirror": true }
+    ] },
+    { "name": "eyes", "color": "#ffe9a6", "glow": 0.75, "skin": "hard", "shapes": [{ "egg": "Head", "at": [0.024, 0.122, 0.158], "r": [0.009, 0.012, 0.005], "mirror": true }] },
+    { "name": "hose", "color": "#3a3631", "material": "leather", "rough": 0.6, "paint": [{ "stripes": "#57514a", "every": 0.03, "wide": 0.4 }], "shapes": [{ "chain": "Hose", "r": 0.021 }] },
+    { "name": "belt", "over": "suit", "bones": ["Hips", "Spine"], "from": ["Hips", 0.55], "to": ["Spine", 0.45], "grow": 0.014, "color": "#4d3321", "material": "leather", "shapes": [
+      { "box": "Hips", "at": [0.075, 0.075, 0.160], "size": [0.075, 0.095, 0.045], "round": 0.010, "color": "#7b8083", "material": "metal", "mirror": true }, { "box": "Hips", "at": [0.165, 0.075, 0.085], "size": [0.045, 0.095, 0.075], "round": 0.010, "color": "#7b8083", "material": "metal", "mirror": true },
+      { "box": "Hips", "at": [0, 0.075, 0.166], "size": [0.05, 0.055, 0.03], "round": 0.006, "color": "#b9812f", "material": "metal" }
+    ] },
+    { "name": "gloves", "color": "#6b4327", "material": "leather", "paint": [{ "wear": "#a87b52" }], "shapes": [
+      { "limb": "LeftForeArm", "span": [0.72, 1], "r": [0.060, 0.056] }, { "ring": "LeftForeArm", "along": 0.74, "r": [0.054, 0.013], "turn": [0, 0, 50], "color": "#b9812f", "material": "metal" },
+      { "egg": "LeftHand", "along": 0.45, "r": [0.074, 0.042, 0.052], "turn": [0, 0, -40] }, { "rod": "LeftHand", "at": [0.02, -0.015, 0.02], "to": [0.060, -0.058, 0.068], "r": [0.022, 0.017] }
+    ] },
+    { "name": "boots", "color": "#6b4327", "material": "leather", "skin": "hard", "paint": [{ "wear": "#a87b52" }, { "dirt": "#3e3a2c", "up": 0.06 }], "shapes": [
+      { "limb": "LeftLeg", "span": [0.62, 1], "r": [0.084, 0.072] }, { "egg": "LeftFoot", "at": [0, -0.020, 0.045], "r": [0.066, 0.056, 0.125] }, { "egg": "LeftToeBase", "at": [0, 0.026, 0.020], "r": [0.064, 0.050, 0.075] },
+      { "box": "LeftFoot", "at": [0, -0.072, 0.040], "size": [0.136, 0.034, 0.230], "round": 0.012, "color": "#7b8083", "material": "metal" }, { "box": "LeftToeBase", "at": [0, -0.002, 0.030], "size": [0.130, 0.034, 0.120], "round": 0.012, "color": "#7b8083", "material": "metal" }
+    ] },
+    { "name": "lamp", "color": "#7b8083", "material": "metal", "skin": "hard", "shapes": [
+      { "rod": "Lamp", "at": [0, 0, -0.03], "to": [0, 0, 0.050], "r": 0.034 }, { "egg": "Lamp", "at": [0, 0, 0.078], "r": [0.030, 0.030, 0.010], "color": "#b9812f" }
+    ] },
+    { "name": "bulb", "color": "#fff3c4", "glow": 1, "skin": "hard", "shapes": [{ "egg": "Lamp", "at": [0, 0, 0.084], "r": [0.024, 0.024, 0.012] }] }
+  ],
+  "clips": {
+    "All is well": { "seconds": 2.6, "loop": false, "poses": [
+      { "at": 0.22, "Spine1": { "lean": 4 }, "RightHand": { "reach": [-0.42, 1.30, 0.30], "elbow": "down+out" } },
+      { "at": 0.40, "Spine1": { "lean": -3, "turn": -8 }, "Head": { "turn": -8 }, "RightHand": { "reach": [-0.44, 1.66, 0.26], "elbow": "down+out" }, "hit": true },
+      { "at": 0.52, "Spine1": { "lean": -3, "turn": -8 }, "Head": { "turn": -8 }, "RightHand": { "reach": [-0.44, 1.60, 0.28], "elbow": "down+out" } },
+      { "at": 0.62, "Spine1": { "lean": -3, "turn": -8 }, "Head": { "turn": -8 }, "RightHand": { "reach": [-0.44, 1.68, 0.26], "elbow": "down+out" }, "hit": true },
+      { "at": 0.80, "Spine1": { "lean": 2, "turn": 0 }, "Head": { "turn": 0 }, "RightHand": { "reach": [-0.42, 1.20, 0.28], "elbow": "down+out" } },
+      { "at": 1, "Spine1": { "lean": 0 }, "RightHand": "rest" }
+    ] },
+    "Against the current": { "seconds": 3.2, "moves": {
+      "Hips": { "move": { "wave": [0.012, -0.010, 0.02], "times": 1, "mid": [0, -0.06, 0.04] }, "lean": 10 }, "Spine": { "lean": { "wave": 4, "mid": 10, "times": 1, "at": 0.1 } }, "Spine1": { "lean": { "wave": 5, "mid": 8, "times": 1, "at": 0.18 }, "turn": { "wave": 7, "times": 1, "at": 0.4 } }, "Head": { "lean": -16, "turn": { "wave": 12, "times": 1, "at": 0.55 } },
+      "LeftArm": { "swing": { "wave": 9, "mid": 34, "times": 1 }, "side": { "wave": 6, "mid": 26, "times": 1, "at": 0.2 } }, "LeftForeArm": { "bend": { "wave": 9, "mid": 46, "times": 1, "at": 0.15 } }, "RightArm": { "like": "LeftArm", "later": 0.4 }, "RightForeArm": { "like": "LeftForeArm", "later": 0.4 }
+    } }
+  }
+}

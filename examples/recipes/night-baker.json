@@ -1,0 +1,67 @@
+{
+  "recipe": 1,
+  "name": "Night baker",
+  "about": "A broad baker in an apron, sleeves rolled up. A person by the ready skeleton, dressed in layers. An example for docs/recipes.md.",
+  "skeleton": { "like": "person", "height": 1.70, "shoulders": 1.06, "hips": 1.10, "legs": 0.95 },
+  "manner": "man",
+  "faces": 10000,
+  "texture": 1024,
+  "parts": [
+    { "name": "body", "color": "#e2dccb", "material": { "of": "cloth", "size": 0.010 }, "blend": 0.05, "shapes": [
+      { "egg": "Hips", "at": [0, -0.01, 0.005], "r": [0.172, 0.115, 0.140] },
+      { "egg": "Spine", "at": [0, 0.05, 0.035], "r": [0.172, 0.140, 0.160] },
+      { "egg": "Spine1", "at": [0, 0.04, 0.020], "r": [0.172, 0.140, 0.140] },
+      { "egg": "Spine2", "at": [0, 0.045, 0], "r": [0.180, 0.120, 0.122] },
+      { "limb": "LeftShoulder", "r": [0.056, 0.064] },
+      { "limb": "LeftArm", "r": [0.066, 0.060, 0.054] },
+      { "limb": "LeftUpLeg", "r": [0.100, 0.082, 0.064] },
+      { "limb": "LeftLeg", "r": [0.062, 0.064, 0.046] }
+    ] },
+    { "name": "trousers", "over": "body", "bones": ["Hips", "LeftUpLeg", "LeftLeg"], "stop": { "LeftLeg": 0.92 }, "grow": 0.010, "color": "#4b5663", "material": "cloth",
+      "paint": [{ "checks": "#6f7d8a", "every": 0.035, "second": "#39424c" }, { "dirt": "#efe9da", "much": 0.5 }] },
+    { "name": "cuffs", "over": "body", "bones": ["LeftArm"], "from": ["LeftArm", 0.80], "to": ["LeftArm", 0.98], "grow": 0.012, "color": "#f0ebdd", "material": "cloth" },
+    { "name": "apron", "over": "body", "bones": ["Spine", "Spine1"], "from": ["Spine", 0.0], "to": ["Spine", 0.30], "grow": 0.016, "color": "#f6f2e6", "material": "cloth", "shapes": [
+      { "egg": "Spine1", "at": [0, 0.035, 0.066], "r": [0.118, 0.170, 0.126] },
+      { "rod": "Hips", "at": [0, 0.03, 0.055], "to": [0, -0.42, 0.035], "r": [0.118, 0.120, 0.128], "wide": 1.34, "bones": ["Hips", "LeftUpLeg", "RightUpLeg"] },
+      { "box": "Hips", "at": [0, -0.20, -0.115], "size": [0.6, 0.62, 0.31], "round": 0.02, "cut": true }
+    ], "paint": [{ "spots": "#e6d3ae", "size": 0.05, "much": 0.18 }, { "box": "Hips", "at": [0, -0.10, 0.19], "size": [0.20, 0.13, 0.2], "face": "front", "color": "#e8e1cd", "raise": 0.003 }, { "dirt": "#c9b48a", "much": 0.4 }] },
+    { "name": "skin", "color": "#c98a63", "material": "skin", "shapes": [
+      { "limb": "LeftForeArm", "span": [-0.05, 1], "r": [0.050, 0.050, 0.034] },
+      { "egg": "LeftHand", "along": 0.45, "r": [0.066, 0.034, 0.046], "turn": [0, 0, -40] },
+      { "rod": "LeftHand", "at": [0.02, -0.015, 0.02], "to": [0.055, -0.055, 0.060], "r": [0.017, 0.012] },
+      { "limb": "Neck", "r": [0.066, 0.060] },
+      { "egg": "Head", "at": [0, 0.100, 0.004], "r": [0.086, 0.098, 0.092] },
+      { "egg": "Head", "at": [0, 0.050, 0.026], "r": [0.074, 0.062, 0.070] },
+      { "ball": "Head", "at": [0, 0.082, 0.104], "r": 0.019 },
+      { "egg": "Head", "at": [0.086, 0.080, -0.002], "r": [0.012, 0.028, 0.018], "mirror": true }
+    ], "paint": [{ "egg": "Head", "at": [0.052, 0.070, 0.080], "r": [0.025, 0.020, 0.03], "mirror": true, "soft": 0.014, "color": "#c26a4e" }, { "path": "Head", "through": [[-0.026, 0.040, 0.09], [0, 0.034, 0.10], [0.026, 0.040, 0.09]], "r": 0.0045, "face": "front", "color": "#7a3a2e" }] },
+    { "name": "beard", "color": "#8c8073", "material": "fur", "shapes": [
+      { "path": "Head", "through": [[0.080, 0.085, 0.010], [0.066, 0.030, 0.050], [0, 0.000, 0.082], [-0.066, 0.030, 0.050], [-0.080, 0.085, 0.010]], "r": [0.012, 0.024, 0.028, 0.024, 0.012] }
+    ] },
+    { "name": "eyes", "color": "#1c1b1a", "rough": 0.2, "shapes": [{ "ball": "Head", "at": [0.031, 0.108, 0.086], "r": 0.0105, "mirror": true }] },
+    { "name": "brows", "color": "#6f655a", "material": "fur", "shapes": [{ "path": "Head", "through": [[0.016, 0.130, 0.092], [0.034, 0.136, 0.086], [0.052, 0.130, 0.072]], "r": 0.006, "mirror": true }] },
+    { "name": "hat", "color": "#fbf8ef", "material": "cloth", "shapes": [
+      { "rod": "Head", "at": [0, 0.155, -0.006], "to": [0, 0.205, -0.010], "r": [0.080, 0.082] },
+      { "egg": "Head", "at": [0, 0.265, -0.018], "r": [0.122, 0.060, 0.118] },
+      { "egg": "Head", "at": [0.055, 0.285, 0.020], "r": [0.066, 0.050, 0.066], "mirror": true }, { "egg": "Head", "at": [0, 0.285, -0.065], "r": [0.070, 0.050, 0.060] }
+    ] },
+    { "name": "clogs", "color": "#b07a45", "material": "wood", "paint": [{ "wear": "#d8b083" }, { "dirt": "#efe9da", "up": 0.04 }], "shapes": [
+      { "egg": "LeftFoot", "at": [0.004, -0.044, 0.055], "r": [0.058, 0.044, 0.120] },
+      { "egg": "LeftToeBase", "at": [0.004, 0.018, 0.028], "r": [0.056, 0.040, 0.070] }
+    ] }
+  ],
+  "clips": {
+    "Knead": { "seconds": 1.3, "poses": [
+      { "at": 0,    "Spine": { "lean": 6 }, "Spine1": { "lean": 10 }, "Head": { "lean": 18 }, "LeftHand": { "reach": [0.10, 1.02, 0.34] }, "RightHand": { "reach": [-0.10, 1.02, 0.34] } },
+      { "at": 0.38, "Hips": { "move": [0, -0.02, 0.05] }, "Spine": { "lean": 14 }, "Spine1": { "lean": 22 }, "Head": { "lean": 12 }, "LeftHand": { "reach": [0.11, 0.93, 0.50] }, "RightHand": { "reach": [-0.11, 0.93, 0.50] }, "hit": true },
+      { "at": 0.70, "Hips": { "move": [0, 0, -0.01] }, "Spine": { "lean": 4 }, "Spine1": { "lean": 8, "turn": 6 }, "Head": { "lean": 20 }, "LeftHand": { "reach": [0.13, 1.08, 0.33] }, "RightHand": { "reach": [-0.08, 1.05, 0.32] } }
+    ] },
+    "Try the loaf": { "seconds": 3.0, "loop": false, "poses": [
+      { "at": 0.20, "Spine1": { "lean": 8 }, "RightHand": { "reach": [-0.16, 1.12, 0.40] } },
+      { "at": 0.42, "Spine1": { "lean": 2 }, "Head": { "lean": 10 }, "RightHand": { "reach": ["Head", -0.02, 0.035, 0.150], "elbow": "down+out" } },
+      { "at": 0.60, "Spine1": { "lean": -4 }, "Head": { "lean": -6, "tilt": 6 }, "RightHand": { "reach": ["Head", -0.02, 0.035, 0.150], "elbow": "down+out" } },
+      { "at": 0.80, "Spine1": { "lean": -2 }, "Head": { "lean": 4 }, "RightHand": { "reach": [-0.30, 1.36, 0.34], "elbow": "down+out" }, "hit": true },
+      { "at": 1, "Spine1": { "lean": 0 }, "Head": { "lean": 0, "tilt": 0 }, "RightHand": "rest" }
+    ] }
+  }
+}

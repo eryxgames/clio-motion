@@ -1,0 +1,80 @@
+{
+  "recipe": 1,
+  "name": "Street sweeper",
+  "about": "A small machine that keeps a square clean: four wheels, two brushes, a neck with one eye. It has no legs, so its driving is a clip of its own. An example for docs/recipes.md.",
+  "kind": "machine",
+  "skin": "hard",
+  "bones": {
+    "Body": [null, [0, 0.30, 0]],
+    "FrontWheelL": { "from": "Body", "at": [0.24, 0.12, 0.20], "end": [0.30, 0.12, 0.20] },
+    "RearWheelL": { "from": "Body", "at": [0.24, 0.12, -0.20], "end": [0.30, 0.12, -0.20] },
+    "BrushL": { "from": "Body", "at": [0.17, 0.09, 0.42], "end": [0.17, 0, 0.42] },
+    "Neck_1": { "from": "Body", "by": [0, 0.20, 0.10] },
+    "Head": { "from": "Neck_1", "by": [0, 0.24, 0.03], "end": [0, 0.80, 0.25] },
+    "Bin": { "from": "Body", "by": [0, 0.18, -0.12] }
+  },
+  "faces": 9000,
+  "texture": 1024,
+  "parts": [
+    { "name": "hull", "color": "#d9a62e", "material": "metal", "metal": 0.35, "rough": 0.45,
+      "paint": [
+        { "stripes": "#2b2b2a", "every": 0.10, "wide": 0.45, "in": { "box": "Body", "at": [0, -0.07, 0.28], "size": [0.6, 0.09, 0.10] } },
+        { "letters": "12", "bone": "Body", "at": [0.2, 0.06, -0.02], "size": 0.10, "face": "left", "color": "#2b2b2a" },
+        { "wear": "#8d8a80", "much": 0.7 }, { "dirt": "#54483a", "up": 0.22 }
+      ], "shapes": [
+      { "box": "Body", "at": [0, 0.02, 0], "size": [0.38, 0.24, 0.60], "round": 0.06 },
+      { "box": "Body", "at": [0, -0.09, 0.02], "size": [0.34, 0.10, 0.66], "round": 0.03, "color": "#3a3d3c" },
+      { "egg": "Body", "at": [0, 0.13, 0.14], "r": [0.12, 0.06, 0.12] }
+    ] },
+    { "name": "bin", "color": "#4d6a5a", "material": "metal", "metal": 0.3, "paint": [{ "wear": "#a9b3a6" }, { "dirt": "#3a362c" }], "shapes": [
+      { "box": "Bin", "at": [0, 0.03, -0.02], "size": [0.30, 0.16, 0.30], "round": 0.03 },
+      { "rod": "Bin", "at": [-0.09, 0.13, -0.02], "to": [0.09, 0.13, -0.02], "r": 0.012, "color": "#2b2b2a" }
+    ] },
+    { "name": "wheels", "color": "#262625", "material": "plain", "rough": 0.9, "paint": [{ "dirt": "#6a5a46", "much": 0.7 }], "shapes": [
+      { "ring": "FrontWheelL", "r": [0.085, 0.036], "turn": [0, 0, 90] },
+      { "egg": "FrontWheelL", "r": [0.034, 0.066, 0.066], "color": "#b9b4a4", "material": "metal" },
+      { "box": "FrontWheelL", "at": [0.030, 0, 0], "size": [0.02, 0.112, 0.022], "round": 0.004, "color": "#6d6a60" },
+      { "ring": "RearWheelL", "r": [0.085, 0.036], "turn": [0, 0, 90] },
+      { "egg": "RearWheelL", "r": [0.034, 0.066, 0.066], "color": "#b9b4a4", "material": "metal" },
+      { "box": "RearWheelL", "at": [0.030, 0, 0], "size": [0.02, 0.112, 0.022], "round": 0.004, "color": "#6d6a60" }
+    ] },
+    { "name": "brushes", "color": "#b5452f", "material": "fur", "shapes": [
+      { "egg": "BrushL", "at": [0, -0.052, 0], "r": [0.118, 0.036, 0.118] }, { "egg": "BrushL", "at": [0, -0.030, 0], "r": [0.080, 0.040, 0.080] },
+      { "rod": "BrushL", "at": [0, 0.055, 0], "to": [0, 0.0, 0], "r": [0.022, 0.034], "color": "#3a3d3c", "material": "metal" },
+      { "box": "BrushL", "at": [0, 0.012, 0], "size": [0.13, 0.016, 0.03], "round": 0.004, "color": "#e6dcc4", "material": "metal" }
+    ] },
+    { "name": "arms", "color": "#3a3d3c", "material": "metal", "shapes": [
+      { "rod": "Body", "at": [0.10, -0.08, 0.28], "to": [0.17, -0.15, 0.42], "r": 0.018, "mirror": true },
+      { "rod": "Body", "at": [-0.21, -0.18, 0.20], "to": [0.21, -0.18, 0.20], "r": 0.020 }, { "rod": "Body", "at": [-0.21, -0.18, -0.20], "to": [0.21, -0.18, -0.20], "r": 0.020 },
+      { "box": "Body", "at": [0, -0.15, 0], "size": [0.16, 0.08, 0.50], "round": 0.02 }
+    ] },
+    { "name": "neck", "color": "#3a3d3c", "material": "metal", "shapes": [
+      { "limb": "Neck_1", "r": [0.034, 0.026] }, { "ring": "Neck_1", "at": [0, 0.05, 0.006], "r": [0.034, 0.012], "color": "#d9a62e" }, { "ring": "Neck_1", "at": [0, 0.13, 0.016], "r": [0.030, 0.011], "color": "#d9a62e" }
+    ] },
+    { "name": "head", "color": "#d9a62e", "material": "metal", "metal": 0.35, "rough": 0.45, "paint": [{ "wear": "#8d8a80" }], "shapes": [
+      { "egg": "Head", "at": [0, 0.03, 0.02], "r": [0.105, 0.080, 0.095] },
+      { "rod": "Head", "at": [0, 0.03, 0.07], "to": [0, 0.03, 0.100], "r": 0.052, "color": "#3a3d3c" },
+      { "rod": "Head", "at": [0, 0.10, -0.02], "to": [0, 0.20, -0.04], "r": 0.006, "color": "#3a3d3c" },
+      { "ball": "Head", "at": [0, 0.205, -0.041], "r": 0.016, "color": "#d4432c" }
+    ] },
+    { "name": "eye", "color": "#fff0b8", "glow": 0.9, "shapes": [{ "ball": "Head", "at": [0, 0.03, 0.128], "r": 0.036 }] }
+  ],
+  "clips": {
+    "Sweep": { "seconds": 1.2, "speed": 0.63, "moves": {
+      "FrontWheelL": { "turn": { "spin": 1 } }, "RearWheelL": { "turn": { "spin": 1 } },
+      "BrushL": { "turn": { "spin": 3 } },
+      "Body": { "move": { "wave": [0, 0.004, 0], "times": 6 }, "tilt": { "wave": 1.2, "times": 2 } },
+      "Neck_1": { "lean": { "wave": 5, "times": 2, "mid": 12, "at": 0.1 } },
+      "Head": { "turn": { "wave": 24, "times": 1 }, "lean": { "wave": 5, "times": 2, "mid": 14 } }
+    } },
+    "Something shiny": { "seconds": 2.6, "loop": false, "moves": {
+      "Neck_1": { "lean": [[0, 0], [0.18, -14], [0.32, 38, "hit"], [0.72, 34], [1, 0]] },
+      "Head": { "lean": [[0, 0], [0.18, 16], [0.34, 26], [0.72, 24], [1, 0]], "turn": [[0, 0], [0.36, 0], [0.46, 26], [0.58, -24], [0.70, 0], [1, 0]], "tilt": [[0, 0], [0.40, 0], [0.48, 14], [0.60, -14], [0.74, 0], [1, 0]] }
+    } },
+    "Empty the bin": { "seconds": 2.4, "loop": false, "moves": {
+      "Bin": { "lean": [[0, 0], [0.12, 6], [0.34, -62], [0.42, -54, "hit"], [0.50, -66], [0.58, -54, "hit"], [0.8, 0, "hit"], [1, 0]] },
+      "Body": { "lean": [[0, 0], [0.34, -0.8], [0.8, 0], [1, 0]] },
+      "Head": { "turn": [[0, 0], [0.2, 70], [0.6, 74], [0.9, 0], [1, 0]] }
+    } }
+  }
+}
