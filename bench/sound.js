@@ -9,7 +9,7 @@
 var StageSound = function (a) {
   'use strict';
   var B = window.BFX, Foley = ClioFoley(B), Sheet = ClioSoundSheet(Foley), SR = Foley.SR, set = { nature: 'auto', floor: 'auto', space: 'room', mass: 0, shoe: 'auto', body: 0.5, breath: 0.5, air: 0.5, room: 0.5, volume: 0.6 }, me = { on: false, set: set, Foley: Foley, Sheet: Sheet };
-  var ac = null, out = null, wet = null, echo = null, place = null, F = null, key = '', kept = {}, busy = [], nr = null, nrs = 0;
+  var end = null, ac = null, out = null, wet = null, echo = null, place = null, F = null, key = '', kept = {}, busy = [], nr = null, nrs = 0;
   function db(x) { return Math.pow(10, x / 20); }
   function buffer(L, R) { var b = ac.createBuffer(R ? 2 : 1, L.length, SR); b.copyToChannel(L, 0); if (R) b.copyToChannel(R, 1); return b; }
   function now() { var s = a.sheet(); return { m: s.model, land: s.film.land, seed: s.film.seed, slow: s.film.slow }; }
@@ -26,7 +26,7 @@ var StageSound = function (a) {
   me.put = function (k, v) { set[k] = v; if (ac && me.on) { if (k === 'volume') out.gain.setTargetAtTime(loud(), ac.currentTime, 0.03); else settle(); } a.sync(); };
   function loud() { return set.volume <= 0 ? 0 : db(-19 + (set.volume - 0.6) * 40); }
   me.toggle = function () {
-    me.on = !me.on; if (me.on) { if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: SR, latencyHint: 'interactive' }); out = ac.createGain(); wet = ac.createGain(); var h = ac.createDynamicsCompressor(); h.threshold.value = -4; h.knee.value = 2; h.ratio.value = 16; h.attack.value = 0.001; h.release.value = 0.03; out.connect(h); h.connect(ac.destination); } ac.resume(); out.gain.value = loud(); F = null; settle(); } else if (ac) ac.suspend(); a.sync();
+    me.on = !me.on; if (me.on) { if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: SR, latencyHint: 'interactive' }); out = ac.createGain(); wet = ac.createGain(); var h = ac.createDynamicsCompressor(); h.threshold.value = -4; h.knee.value = 2; h.ratio.value = 16; h.attack.value = 0.001; h.release.value = 0.03; out.connect(h); h.connect(ac.destination); end = h; } ac.resume(); out.gain.value = loud(); F = null; settle(); } else if (ac) ac.suspend(); a.sync();
   };
   me.refresh = function () { if (me.on) settle(); };
   me.mark = function (m) {
@@ -37,10 +37,20 @@ var StageSound = function (a) {
     });
   };
 
+  // ------------------------------------------------------------- for a recording (bench/record.js)
+  me.line = function () { return ac && end && me.on ? { ac: ac, node: end } : null; };      // where it leaves for the loudspeaker
+  // the encoder there is, and how many samples it and its decoder put before the sound: tried once, on a burst of noise
+  var known; me.codec = async function () {
+    if (known !== undefined) return known; known = null; if (!window.AudioEncoder) return null; var list = codecs(), cfg = null, i; for (i = 0; i < 2 && !cfg; i++) try { if ((await AudioEncoder.isConfigSupported(list[i])).supported) cfg = list[i]; } catch (e) { } if (!cfg) return null;
+    var all = 30720, x = new Float32Array(2 * all), frames = [], desc = null, enc = new AudioEncoder({ output: function (c, m) { var d = new Uint8Array(c.byteLength); c.copyTo(d); frames.push({ data: d, dur: Math.round((c.duration || 0) * SR / 1e6) }); if (m && m.decoderConfig && m.decoderConfig.description) { var q = m.decoderConfig.description; desc = q instanceof ArrayBuffer ? new Uint8Array(q.slice(0)) : new Uint8Array(q.buffer.slice(q.byteOffset, q.byteOffset + q.byteLength)); } }, error: function () { } }), r = 1;
+    for (i = 8192; i < 12288; i++) { r = (r * 16807) % 2147483647; x[i] = x[all + i] = 0.4 * (r / 1073741824 - 1) * Math.sin(Math.PI * (i - 8192) / 4096); } enc.configure(cfg); enc.encode(new AudioData({ format: 'f32-planar', sampleRate: SR, numberOfFrames: all, numberOfChannels: 2, timestamp: 0, data: x })); await enc.flush(); enc.close(); var aac = cfg.codec !== 'opus';
+    return known = { cfg: cfg, kind: aac ? 'aac' : 'opus', late: await lag(frames, cfg, desc, x, all, aac ? 1024 : frames[0] && frames[0].dur || 960).catch(function () { return aac ? 1024 : 312; }) };
+  };
+  function codecs() { return [{ codec: 'mp4a.40.2', sampleRate: SR, numberOfChannels: 2, bitrate: 192000 }, { codec: 'opus', sampleRate: SR, numberOfChannels: 2, bitrate: 160000 }]; }
   // ------------------------------------------------------------- for a film
   me.film = async function (sheet, o) {
     var r = Sheet.make(sheet, Object.assign({}, set, { mass: set.mass || undefined, lufs: -21 + (set.volume - 0.6) * 25, file: o && o.file, date: new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 19) })); r.wavBytes = function () { return r.wav(B); }; r.track = null;
-    if (!window.AudioEncoder) return r; var list = [{ codec: 'mp4a.40.2', sampleRate: SR, numberOfChannels: 2, bitrate: 192000 }, { codec: 'opus', sampleRate: SR, numberOfChannels: 2, bitrate: 160000 }], cfg = null, i;
+    if (!window.AudioEncoder) return r; var list = codecs(), cfg = null, i;
     for (i = 0; i < 2 && !cfg; i++) try { if ((await AudioEncoder.isConfigSupported(list[i])).supported) cfg = list[i]; } catch (e) { } if (!cfg) return r;
     // the loop with the end of the turn before in front of it and the beginning of the next behind, so that the encoder has settled and nothing is cut
     var L = r.mix.L, R = r.mix.R, n = L.length, PRE = 5760, all = n + 2 * PRE, x = new Float32Array(2 * all), frames = [], desc = null, err = null, loops = sheet.film.loops; for (i = 0; i < all; i++) { var k = i - PRE, inn = loops || k >= 0 && k < n, j = ((k % n) + n) % n; x[i] = inn ? L[j] : 0; x[all + i] = inn ? R[j] : 0; }

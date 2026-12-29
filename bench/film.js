@@ -133,10 +133,16 @@ var StageFilm = function (a) {
 
   // ------------------------------------------------------------- on the page, before the film is made
   function place() { var st = a.cv.parentElement, s = SHAPES[f.shape], w = st.clientWidth, h = st.clientHeight, k = Math.min((w - 16) / s.w, (h - 16) / s.h), W = Math.round(s.w * k), H = Math.round(s.h * k); [a.cv, over].forEach(function (c) { c.style.width = W + 'px'; c.style.height = H + 'px'; c.style.left = Math.round((w - W) / 2) + 'px'; c.style.top = Math.round((h - H) / 2) + 'px'; }); return [W, H]; }
+  // the name in the corner, for a picture of any size: when the stage is recorded as it is used (bench/record.js)
+  function corner(g, W, H, ink) {
+    if (f.title === 'none') return; var k = 0.62 * Math.min(W, H) / 1080 * (W < H ? 1.25 : 1); g.save(); g.translate(0.035 * Math.min(W, H), 0.035 * Math.min(W, H)); g.scale(k, k); g.fillStyle = ink; g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+    if (f.title === 'own') { var h = Brand.draw(g, 0, 0, 0.6 * W / k, ink); if (Brand.line) { g.fillStyle = ink; g.font = Type.font('name', 33); g.fillText(Brand.line, h ? 2 : 0, h ? h + 40 : 30); } }
+    else if (f.title === 'page') { g.font = Type.font('head', 66); g.fillText('MODEL STAGE', 0, 52); } else { var L = EigensoundLogo, z = 58 / L.h; g.save(); g.scale(z, z); g.fill(new Path2D(L.d), 'evenodd'); g.restore(); g.font = Type.font('name', 33); g.fillText('Model Stage', 2, 98); } g.restore();
+  }
   var paired = '';
   var space = 0; function duels() { return a.set.foe === 'duel' && a.bladed() && !a.set.close; }
   function live() {
-    var q = place(), dpr = Math.min(window.devicePixelRatio || 1, 2), W = Math.round(q[0] * dpr), H = Math.round(q[1] * dpr), u = performance.now() / 1000 / f.secs % 1, two = pair(), ps = two && panels(), as = two ? shot() + ps[1].who : ''; if (W < 8) return;
+    var q = place(), dpr = Math.min(window.devicePixelRatio || 1, 2), rec = a.taken && a.taken(), W = rec ? rec.w : Math.round(q[0] * dpr), H = rec ? rec.h : Math.round(q[1] * dpr), u = performance.now() / 1000 / f.secs % 1, two = pair(), ps = two && panels(), as = two ? shot() + ps[1].who : ''; if (W < 8) return;
     if (as !== paired || two !== !!a.second()) { paired = as; if (two) { a.recast(); a.first().other = ps[1]; a.as(a.first()); a.second(a.troupe(ps[0].life, ps[0])); } else a.second(null); }
     var tr = a.second(), ws = two ? [a.grab(tr), a.grab(a.first())] : [a.grab(a.first())];
     if (!at || at.length !== ws.length) at = ws.map(middle); ws.forEach(function (w, i) { var m = middle(w); at[i] = at[i].map(function (x, e) { return Math.abs(m[e] - x) > 3 ? m[e] : e === 0 && !a.set.close ? m[e] : x + (m[e] - x) * 0.12; }); });
@@ -250,5 +256,5 @@ var StageFilm = function (a) {
   function pick(id) { var q = idea4(id), k; idea = id; for (k in q.set) if (k !== 'kit') a.set[k] = k === 'blow' ? Object.assign({}, q.set.blow) : q.set[k]; if (q.set.kit != null) a.take(q.set.kit); if (id === 'weight' || id === 'arms' || id === 'shot' || id === 'load' || id === 'sights' || id === 'blade' || id === 'cut') a.set.wear = ''; if (/^(post|duel|draw|both|cross)$/.test(id)) a.set.wear = ''; a.set.foe = q.set.foe || ''; a.set.foeKit = q.set.foeKit || ''; a.set.home = !!q.set.home; a.set.stance = ''; for (k in q.f) f[k] = q.f[k]; a.cam.yaw = q.cam[0]; a.cam.pit = q.cam[1]; a.cam.dist = q.cam[2] || (q.set.n > 1 ? 5.6 : 3.6); a.set.steer = 0; a.set.crouch = 0; a.set.guard = false; a.level(); a.recast(); at = null; if (f.on) a.colours(); else open(true); }
   function colours() { var p = pal(); return { fog: rgb(p.air), floor: linear(rgb(p.floor)), line: linear(rgb(p.lines)), accent: rgb(p.accent) }; }
   function own() { idea = 'stage'; }
-  return { f: f, get on() { return f.on; }, live: live, colours: colours, make: make, stop: function () { if (busy) busy.stop(); }, get busy() { return !!busy; }, pick: pick, open: open, put: put, own: own, get idea() { return idea; }, type: Type, brand: Brand, IDEAS: IDEAS, SHAPES: SHAPES };
+  return { f: f, get on() { return f.on; }, over: over, corner: corner, size: function () { return [SHAPES[f.shape].w, SHAPES[f.shape].h]; }, live: live, colours: colours, make: make, stop: function () { if (busy) busy.stop(); }, get busy() { return !!busy; }, pick: pick, open: open, put: put, own: own, get idea() { return idea; }, type: Type, brand: Brand, IDEAS: IDEAS, SHAPES: SHAPES };
 };

@@ -22,8 +22,8 @@ body { background: var(--bg); color: var(--ink); font: 15px/1.45 var(--body); di
 button, input { font: inherit; color: inherit; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .stage { position: relative; height: 100%; overflow: hidden; background: var(--air); }
-#view { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; } #over { display: none; pointer-events: none; } #note { overflow-wrap: anywhere; } #plan { display: block; width: 100%; height: 170px; margin: 10px 0 4px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); } #bores { display: block; width: 100%; max-width: 260px; aspect-ratio: 1; touch-action: manipulation; cursor: crosshair; border: 1px solid var(--line); border-radius: 2px; background: var(--chip); }
-.film .stage { background: var(--bg); } .film #view, .film #over { display: block; position: absolute; } .film .title, .film .clock { display: none; }
+#view { display: block; width: 100%; height: 100%; object-fit: contain; touch-action: none; cursor: grab; } #over { display: none; pointer-events: none; } #note { overflow-wrap: anywhere; } #plan { display: block; width: 100%; height: 170px; margin: 10px 0 4px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); } #bores { display: block; width: 100%; max-width: 260px; aspect-ratio: 1; touch-action: manipulation; cursor: crosshair; border: 1px solid var(--line); border-radius: 2px; background: var(--chip); }
+.film .stage { background: var(--bg); } .film #view, .film #over { display: block; position: absolute; } .film .title, .film .clock #slow, .film .clock #pause { display: none; } .film .clock { z-index: 1; }
 .title { position: absolute; left: 20px; top: 14px; pointer-events: none; }
 h1 { font: 900 40px/1 var(--display); letter-spacing: 0.02em; text-transform: uppercase; margin: 0; } #mark { display: none; height: 34px; width: auto; fill: currentColor; }
 .title[data-t="lab"] #mark { display: block; margin-bottom: 7px; } .title[data-t="lab"] h1 { font: 700 21px/1 var(--display); text-transform: none; }
@@ -46,7 +46,7 @@ input[type="range"] { width: 100%; accent-color: var(--accent); height: 28px; ma
 dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 3px 14px; margin: 10px 0; } dt { color: var(--muted); } dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
 #name { font-weight: 600; overflow-wrap: anywhere; } #note { min-height: 1.4em; } #note.bad { color: var(--accent); }
 .field { display: block; margin: 8px 0; } .field span { display: block; color: var(--muted); font-size: 14px; margin-bottom: 3px; } .field input { width: 100%; min-height: 40px; padding: 8px 10px; border: 1px solid var(--line); background: var(--chip); border-radius: 2px; font-size: 16px; }
-.what { color: var(--muted); font-size: 14px; margin: 14px 0 -4px; } progress { width: 100%; height: 10px; accent-color: var(--accent); } #clip { display: block; width: 100%; max-height: 420px; background: var(--bg); margin: 8px 0; }
+.what { color: var(--muted); font-size: 14px; margin: 14px 0 -4px; } progress { width: 100%; height: 10px; accent-color: var(--accent); } #clip, #recClip { display: block; width: 100%; max-height: 420px; background: var(--bg); margin: 8px 0; }
 a { color: inherit; text-decoration-color: var(--accent); }
 textarea { width: 100%; padding: 8px 10px; border: 1px solid var(--line); background: var(--chip); border-radius: 2px; font: 13px/1.45 ui-monospace, Menlo, Consolas, monospace; color: inherit; resize: vertical; }
 .faces { max-height: 252px; overflow-y: auto; border: 1px solid var(--line); border-radius: 2px; margin: 8px 0; background: var(--chip); overscroll-behavior: contain; } .faces p { margin: 0; padding: 9px 10px 3px; font-size: 13px; } .faces button { display: block; width: 100%; min-height: 44px; padding: 5px 10px 7px; border: 0; background: none; text-align: left; cursor: pointer; } .faces button:hover { background: var(--bg); } .faces small { display: block; font-size: 13px; color: var(--muted); } .faces span { display: block; font-size: 23px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .faces [aria-pressed=true] { box-shadow: inset 0 0 0 2px var(--accent); } .faces .off { opacity: 0.45; } #typeSay:empty, #logoSay:empty { display: none; }
@@ -61,7 +61,7 @@ body.puppet #moveHead, body.puppet #moveHead ~ *:not(.always) { display: none !i
 <section class="stage">
   <canvas id="view" aria-label="The model, moving. Drag to turn the view, scroll or pinch to come closer."></canvas><canvas id="over" aria-hidden="true"></canvas>
   <div class="title" data-t="lab"><svg id="mark" role="img" aria-label="eigensound lab"><path fill-rule="evenodd"/></svg><h1>Model Stage</h1><div id="read"></div></div>
-  <div class="clock"><button class="btn" id="slow" aria-pressed="false">Quarter speed</button><button class="btn" id="pause" aria-pressed="false">Pause</button></div>
+  <div class="clock"><button class="btn" id="rec" aria-pressed="false">Record</button><button class="btn" id="slow" aria-pressed="false">Quarter speed</button><button class="btn" id="pause" aria-pressed="false">Pause</button></div>
   <div class="drop">Let go to put it on the stage</div>
 </section>
 <aside>
@@ -91,7 +91,9 @@ body.puppet #moveHead, body.puppet #moveHead ~ *:not(.always) { display: none !i
   <div class="pair" id="recipeMaps" hidden><button class="btn" id="mapSave" title="The picture that is wrapped round it, to paint over">Save its painting</button><button class="btn" id="mapUse" title="The same picture, painted over: .png or .jpg">Use mine instead</button><input type="file" id="mapFile" accept="image/png,image/jpeg" hidden></div>
   <ul class="found" id="recipeFound" hidden></ul>
   <h2 id="filmPart">Video</h2>
-  <div class="pair"><button class="btn" id="film" aria-pressed="false">Make a video</button></div>
+  <div class="pair"><button class="btn" id="film" aria-pressed="false">Make a video</button><button class="btn" id="rec2" aria-pressed="false">Record as you go</button></div>
+  <p class="soft">Make a video lays out a short one, with words and a loop. Record as you go takes the stage while you use it, for as long as you like: turn the view, change what he does, and stop when you are done. With a video laid out it is taken in that shape, with its words.</p>
+  <div id="recDone" hidden><video id="recClip" playsinline controls></video><div class="pair"><button class="btn main" id="recSave">Save the recording</button></div><p class="soft" id="recSay" role="status"></p></div>
   <div class="seg" id="ideas" role="group" aria-label="Ready-made videos"><button data-v="life">Life off, life on</button><button data-v="skin">Under the skin</button><button data-v="five">Five of them</button><button class="people" data-v="hands">A hand</button><button data-v="run">Slow run</button><button class="people" data-v="fall">Knocked down</button><button class="people" data-v="up">Up again</button><button class="people" data-v="wings">On wings</button><button class="people" data-v="trip">Trips</button><button class="people" data-v="slip">Slips</button><button class="people" data-v="walks">Two walks</button><button class="people" data-v="weight">A weight</button><button class="people" data-v="arms">Aims and fires</button><button class="people" data-v="shot">A shot</button><button class="people" data-v="sights">Takes aim</button><button class="people" data-v="load">Round by round</button><button class="people" data-v="blade">Three cuts</button><button class="people" data-v="cut">A cut, slow</button><button class="people" data-v="post">At a post</button><button class="people" data-v="duel">A sword fight</button><button class="people" data-v="draw">Out of the scabbard</button><button class="people" data-v="both">Both hands</button><button class="people" data-v="cross">Longsword, katana</button><button class="people" data-v="step">The step in a cut</button><button class="people" data-v="log">Splits a log</button><button class="people" data-v="tree">Fells a tree</button><button class="people" data-v="nail">Drives a nail</button><button class="people" data-v="pick">With a pickaxe</button><button class="people" data-v="dig">Digs</button></div>
   <div id="filmMore" hidden>
     <div class="seg" id="shape" role="group" aria-label="Shape"><button data-v="4:5">Feed 4:5</button><button data-v="9:16">Story 9:16</button><button data-v="16:9">Wide 16:9</button></div>
@@ -10399,7 +10401,9 @@ var EigensoundLogo = { w: 213, h: 39, d: 'M170.20 37.80C169.88 37.48 169.88 1.52
    ClioMp4({ width, height, fps, avcC, color, frames, audio, meta }) -> Uint8Array
      avcC     the encoder's decoderConfig.description
      color    its decoderConfig.colorSpace, or nothing (BT.709 is written then)
-     frames   [{ data: Uint8Array, key: bool, at: frame number }] in the order the encoder gave them
+     frames   [{ data: Uint8Array, key: bool, at: frame number }] in the order the encoder gave them; hold: how many frames' time it
+              stays, where that is not one (frames in their own order only)
+     parts    true: the file comes as a list of its pieces, for a Blob, so that a long film is not copied once more
      audio    { kind: 'aac' or 'opus', desc: its decoder's description, rate, channels, per: samples a frame, frames: [Uint8Array],
               start: the sample the film begins with, length: samples, bitrate }, or nothing
      meta     { title, artist, comment }, or nothing                                                                      */
@@ -10410,13 +10414,13 @@ var EigensoundLogo = { w: 213, h: 39, d: 'M170.20 37.80C169.88 37.48 169.88 1.52
   function str(s) { return s.split('').map(function (c) { return c.charCodeAt(0); }); }
   function zeros(n) { var o = []; while (n--) o.push(0); return o; }
   function box(name) { var b = [], i; for (i = 1; i < arguments.length; i++) b = b.concat(arguments[i]); return u32(b.length + 8).concat(str(name), b); }
-  function table(list, f) { var o = u32(list.length); list.forEach(function (x) { o = o.concat(f(x)); }); return o; }
+  function table(list, f) { var o = u32(list.length); list.forEach(function (x) { var b = f(x), i; for (i = 0; i < b.length; i++) o.push(b[i]); }); return o; }
   function utf(s) { return str(unescape(encodeURIComponent(s))); }
   function part(tag, b) { return [tag, b.length].concat(b); }
   var ONE = [0, 1, 0, 0], UNIT = u32(65536).concat(zeros(12), u32(65536), zeros(12), u32(0x40000000));
 
   return function (o) {
-    var n = o.frames.length, per = Math.max(1, Math.round(o.fps)), scale = Math.round(o.fps * 1000), W = o.width, H = o.height, c = o.color || {};
+    var n = o.frames.length, span = 0, holds = []; o.frames.forEach(function (f, i) { var h = f.hold || 1, l = holds[holds.length - 1]; span += h; if (l && l[1] === h) l[0]++; else holds.push([1, h]); }); var per = Math.max(1, Math.round(o.fps)), scale = Math.round(o.fps * 1000), W = o.width, H = o.height, c = o.color || {};
     var prim = { bt709: 1, bt470bg: 5, smpte170m: 6, bt2020: 9, smpte432: 12 }[c.primaries] || 1, trc = { bt709: 1, smpte170m: 6, linear: 8, 'iec61966-2-1': 13 }[c.transfer] || 1, mat = { rgb: 0, bt709: 1, bt470bg: 5, smpte170m: 6 }[c.matrix]; if (mat == null) mat = 1;
     var keys = [], late = false, chunks = [], pos = 0; o.frames.forEach(function (f, i) { if (f.key) keys.push(i + 1); if (f.at !== i) late = true; if (i % per === 0) chunks.push(pos); pos += f.data.length; });
     // frames shown in another order than stored need their delays written down; the edit list takes the first one's off again
@@ -10439,15 +10443,15 @@ var EigensoundLogo = { w: 213, h: 39, d: 'M170.20 37.80C169.88 37.48 169.88 1.52
     function told(m) { function item(name, text) { return text ? box(name, box('data', u32(1), u32(0), utf(text))) : []; } return box('udta', box('meta', u32(0), box('hdlr', u32(0), u32(0), str('mdirappl'), zeros(9)), box('ilst', item('\xa9nam', m.title), item('\xa9ART', m.artist), item('\xa9cmt', m.comment), item('\xa9too', 'CLIo Motion, Model Stage')))); }
     function moov(at) {
       var entry = box('avc1', zeros(6), u16(1), zeros(16), u16(W), u16(H), u32(0x480000), u32(0x480000), u32(0), u16(1), zeros(32), u16(24), [255, 255], box('avcC', Array.from(o.avcC)), box('colr', str('nclx'), u16(prim), u16(trc), u16(mat), [c.fullRange ? 128 : 0]), box('pasp', u32(1), u32(1)));
-      var stbl = box('stbl', box('stsd', u32(0), u32(1), entry), box('stts', u32(0), u32(1), u32(n), u32(1000)), late ? box('ctts', u32(0), table(o.frames.map(function (f, i) { return f.at - i + delay; }), function (d) { return u32(1).concat(u32(d * 1000)); })) : [], box('stss', u32(0), table(keys, u32)), box('stsc', u32(0), table(runs, function (r) { return u32(r[0]).concat(u32(r[1]), u32(1)); })), box('stsz', u32(0), u32(0), table(o.frames, function (f) { return u32(f.data.length); })), box('stco', u32(0), table(chunks, function (p) { return u32(at + p); })));
+      var stbl = box('stbl', box('stsd', u32(0), u32(1), entry), box('stts', u32(0), table(holds, function (h) { return u32(h[0]).concat(u32(h[1] * 1000)); })), late ? box('ctts', u32(0), table(o.frames.map(function (f, i) { return f.at - i + delay; }), function (d) { return u32(1).concat(u32(d * 1000)); })) : [], box('stss', u32(0), table(keys, u32)), box('stsc', u32(0), table(runs, function (r) { return u32(r[0]).concat(u32(r[1]), u32(1)); })), box('stsz', u32(0), u32(0), table(o.frames, function (f) { return u32(f.data.length); })), box('stco', u32(0), table(chunks, function (p) { return u32(at + p); })));
       return box('moov',
-        box('mvhd', u32(0), u32(0), u32(0), u32(scale), u32(n * 1000), ONE, [1, 0], zeros(10), UNIT, zeros(24), u32(A ? 3 : 2)),
-        box('trak', box('tkhd', [0, 0, 0, 3], u32(0), u32(0), u32(1), u32(0), u32(n * 1000), zeros(8), zeros(8), UNIT, u32(W * 65536), u32(H * 65536)),
-          delay ? box('edts', box('elst', u32(0), u32(1), u32(n * 1000), u32(delay * 1000), ONE)) : [],
-          box('mdia', box('mdhd', u32(0), u32(0), u32(0), u32(scale), u32(n * 1000), [0x55, 0xc4], u16(0)), box('hdlr', u32(0), u32(0), str('vide'), zeros(12), str('Picture'), [0]),
+        box('mvhd', u32(0), u32(0), u32(0), u32(scale), u32(span * 1000), ONE, [1, 0], zeros(10), UNIT, zeros(24), u32(A ? 3 : 2)),
+        box('trak', box('tkhd', [0, 0, 0, 3], u32(0), u32(0), u32(1), u32(0), u32(span * 1000), zeros(8), zeros(8), UNIT, u32(W * 65536), u32(H * 65536)),
+          delay ? box('edts', box('elst', u32(0), u32(1), u32(span * 1000), u32(delay * 1000), ONE)) : [],
+          box('mdia', box('mdhd', u32(0), u32(0), u32(0), u32(scale), u32(span * 1000), [0x55, 0xc4], u16(0)), box('hdlr', u32(0), u32(0), str('vide'), zeros(12), str('Picture'), [0]),
             box('minf', box('vmhd', [0, 0, 0, 1], zeros(8)), box('dinf', box('dref', u32(0), u32(1), box('url ', [0, 0, 0, 1]))), stbl))), A ? heard(at) : [], o.meta ? told(o.meta) : []);
     }
-    var head = box('ftyp', str('isom'), u32(512), str('isomiso2avc1mp41')), at = head.length + moov(0).length + 8, all = head.concat(moov(at), u32(pos + 8), str('mdat')), out = new Uint8Array(all.length + pos), p = all.length;
+    var head = box('ftyp', str('isom'), u32(512), str('isomiso2avc1mp41')), at = head.length + moov(0).length + 8, all = head.concat(moov(at), u32(pos + 8), str('mdat')); if (o.parts) return [new Uint8Array(all)].concat(lay); var out = new Uint8Array(all.length + pos), p = all.length;
     out.set(all); lay.forEach(function (d) { out.set(d, p); p += d.length; }); return out;
   };
 });
@@ -10672,6 +10676,78 @@ var StageBrand = function (a) {
 };
 
 // Copyright 2026 Daniel Sandner. Licensed under the Apache License, Version 2.0 (see LICENSE). SPDX-License-Identifier: Apache-2.0
+/* Records what is on the stage while somebody uses it, for as long as he likes: a drag of the view, a change of speed, another
+   weapon, what is heard. Each picture goes to the browser's own encoder as it is drawn; where a picture took longer the one
+   before it stays, so that a minute is a minute. When he stops it is put into an .mp4 (bench/mp4.js).
+
+   var Rec = StageRecord({ cv: the canvas, film: () => the film (bench/film.js), sound: bench/sound.js, back: () => a colour, ink: () => another,
+                           changed: called when it begins, ends, and once a second, fail: (text) })
+   Rec.start(), Rec.stop() -> { blob, name, secs, sound }   stop resolves when the file is whole; null if nothing was recorded
+   Rec.on, Rec.secs, Rec.bytes; Rec.w, Rec.h                the size of its pictures: the canvas is drawn at that size meanwhile
+   Rec.frame()                                              after each picture that was drawn
+   Without an H.264 encoder the browser's MediaRecorder is used, which gives .webm or .mp4 as it can. */
+(function (root) {
+  'use strict';
+  var FPS = 30, TAP = 'registerProcessor("clio-tap", class extends AudioWorkletProcessor { constructor() { super(); this.n = 0; this.b = [new Float32Array(2048), new Float32Array(2048)]; } process(i) { const q = i[0], L = q && q[0], R = q && (q[1] || q[0]); for (let k = 0; k < 128; k++) { this.b[0][this.n] = L ? L[k] : 0; this.b[1][this.n] = R ? R[k] : 0; if (++this.n === 2048) { this.port.postMessage(this.b, this.b.map((x) => x.buffer)); this.n = 0; this.b = [new Float32Array(2048), new Float32Array(2048)]; } } return true; } });';
+  root.StageRecord = function (a) {
+    var me = { on: false, w: 0, h: 0, secs: 0, bytes: 0 }, S = null, sheet = document.createElement('canvas'), g = sheet.getContext('2d', { alpha: false });
+    function even(x) { return Math.max(2, 2 * Math.round(x / 2)); }
+    // the film's own size while a film is laid out; else the stage as it is, at up to 1080 lines
+    function size() { var F = a.film(); if (F && F.on) return F.size(); var w = a.cv.clientWidth || 1280, h = a.cv.clientHeight || 720, k = Math.min(1920 / Math.max(w, h), 1080 / Math.min(w, h)); return [even(w * k), even(h * k)]; }
+    async function config(w, h) {
+      if (!window.VideoEncoder) return null; var list = ['avc1.640028', 'avc1.64002a', 'avc1.4d0028', 'avc1.42e028', 'avc1.42002a'];
+      for (var i = 0; i < list.length; i++) { var c = { codec: list[i], width: w, height: h, framerate: FPS, bitrate: Math.round(w * h * FPS * 0.12), latencyMode: 'realtime', avc: { format: 'avc' } }; try { if ((await VideoEncoder.isConfigSupported(c)).supported) return c; } catch (e) { } } return null;
+    }
+    function bytesOf(q) { return q instanceof ArrayBuffer ? new Uint8Array(q.slice(0)) : new Uint8Array(q.buffer.slice(q.byteOffset, q.byteOffset + q.byteLength)); }
+    me.start = async function () {
+      if (me.on || S) return; var z = size(), T = { t0: 0, last: -1, frames: [], info: null, err: null, enc: null, rec: null, parts: [], a: null, hid: 0, film: !!(a.film() && a.film().on), said: 0 }; S = T;
+      try {
+        var cfg = await config(z[0], z[1]); T.codec = a.sound.codec ? await a.sound.codec() : null; me.w = z[0]; me.h = z[1]; sheet.width = me.w; sheet.height = me.h; me.secs = me.bytes = 0;
+        if (cfg) {
+          T.enc = new VideoEncoder({ output: function (c, m) { var d = new Uint8Array(c.byteLength); c.copyTo(d); T.frames.push({ data: d, key: c.type === 'key', on: Math.round(c.timestamp * FPS / 1e6) }); me.bytes += d.length; if (m && m.decoderConfig && m.decoderConfig.description) T.info = { avcC: bytesOf(m.decoderConfig.description), color: m.decoderConfig.colorSpace || null }; }, error: function (e) { T.err = e; } }); T.enc.configure(cfg);
+        } else {
+          if (!window.MediaRecorder || !sheet.captureStream) throw new Error('this browser cannot record a canvas');
+          var kind = ['video/mp4;codecs=avc1.640028,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'].filter(function (k) { return MediaRecorder.isTypeSupported(k); })[0], st = sheet.captureStream(FPS), line = a.sound.line && a.sound.line(); if (line) { T.out = line.ac.createMediaStreamDestination(); line.node.connect(T.out); T.line = line; T.out.stream.getAudioTracks().forEach(function (t) { st.addTrack(t); }); }
+          T.rec = new MediaRecorder(st, { mimeType: kind, videoBitsPerSecond: Math.round(me.w * me.h * FPS * 0.12) }); T.kind = kind; T.rec.ondataavailable = function (e) { if (e.data && e.data.size) { T.parts.push(e.data); me.bytes += e.data.size; } }; T.rec.start(1000);
+        }
+      } catch (e) { S = null; a.fail(e && e.message || String(e)); return; }
+      T.t0 = performance.now(); me.on = true; a.changed();
+    };
+    // the picture as it is now, with the film's words on it or the name in the corner
+    function draw() { var F = a.film(); g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = a.back(); g.fillRect(0, 0, me.w, me.h); g.drawImage(a.cv, 0, 0, me.w, me.h); if (F && F.on) g.drawImage(F.over, 0, 0, me.w, me.h); else if (F) F.corner(g, me.w, me.h, a.ink()); }
+    me.frame = function () {
+      if (!me.on || !S || S.hid) return; var T = S, t = (performance.now() - T.t0) / 1000, i = Math.floor(t * FPS); if (T.err) { var why = T.err; me.stop(); a.fail(why.message || String(why)); return; } if (i <= T.last) return; me.secs = t; if (Math.floor(t) !== T.said) { T.said = Math.floor(t); a.changed(); }
+      if (T.rec) { draw(); T.last = i; return; } hear(T); if (T.enc.encodeQueueSize > 4) return;      // (it cannot keep up: this one is left out, and the one before it stays longer)
+      draw(); var v = new VideoFrame(sheet, { timestamp: Math.round(i * 1e6 / FPS), duration: Math.round(1e6 / FPS) }); T.enc.encode(v, { keyFrame: T.last < 0 || i - (T.key || 0) >= 60 }); if (T.last < 0 || i - (T.key || 0) >= 60) T.key = i; v.close(); T.last = i;
+    };
+    // out of sight nothing is drawn: that time is left out
+    document.addEventListener('visibilitychange', function () { if (!me.on || !S) return; if (document.hidden) { S.hid = performance.now(); if (S.rec) S.rec.pause(); } else if (S.hid) { S.t0 += performance.now() - S.hid; S.hid = 0; if (S.rec) S.rec.resume(); } });
+
+    // ---- what is heard: tapped where it leaves for the loudspeaker, and encoded as it comes
+    function hear(T) { var line = T.codec && a.sound.line && a.sound.line(); if (!line || T.a) return; var A = T.a = { line: line, frames: [], desc: null, n: 0, enc: null, node: null }; A.enc = new AudioEncoder({ output: function (c, m) { var d = new Uint8Array(c.byteLength); c.copyTo(d); A.frames.push(d); A.dur = A.dur || Math.round((c.duration || 0) * line.ac.sampleRate / 1e6); me.bytes += d.length; if (m && m.decoderConfig && m.decoderConfig.description) A.desc = bytesOf(m.decoderConfig.description); }, error: function () { A.gone = true; } }); A.enc.configure(T.codec.cfg);
+      function got(L, R) { if (T.hid || !me.on || A.gone) return; var want = Math.round((performance.now() - T.t0) / 1000 * line.ac.sampleRate), gap = want - L.length - A.n; if (gap > 0.12 * line.ac.sampleRate || !A.n && gap > 0) quiet(A, gap); feed(A, L, R); }
+      function plain() { var s = line.ac.createScriptProcessor(2048, 2, 2); s.onaudioprocess = function (e) { var b = e.inputBuffer; got(new Float32Array(b.getChannelData(0)), new Float32Array(b.getChannelData(b.numberOfChannels > 1 ? 1 : 0))); }; join(s); }
+      function join(n) { if (!S || S !== T) return; A.node = n; A.mute = line.ac.createGain(); A.mute.gain.value = 0; line.node.connect(n); n.connect(A.mute); A.mute.connect(line.ac.destination); }      // (a node that leads nowhere is not run)
+      if (line.ac.audioWorklet) { var u = URL.createObjectURL(new Blob([TAP], { type: 'text/javascript' })); line.ac.audioWorklet.addModule(u).then(function () { var n = new AudioWorkletNode(line.ac, 'clio-tap', { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [2] }); n.port.onmessage = function (e) { got(e.data[0], e.data[1]); }; join(n); }).catch(plain).then(function () { URL.revokeObjectURL(u); }); } else plain();
+    }
+    function feed(A, L, R) { var n = L.length, d = new Float32Array(2 * n), sr = A.line.ac.sampleRate; d.set(L); d.set(R, n); var x = new AudioData({ format: 'f32-planar', sampleRate: sr, numberOfFrames: n, numberOfChannels: 2, timestamp: Math.round(A.n * 1e6 / sr), data: d }); A.enc.encode(x); x.close(); A.n += n; }
+    function quiet(A, n) { while (n > 0) { var m = Math.min(n, 48000); feed(A, new Float32Array(m), new Float32Array(m)); n -= m; } }
+
+    me.stop = async function () {
+      if (!me.on || !S) return null; var T = S, secs = T.hid ? (T.hid - T.t0) / 1000 : (performance.now() - T.t0) / 1000, A = T.a, name = 'clio-motion_' + new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 19).replace('T', '_').replace(/:/g, '-'); me.on = false; me.secs = secs; a.changed();
+      try {
+        if (T.rec) { await new Promise(function (r) { T.rec.onstop = r; T.rec.stop(); }); if (T.out) T.line.node.disconnect(T.out); return T.parts.length ? { blob: new Blob(T.parts, { type: T.kind.split(';')[0] }), name: name + (/mp4/.test(T.kind) ? '.mp4' : '.webm'), secs: secs, sound: !!T.out } : null; }
+        await T.enc.flush(); var F = T.frames, n = Math.max(Math.round(secs * FPS), (F.length ? F[F.length - 1].on : 0) + 1), track = null; if (!F.length || !T.info) return null;
+        F.forEach(function (f, i) { f.hold = (i + 1 < F.length ? F[i + 1].on : n) - f.on; f.at = i; }); F[0].hold += F[0].on;
+        if (A && A.n && !A.gone) { var sr = A.line.ac.sampleRate, all = Math.round(n / FPS * sr); quiet(A, all + 4096 - A.n); await A.enc.flush(); track = { kind: T.codec.kind, desc: A.desc, rate: sr, channels: 2, per: T.codec.kind === 'aac' ? 1024 : A.dur || 960, frames: A.frames, start: T.codec.late, length: all, bitrate: T.codec.cfg.bitrate }; }
+        return { blob: new Blob(ClioMp4({ width: me.w, height: me.h, fps: FPS, avcC: T.info.avcC, color: T.info.color, frames: F, audio: track, parts: true, meta: { title: 'CLIo Motion', artist: '', comment: 'Motion: CLIo Motion, doi.org/10.5281/zenodo.25193046.' } }), { type: 'video/mp4' }), name: name + '.mp4', secs: n / FPS, sound: !!track };
+      } finally { if (A) { try { if (A.node) { A.line.node.disconnect(A.node); A.node.disconnect(); A.mute.disconnect(); } if (A.enc.state !== 'closed') A.enc.close(); } catch (e) { } } if (T.enc && T.enc.state !== 'closed') T.enc.close(); S = null; a.changed(); }
+    };
+    return me;
+  };
+})(typeof self !== 'undefined' ? self : this);
+
+// Copyright 2026 Daniel Sandner. Licensed under the Apache License, Version 2.0 (see LICENSE). SPDX-License-Identifier: Apache-2.0
 /* Films from the Model Stage: a framed picture in the shape a feed or a story wants, with a title, that repeats without a
    jump. The stage's own parts come in as `a` (see the call in stage.js). A film is simulated first, frame by frame, then
    drawn at full size and handed to the browser's H.264 encoder, so a slow machine makes the same film, only later.
@@ -10806,10 +10882,16 @@ var StageFilm = function (a) {
 
   // ------------------------------------------------------------- on the page, before the film is made
   function place() { var st = a.cv.parentElement, s = SHAPES[f.shape], w = st.clientWidth, h = st.clientHeight, k = Math.min((w - 16) / s.w, (h - 16) / s.h), W = Math.round(s.w * k), H = Math.round(s.h * k); [a.cv, over].forEach(function (c) { c.style.width = W + 'px'; c.style.height = H + 'px'; c.style.left = Math.round((w - W) / 2) + 'px'; c.style.top = Math.round((h - H) / 2) + 'px'; }); return [W, H]; }
+  // the name in the corner, for a picture of any size: when the stage is recorded as it is used (bench/record.js)
+  function corner(g, W, H, ink) {
+    if (f.title === 'none') return; var k = 0.62 * Math.min(W, H) / 1080 * (W < H ? 1.25 : 1); g.save(); g.translate(0.035 * Math.min(W, H), 0.035 * Math.min(W, H)); g.scale(k, k); g.fillStyle = ink; g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+    if (f.title === 'own') { var h = Brand.draw(g, 0, 0, 0.6 * W / k, ink); if (Brand.line) { g.fillStyle = ink; g.font = Type.font('name', 33); g.fillText(Brand.line, h ? 2 : 0, h ? h + 40 : 30); } }
+    else if (f.title === 'page') { g.font = Type.font('head', 66); g.fillText('MODEL STAGE', 0, 52); } else { var L = EigensoundLogo, z = 58 / L.h; g.save(); g.scale(z, z); g.fill(new Path2D(L.d), 'evenodd'); g.restore(); g.font = Type.font('name', 33); g.fillText('Model Stage', 2, 98); } g.restore();
+  }
   var paired = '';
   var space = 0; function duels() { return a.set.foe === 'duel' && a.bladed() && !a.set.close; }
   function live() {
-    var q = place(), dpr = Math.min(window.devicePixelRatio || 1, 2), W = Math.round(q[0] * dpr), H = Math.round(q[1] * dpr), u = performance.now() / 1000 / f.secs % 1, two = pair(), ps = two && panels(), as = two ? shot() + ps[1].who : ''; if (W < 8) return;
+    var q = place(), dpr = Math.min(window.devicePixelRatio || 1, 2), rec = a.taken && a.taken(), W = rec ? rec.w : Math.round(q[0] * dpr), H = rec ? rec.h : Math.round(q[1] * dpr), u = performance.now() / 1000 / f.secs % 1, two = pair(), ps = two && panels(), as = two ? shot() + ps[1].who : ''; if (W < 8) return;
     if (as !== paired || two !== !!a.second()) { paired = as; if (two) { a.recast(); a.first().other = ps[1]; a.as(a.first()); a.second(a.troupe(ps[0].life, ps[0])); } else a.second(null); }
     var tr = a.second(), ws = two ? [a.grab(tr), a.grab(a.first())] : [a.grab(a.first())];
     if (!at || at.length !== ws.length) at = ws.map(middle); ws.forEach(function (w, i) { var m = middle(w); at[i] = at[i].map(function (x, e) { return Math.abs(m[e] - x) > 3 ? m[e] : e === 0 && !a.set.close ? m[e] : x + (m[e] - x) * 0.12; }); });
@@ -10923,7 +11005,7 @@ var StageFilm = function (a) {
   function pick(id) { var q = idea4(id), k; idea = id; for (k in q.set) if (k !== 'kit') a.set[k] = k === 'blow' ? Object.assign({}, q.set.blow) : q.set[k]; if (q.set.kit != null) a.take(q.set.kit); if (id === 'weight' || id === 'arms' || id === 'shot' || id === 'load' || id === 'sights' || id === 'blade' || id === 'cut') a.set.wear = ''; if (/^(post|duel|draw|both|cross)$/.test(id)) a.set.wear = ''; a.set.foe = q.set.foe || ''; a.set.foeKit = q.set.foeKit || ''; a.set.home = !!q.set.home; a.set.stance = ''; for (k in q.f) f[k] = q.f[k]; a.cam.yaw = q.cam[0]; a.cam.pit = q.cam[1]; a.cam.dist = q.cam[2] || (q.set.n > 1 ? 5.6 : 3.6); a.set.steer = 0; a.set.crouch = 0; a.set.guard = false; a.level(); a.recast(); at = null; if (f.on) a.colours(); else open(true); }
   function colours() { var p = pal(); return { fog: rgb(p.air), floor: linear(rgb(p.floor)), line: linear(rgb(p.lines)), accent: rgb(p.accent) }; }
   function own() { idea = 'stage'; }
-  return { f: f, get on() { return f.on; }, live: live, colours: colours, make: make, stop: function () { if (busy) busy.stop(); }, get busy() { return !!busy; }, pick: pick, open: open, put: put, own: own, get idea() { return idea; }, type: Type, brand: Brand, IDEAS: IDEAS, SHAPES: SHAPES };
+  return { f: f, get on() { return f.on; }, over: over, corner: corner, size: function () { return [SHAPES[f.shape].w, SHAPES[f.shape].h]; }, live: live, colours: colours, make: make, stop: function () { if (busy) busy.stop(); }, get busy() { return !!busy; }, pick: pick, open: open, put: put, own: own, get idea() { return idea; }, type: Type, brand: Brand, IDEAS: IDEAS, SHAPES: SHAPES };
 };
 
 </script>
@@ -15803,7 +15885,7 @@ root.BFX = { qrCode: qrCode, qrSvg: qrSvg, packPlan: packPlan, unpackPlan: unpac
 var StageSound = function (a) {
   'use strict';
   var B = window.BFX, Foley = ClioFoley(B), Sheet = ClioSoundSheet(Foley), SR = Foley.SR, set = { nature: 'auto', floor: 'auto', space: 'room', mass: 0, shoe: 'auto', body: 0.5, breath: 0.5, air: 0.5, room: 0.5, volume: 0.6 }, me = { on: false, set: set, Foley: Foley, Sheet: Sheet };
-  var ac = null, out = null, wet = null, echo = null, place = null, F = null, key = '', kept = {}, busy = [], nr = null, nrs = 0;
+  var end = null, ac = null, out = null, wet = null, echo = null, place = null, F = null, key = '', kept = {}, busy = [], nr = null, nrs = 0;
   function db(x) { return Math.pow(10, x / 20); }
   function buffer(L, R) { var b = ac.createBuffer(R ? 2 : 1, L.length, SR); b.copyToChannel(L, 0); if (R) b.copyToChannel(R, 1); return b; }
   function now() { var s = a.sheet(); return { m: s.model, land: s.film.land, seed: s.film.seed, slow: s.film.slow }; }
@@ -15820,7 +15902,7 @@ var StageSound = function (a) {
   me.put = function (k, v) { set[k] = v; if (ac && me.on) { if (k === 'volume') out.gain.setTargetAtTime(loud(), ac.currentTime, 0.03); else settle(); } a.sync(); };
   function loud() { return set.volume <= 0 ? 0 : db(-19 + (set.volume - 0.6) * 40); }
   me.toggle = function () {
-    me.on = !me.on; if (me.on) { if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: SR, latencyHint: 'interactive' }); out = ac.createGain(); wet = ac.createGain(); var h = ac.createDynamicsCompressor(); h.threshold.value = -4; h.knee.value = 2; h.ratio.value = 16; h.attack.value = 0.001; h.release.value = 0.03; out.connect(h); h.connect(ac.destination); } ac.resume(); out.gain.value = loud(); F = null; settle(); } else if (ac) ac.suspend(); a.sync();
+    me.on = !me.on; if (me.on) { if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: SR, latencyHint: 'interactive' }); out = ac.createGain(); wet = ac.createGain(); var h = ac.createDynamicsCompressor(); h.threshold.value = -4; h.knee.value = 2; h.ratio.value = 16; h.attack.value = 0.001; h.release.value = 0.03; out.connect(h); h.connect(ac.destination); end = h; } ac.resume(); out.gain.value = loud(); F = null; settle(); } else if (ac) ac.suspend(); a.sync();
   };
   me.refresh = function () { if (me.on) settle(); };
   me.mark = function (m) {
@@ -15831,10 +15913,20 @@ var StageSound = function (a) {
     });
   };
 
+  // ------------------------------------------------------------- for a recording (bench/record.js)
+  me.line = function () { return ac && end && me.on ? { ac: ac, node: end } : null; };      // where it leaves for the loudspeaker
+  // the encoder there is, and how many samples it and its decoder put before the sound: tried once, on a burst of noise
+  var known; me.codec = async function () {
+    if (known !== undefined) return known; known = null; if (!window.AudioEncoder) return null; var list = codecs(), cfg = null, i; for (i = 0; i < 2 && !cfg; i++) try { if ((await AudioEncoder.isConfigSupported(list[i])).supported) cfg = list[i]; } catch (e) { } if (!cfg) return null;
+    var all = 30720, x = new Float32Array(2 * all), frames = [], desc = null, enc = new AudioEncoder({ output: function (c, m) { var d = new Uint8Array(c.byteLength); c.copyTo(d); frames.push({ data: d, dur: Math.round((c.duration || 0) * SR / 1e6) }); if (m && m.decoderConfig && m.decoderConfig.description) { var q = m.decoderConfig.description; desc = q instanceof ArrayBuffer ? new Uint8Array(q.slice(0)) : new Uint8Array(q.buffer.slice(q.byteOffset, q.byteOffset + q.byteLength)); } }, error: function () { } }), r = 1;
+    for (i = 8192; i < 12288; i++) { r = (r * 16807) % 2147483647; x[i] = x[all + i] = 0.4 * (r / 1073741824 - 1) * Math.sin(Math.PI * (i - 8192) / 4096); } enc.configure(cfg); enc.encode(new AudioData({ format: 'f32-planar', sampleRate: SR, numberOfFrames: all, numberOfChannels: 2, timestamp: 0, data: x })); await enc.flush(); enc.close(); var aac = cfg.codec !== 'opus';
+    return known = { cfg: cfg, kind: aac ? 'aac' : 'opus', late: await lag(frames, cfg, desc, x, all, aac ? 1024 : frames[0] && frames[0].dur || 960).catch(function () { return aac ? 1024 : 312; }) };
+  };
+  function codecs() { return [{ codec: 'mp4a.40.2', sampleRate: SR, numberOfChannels: 2, bitrate: 192000 }, { codec: 'opus', sampleRate: SR, numberOfChannels: 2, bitrate: 160000 }]; }
   // ------------------------------------------------------------- for a film
   me.film = async function (sheet, o) {
     var r = Sheet.make(sheet, Object.assign({}, set, { mass: set.mass || undefined, lufs: -21 + (set.volume - 0.6) * 25, file: o && o.file, date: new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 19) })); r.wavBytes = function () { return r.wav(B); }; r.track = null;
-    if (!window.AudioEncoder) return r; var list = [{ codec: 'mp4a.40.2', sampleRate: SR, numberOfChannels: 2, bitrate: 192000 }, { codec: 'opus', sampleRate: SR, numberOfChannels: 2, bitrate: 160000 }], cfg = null, i;
+    if (!window.AudioEncoder) return r; var list = codecs(), cfg = null, i;
     for (i = 0; i < 2 && !cfg; i++) try { if ((await AudioEncoder.isConfigSupported(list[i])).supported) cfg = list[i]; } catch (e) { } if (!cfg) return r;
     // the loop with the end of the turn before in front of it and the beginning of the next behind, so that the encoder has settled and nothing is cut
     var L = r.mix.L, R = r.mix.R, n = L.length, PRE = 5760, all = n + 2 * PRE, x = new Float32Array(2 * all), frames = [], desc = null, err = null, loops = sheet.film.loops; for (i = 0; i < all; i++) { var k = i - PRE, inn = loops || k >= 0 && k < n, j = ((k % n) + n) % n; x[i] = inn ? L[j] : 0; x[all + i] = inn ? R[j] : 0; }
@@ -17553,7 +17645,7 @@ window.StageRecipes = {"guide": "# Characters from a recipe\n\nA recipe is one J
   }
   function frame() {
     if (Film && Film.on) return Film.live();
-    var w = cv.clientWidth, h = cv.clientHeight, dpr = Math.min(window.devicePixelRatio || 1, 2); if (!w || !h) return; fit(Math.round(w * dpr), Math.round(h * dpr));
+    var w = cv.clientWidth, h = cv.clientHeight, dpr = Math.min(window.devicePixelRatio || 1, 2); if (!w || !h) return; if (Rec && Rec.on) { w = Rec.w; h = Rec.h; dpr = 1; } fit(Math.round(w * dpr), Math.round(h * dpr));
     var s = model ? model.scale : 1, who = grab(tr), c0 = cast[0], tgt = [who[0].x, c0.S.mode === 'wings' && c0.S.air ? c0.S.air.y * s : ((c0.S.mode === 'ground' || c0.S.mode === 'fall' || c0.S.mode === 'rise' || !c0.S.mode ? height(c0.S.px, c0.S.pz) : (c0.pose ? c0.pose.root[1] - (c0.S.mode === 'soar' ? 0.95 * c0.ch.L : 0.6) : 0)) + (set.down ? 0.45 : cam.lift || (beast() ? 0.5 * model.height : 0.88 * tallNow()))) * s, who[0].z];
     if (who.length > 1 && !tr.duel && !set.close) { tgt[0] = tgt[2] = 0; who.forEach(function (p) { tgt[0] += p.x / who.length; tgt[2] += p.z / who.length; }); }      // (the middle of them all)
     var pair = tr.duel && who[1] || who[0].post; if (pair) { var mid = midst(who); tgt[0] = mid[0]; tgt[2] = mid[1]; }
@@ -17571,12 +17663,12 @@ window.StageRecipes = {"guide": "# Characters from a recipe\n\nA recipe is one J
     worlds.forEach(function (w) { model.nodes.forEach(function (n, i) { if (all[i] && n.parent >= 0 && all[n.parent]) v.push(w[i][12], w[i][13], w[i][14], w[n.parent][12], w[n.parent][13], w[n.parent][14]); }); });
     gl.disable(gl.DEPTH_TEST); gl.useProgram(line.p); gl.uniformMatrix4fv(line.u.uVP, false, vp); gl.uniform4f(line.u.uCol, pal.accent[0], pal.accent[1], pal.accent[2], 1); gl.bindVertexArray(lineVao); gl.bindBuffer(gl.ARRAY_BUFFER, lineBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.DYNAMIC_DRAW); gl.drawArrays(gl.LINES, 0, v.length / 3); gl.drawArrays(gl.POINTS, 0, v.length / 3); gl.enable(gl.DEPTH_TEST);
   }
-  var last = 0, held = false, DT = 1 / 120, pace = 1 / 60, late = 0;
+  var Rec = null, last = 0, held = false, DT = 1 / 120, pace = 1 / 60, late = 0;
   function tick(now) {
     requestAnimationFrame(tick); if (held) return; var was = Math.min((now - last) / 1000, 0.05), dt; last = now;
     // the screen shows its pictures at an even pace, though the browser may tell us of them a little early or late
     pace = Math.abs(was - pace) > 0.4 * pace ? was : pace + 0.08 * (was - pace); late += was - pace; dt = Math.max(pace + 0.1 * late, 0); late -= dt - pace; if (Math.abs(late) > 0.03) late = 0; advance(set.paused ? 0 : dt * (set.slow ? 0.25 : 1));
-    frame();
+    frame(); if (Rec && Rec.on) Rec.frame();
   }
   function advance(dt) { cam.dt += dt || 1 / 60; run(tr, dt); if (tr2) run(tr2, dt); readings(); }
   var had = false; function readings() { var it = !!cast[0].S.item; if (it !== had) { had = it; sync(); } var S = cast[0].S, st = S.stats || {}, k = model ? model.scale : 1; if (plays()) { var own = model.own[set.clip]; $('read').textContent = own.name + '  ' + own.seconds.toFixed(2) + ' s' + (own.speed ? ', ' + own.speed.toFixed(1) + ' m/s' : ''); return; } $('read').textContent = (st.gait || '') + '  ' + (S.v * Math.sqrt(k)).toFixed(1) + ' m/s' + (st.stride > 0.05 && S.v > 0.05 ? ', stride ' + (st.stride * k).toFixed(2) + ' m' : ''); }
@@ -17811,14 +17903,26 @@ window.StageRecipes = {"guide": "# Characters from a recipe\n\nA recipe is one J
   // for tests and films: the clock in someone else's hands
   window.Stage = { set: set, cam: cam, show: show, make: makeRecipe, hold: function (h) { held = h; }, advance: function (s) { while (s > 0) { advance(Math.min(s, 0.05)); s -= 0.05; } cam.hand = null; frame(); }, draw: frame, sync: sync, recast: recast, land: land, cast: function () { return cast; }, model: function () { return model; }, once: tell, sound: Sound, aimFor: function (s) { tr.aimT = s; }, fireFor: function (s) { tr.fireT = s; } };
   Film = StageFilm({ plays: plays, set: set, cam: cam, cv: cv, fit: fit, bladed: bladed, tooled: tooled, two: twoHands, grab: grab, paint: paint, viewFrom: viewFrom, midst: midst, backOff: backOff, room: room, troupe: troupe, as: manners, armed: function () { return !beast() && /rifle|shotgun|rpg|chaingun|flamer|pistol/.test(set.kit); }, spin: function () { return M.KITS[set.kit].spin || 0; }, take: function (k) { var own = gun && set.gun && !beast(); if (k === 'arms' || k === 'heavy') k = own ? KITOF[gun.t.like] : k === 'heavy' ? 'chaingun' : M.KITS[set.kit].civil || set.kit === 'hands' || bladed() ? 'rifle' : set.kit; if (beast()) { set.kit = 'hands'; recast(); } else hold(k); }, run: run, short: function (t) { t.cast.forEach(function (c) { if (c.S.ammo && !M.KITS[c.S.kit].melee) c.S.ammo[0] = Math.max(1, M.thing(c.ch, M.KITS[c.S.kit].props[0]).rounds - 1); }); }, strike: function (t, L) { t.cast.forEach(function (c) { c.blows = L.slice(); }); }, lay: lay, putBack: putBack, box3: box3, blow: blow, flight: flight, span: function () { return cast[0] && cast[0].S.wear ? cast[0].S.wear.span : 0; }, recast: recast, colours: colours, sync: sync, tall: tallNow,
-    scale: function () { return model ? model.scale : 1; }, long: function () { return beast() ? longNow() : 0; }, model: function () { return model; }, first: function () { return tr; }, second: function (t) { if (t !== undefined) tr2 = t; return tr2; }, sound: function () { return Sound; }, heard: heardNow, flat: function () { return land.kind === 'flat'; }, level: function () { land.kind = 'flat'; }, hold: function (h) { held = filming = h; } });
-  window.Stage.film = Film; $('mark').setAttribute('viewBox', '0 0 ' + EigensoundLogo.w + ' ' + EigensoundLogo.h); $('mark').firstElementChild.setAttribute('d', EigensoundLogo.d);
+    scale: function () { return model ? model.scale : 1; }, long: function () { return beast() ? longNow() : 0; }, model: function () { return model; }, first: function () { return tr; }, second: function (t) { if (t !== undefined) tr2 = t; return tr2; }, sound: function () { return Sound; }, taken: function () { return Rec && Rec.on ? Rec : null; }, heard: heardNow, flat: function () { return land.kind === 'flat'; }, level: function () { land.kind = 'flat'; }, hold: function (h) { held = filming = h; } });
+  window.Stage.film = Film; window.Stage.record = record; Object.defineProperty(window.Stage, 'recorded', { get: function () { return live; } }); $('mark').setAttribute('viewBox', '0 0 ' + EigensoundLogo.w + ' ' + EigensoundLogo.h); $('mark').firstElementChild.setAttribute('d', EigensoundLogo.d);
   seg('ideas', function () { return Film.on ? Film.idea : ''; }, function (v) { Film.pick(v); Film.type.open(); note(''); });
   [['shape', 'shape'], ['shot', 'shot'], ['swing', 'turn'], ['title', 'title'], ['back', 'ground'], ['deed', 'act']].forEach(function (q) { seg(q[0], function () { return Film.f[q[1]]; }, function (v) { Film.put(q[1], v); if (q[0] === 'deed' && (v === 'duel') !== (set.foe === 'duel')) { set.foe = v === 'duel' ? 'duel' : ''; if (set.foe) { set.speed = 0; if (set.n > 1) set.n = 1; hold(bladed() ? set.kit : 'sword'); } else recast(); } if (q[0] === 'deed') { set.home = v === 'draw'; if (v === 'draw' && !bladed()) hold('katana'); } if (q[0] === 'shot' || q[0] === 'deed') Film.own(); }); });
   ['head', 'sub'].forEach(function (k) { $(k).addEventListener('input', function () { Film.f[k] = this.value; Film.type.draw(); }); segs.push(function () { if ($(k).value !== Film.f[k]) $(k).value = Film.f[k]; }); });
   $('secs').addEventListener('input', function () { Film.put('secs', +this.value); }); segs.push(function () { $('secs').value = Film.f.secs; $('secsOut').textContent = Film.f.secs + ' s'; });
   act('loop', function () { Film.put('loop', !Film.f.loop); }); act('source', function () { Film.put('source', !Film.f.source); }); act('slow2', function () { set.slow = !set.slow; }); act('withSound', function () { Film.put('sound', !Film.f.sound); }); act('film', function () { Film.open(!Film.on); if (Film.on) $('filmPart').scrollIntoView({ block: 'start', behavior: 'smooth' }); });
   segs.push(function () { press($('loop'), Film.f.loop); press($('source'), Film.f.source); press($('slow2'), set.slow); press($('withSound'), Film.f.sound); press($('film'), Film.on); $('film').textContent = Film.on ? 'Back to the stage' : 'Make a video'; $('filmMore').hidden = !Film.on; document.querySelector('.title').dataset.t = Film.f.title; $('ownLogo').hidden = Film.f.title !== 'own'; $('deed').hidden = set.slow && !/^(knock|blows|shot|draw)$/.test(Film.f.act); });
+  // ---- what happens on the stage, recorded as it is used (bench/record.js)
+  var live = null, liveUrl = null; function clockOf(s) { s = Math.max(0, Math.floor(s)); return Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2); }
+  Rec = StageRecord({ cv: cv, film: function () { return Film; }, sound: Sound, back: function () { return Film.on ? '#000' : getComputedStyle(document.documentElement).getPropertyValue('--air').trim(); }, ink: function () { return getComputedStyle(document.documentElement).getPropertyValue('--ink').trim(); }, changed: sync, fail: function (t) { note('Not recorded: ' + t + '.', true); } });
+  function record() {
+    if (Film.busy) return; if (!Rec.on) { $('recDone').hidden = true; $('clip').pause && $('clip').pause(); return Rec.start(); }
+    return Rec.stop().then(function (r) {
+      if (!r) { note('Nothing was recorded.', true); return; } live = r; if (liveUrl) URL.revokeObjectURL(liveUrl); liveUrl = URL.createObjectURL(r.blob); $('recClip').src = liveUrl; $('recDone').hidden = false; $('recSave').hidden = !canSave; $('recSay').textContent = clockOf(r.secs) + ', ' + Rec.w + ' by ' + Rec.h + ', ' + (r.blob.size / 1048576).toFixed(1) + ' MB. ' + (r.sound ? 'With sound.' : 'Without sound: turn it on before or while you record.'); $('recDone').scrollIntoView({ block: 'nearest' });
+    }, function (e) { note('Not recorded: ' + (e && e.message || e) + '.', true); });
+  }
+  act('rec', record); act('rec2', record); $('recSave').addEventListener('click', function () { if (live) handOver(live.name, live.blob).then(function (t) { if (t) $('recSay').textContent = t; }, function (e) { $('recSay').textContent = 'Not saved: ' + (e && e.message || 'declined') + '.'; }); });
+  segs.push(function () { [$('rec'), $('rec2')].forEach(function (b, i) { press(b, Rec.on); b.classList.toggle('main', Rec.on); b.textContent = Rec.on ? 'Stop ' + clockOf(Rec.secs) : i ? 'Record as you go' : 'Record'; b.disabled = !!Film.busy; }); $('roll').disabled = Rec.on; [].forEach.call($('shape').children, function (b) { b.disabled = Rec.on; }); $('film').disabled = Rec.on; [].forEach.call($('ideas').children, function (b) { if (Rec.on && !Film.on) b.disabled = true; else if (!Rec.on) b.disabled = false; }); });
+  window.addEventListener('beforeunload', function (e) { if (Rec.on) { e.preventDefault(); e.returnValue = ''; } });
   var clip = null, clipUrl = null, sounded = null;
   function also(id, ext, type, get) { $(id).addEventListener('click', function () { if (clip && sounded) handOver(clip.file.replace(/\.mp4$/, ext), new Blob([get(sounded)], { type: type })).then(function (t) { if (t) $('clipSay').textContent = t; }, function (e) { $('clipSay').textContent = 'Not saved: ' + (e && e.message || 'declined') + '.'; }); }); }
   also('wavSave', '.wav', 'audio/wav', function (r) { return r.wavBytes(); }); also('logSave', '.sound.json', 'application/json', function (r) { return JSON.stringify(r.log, null, 1); });
