@@ -1808,8 +1808,8 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
       H[kind] = { x: best.x, y: best.y, z: best.z, yaw: best.yaw, fore: best.fore };
     }
     var P = { front: F, wide: w, room: room, pocket: 0.02 + (o.pocket != null ? o.pocket : 0.75 * face(0.7 * sw)) }; H.rifle = shoulderHold(ch, 'rifle', P); H.shotgun = shoulderHold(ch, 'shotgun', P);
-    // fired from the hip: beside the body, where it is not too broad for the left hand to come round
-    var bz = Math.max(sw, Math.min(w + 0.045, 1.35 * sw)); two('chaingun', bz, -0.30, bz > w ? -0.14 : face(bz) + 0.03, 0.30, 1.1); two('flamer', 0.6 * sw, -0.30, face(0.6 * sw) + 0.03, 0.30, 1.1); two('launcher', 0.85 * sw, Math.max(0.06, (o.top || 0) + 0.03), F + 0.04 - 0.50, 0.55, 0.9);
+    // fired from the hip: beside the body, clear of the ribs, where it is not too broad for the left hand to come round
+    var bz = Math.max(sw, Math.min(w + 0.045, 1.35 * sw)); two('chaingun', bz, -0.30, bz > w ? -0.04 : face(bz) + 0.03, 0.30, 1.1); two('flamer', 0.6 * sw, -0.30, face(0.6 * sw) + 0.03, 0.30, 1.1); two('launcher', 0.85 * sw, Math.max(0.06, (o.top || 0) + 0.03), F + 0.04 - 0.50, 0.55, 0.9);
     H.sidegun = { x: 0.06, y: -0.34, z: Math.max(0.25, (o.hip || w) + 0.08), yaw: 0, fore: 0 }; H.sword = { x: Math.max(0.20, F + 0.05), y: -0.24, z: Math.max(0.21, 0.8 * sw), yaw: 0, fore: 0 }; H.shield = { x: Math.max(0.30, F + 2 * (o.arm || 0.05) + 0.03), y: -0.36, z: -0.20, yaw: 0, fore: 0 };
     H.front = F; H.side = (o.hip || w) + (o.arm || 0.05) + 0.02; return ch.bulk = H;
   }

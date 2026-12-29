@@ -54,6 +54,7 @@
   "clips": {
     "Report": { "seconds": 2.2, "loop": false, "poses": [
       { "at": 0.22, "Head": { "lean": 8 }, "Spine1": { "lean": 4 } },
+      { "at": 0.31, "RightHand": { "reach": ["Head", -0.40, -0.20, 0.20] } },
       { "at": 0.42, "Head": { "lean": -4 }, "Spine1": { "lean": -4 }, "RightHand": { "reach": ["Head", -0.10, 0.17, 0.10] }, "hit": true },
       { "at": 0.75, "Head": { "lean": -4 }, "Spine1": { "lean": -4 }, "RightHand": { "reach": ["Head", -0.10, 0.17, 0.10] } },
       { "at": 1, "Head": { "lean": 0 }, "Spine1": { "lean": 0 }, "RightHand": "rest" }

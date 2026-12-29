@@ -2,7 +2,7 @@
   "recipe": 1,
   "name": "Moss hound",
   "about": "A shaggy dog the size of a pony, overgrown with moss. Four legs, a tail, a jaw. An example for docs/recipes.md.",
-  "skeleton": { "like": "creature", "legs": 4, "height": 0.78, "length": 0.98, "width": 0.26, "stance": 0.30, "tail": 5, "tailLength": 0.62, "tailUp": 32, "neck": 1, "neckLength": 0.24, "neckUp": 42, "head": 0.34, "jaw": true },
+  "skeleton": { "like": "creature", "legs": 4, "height": 0.78, "length": 0.98, "width": [0.30, 0.26], "stance": 0.30, "tail": 5, "tailLength": 0.62, "tailUp": 32, "neck": 1, "neckLength": 0.24, "neckUp": 42, "head": 0.34, "jaw": true },
   "bones": {
     "EarL": { "from": "Head_2", "near": true, "through": [[0.075, 0.075, -0.01], [0.125, 0.06, -0.03], [0.150, -0.05, -0.03]], "links": 2 }
   },
