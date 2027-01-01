@@ -181,12 +181,12 @@ three layers are enough. Eyes are better built, mouths and cheeks better painted
 }
 ```
 
-A clip loops unless `"loop": false`. It is written as **`poses`** (at a time, what each bone does; between them it goes over smoothly, and never
+A clip loops unless `"loop": false`. One that is done once and ends where it began is also done now and then by whoever plays a looping one on the Model Stage, so small habits are worth a clip (a sneeze, a look at the watch). It is written as **`poses`** (at a time, what each bone does; between them it goes over smoothly, and never
 further than what is written; what the first pose does not name is at rest then, and `"RightHand": "rest"` in a pose takes a bone, a hand or a foot back there) or as **`moves`** (for each bone, how it goes through the clip), or both. A value in `moves` is
 
 - a number: it stays so. `[[0, 0], [0.3, 40], [0.7, 40]]`: times and values. A loop comes back to its beginning by itself: leave the 1 out.
 - `{ "wave": 20, "times": 2, "at": 0.25, "mid": 5 }`: 20 to either side of 5, twice in the clip, the first peak at 0.25. For a chain also `"delay": 0.07`, from link to link.
-- `{ "spin": 2 }`: round and round, two whole turns in the clip. For a wheel, a brush, a propeller: with `turn`, on a bone that lies along the axle.
+- `{ "spin": 2 }`: round and round, two whole turns in the clip; `-2` the other way. For a brush, a propeller, a key: with `turn`, on a bone that lies along the axle.
 - `"hit"` as a third entry of a key, or `"hit": true` in a pose: it arrives at full speed and stops dead. For blows, stamps, landings.
 
 What a bone can do, in degrees from where it is at rest. **The arms hang at rest**, elbows a little bent, whatever the rest pose of the skeleton is.
@@ -198,6 +198,7 @@ What a bone can do, in degrees from where it is at rest. **The arms hang at rest
 | `turn`, `twist` | about its own length: to its left; an arm or leg: outwards |
 | `bend` | closes an elbow or a knee, always the right way round |
 | `point` | the bone points that way, whatever its parent does: `"up"`, `"forward"`, `"out+down"`, or `[x, y, z]`; `"rest"` lets go |
+| `drive` | a wheel: `"FrontWheelL": { "drive": true }` rolls forwards as far as the clip's `speed` takes it, on both sides. Its bone begins in the middle of the wheel and lies along the axle, outwards; the height of that is its radius. A number instead of `true` is whole turns |
 | `move` | `[x, y, z]` in metres from its place. On the hips it moves the whole body |
 | `size` | `1.2`, or `[x, y, z]`: stretches and squashes |
 
@@ -212,6 +213,7 @@ A leg whose own bones are turned (`LeftUpLeg` ...) follows those instead, and `"
 **A gait of its own**, besides the walk that is made anyway: `"steps": { "stride": 1.2, "down": 0.45, "lift": 0.12, "order": { "LeftFoot": 0, "RightFoot": 0.5 } }`. Every foot is on the
 ground for the share `down`, going back at one speed, so it does not slide when the game moves the character at `stride / seconds` metres a second. `"way": [1, 0, 0]` goes sideways.
 
+**A movement is for the bone that is named**, not for the other side, unlike bones and shapes. `"BrushL": { "turn": { "spin": -3 }, "mirror": true }` moves the right one too, mirrored;
 `"RightArm": { "like": "LeftArm", "later": 0.5 }` does the same, mirrored, half a round later. `"trail": { "Scarf": { "delay": 0.1, "drag": 0.2, "stiff": 0.3 } }` changes how a chain
 hangs in this clip, `"trail": false` stops it.
 
@@ -270,7 +272,7 @@ belong into one of its parts. Sizes are for a person of 1.75. The Model Stage pu
   { "egg": "LeftArm", "at": [0.030, 0.022, 0], "r": [0.098, 0.074, 0.100], "turn": [0, 0, -36] }, { "egg": "LeftArm", "along": 0.42, "at": [0.012, 0.012, 0], "r": [0.070, 0.050, 0.078], "turn": [0, 0, -40] } ] }] }
 ```
 
-**A key in the back.** What goes round has a bone that lies along its axle, so that `turn` is about it; `spin` counts whole turns. Wheels, brushes and propellers are made the same way.
+**A key in the back.** What goes round has a bone that lies along its axle, so that `turn` is about it; `spin` counts whole turns. Brushes and propellers are made the same way; a wheel on the ground takes `drive`.
 ```json
 { "bones": { "Key": { "from": "Spine1", "near": true, "by": [0, 0.03, -0.17], "end": [0, 1.18, -0.40] } },
   "parts": [{ "name": "key", "color": "#c9a24a", "material": "metal", "skin": "hard", "shapes": [

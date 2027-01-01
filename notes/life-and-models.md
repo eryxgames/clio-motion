@@ -644,6 +644,18 @@ turn with him as if on one board, and those behind follow the way he came, or th
 
 **Recording live.** A film for a post is worked out picture by picture and may take its time. A recording cannot: pictures come when the machine has them. So each picture is stored with how long it stayed, and the sound runs by its own clock. A slow machine gives fewer pictures and keeps the right speed.
 
+## 25. Life in a clip that is finished
+
+The library's own movement is made anew for everybody, so no two are alike. A clip in a file is the same every time. Two remarks from the one who uses it: the Life slider did nothing for bodies that only play clips, and a crowd of them was one body many times. Creatures that the library walks itself had the same fault where they stood: the angle
+between the same bone of any two of five was 0.00 degrees.
+
+**What is changed about the clip is little**, for somebody made it as he wanted it: when it begins, how fast it runs (within a few per cent, and always back to where the others are, or a group that walks would come apart), how far trunk, head and tail go (18 per cent more or less at most). **What is added** is what the clip does not say: where he looks, his breath,
+the tail, an ear. Where the head is busy in the clip already, it looks about less. **What is done besides** is another clip of the same file. It must end where it began, within 8 degrees and 3 per cent of his height, and while he travels it may not move what carries him.
+
+**What stands on the ground is left alone.** Which bones those are is read off the skin: whoever has corners within 3 per cent of his height above the ground, and all that they hang from. So a wheel keeps rolling as it should, and a foot does not slide. A snake lies on all of itself, and only its head may look to the sides.
+
+**Wheels.** The street sweeper from the recipes rolled backwards on its left and not at all on its right, and nobody had said so, neither the one who wrote it nor the check. How far a wheel turns is no matter of taste: the way it goes divided by its circumference. So it is worked out now, and what does not fit is said.
+
 ## Sources
 
 1. Fukuchi RK, Fukuchi CA, Duarte M (2017). A public dataset of running biomechanics and the effects of running

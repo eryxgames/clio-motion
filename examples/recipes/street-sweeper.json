@@ -61,8 +61,8 @@
   ],
   "clips": {
     "Sweep": { "seconds": 1.2, "speed": 0.63, "moves": {
-      "FrontWheelL": { "turn": { "spin": 1 } }, "RearWheelL": { "turn": { "spin": 1 } },
-      "BrushL": { "turn": { "spin": 3 } },
+      "FrontWheelL": { "drive": true }, "RearWheelL": { "drive": true },
+      "BrushL": { "turn": { "spin": -3 }, "mirror": true },
       "Body": { "move": { "wave": [0, 0.004, 0], "times": 6 }, "tilt": { "wave": 1.2, "times": 2 } },
       "Neck_1": { "lean": { "wave": 5, "times": 2, "mid": 12, "at": 0.1 } },
       "Head": { "turn": { "wave": 24, "times": 1 }, "lean": { "wave": 5, "times": 2, "mid": 14 } }

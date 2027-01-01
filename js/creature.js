@@ -42,6 +42,9 @@
     function between(a, b) { var c = cross(a, b), w = 1 + dot(a, b), l; if (w < 1e-6) return about(unit(cross(a, Math.abs(a[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0])), PI); l = Math.sqrt(dot(c, c) + w * w); return [c[0] / l, c[1] / l, c[2] / l, w / l]; }
     function frame(x, z) { x = unit(x); z = unit(off(z, x), [0, 0, 1]); var y = cross(z, x); return G.quat([x[0], x[1], x[2], 0, y[0], y[1], y[2], 0, z[0], z[1], z[2], 0, 0, 0, 0, 1]); }
 
+    // how one of many is unlike the others, each from -1 to 1; number 0 is as the rules have it
+    function ways(seed) { var x = Math.imul((seed >>> 0) ^ 0x9e3779b9, 2654435761) >>> 0; function r() { x ^= x << 13; x ^= x >>> 17; x ^= x << 5; x >>>= 0; return seed ? x / 2147483648 - 1 : 0; } r(); r(); return { seed: seed, pace: r(), much: r(), head: r(), tail: r(), at: 50 * (r() + (seed ? 1 : 0)) }; }
+
     var LEG = /^(Leg([RLC])(\d+))_(\d+)$/, BODY = /^(Body|Hips|Spine\d*|Chest)$/, FLESH = /^(Body|Hips|Spine\d*|Chest|Tail_1)$/;
     function is(g) { var n = g.nodes, legs = 0, body = 0, wings = 0; n.forEach(function (q) { if (LEG.test(q.name)) legs++; if (BODY.test(q.name)) body++; if (/^Wing[RL]_1$/.test(q.name)) wings++; }); return (legs >= 4 || wings === 2 && !!Wings) && body >= 1; }
 
@@ -212,8 +215,10 @@
       function pose(p, S) {
         var q = new Array(n), t = new Array(n), up = p.up || p.u || [0, 1, 0], X = unit(p.axis || [Math.cos(p.heading), 0, Math.sin(p.heading)]), Z = unit(cross(X, up)), Rb = frame(X, Z), U = cross(Z, X), tm = S ? S.t : 0, v = S ? S.v || 0 : 0, om = S ? S.om || 0 : 0, moving = smooth(0.02, 0.25, v / Math.sqrt(GRAV * L)), life = S && S.lifeNow != null ? S.lifeNow : 1, Tn = 2 * PI * Math.sqrt(L / GRAV);
         var ph = S && S.stats && S.stats.phases || ch.gait.walk.phases, phase = S ? S.phase : 0, C = S ? S.creature || (S.creature = { t: tm, link: {}, y: p.root[1] }) : { t: tm, link: {}, y: p.root[1] }, dt = clamp(tm - C.t, 0, 0.1), root = sub(p.root, [0, C.sink || 0, 0]), far = 0; C.t = tm;      // (sink: the hips give way when a foot is far out)
+        // whose ways it has (S.seed): its life runs by a clock of its own, a little faster or slower, and it carries head and tail as it likes
+        var I = C.own && C.own.seed === (S && S.seed || 0) ? C.own : (C.own = ways(S && S.seed || 0)), lt = tm * (1 + 0.10 * I.pace) + I.at;
         // slow and never quite the same again: three waves whose lengths do not fit
-        function drift(w, s) { return (Math.sin(w * tm + s) + 0.6 * Math.sin(1.618 * w * tm + 2.1 * s) + 0.4 * Math.sin(2.71 * w * tm + 3.7 * s)) / 2; }
+        function drift(w, s) { return (Math.sin(w * lt + s) + 0.6 * Math.sin(1.618 * w * lt + 2.1 * s) + 0.4 * Math.sin(2.71 * w * lt + 3.7 * s)) / 2; }
         // ---- the weight on the legs: the body gives a little under every foot that takes its share, leans to where a foot is
         // missing, dips its nose when it brakes, and rocks once before it stands. A machine on stiff joints rings longer than an animal
         var W = C.w || (C.w = { y: [0, 0], roll: [0, 0], nod: [0, 0], hr: [0, 0], hn: [0, 0], up: [], v: v, a: 0, look: [0, 0], next: 0, from: [0, 0], to: [0, 0], at: 0 }), robot = kind === 'machine', soft = p.wing ? 0 : life * (robot ? 1 : 0.45), om0 = (robot ? 27 : 24) / Tn, wing = p.wing, zeta = robot ? 0.26 : 0.55;
@@ -228,31 +233,35 @@
           // the head is held level, and is late: what the body did is made good a moment after, and a little too much
           spring(W.hr, -0.85 * W.roll[0], 0.8 * om0, 0.5, dt); spring(W.hn, -0.85 * W.nod[0], 0.8 * om0, 0.5, dt);
         }
+        // whoever stands shifts his weight from one side to the other; the feet stay where they are
+        if (!wing && life > 0) root = add(root, add(mul(Z, 0.016 * L * life * (1 - moving) * (robot ? 0.5 : 1) * drift(0.42, 9)), mul(X, 0.012 * L * life * (1 - moving) * (robot ? 0.5 : 1) * drift(0.33, 6))));
         root = add(root, mul(U, soft * W.y[0])); var tilt = soft > 0 ? qmul(about(X, soft * W.roll[0]), about(Z, soft * W.nod[0])) : null; var Rg = Rb; if (tilt) Rb = qmul(tilt, Rb);      // (the feet keep to the ground)
         // a machine looks about as one does: still, then quickly somewhere else, then still again; and its drives put it right now and then
         if (robot && dt > 0 && life > 0) { if (tm > W.next) { W.from = W.look.slice(); W.to = [0.42 * drift(3.1, 1), 0.10 * drift(2.3, 4)]; W.at = tm; W.next = tm + (1.4 + 1.3 * Math.abs(drift(5, 7))) * Tn / 1.4; } var gone = smooth(0, 1, (tm - W.at) / (0.28 * Tn / 1.4)); W.look = [0, 1].map(function (k) { return W.from[k] + (W.to[k] - W.from[k]) * gone; }); }
+        // what has no head looks about with all of itself
+        if (!head && !gun && !wing && life > 0) Rb = qmul(qmul(about(U, life * (1 - 0.6 * moving) * (robot ? 0.35 * W.look[0] : 0.09 * drift(0.5, 2))), about(Z, life * (1 - 0.6 * moving) * (robot ? 0.35 * W.look[1] : 0.03 * drift(0.6, 5)))), Rb);
         function put(i, rot) { var a = parentOf[i]; q[i] = rot; t[i] = a >= 0 && t[a] ? add(t[a], turn(q[a], sub(p0[i], p0[a]))) : add(root, turn(rot, sub(p0[i], r0))); }
         // ---- the spine: each girdle turns with its legs, the front leads into a turn, the back breathes
         var ys = sp.map(function (s, e) { var w = s.leg != null ? st.wave * moving * (four ? 1 : 0.45) * Math.cos(2 * PI * (phase + ph[s.leg] - 0.04)) : null; return w; });
         ys.forEach(function (y, e) { if (y == null) { var a = e - 1, b = e + 1; while (a >= 0 && ys[a] == null) a--; while (b < ys.length && ys[b] == null) b++; ys[e] = [a, b]; } });
         ys = ys.map(function (y) { if (typeof y === 'number') return y; var a = typeof ys[y[0]] === 'number' ? ys[y[0]] : null, b = typeof ys[y[1]] === 'number' ? ys[y[1]] : null; return a == null && b == null ? 0 : a == null ? b : b == null ? a : 0.5 * (a + b); });
-        var lead = kind === 'machine' ? 0 : -clamp(0.30 * om * Math.sqrt(L / 0.5), -0.4, 0.4), breath = st.still * life * Math.sin(2 * PI * tm / (2.6 * Tn / 1.4)) * 0.012;
+        var lead = kind === 'machine' ? 0 : -clamp(0.30 * om * Math.sqrt(L / 0.5), -0.4, 0.4), breath = st.still * life * Math.sin(2 * PI * lt / (2.6 * Tn / 1.4)) * 0.012;
         sp.forEach(function (s, e) { var f = sp.length > 1 ? e / (sp.length - 1) - 0.4 : 0; // on the wing the back gives with every beat, the hips a little after the shoulders
           var give = wing ? 0.075 * wing.R.flap * 0 + 0.05 * (1 - (S && S.air ? S.air.glide : 0)) * (S && S.air ? S.air.amp : 0.5) * Math.sin(2 * PI * (phase - 0.16 * (1 - e / Math.max(sp.length - 1, 1)))) * (e - 0.5 * (sp.length - 1)) : 0;
           put(s.i, qmul(qmul(about(U, ys[e] + lead * f), about(Z, breath * (e ? 1 : -0.5) + give)), Rb)); });
         if (wing) wings.forEach(function (w) { var o = w.pose(wing[w.side]), a = nodes[w.arm[0]].parent; w.arm.forEach(function (b) { put(b, qmul(q[a], o[b])); }); w.fingers.forEach(function (f) { f.forEach(function (b) { if (o[b]) put(b, qmul(q[a], o[b])); }); }); });
         // ---- the head stays level and looks about; the jaw works with the breath
         var g0 = p.gaze || p.mounts && p.mounts[0] && p.mounts[0].dir || X, gy = Math.atan2(-dot(g0, Z), dot(g0, X)), gp = Math.asin(clamp(dot(g0, U), -1, 1));
-        if (head) head.bones.forEach(function (b, e) { var s = (e + 1) / head.bones.length, idle = st.look * life * (1 - 0.6 * moving); put(b, qmul(qmul(about(U, s * (0.7 * clamp(gy, -0.9, 0.9) + 1.3 * lead + 0.30 * idle * drift(0.9, 1) + (robot ? life * (1 - 0.55 * moving) * W.look[0] : 0))), about(Z, s * (0.7 * clamp(gp, -0.6, 0.6) + 0.10 * idle * drift(0.7, 4) + 0.02 * moving * Math.sin(4 * PI * phase)) + (robot ? s * life * (1 - 0.55 * moving) * W.look[1] : 0) + s * soft * W.hn[0])), qmul(about(X, s * soft * W.hr[0]), Rb))); });
-        if (jaw) put(jaw.bones[0], qmul(q[jaw.from], about([0, 0, 1], gape * (0.16 + life * (0.09 * Math.sin(2 * PI * tm / (1.9 * Tn)) + 0.10 * drift(0.6, 2)) - 0.10 * smooth(0.5, 1, v / ch.vmax)))));
+        if (head) head.bones.forEach(function (b, e) { var s = (e + 1) / head.bones.length, idle = st.look * life * (1 - 0.6 * moving); put(b, qmul(qmul(about(U, s * (0.7 * clamp(gy, -0.9, 0.9) + 1.3 * lead + 0.30 * (1 + 0.4 * I.much) * idle * drift(0.9, 1) + (robot ? life * (1 - 0.55 * moving) * W.look[0] : 0))), about(Z, s * (0.7 * clamp(gp, -0.6, 0.6) + 0.10 * (1 + 0.4 * I.much) * idle * drift(0.7, 4) + 0.06 * life * I.head + 0.02 * moving * Math.sin(4 * PI * phase)) + (robot ? s * life * (1 - 0.55 * moving) * W.look[1] : 0) + s * soft * W.hn[0])), qmul(about(X, s * soft * W.hr[0]), Rb))); });
+        if (jaw) put(jaw.bones[0], qmul(q[jaw.from], about([0, 0, 1], gape * (0.16 + life * (0.09 * Math.sin(2 * PI * lt / (1.9 * Tn)) + 0.10 * drift(0.6, 2)) - 0.10 * smooth(0.5, 1, v / ch.vmax)))));
         if (gun) put(gun.bones[0], qmul(qmul(about(Z, 0.8 * clamp(gp, -0.6, 0.8) + 0.05 * life * drift(0.5, 3) + soft * W.hn[0]), about(U, robot && !head ? life * (1 - 0.55 * moving) * W.look[0] : 0)), q[gun.from]));
         if (shell) { C.y += (p.root[1] - C.y) * decay(16 / Tn, dt); var sag = clamp((C.y - p.root[1]) / L, -0.03, 0.03); put(shell.bones[0], qmul(about(Z, -0.5 * sag), q[shell.from])); t[shell.bones[0]] = add(t[shell.bones[0]], mul(U, 0.35 * sag * L)); }
         // ---- chains: each link turns after the one before it, and waves run out along it
         tails.forEach(function (c) {
           var m = c.bones.length, tongue = /^Tongue/.test(c.name), s = C.link[c.name], par = q[c.from], bx = turn(par, [1, 0, 0]), yaw = Math.atan2(-bx[2], bx[0]), a, b, w = (tongue ? 11 : 9) / Tn, e; if (!s) s = C.link[c.name] = { a: c.bones.map(function () { return yaw; }), y: c.bones.map(function () { return p.root[1]; }) };
           for (e = 0, a = yaw, b = t[c.from][1]; e < m; e++) { s.a[e] += wrap(a - s.a[e]) * decay(w, dt); s.y[e] += (b - s.y[e]) * decay(1.6 * w, dt); a = s.a[e]; b = s.y[e]; }
-          var A = (tongue ? 0.05 : four ? 0.16 : 0.10) * moving, I = (tongue ? 0.30 : 0.16) * life * (1 - 0.4 * moving), f = tongue ? 1.5 : 0.75; for (e = 0; e < m; e++) {
-            var r = (e + 1) / m, lag = clamp(wrap(s.a[e] - yaw), -1.1 * r, 1.1 * r), rise = clamp((s.y[e] - t[c.from][1]) / L, -0.15, 0.15), y = lag + r * (A * Math.sin(2 * PI * phase - 2.6 * r + 0.6) + I * drift(f, 1.7 - 2.2 * r)), z = r * (0.6 * I * drift(0.8 * f, 5 - 2.0 * r) + (tongue ? 0.10 * life * Math.sin(2 * PI * tm / (1.9 * Tn) - 2 * r) : 0)) - 0.9 * rise * r;
+          var A = (tongue ? 0.05 : four ? 0.16 : 0.10) * moving, Y = (tongue ? 0.30 : 0.16) * (1 + 0.4 * I.much) * life * (1 - 0.4 * moving), f = tongue ? 1.5 : 0.75; for (e = 0; e < m; e++) {
+            var r = (e + 1) / m, lag = clamp(wrap(s.a[e] - yaw), -1.1 * r, 1.1 * r), rise = clamp((s.y[e] - t[c.from][1]) / L, -0.15, 0.15), y = lag + r * (A * Math.sin(2 * PI * phase - 2.6 * r + 0.6) + Y * drift(f, 1.7 - 2.2 * r)), z = r * (0.6 * Y * drift(0.8 * f, 5 - 2.0 * r) + (tongue ? 0.10 * life * Math.sin(2 * PI * lt / (1.9 * Tn) - 2 * r) : 0.10 * life * I.tail)) - 0.9 * rise * r;
             put(c.bones[e], qmul(qmul(about(U, y), about(Z, z)), par));
           }
         });

@@ -29,6 +29,7 @@ No dependencies beyond Node.js.
 | `js/jpeg.js` | A picture as the bytes of a `.jpg`, with no library: `ClioJpeg(bytes, width, height, quality, channels)`. |
 | `js/form.js` | Its skins: simple shapes on bones, joined into one surface, made light and shared out among the bones. |
 | `js/clipcheck.js` | Looks through the clips of any `.glb`: `ClioClipCheck(ClioGlb)(bytes)` gives numbers for each clip and `problems` in words. |
+| `js/alive.js` | Life for a file's own clips: `A = ClioAlive(ClioGlb)(glb)`, then for each of many `L = A.start(seed, life)`, `A.step(L, clip, life, dt)`, `A.pose(L)`. Each plays the clip in his own time and with movements of his own on top of it. Needs `glb.js`. |
 | `js/group.js` | Who stands where in a group, and how they keep it while they walk: `ClioGroup.places({ n: 7, min: 0.8, max: 1.6, shape: 'wedge' })` gives places from the leader, `ClioGroup.steer(who, places, o)` a speed and a heading for each, which `M.step` takes. Needs none of the other files. |
 | `js/trail.js` | Hair, scarves, sashes: chains of bones that hang from a model. `model.js` finds and moves them by itself; without this file they stay stiff. |
 | `js/foley.js` | What a movement sounds like: marks in (a foot lands, lifts, a blow), sounds out, live or mixed into a loop. Needs `vendor/ballistic/engine.js`. |

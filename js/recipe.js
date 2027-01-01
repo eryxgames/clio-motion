@@ -269,7 +269,7 @@
     };
   }
   var WAY = { up: [0, 1, 0], down: [0, -1, 0], forward: [0, 0, 1], front: [0, 0, 1], back: [0, 0, -1], backward: [0, 0, -1], left: [1, 0, 0], right: [-1, 0, 0] };
-  var TURNS = { swing: 'swing', lean: 'swing', nod: 'swing', forward: 'swing', side: 'side', tilt: 'side', out: 'side', spread: 'side', twist: 'twist', turn: 'twist', yaw: 'twist', roll: 'side', pitch: 'swing', bend: 'bend', curl: 'bend', rot: 'rot', point: 'point', move: 'move', size: 'size', step: 'step', heel: 'heel', reach: 'reach', elbow: 'elbow', knee: 'knee' };
+  var TURNS = { swing: 'swing', lean: 'swing', nod: 'swing', forward: 'swing', side: 'side', tilt: 'side', out: 'side', spread: 'side', twist: 'twist', turn: 'twist', yaw: 'twist', roll: 'side', pitch: 'swing', bend: 'bend', curl: 'bend', rot: 'rot', point: 'point', move: 'move', size: 'size', step: 'step', heel: 'heel', reach: 'reach', elbow: 'elbow', knee: 'knee', drive: 'drive', wheel: 'drive' };
   var VEC = { rot: 1, point: 1, move: 1, size: 1, step: 1, reach: 1, elbow: 1, knee: 1 };
 
   function clipOf(name, c, B, P, r) {
@@ -289,7 +289,17 @@
       // round and round: a wheel, a brush, a propeller
       if (v && typeof v === 'object' && !Array.isArray(v) && v.spin != null) {
         if (!isNum(v.spin) || VEC[kind] || kind === 'reach') { P.push({ level: 'error', where: w, say: '"spin" is a number of whole turns, for "turn", "lean" or "side".', hint: '{ "turn": { "spin": 2 } }' }); return null; } var rounds = v.spin; if (loop && Math.abs(rounds - Math.round(rounds)) > 1e-6) { rounds = Math.round(rounds) || 1; P.push({ level: 'warning', where: w, say: 'A loop holds whole turns only: ' + v.spin + ' was made ' + rounds + '.', hint: '' }); }
-        return { f: function (t) { return [360 * rounds * t + (isNum(v.at) ? v.at : 0)]; } };
+        return { f: function (t) { return [360 * rounds * t + (isNum(v.at) ? v.at : 0)]; }, rounds: rounds };
+      }
+      // a wheel on the ground: it turns forwards, and as far as the way it goes asks for
+      if (kind === 'drive') {
+        var bn = B[bone], r0 = bn.p[1], ground = (isNum(c.speed) ? c.speed : c.steps && isNum(c.steps.stride) ? c.steps.stride / secs : 0) * secs, all = ground / (2 * PI * Math.max(r0, 1e-3)), goes = v === true ? all : v, to = axleOf(bn);
+        if (v !== true && !isNum(v)) { P.push({ level: 'error', where: w, say: '"drive" is true, or a number of whole turns forwards.', hint: '"' + bn.name + '": { "drive": true }' }); return null; }
+        if (!to) { P.push({ level: 'error', where: w, say: 'A wheel needs a bone that lies along its axle, from the middle of the wheel outwards. This one points elsewhere.', hint: '"at": [0.24, 0.12, 0.2], "end": [0.30, 0.12, 0.2]' }); return null; }
+        if (v === true && !ground) { P.push({ level: 'warning', where: w, say: 'How far the wheel turns follows from the speed of the clip, and there is none. One turn was taken.', hint: '"speed": ' + (2 * PI * r0 / secs).toFixed(2) }); goes = all = 1; }
+        if (loop) { var whole = Math.round(goes) || (goes < 0 ? -1 : 1); if (v !== true && Math.abs(whole - goes) > 1e-6) P.push({ level: 'warning', where: w, say: 'A loop holds whole turns only: ' + v + ' was made ' + whole + '.', hint: '' }); goes = whole; }
+        if (ground && Math.abs(goes - all) > 0.08 * Math.abs(all)) P.push({ level: 'warning', where: w, say: 'The wheel slides: on a radius of ' + r0.toFixed(2) + ' (the height of its axle) ' + Math.abs(goes) + (Math.abs(goes) === 1 ? ' turn is ' : ' turns are ') + (2 * PI * r0 * goes).toFixed(2) + ' m, and the clip goes ' + ground.toFixed(2) + ' m.', hint: '"speed": ' + (2 * PI * r0 * goes / secs).toFixed(2) });
+        return { f: function (t) { return [360 * goes * to * t]; }, rounds: goes * to, rolls: true };
       }
       // a hand that goes to and fro about a place: the places on the way
       if (kind === 'reach' && v && typeof v === 'object' && !Array.isArray(v) && v.wave != null) {
@@ -317,7 +327,7 @@
     var moves = {}; Object.keys(c.moves || {}).forEach(function (n) { moves[n] = c.moves[n]; });
     if (c.poses) {
       var lp = Array.isArray(c.poses) ? c.poses.map(function (q) { return Array.isArray(q) ? [q[0], q[1], q[2]] : q && typeof q === 'object' ? [q.at, q, q.hit ? 'hit' : null] : [null]; }) : Object.keys(c.poses).map(function (k) { return [+k, c.poses[k]]; }), acc = {};
-      var idle = []; lp.forEach(function (q, k) { if (!isNum(q[0]) || !q[1] || typeof q[1] !== 'object') return P.push({ level: 'error', where: W + '.poses[' + k + ']', say: 'A pose is { "at": time from 0 to 1, bone: { ... } }.', hint: '{ "at": 0.3, "LeftArm": { "point": "up" } }' }); Object.keys(q[1]).forEach(function (n) { if (n === 'at' || n === 'hit' || n === 'about') return; var v = q[1][n]; if (v === 'rest' || v === 0) { idle.push([n, q[0], q[2]]); return; } if (!v || typeof v !== 'object') return P.push({ level: 'error', where: W + '.poses[' + k + '].' + n, say: 'It takes { "swing": degrees } and the like.', hint: '' }); Object.keys(v).forEach(function (kd) { var a = acc[n] = acc[n] || {}; (a[kd] = a[kd] || []).push([q[0], v[kd], q[2]]); }); }); });
+      var idle = []; lp.forEach(function (q, k) { if (!isNum(q[0]) || !q[1] || typeof q[1] !== 'object') return P.push({ level: 'error', where: W + '.poses[' + k + ']', say: 'A pose is { "at": time from 0 to 1, bone: { ... } }.', hint: '{ "at": 0.3, "LeftArm": { "point": "up" } }' }); Object.keys(q[1]).forEach(function (n) { if (n === 'at' || n === 'hit' || n === 'about') return; var v = q[1][n]; if (v === 'rest' || v === 0) { idle.push([n, q[0], q[2]]); return; } if (!v || typeof v !== 'object') return P.push({ level: 'error', where: W + '.poses[' + k + '].' + n, say: 'It takes { "swing": degrees } and the like.', hint: '' }); Object.keys(v).forEach(function (kd) { if (kd === 'mirror' || kd === 'later') { var mn = moves[n] = moves[n] && typeof moves[n] === 'object' ? moves[n] : {}; if (mn[kd] == null) mn[kd] = v[kd]; return; } var a = acc[n] = acc[n] || {}; (a[kd] = a[kd] || []).push([q[0], v[kd], q[2]]); }); }); });
       /* "rest": back to where it was in all that it does in this clip */
       idle.forEach(function (z) { var a = acc[z[0]]; if (a) Object.keys(a).forEach(function (kd) { if (kd === 'elbow') return; a[kd].push([z[1], kd === 'reach' || kd === 'point' ? 'rest' : kd === 'size' ? 1 : kd === 'step' || kd === 'move' ? [0, 0, 0] : 0, z[2]]); a[kd].sort(function (x, y) { return x[0] - y[0]; }); }); });
       // what the first pose does not name is at rest then: otherwise a thing named once would be so all the time
@@ -329,10 +339,20 @@
     Object.keys(moves).forEach(function (n) {
       var v = moves[n], w = W + '.' + n; if (!v || typeof v !== 'object') return P.push({ level: 'error', where: w, say: 'It takes { "swing": ..., "side": ..., "twist": ... }.', hint: '' }); var T = targets(n, w); if (!T.length) return;
       if (v.like != null) { like.push([T, v, w]); return; }
-      T.forEach(function (tn, li) { Object.keys(v).forEach(function (kd) { if (kd === 'delay') return; var k = TURNS[kd]; if (!k) { if (!li) P.push({ level: 'warning', where: w + '.' + kd, say: 'It was passed over: no such movement.' + near(kd, Object.keys(TURNS)), hint: 'There are swing, side, twist, bend, point, rot, move, size; for feet step and heel; for hands reach and elbow.' }); return; } var L = limbs[tn], bone = at[tn] != null ? at[tn] : L.bones[0]; if ((k === 'step' || k === 'heel' || k === 'knee') && !(L && L.leg)) { if (!li) P.push({ level: 'error', where: w + '.' + kd, say: '"' + kd + '" is for feet: ' + legs.map(function (l) { return l.key; }).join(', ') + '.', hint: '' }); return; } if ((k === 'reach' || k === 'elbow') && !(L && L.arm)) { if (!li) P.push({ level: 'error', where: w + '.' + kd, say: '"' + kd + '" is for hands: ' + (arms.map(function (l) { return l.key; }).join(', ') || 'this skeleton has none that are known') + '.', hint: '' }); return; } var x = valueOf(k, v[kd], bone, w + '.' + kd); if (!x) return; var dl = (x.delay || v.delay || 0) * li; if (dl && x.f) { var f0 = x.f; x = { f: function (t) { return f0(t - dl); } }; } set(tn, k, x, w + '.' + kd); }); });
+      T.forEach(function (tn, li) { Object.keys(v).forEach(function (kd) { if (kd === 'delay' || kd === 'mirror' || kd === 'later') return; var k = TURNS[kd]; if (!k) { if (!li) P.push({ level: 'warning', where: w + '.' + kd, say: 'It was passed over: no such movement.' + near(kd, Object.keys(TURNS)), hint: 'There are swing, side, twist, bend, point, rot, move, size; for feet step and heel; for hands reach and elbow.' }); return; } var L = limbs[tn], bone = at[tn] != null ? at[tn] : L.bones[0]; if ((k === 'step' || k === 'heel' || k === 'knee') && !(L && L.leg)) { if (!li) P.push({ level: 'error', where: w + '.' + kd, say: '"' + kd + '" is for feet: ' + legs.map(function (l) { return l.key; }).join(', ') + '.', hint: '' }); return; } if ((k === 'reach' || k === 'elbow') && !(L && L.arm)) { if (!li) P.push({ level: 'error', where: w + '.' + kd, say: '"' + kd + '" is for hands: ' + (arms.map(function (l) { return l.key; }).join(', ') || 'this skeleton has none that are known') + '.', hint: '' }); return; } var x = valueOf(k, v[kd], bone, w + '.' + kd); if (!x) return; var dl = (x.delay || v.delay || 0) * li; if (dl && x.f) { var f0 = x.f; x = { f: function (t) { return f0(t - dl); } }; } set(tn, k === 'drive' ? 'twist' : k, x, w + '.' + kd); }); });
+      // the other side does the same, mirrored: where that is said, and wheels by themselves
+      if (v.mirror || v.mirror == null && Object.keys(v).some(function (kd) { return TURNS[kd] === 'drive'; })) T.forEach(function (tn) { var o = mirrorName(tn); if (o === tn || at[o] == null && !limbs[o]) { if (v.mirror) P.push({ level: 'note', where: w + '.mirror', say: '"' + tn + '" has no other side.', hint: '' }); return; } if (!moves[o]) like.push([[o], { like: tn, later: isNum(v.later) ? v.later : 0 }, w]); });
     });
     // "like" another, later: the other leg half a round behind, the left arm as the right one
     like.forEach(function (q) { var links = !limbs[q[1].like] && at[q[1].like] == null && chains[q[1].like] ? chains[q[1].like].map(function (i) { return B[i].name; }) : null; q[0].forEach(function (tn, ti) { var a = links ? ch[links[Math.min(ti, links.length - 1)]] : ch[q[1].like], from = links ? links[0] : q[1].like, s1 = side(tn), s0 = side(from), lt = q[1].later || 0, m = s1 && s0 && s1 !== s0; if (!a) return ti || P.push({ level: 'error', where: q[2] + '.like', say: '"' + q[1].like + '" has no movement of its own in this clip.' + near(String(q[1].like), Object.keys(ch)), hint: '' }); Object.keys(a).forEach(function (k) { var x = a[k], f = x.f; set(tn, k, { f: f && function (t) { var v = f(t - lt); return m && VEC[k] && k !== 'size' ? k === 'rot' ? [v[0], -v[1], -v[2]] : [-v[0]].concat(v.slice(1)) : v; }, keys: x.keys && x.keys.map(function (e) { var v = e[1]; if (m && v.v) { var b = mirrorName(B[v.ref].name); v = { ref: at[b] != null ? at[b] : v.ref, v: [-v.v[0], v.v[1], v.v[2]] }; } else if (m && v.length === 3) v = [-v[0], v[1], v[2]]; return [frac(e[0] + lt), v, e[2]]; }).sort(function (a, b) { return a[0] - b[0]; }) }, q[2]); }); }); });
+    // what goes round on one side only, or the wrong way
+    Object.keys(ch).forEach(function (n) {
+      var x = ch[n].twist, b = B[at[n]], o = mirrorName(n); if (!x || !x.rounds || !b) return;
+      if (o !== n && at[o] != null && !(ch[o] && ch[o].twist)) P.push({ level: 'warning', where: x.where, say: '"' + n + '" goes round and "' + o + '" stands still. A movement is for the bone that is named, not for the other side.', hint: '"mirror": true beside it' });
+      var to = axleOf(b), far = 2 * PI * b.p[1] * Math.abs(x.rounds), v0 = isNum(c.speed) ? c.speed * secs : 0; if (!x.rolls && to && v0 && far > 0.5 * Math.abs(v0) && far < 2 * Math.abs(v0) && x.rounds * to * v0 < 0) P.push({ level: 'warning', where: x.where, say: 'If this is a wheel, it rolls backwards while the clip goes forwards.', hint: '"' + n + '": { "drive": true }' });
+    });
+    // whether a bone lies along an axle, and which sense of "turn" rolls it forwards (the top of the wheel goes to +z)
+    function axleOf(b) { var d = b.d || unit(sub(b.end || b.p, b.p)); return Math.abs(d[0]) < 0.9 ? 0 : twistOf(d, b.side)[0] > 0 ? 1 : -1; }
     function side(n) { return limbs[n] ? limbs[n].side : at[n] != null ? B[at[n]].side : 0; }
     // steps: every foot down for its share of the round, carried back at one speed, then lifted and brought forward
     var speed = isNum(c.speed) ? c.speed : 0, st = c.steps; if (st && typeof st === 'object') {
@@ -342,6 +362,9 @@
     }
     return { name: name, loop: loop, seconds: secs, ch: ch, speed: speed, trail: c.trail, feet: c.feet, arms: c.arms, fps: isNum(c.fps) ? clamp(c.fps, 8, 120) : 30, chains: chains, limbs: limbs, about: c.about, where: W };
   }
+
+  // the axis of "turn" of a bone that points along d
+  function twistOf(d, s) { return mul(d, Math.abs(d[1]) > 0.25 ? (d[1] > 0 ? 1 : -1) * (s || 1) : -(d[2] >= 0 ? 1 : -1) * (s || 1)); }
 
   // legs and arms, as far as the names say
   function limbsOf(B) {
@@ -370,7 +393,7 @@
     B.forEach(function (b, i) { if (first[i] && b.role === 'upperArm') { var h = {}, k; for (k in b) h[k] = b[k]; h.d = turn(first[i], b.d); ax[i] = axes(h); } }); var hinge = B.map(function (b) { return axes(b).swing; });
     function axes(b) {
       var d = b.d, s = b.side, out = s ? [s, 0, 0] : [1, 0, 0], sw = b.trunk || /^jaw/i.test(b.name) ? [1, 0, 0] : Math.abs(d[2]) > 0.8 ? unit(cross(d, [0, 1, 0])) : unit(cross(d, [0, 0, 1])),      // (the body, the head and the jaw: forwards and down, whichever way they lie)
-        si = Math.abs(d[0]) > 0.93 ? unit(cross(d, [0, 1, 0])) : unit(cross(d, out)), tw = mul(d, Math.abs(d[1]) > 0.25 ? (d[1] > 0 ? 1 : -1) * (s || 1) : -(d[2] >= 0 ? 1 : -1) * (s || 1)), be = sw;
+        si = Math.abs(d[0]) > 0.93 ? unit(cross(d, [0, 1, 0])) : unit(cross(d, out)), tw = twistOf(d, s), be = sw;
       if (b.role === 'lowerLeg') be = mul(sw, -1); else if (/^Leg[RLC]\d+_\d+$/.test(b.name) && b.parent >= 0) { var c = cross(B[b.parent].d, d); if (len(c) > 0.09) be = unit(c); } return { swing: sw, side: si, twist: tw, bend: be };
     }
     var ch = B.map(function (b) { return C.ch[b.name] || null; }), free = legs.map(function (l) { var c = C.ch[l.key]; if (c && (c.step || c.heel)) return false; if (C.feet === 'free') return true; return l.bones.slice(0, 2).some(function (i) { return ch[i] && (ch[i].swing || ch[i].side || ch[i].bend || ch[i].rot || ch[i].point); }); });

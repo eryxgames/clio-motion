@@ -166,17 +166,18 @@ body.puppet #moveHead, body.puppet #moveHead ~ *:not(.always) { display: none !i
   <div class="seg" id="air" role="group" aria-label="How it flies"><button data-v="hover">Hovers</button><button data-v="slow">Slow</button><button data-v="cruise">Cruises</button><button data-v="fast">As fast as it can</button></div>
   <p class="soft" id="flightIs"></p>
   </div>
-  <h2>Life</h2>
-  <div class="row"><label for="life">Life</label><input type="range" id="life" min="0" max="1" step="0.05"><output id="lifeOut" for="life"></output></div>
+  <h2 class="always" id="lifePart">Life</h2>
+  <div class="row always"><label for="life">Life</label><input type="range" id="life" min="0" max="1" step="0.05"><output id="lifeOut" for="life"></output></div>
   <p class="what people">Walks like</p>
   <div class="seg people" id="manner" role="group" aria-label="Walks like"><button data-v="">Anybody</button><button data-v="man">A man</button><button data-v="trained man">A trained man</button><button data-v="woman">A woman</button><button data-v="trained woman">A trained woman</button></div>
   <div class="row people" id="muchRow"><label for="much">How much</label><input type="range" id="much" min="0" max="1.5" step="0.05"><output id="muchOut" for="much"></output></div>
   <div class="row people"><label for="heavy">Weight felt</label><input type="range" id="heavy" min="0" max="1" step="0.05"><output id="heavyOut" for="heavy"></output></div>
   <div class="row"><label for="ease">Smoothing</label><input type="range" id="ease" min="0" max="1" step="0.05"><output id="easeOut" for="ease"></output></div>
-  <p class="soft">How much one step differs from the next, how often the eyes and the head go to something, how the weight shifts when standing. With a mouse, the model looks at the pointer. Smoothing takes what is left of the breaks out of the movement, and nothing comes late by it.</p>
-  <div class="pair"><button class="btn" id="other">Somebody else</button><span class="soft" id="who"></span></div>
-  <div class="seg" id="many" role="group" aria-label="How many"><button data-v="1">One</button><button data-v="5">Five</button><button data-v="15">Fifteen</button></div>
-  <div id="groupRow" hidden>
+  <p class="soft always" id="lifeClip" hidden>A clip of the file is played with this much life: everybody in his own time, looking about, breathing, and now and then doing another of its clips that is done once. At 0 it is the clip as it is in the file, and all are in step.</p>
+  <p class="soft" id="lifeSays">How much one step differs from the next, how often the eyes and the head go to something, how the weight shifts when standing. With a mouse, the model looks at the pointer. Smoothing takes what is left of the breaks out of the movement, and nothing comes late by it.</p>
+  <div class="pair always"><button class="btn" id="other">Somebody else</button><span class="soft" id="who"></span></div>
+  <div class="seg always" id="many" role="group" aria-label="How many"><button data-v="1">One</button><button data-v="5">Five</button><button data-v="15">Fifteen</button></div>
+  <div class="always" id="groupRow" hidden>
     <p class="what">How they go together</p>
     <div class="seg" id="groupShape" role="group" aria-label="How they go together"><button data-v="loose">Loose</button><button data-v="line">Line</button><button data-v="column">Column</button><button data-v="wedge">Wedge</button><button data-v="ring">Ring</button><button data-v="box">Box</button><button data-v="oval">Oval</button></div>
     <div class="row"><label for="gr_near">Nearest</label><input type="range" id="gr_near"><output id="gr_nearOut" for="gr_near"></output></div>
@@ -254,6 +255,7 @@ body.puppet #moveHead, body.puppet #moveHead ~ *:not(.always) { display: none !i
 /*__STUMBLE__*/
 /*__PIECES__*/
 /*__GROUP__*/
+/*__ALIVE__*/
 /*__PLAN__*/
 /*__EASE__*/
 /*__THING__*/

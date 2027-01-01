@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.51.0
+
+Models from recipes come to life, each in its own way, and wheels that roll.
+
+- **Life for a file's own clips** (`js/alive.js`): the Life slider works for them now, also for bodies without legs, for which it was hidden. Everybody plays the clip in his own time, looks about, breathes, lets tail and ears go their own way, and now and then does another clip of the file that is done once. At 0 it is the clip as it is in the file, and all are in step.
+  Feet and wheels stay where the clip has them. A clip that does not end where it began is never done besides.
+- **Number and group** are there for these bodies, too.
+- **Creatures in a group**: five that stood were one, five times. Each has a pace, a way to carry its head and tail and a time of its own, by its number, and shifts its weight while it stands. What has no head looks about with all of itself. Number 0 is as before, but for the weight.
+- **The street sweeper** rolled its left wheels backwards, and its right ones not at all. All four roll with the way it goes, and the brushes sweep inwards.
+- In recipes: `"drive": true` for a wheel: it turns as far as the clip's speed asks, on both sides. `"mirror": true` beside a movement: the other side does the same. What goes round on one side only, a wheel that rolls backwards and one that slides are said in the report, with what to write instead.
+
 ## 0.50.0
 
 Groups that keep their distance, recordings as long as you like, more recipes with ready pieces, and elbows and legs that stay out of the body.
