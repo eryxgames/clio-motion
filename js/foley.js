@@ -21,7 +21,8 @@
      where               { nature, floor, space, mass, legs, seed, shoe, kit, body, breath, air, room: how much of each, 0 to 1 (0.5 as meant),
                           slow: true in slow motion, where all sounds lower and longer }
      foley.hear(mark)    -> [{ t, key, i, gain, send, cut, x, rate, part }]  what sounds because of a mark
-                         mark { t: s, type: 'land', 'lift' or an event of the core, leg, who, down: m/s, drop: m, stands, speed, x: -1 to 1, far: m, lead, floor }
+                         mark { t: s, type: 'land', 'lift', an event of the core, or of what goes on wheels: 'roll' ten times a second (speed, turn: how fast
+                         its wheels turn in m/s, pull, load, slip, on, size) and 'wheel' (kind: land, stop, bump, scrape, over; hard: m/s), leg, who, down: m/s, drop: m, stands, speed, x: -1 to 1, far: m, lead, floor }
      foley.sound(key, i) -> { ch: Float32Array, hit: s, how }      made when first asked for
      foley.first()       -> [[key, i]]                             the sounds it will need first, for making them ahead
      foley.echo()        -> { L, R } or null                       the space as an impulse response, wet level included
@@ -139,6 +140,14 @@
       // what hangs on a sling, and small wheels
       sling: function (r) { var o = new Float32Array(0.14 * SR), t = 0, k, n = 1 + Math.floor(2.4 * r()); for (k = 0; k < n; k++) { into(o, hit('steel', 3.1 + 1.4 * r(), r, { maxModes: 3, t60Scale: 0.022, noGrains: true }), t, 0.4 + 0.6 * r()); t += 0.02 + 0.05 * r(); } o = filter(o, 'low', 5200); o.hit = 0; return o; },
       wheels: function (r, w, T) { var n = Math.round(T * SR), a = filter(filter(noise(n, r), 'low', 520), 'high', 90), b = filter(noise(n, r), 'low', 14), m = 0, i; for (i = 0; i < n; i++) m = Math.max(m, Math.abs(b[i])); for (i = 0; i < n; i++) a[i] *= 0.65 + 0.35 * b[i] / m; into(a, filter(hit('wood', 2.6, r, { maxModes: 3, noGrains: true }), 'low', 1500), (0.3 + 0.4 * r()) * T, 0.5 * peak(a) / 0.6); shaped(a, function (u) { return Math.min(1, u / 0.2, (1 - u) / 0.2); }); a.hit = 0; return a; },
+      // what rolls is a run of short pieces, each begun when the one before is a third through, so that they can follow its speed: the tyre on its floor, the motor (T: which of three, an octave apart), and a tyre that slides
+      tread: function (r, w) {
+        var n = Math.round(0.36 * SR), loose = /gravel|dirt/.test(w.floor), deep = /snow|grass|sand|mud/.test(w.floor), o = filter(filter(noise(n, r), 'low', deep ? 380 : 620), 'high', 70), m = 0, i, k, b = filter(noise(n, r), 'low', 26); for (i = 0; i < n; i++) m = Math.max(m, Math.abs(b[i])); for (i = 0; i < n; i++) o[i] *= 0.7 + 0.3 * b[i] / (m || 1);
+        into(o, filter(filter(noise(n, r), 'band', deep ? 900 : 1300, 0.6), 'low', 3600), 0, w.floor === 'metal' ? 0.30 : 0.16); if (loose) for (k = 0; k < 26; k++) { var g = Math.round((0.002 + 0.005 * r()) * SR); into(o, shaped(filter(noise(g, r), 'band', 1500 + 2600 * r(), 0.9), function (u) { return (1 - u) * (1 - u); }), 0.34 * r(), 0.5 + 1.1 * r() * r()); }
+        shaped(o, bell); o.hit = 0; return o;
+      },
+      motor: function (r, w, T) { var n = Math.round(0.36 * SR), o = new Float32Array(n), f = 110 * Math.pow(2, T) * (0.995 + 0.01 * r()), p = r() * TAU, i; for (i = 0; i < n; i++) { var t = i / SR, v = TAU * f * t; o[i] = 0.55 * Math.sin(v + p) + 0.30 * Math.sin(2 * v + 2.3 * p) + 0.20 * Math.sin(3.01 * v + 4.1 * p) + 0.10 * Math.sin(6.03 * v + 5 * p); } into(o, filter(noise(n, r), 'band', 5 * f, 1.2), 0, 0.10); o = shaped(filter(o, 'low', 2600), bell); o.hit = 0; return o; },
+      squeal: function (r, w) { var n = Math.round(0.36 * SR), f = (820 + 160 * r()) * clamp(w.low, 0.7, 1.2), o = filter(filter(noise(n, r), 'band', f, 9), 'band', f * 1.03, 5), i, q = peak(o) || 1; for (i = 0; i < n; i++) o[i] /= q; into(o, filter(filter(noise(n, r), 'band', 2.1 * f, 6), 'low', 5000), 0, 0.5); into(o, filter(filter(noise(n, r), 'low', 2400), 'high', 200), 0, 0.10); shaped(o, bell); o.hit = 0; return o; },
       // a machine's body comes down on its joints: a short low give, and what is bolted to it answers
       hull: function (r, w) { var o = new Float32Array(0.4 * SR), n = Math.round(0.22 * SR), i, x = new Float32Array(n), f = 74 * w.low; for (i = 0; i < n; i++) x[i] = Math.sin(TAU * f * (1 + 0.25 * Math.exp(-i / SR / 0.04)) * i / SR) * Math.exp(-i / SR / 0.06) * Math.min(1, i / 600); into(o, x, 0, 0.7); into(o, filter(hit('steel', 0.42 * w.high * (0.9 + 0.2 * r()), r, { maxModes: 5, t60Scale: 0.05, noGrains: true }), 'low', 900), 0.01 + 0.02 * r(), 0.7); o.hit = 0; return o; },
       // a body on the ground: weight without an edge; bone and joint: harder and shorter; and a thing that is let go of
@@ -276,6 +285,15 @@
           if (bb && m.cover === 'feathers') { var rf = event(m, 'riffle/0.2', -17, 'body', g * bb * force); rf.t += 1.0 * Tb; out.push(rf); }
           else if (bb) { var sk = event(m, 'skin', -11, 'body', g * bb * force); sk.t += 1.04 * Tb; out.push(sk); }
           if (N.breath && lead > 0.5 && want(w.breath)) { var To = near(1.7 * Tb), be = event(m, 'breath/' + To, N.breath + 2, 'breath', g * want(w.breath)); be.rate = clamp(To / (1.7 * Tb), 0.8, 1.25); be.t += 0.25 * Tb; be.x *= 0.5; out.push(be); }
+        } else if (m.type === 'roll') {
+          // ten times a second, for what goes on wheels: louder and higher the faster; the motor by how fast it turns and how hard it pulls
+          var sz = Math.pow((m.size || 0.3) / 0.3, 0.25), lg = function (x) { return 20 * Math.log(x) / Math.LN10; }, bm = lead > 0.5 ? want(w.body) : 0, by = Math.abs(m.speed || 0), motor = foot === 'metal' && !man;
+          if (by > 0.06 && m.on > 0) { var tr = event(m, 'tread/' + fl, clamp(-15 + 1.15 * lg(by / 3), -46, 1) + lg(clamp(0.5 + 0.5 * (m.load || 1), 0.3, 1.8)) + 0.5 * FLOORS[fl] + lg(clamp(m.on, 0.2, 1)), 'steps', g); tr.rate *= clamp((0.72 + 0.28 * Math.sqrt(by / 3)) / sz, 0.5, 1.5); out.push(tr); }
+          if (motor && bm && Math.abs(m.turn || 0) > 0.03) { var hz = (80 + 92 * Math.abs(m.turn) / sz) * (w.nature === 'hydraulic' ? 0.55 : 1), oct = clamp(Math.round(Math.log(hz / 110) / Math.LN2), 0, 3), mo = event(m, 'motor/' + oct, -25 + clamp(1.1 * (m.pull || 0), 0, 7) + 0.25 * lg(clamp(Math.abs(m.turn) / 3, 0.1, 4)), 'body', g * bm); mo.rate = (w.slow ? 0.55 : 1) * clamp(hz / (110 * Math.pow(2, oct)), 0.5, 1.6); out.push(mo); }
+          if (m.slip > 0.15 && by > 0.4) { var sq = hardFloor.test(fl) ? event(m, 'squeal', -15 + lg(clamp(m.slip, 0.2, 1)) + 0.4 * lg(clamp(by / 4, 0.2, 2)), 'deeds', g) : event(m, 'tread/' + fl, -7 + lg(clamp(m.slip, 0.2, 1)), 'deeds', g); out.push(sq); }
+        } else if (m.type === 'wheel') {
+          // it comes down, a spring at its end, something in its way, its belly on the ground, over
+          var lh = 20 * Math.log(clamp((m.hard || 1) / 2, 0.15, 1.6)) / Math.LN10; ({ land: [[keyOf('floor', fl, false, 0), -1 + FLOORS[fl]], ['hull', -5]], stop: [['hull', -11]], bump: [['clank', -3], ['hull', -4]], scrape: [['clatter', -10]], over: [['flop', 0], ['clatter', -6]] }[m.kind] || []).forEach(function (q) { if (q[1] + lh > -32) out.push(event(m, q[0], q[1] + lh, 'deeds', g)); });
         } else if (m.type === 'thud') {
           // one part of a body that goes down: as loud as it is heavy and fast
           var P = PARTS[m.part] || PARTS.hip, q0 = P[0], key3 = q0 === 'floor' ? keyOf('floor', fl, false, 0) : q0 === 'slap' ? 'slap~0' : q0, dB3 = P[1] + (q0 === 'floor' ? FLOORS[fl] : 0.6 * FLOORS[fl]) + 20 * Math.log(clamp((m.hard || 1) / 3, 0.08, 1.6)) / Math.LN10 + (m.part === 'gun' || m.part === 'foot' ? 0 : 10 * Math.log(clamp((m.share || 0.1) / 0.1, 0.15, 2)) / Math.LN10);

@@ -7682,7 +7682,9 @@ body.puppet #part-life > *:not(.always) { display: none !important; }
      places    g.at
      o         { min, max, trail: [] kept from one time to the next (it holds the way the leader came), turn: how fast the leader
                  turns (rad/s), pace: how much faster than the leader one may go to catch up (1.35), size: how large they are,
-                 for how close is close enough (1: people) }
+                 for how close is close enough (1: people),
+                 drives: how far its axles are apart, for what goes on wheels: it cannot step aside, so it comes over as it
+                 drives on, waits where it is ahead of its place, and never turns on the spot }
    Everybody walks to his own place by the leader: those beside him turn with him, those behind go where he went. He gives
    way to whoever comes nearer than min, keeps room to stop behind the next, and stands still once he is there. */
 (function (root, make) { if (typeof module === 'object' && module.exports) module.exports = make(); else root.ClioGroup = make(); })(typeof self !== 'undefined' ? self : this, function () {
@@ -7765,6 +7767,11 @@ body.puppet #part-life > *:not(.always) { display: none !important; }
       var p = who[k], w = back(T, A, Math.max(0, -at[k][0])), c = Math.cos(w[2]), s = Math.sin(w[2]), f = Math.max(0, at[k][0]), r = at[k][1], ex = w[0] + c * f - s * r - p.x, ez = w[1] + s * f + c * r - p.z, off = Math.hypot(ex, ez);
       // as fast as his place moves (further out in a bend: faster), and back to it from where he is
       var on = Math.max(0, A.v * (1 - clamp(w[3], -1.5, 1.5) * r)) + (at[k][0] > -0.3 * u ? -om * r * (A.v < 0.3 ? 1 : 0) : 0), vx = on * c, vz = on * s, go = Math.min(off * 0.9 / ru, (stands ? 1.1 : 0.45 + 0.35 * A.v) * ru); if (off > 1e-6) { vx += ex / off * go; vz += ez / off * go; }
+      if (o.drives) {      // (of two who stand face to face the later one waits)
+        var L = Math.max(1.7 * o.drives, 0.9 * p.v), along = ex * c + ez * s, across = ez * c - ex * s, top = 1e9, hx = Math.cos(p.h), hz = Math.sin(p.h);
+        for (j = 0; j < n; j++) { if (j === k) continue; var e = who[j], ax = e.x - p.x, az = e.z - p.z, ad = Math.hypot(ax, az) || 1e-6, fw = (ax * hx + az * hz) / ad, sd = (az * hx - ax * hz) / ad; if (ad < 1.1 * lo && Math.abs(fw) < 0.9) across -= (sd < 0 ? -1 : 1) * (1.1 * lo - ad); var same = hx * Math.cos(e.h) + hz * Math.sin(e.h); if (fw > 0.55 && (same > -0.3 || k > j)) top = Math.min(top, Math.max(0, e.v * same) + (ad - 0.85 * lo) * 1.1); }
+        var v = stands ? (along > 0.10 * lo ? Math.min(0.9 * along, 0.5 + 0.9 * o.drives) : 0) : clamp(on + 0.8 * along, 0, pace * A.v + 0.5 * o.drives); out.push({ speed: clamp(v, 0, Math.max(0, top)), heading: w[2] + clamp(Math.atan2(across, L), -0.75, 0.75) }); continue;
+      }
       var tight = 0, m = 1e9, mx = 0, mz = 0, most = 1e9, fx = Math.cos(p.h), fz = Math.sin(p.h);
       for (j = 0; j < n; j++) {
         if (j === k) continue; var q = who[j], dx = p.x - q.x, dz = p.z - q.z, d = Math.hypot(dx, dz) || 1e-6; if (d < m) { m = d; mx = dx; mz = dz; } if (d < lo) { var x = (lo - d) * 1.6 / ru; vx += dx / d * x; vz += dz / d * x; tight = Math.max(tight, (lo - d) / lo); }
@@ -7919,7 +7926,8 @@ body.puppet #part-life > *:not(.always) { display: none !important; }
         brake    true: as hard as it can;  crouch: 0 ... 1, how low it lies;  jump: true;  push: [x, y, z] in newton seconds, pushAt: where
         aim      [x, y, z]: what its turret looks at
    S.pos, S.R (its left, up and forwards as columns), S.px, S.pz, S.h, S.v, S.om; S.wheels: [{ t (how far the spring is in), spin, turn, on, slip, load, at }]
-   S.events     { type: 'air' | 'land' (speed) | 'stop' (a spring at its end) | 'skid' | 'scrape' | 'over', wheel, pos, t }
+   W.apart([{ S, V }, ...], dt);                      // several of them, after their step: none goes through another
+   S.events     { type: 'air' | 'land' (speed) | 'stop' (a spring at its end) | 'skid' | 'scrape' | 'over' | 'bump', wheel, pos, t }
 
    var m = W.open(bytes or glb);                      // a model with bones for its wheels: any named ...Wheel..., one each
         null, if it has none or does not stand on them (fewer than three, or all in a line). What else it finds: the arms a wheel hangs on, springs and their rods, a turret, antennas, brushes
@@ -8074,6 +8082,22 @@ body.puppet #part-life > *:not(.always) { display: none !important; }
     }); S.wl = S.w.slice();
   }
 
+  /* Several of them: each is taken as a line with rounded ends, as long and as broad as it stands on the ground. Where two of
+     them would be in one place they push each other off, each by its weight, and where they touch decides how they turn. */
+  function apart(list, dt) {
+    function line(q) { var V = q.V, r = 0.5 * Math.max(V.track + V.wheels[0].w, V.size[0]), l = Math.max(0, 0.5 * Math.max(V.base + 2 * V.r, V.size[2]) - r), c = [q.S.pos[0], q.S.pos[2]], f = [Math.cos(q.S.h), Math.sin(q.S.h)]; return { r: r, l: l, c: c, f: f }; }
+    function near(p, L) { var s = clamp((p[0] - L.c[0]) * L.f[0] + (p[1] - L.c[1]) * L.f[1], -L.l, L.l); return [L.c[0] + s * L.f[0], L.c[1] + s * L.f[1]]; }
+    var A = list.map(line), i, j; for (i = 0; i < list.length; i++) for (j = i + 1; j < list.length; j++) {
+      var a = A[i], b = A[j], far = Math.hypot(a.c[0] - b.c[0], a.c[1] - b.c[1]); if (far > a.l + a.r + b.l + b.r || Math.abs(list[i].S.pos[1] - list[j].S.pos[1]) > 0.5 * (list[i].V.hi[1] + list[j].V.hi[1])) continue;
+      // the nearest points of two short lines: from one to the other and back, from both ends and the middle
+      var best = null; [-1, 0, 1].forEach(function (e) { var p = [a.c[0] + e * a.l * a.f[0], a.c[1] + e * a.l * a.f[1]], q, k; for (k = 0; k < 4; k++) { q = near(p, b); p = near(q, a); } var d = Math.hypot(p[0] - q[0], p[1] - q[1]); if (!best || d < best.d - 1e-6) best = { d: d, p: p, q: q }; });
+      var deep = a.r + b.r - best.d; if (deep <= 0) continue; var n = best.d > 1e-6 ? [(best.p[0] - best.q[0]) / best.d, (best.p[1] - best.q[1]) / best.d] : far > 1e-6 ? [(a.c[0] - b.c[0]) / far, (a.c[1] - b.c[1]) / far] : [1, 0], at = [best.q[0] + n[0] * (b.r - 0.5 * deep), best.q[1] + n[1] * (b.r - 0.5 * deep)];
+      var Si = list[i].S, Sj = list[j].S, Vi = list[i].V, Vj = list[j].V, ri = [at[0] - Si.pos[0], 0, at[1] - Si.pos[2]], rj = [at[0] - Sj.pos[0], 0, at[1] - Sj.pos[2]], vi = add(Si.vel, cross(Si.w, ri)), vj = add(Sj.vel, cross(Sj.w, rj)), vn = (vi[0] - vj[0]) * n[0] + (vi[2] - vj[2]) * n[1], m = 1 / (1 / Vi.mass + 1 / Vj.mass), J = m * clamp(Math.min(900 * dt, 6) * deep * Math.sqrt(0.3 / Vi.r) - Math.min(1, 40 * dt) * Math.min(vn, 0) * 1.1, 0, 8), v = [J * n[0], 0, J * n[1]], w = [-v[0], 0, -v[2]];
+      Si.vel = mad(Si.vel, v, 1 / Vi.mass); Sj.vel = mad(Sj.vel, w, 1 / Vj.mass); Si.w = mad(Si.w, spun(Vi, Si.R, cross(ri, v)), 0.6); Sj.w = mad(Sj.w, spun(Vj, Sj.R, cross(rj, w)), 0.6); Si.wheels.concat(Sj.wheels).forEach(function (q) { q.hold = null; });
+      if (vn < -0.4 * Math.sqrt(G0 * Vi.r) * 0.5 && (Si.bumped == null || Si.t - Si.bumped > 0.3)) { Si.bumped = Si.t; Si.events.push({ type: 'bump', pos: [at[0], Si.pos[1], at[1]], speed: -vn, t: Si.t }); }
+    }
+  }
+
   // ------------------------------------------------------------------ models
   function mul4(a, b) { var o = new Array(16), c, r; for (c = 0; c < 4; c++) for (r = 0; r < 4; r++) o[4 * c + r] = a[r] * b[4 * c] + a[4 + r] * b[4 * c + 1] + a[8 + r] * b[4 * c + 2] + a[12 + r] * b[4 * c + 3]; return o; }
   function move4(v) { return [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, v[0], v[1], v[2], 1]; }
@@ -8189,7 +8213,7 @@ body.puppet #part-life > *:not(.always) { display: none !important; }
       Object.keys(set).forEach(function (i) { var q = json.nodes[i], l = base[i]; delete q.matrix; q.translation = l.t; q.rotation = l.r; q.scale = l.s; });
       var bin = new Uint8Array(size), at = 0; parts.forEach(function (p) { bin.set(p, at); at += p.length; }); json.buffers = json.buffers && json.buffers.length ? json.buffers : [{}]; json.buffers[0] = { byteLength: size }; if (!json.animations.length) delete json.animations; return G.write(json, bin);
     }
-    return { vehicle: vehicle, create: create, place: place, step: step, setSeed: setSeed, open: open, meet: meet, record: record, bake: bake };
+    return { vehicle: vehicle, create: create, place: place, step: step, setSeed: setSeed, apart: apart, open: open, meet: meet, record: record, bake: bake };
   };
 });
 
@@ -16100,7 +16124,8 @@ root.BFX = { qrCode: qrCode, qrSvg: qrSvg, packPlan: packPlan, unpackPlan: unpac
      where               { nature, floor, space, mass, legs, seed, shoe, kit, body, breath, air, room: how much of each, 0 to 1 (0.5 as meant),
                           slow: true in slow motion, where all sounds lower and longer }
      foley.hear(mark)    -> [{ t, key, i, gain, send, cut, x, rate, part }]  what sounds because of a mark
-                         mark { t: s, type: 'land', 'lift' or an event of the core, leg, who, down: m/s, drop: m, stands, speed, x: -1 to 1, far: m, lead, floor }
+                         mark { t: s, type: 'land', 'lift', an event of the core, or of what goes on wheels: 'roll' ten times a second (speed, turn: how fast
+                         its wheels turn in m/s, pull, load, slip, on, size) and 'wheel' (kind: land, stop, bump, scrape, over; hard: m/s), leg, who, down: m/s, drop: m, stands, speed, x: -1 to 1, far: m, lead, floor }
      foley.sound(key, i) -> { ch: Float32Array, hit: s, how }      made when first asked for
      foley.first()       -> [[key, i]]                             the sounds it will need first, for making them ahead
      foley.echo()        -> { L, R } or null                       the space as an impulse response, wet level included
@@ -16218,6 +16243,14 @@ root.BFX = { qrCode: qrCode, qrSvg: qrSvg, packPlan: packPlan, unpackPlan: unpac
       // what hangs on a sling, and small wheels
       sling: function (r) { var o = new Float32Array(0.14 * SR), t = 0, k, n = 1 + Math.floor(2.4 * r()); for (k = 0; k < n; k++) { into(o, hit('steel', 3.1 + 1.4 * r(), r, { maxModes: 3, t60Scale: 0.022, noGrains: true }), t, 0.4 + 0.6 * r()); t += 0.02 + 0.05 * r(); } o = filter(o, 'low', 5200); o.hit = 0; return o; },
       wheels: function (r, w, T) { var n = Math.round(T * SR), a = filter(filter(noise(n, r), 'low', 520), 'high', 90), b = filter(noise(n, r), 'low', 14), m = 0, i; for (i = 0; i < n; i++) m = Math.max(m, Math.abs(b[i])); for (i = 0; i < n; i++) a[i] *= 0.65 + 0.35 * b[i] / m; into(a, filter(hit('wood', 2.6, r, { maxModes: 3, noGrains: true }), 'low', 1500), (0.3 + 0.4 * r()) * T, 0.5 * peak(a) / 0.6); shaped(a, function (u) { return Math.min(1, u / 0.2, (1 - u) / 0.2); }); a.hit = 0; return a; },
+      // what rolls is a run of short pieces, each begun when the one before is a third through, so that they can follow its speed: the tyre on its floor, the motor (T: which of three, an octave apart), and a tyre that slides
+      tread: function (r, w) {
+        var n = Math.round(0.36 * SR), loose = /gravel|dirt/.test(w.floor), deep = /snow|grass|sand|mud/.test(w.floor), o = filter(filter(noise(n, r), 'low', deep ? 380 : 620), 'high', 70), m = 0, i, k, b = filter(noise(n, r), 'low', 26); for (i = 0; i < n; i++) m = Math.max(m, Math.abs(b[i])); for (i = 0; i < n; i++) o[i] *= 0.7 + 0.3 * b[i] / (m || 1);
+        into(o, filter(filter(noise(n, r), 'band', deep ? 900 : 1300, 0.6), 'low', 3600), 0, w.floor === 'metal' ? 0.30 : 0.16); if (loose) for (k = 0; k < 26; k++) { var g = Math.round((0.002 + 0.005 * r()) * SR); into(o, shaped(filter(noise(g, r), 'band', 1500 + 2600 * r(), 0.9), function (u) { return (1 - u) * (1 - u); }), 0.34 * r(), 0.5 + 1.1 * r() * r()); }
+        shaped(o, bell); o.hit = 0; return o;
+      },
+      motor: function (r, w, T) { var n = Math.round(0.36 * SR), o = new Float32Array(n), f = 110 * Math.pow(2, T) * (0.995 + 0.01 * r()), p = r() * TAU, i; for (i = 0; i < n; i++) { var t = i / SR, v = TAU * f * t; o[i] = 0.55 * Math.sin(v + p) + 0.30 * Math.sin(2 * v + 2.3 * p) + 0.20 * Math.sin(3.01 * v + 4.1 * p) + 0.10 * Math.sin(6.03 * v + 5 * p); } into(o, filter(noise(n, r), 'band', 5 * f, 1.2), 0, 0.10); o = shaped(filter(o, 'low', 2600), bell); o.hit = 0; return o; },
+      squeal: function (r, w) { var n = Math.round(0.36 * SR), f = (820 + 160 * r()) * clamp(w.low, 0.7, 1.2), o = filter(filter(noise(n, r), 'band', f, 9), 'band', f * 1.03, 5), i, q = peak(o) || 1; for (i = 0; i < n; i++) o[i] /= q; into(o, filter(filter(noise(n, r), 'band', 2.1 * f, 6), 'low', 5000), 0, 0.5); into(o, filter(filter(noise(n, r), 'low', 2400), 'high', 200), 0, 0.10); shaped(o, bell); o.hit = 0; return o; },
       // a machine's body comes down on its joints: a short low give, and what is bolted to it answers
       hull: function (r, w) { var o = new Float32Array(0.4 * SR), n = Math.round(0.22 * SR), i, x = new Float32Array(n), f = 74 * w.low; for (i = 0; i < n; i++) x[i] = Math.sin(TAU * f * (1 + 0.25 * Math.exp(-i / SR / 0.04)) * i / SR) * Math.exp(-i / SR / 0.06) * Math.min(1, i / 600); into(o, x, 0, 0.7); into(o, filter(hit('steel', 0.42 * w.high * (0.9 + 0.2 * r()), r, { maxModes: 5, t60Scale: 0.05, noGrains: true }), 'low', 900), 0.01 + 0.02 * r(), 0.7); o.hit = 0; return o; },
       // a body on the ground: weight without an edge; bone and joint: harder and shorter; and a thing that is let go of
@@ -16355,6 +16388,15 @@ root.BFX = { qrCode: qrCode, qrSvg: qrSvg, packPlan: packPlan, unpackPlan: unpac
           if (bb && m.cover === 'feathers') { var rf = event(m, 'riffle/0.2', -17, 'body', g * bb * force); rf.t += 1.0 * Tb; out.push(rf); }
           else if (bb) { var sk = event(m, 'skin', -11, 'body', g * bb * force); sk.t += 1.04 * Tb; out.push(sk); }
           if (N.breath && lead > 0.5 && want(w.breath)) { var To = near(1.7 * Tb), be = event(m, 'breath/' + To, N.breath + 2, 'breath', g * want(w.breath)); be.rate = clamp(To / (1.7 * Tb), 0.8, 1.25); be.t += 0.25 * Tb; be.x *= 0.5; out.push(be); }
+        } else if (m.type === 'roll') {
+          // ten times a second, for what goes on wheels: louder and higher the faster; the motor by how fast it turns and how hard it pulls
+          var sz = Math.pow((m.size || 0.3) / 0.3, 0.25), lg = function (x) { return 20 * Math.log(x) / Math.LN10; }, bm = lead > 0.5 ? want(w.body) : 0, by = Math.abs(m.speed || 0), motor = foot === 'metal' && !man;
+          if (by > 0.06 && m.on > 0) { var tr = event(m, 'tread/' + fl, clamp(-15 + 1.15 * lg(by / 3), -46, 1) + lg(clamp(0.5 + 0.5 * (m.load || 1), 0.3, 1.8)) + 0.5 * FLOORS[fl] + lg(clamp(m.on, 0.2, 1)), 'steps', g); tr.rate *= clamp((0.72 + 0.28 * Math.sqrt(by / 3)) / sz, 0.5, 1.5); out.push(tr); }
+          if (motor && bm && Math.abs(m.turn || 0) > 0.03) { var hz = (80 + 92 * Math.abs(m.turn) / sz) * (w.nature === 'hydraulic' ? 0.55 : 1), oct = clamp(Math.round(Math.log(hz / 110) / Math.LN2), 0, 3), mo = event(m, 'motor/' + oct, -25 + clamp(1.1 * (m.pull || 0), 0, 7) + 0.25 * lg(clamp(Math.abs(m.turn) / 3, 0.1, 4)), 'body', g * bm); mo.rate = (w.slow ? 0.55 : 1) * clamp(hz / (110 * Math.pow(2, oct)), 0.5, 1.6); out.push(mo); }
+          if (m.slip > 0.15 && by > 0.4) { var sq = hardFloor.test(fl) ? event(m, 'squeal', -15 + lg(clamp(m.slip, 0.2, 1)) + 0.4 * lg(clamp(by / 4, 0.2, 2)), 'deeds', g) : event(m, 'tread/' + fl, -7 + lg(clamp(m.slip, 0.2, 1)), 'deeds', g); out.push(sq); }
+        } else if (m.type === 'wheel') {
+          // it comes down, a spring at its end, something in its way, its belly on the ground, over
+          var lh = 20 * Math.log(clamp((m.hard || 1) / 2, 0.15, 1.6)) / Math.LN10; ({ land: [[keyOf('floor', fl, false, 0), -1 + FLOORS[fl]], ['hull', -5]], stop: [['hull', -11]], bump: [['clank', -3], ['hull', -4]], scrape: [['clatter', -10]], over: [['flop', 0], ['clatter', -6]] }[m.kind] || []).forEach(function (q) { if (q[1] + lh > -32) out.push(event(m, q[0], q[1] + lh, 'deeds', g)); });
         } else if (m.type === 'thud') {
           // one part of a body that goes down: as loud as it is heavy and fast
           var P = PARTS[m.part] || PARTS.hip, q0 = P[0], key3 = q0 === 'floor' ? keyOf('floor', fl, false, 0) : q0 === 'slap' ? 'slap~0' : q0, dB3 = P[1] + (q0 === 'floor' ? FLOORS[fl] : 0.6 * FLOORS[fl]) + 20 * Math.log(clamp((m.hard || 1) / 3, 0.08, 1.6)) / Math.LN10 + (m.part === 'gun' || m.part === 'foot' ? 0 : 10 * Math.log(clamp((m.share || 0.1) / 0.1, 0.15, 2)) / Math.LN10);
@@ -16443,7 +16485,7 @@ root.BFX = { qrCode: qrCode, qrSvg: qrSvg, packPlan: packPlan, unpackPlan: unpac
     function legs(m) { return m && m.kind !== 'person' && m.legs ? m.legs.map(function (n) { return +n.replace(/^\D*/, '') || 1; }) : null; }
     function where(m, land, o) { var nature = o.nature && o.nature !== 'auto' ? o.nature : guess(m), nr = legs(m); return { nature: nature, floor: o.floor && o.floor !== 'auto' ? o.floor : FLOOR[land] || 'concrete', space: o.space || 'room', mass: o.mass || m && m.mass || (m && m.kind !== 'person' ? Foley.weigh(nature, m.leg || 0.5 * (m.height || 1), nr.length) : nature === 'person' ? 72 : 90), legs: nr && nr.length ? nr.length : 2, seed: o.seed || 1, slow: !!o.slow, shoe: o.shoe && o.shoe !== 'auto' ? o.shoe : m && m.soldier ? 'boot' : 'hard', kit: o.kit || m && m.kit || 'hands', air: o.air, body: o.body, breath: o.breath, room: o.room }; }
     function make(sheet, o) {
-      o = o || {}; var f = sheet.film, m = sheet.model, w = where(m, f.land, Object.assign({}, o, { seed: o.seed || f.seed || 1, slow: f.slow > 1 })), F = Foley.make(w), nr = legs(m), nrs = nr ? Math.max.apply(null, nr) : 0, two = sheet.panels && sheet.panels.length > 1, main = two ? sheet.panels.reduce(function (b, p, i) { return p.life > sheet.panels[b].life ? i : b; }, 0) : 0;
+      o = o || {}; var f = sheet.film, m = sheet.model, w = where(m, f.land, Object.assign({}, o, { seed: o.seed || f.seed || 1, slow: f.slow > 1 })), F = Foley.make(w), nr = legs(m), nrs = nr && nr.length ? Math.max.apply(null, nr) : 0, two = sheet.panels && sheet.panels.length > 1, main = two ? sheet.panels.reduce(function (b, p, i) { return p.life > sheet.panels[b].life ? i : b; }, 0) : 0;
       // one figure leads: of two pictures the livelier one, of several people the first; the others are heard softly or not at all
       var marks = sheet.cues.map(function (c) { var q = Object.assign({}, c); q.lead = two ? (c.panel || 0) === main ? 1 : o.focus === 'all' ? 0.3 : 0 : c.who ? o.focus === 'lead' ? 0 : 0.3 : 1; if (nr) { q.nr = nr[c.leg]; q.nrs = nrs; } return q; });
       var ev = F.score(marks, f.seconds), mix = F.mix(ev, f.seconds, { lufs: o.lufs }), by = {}; ev.forEach(function (e) { by[e.key + '#' + e.i] = 1; });
@@ -16483,7 +16525,7 @@ var StageSound = function (a) {
   me.where = function () { var q = now(); return Sheet.where(q.m, q.land, Object.assign({}, set, { mass: set.mass || undefined, seed: q.seed, slow: q.slow > 1 })); };
   // a new place, body or floor: its sounds are made in the pauses between two pictures, the steps first
   function settle() {
-    var w = me.where(), k = JSON.stringify([w.nature, w.floor, w.space, w.mass, w.legs, w.seed, w.shoe, w.kit, w.body, w.breath, w.air, w.room, w.slow]); if (k === key && F) return; key = k; F = Foley.make(w); kept = {}; var m = now().m; nr = Sheet.legs(m); nrs = nr ? Math.max.apply(null, nr) : 0;
+    var w = me.where(), k = JSON.stringify([w.nature, w.floor, w.space, w.mass, w.legs, w.seed, w.shoe, w.kit, w.body, w.breath, w.air, w.room, w.slow]); if (k === key && F) return; key = k; F = Foley.make(w); kept = {}; var m = now().m; nr = Sheet.legs(m); nrs = nr && nr.length ? Math.max.apply(null, nr) : 0;
     var E = F.echo(); if (echo) echo.disconnect(); echo = null; if (E) { echo = ac.createConvolver(); echo.normalize = false; echo.buffer = buffer(E.L, E.R); wet.connect(echo); echo.connect(out); }
     if (place) { place.stop(); place = null; } var T = F.tone(6 * SR); if (T) { place = ac.createBufferSource(); place.buffer = buffer(T.L, T.R); place.loop = true; place.connect(out); place.start(); }
     busy = F.first(); a.tell('Making the sounds'); more(k);
@@ -18107,7 +18149,7 @@ window.StageRecipes = {"guide": "# Characters from a recipe\n\nA recipe is one J
   /* Where each of a group stands (js/group.js): no nearer and no further than was asked, in metres of the body that is shown.
      What was not said follows from how large it is. */
   function girth() { if (!beast()) return 0.5 * tallNow(); if (!model.broadly) { var z = 0; (model.character.legs || []).forEach(function (l) { z = Math.max(z, 2 * Math.abs(l.rest[1])); }); model.broadly = 0.95 * Math.max(z, longNow(), model.flies ? 0.8 * model.character.wing.span : 0); } return model.broadly; }
-  function limits() { var q = set.group, b = girth(), lo = Math.max(q.near || (beast() ? 1.15 * b : 0.9 * tallNow()), b); return { least: b, near: lo, far: Math.max(q.far || 1.85 * lo, lo) }; }
+  function limits() { var q = set.group, b = girth(), lo = Math.max(q.near || (driven() ? 1.5 * b : beast() ? 1.15 * b : 0.9 * tallNow()), b); return { least: b, near: lo, far: Math.max(q.far || 1.85 * lo, lo) }; }
   function gathered() { var q = set.group, L = limits(); return Group.places({ n: set.n, min: L.near, max: L.far, shape: q.shape, size: [q.deep, q.wide], seed: set.seed }); }
   function regroup() { if (duelling()) return; [tr, tr2].forEach(function (t) { if (!t) return; var g = gathered(); if (g.fits !== t.cast.length) return recast(); t.places = g; }); }
   function backOff() { if (set.n < 2) return 3.6; var B = gathered().box, w = Math.max(B[3] - B[2], 1.25 * (B[1] - B[0])) / tallNow(); return clamp(3.3 + 1.25 * w, 3.6, 30); }
@@ -18124,11 +18166,16 @@ window.StageRecipes = {"guide": "# Characters from a recipe\n\nA recipe is one J
   function posted(p, L) { var y = height(p.x, p.z), k = L / 0.92; return [{ a: [p.x, y, p.z], b: [p.x, y + 1.72 * k, p.z], r: 0.055 * k, what: 'post', give: 0.03, col: '#7b5a3a' }, { a: [p.x, y + 0.98 * k, p.z], b: [p.x, y + 1.46 * k, p.z], r: 0.085 * k, what: 'post', give: 0.05, col: '#b59a5f' }]; }
   function manners(t) { var o = t.other, w = o && o.who != null ? o.who : set.manner; t.cast.forEach(function (c) { M.manner(c.S, w || null, set.much); }); }
   function recast() { cam.room = 0; tr = troupe(null); cast = tr.cast; tr2 = null; set.down = false; land.at = null; sync(); }
-  // what is heard of wheels: how fast they roll, how hard they are pressed, what knocks (bench/sound.js)
-  function rolls(t, k, S, dt) { if (k > 2) return; var V = t.cast[k].ch, on = 0, load = 0, slip = 0, turn = 0; S.wheels.forEach(function (w, i) { if (w.on) { on++; load += w.load / V.wheels[i].bears / S.wheels.length; slip = Math.max(slip, w.slip, Math.abs(w.side || 0) > 1 ? 0.4 : 0); } turn += Math.abs(w.rate) * V.wheels[i].r / S.wheels.length; }); var q = { t: t.clock + dt, who: k, v: S.v, turn: turn, on: on / S.wheels.length, load: load, slip: slip, pull: Math.abs(S.acc[0] * Math.cos(S.h) + S.acc[2] * Math.sin(S.h)), size: V.r, bits: S.events.filter(function (e) { return /^(land|stop|scrape|over)$/.test(e.type); }).map(function (e) { return [e.type, e.speed || 1]; }) }; if (t.log) (t.rolls = t.rolls || []).push(q); else if (t === tr && Sound.rolls) Sound.rolls(q); }
+  // what is heard of wheels: ten times a second how fast they roll, how hard they are pressed and whether they slide; and every knock
+  function rolls(t, k, S, dt) {
+    var c = t.cast[k], V = c.ch, n = S.wheels.length, at = [S.px, S.y || 0, S.pz], now = t.clock + dt; S.events.forEach(function (e) { if (/^(land|stop|scrape|over|bump)$/.test(e.type)) marked(t, { t: now, who: k, type: 'wheel', kind: e.type, hard: e.speed || 1, speed: S.v, at: e.pos || at }); });
+    c.rolled = (c.rolled || 0) + dt; if (k > 2 || c.rolled < 0.1 - 1e-6) return; c.rolled = c.rolled > 0.2 ? 0 : c.rolled - 0.1; var q = { t: now, who: k, type: 'roll', speed: S.v, turn: 0, on: 0, load: 0, slip: 0, pull: Math.abs(S.acc[0] * Math.cos(S.h) + S.acc[2] * Math.sin(S.h)), size: V.r, at: at };
+    S.wheels.forEach(function (w, i) { q.turn += Math.abs(w.rate) * V.wheels[i].r / n; if (!w.on) return; q.on += 1 / n; q.load += w.load / V.wheels[i].bears / n; q.slip = Math.max(q.slip, w.slip, clamp(0.5 * (Math.abs(w.side || 0) - 0.8), 0, 1)); }); if (S.v > 0.03 || q.turn > 0.03) marked(t, q);
+  }
+  function marked(t, o) { if (t.log) t.log.push(o); else if (t === tr) { var g = model ? model.scale : 1, q = o.at; if (vp) { var x = vp[0] * q[0] * g + vp[4] * q[1] * g + vp[8] * q[2] * g + vp[12], w = vp[3] * q[0] * g + vp[7] * q[1] * g + vp[11] * q[2] * g + vp[15]; o.x = clamp(x / (w || 1), -1, 1); o.far = Math.max(1, w); } Sound.mark(o); } }
   // what a foley artist would mark: every foot as it lifts and lands, and whatever else the core reports, at the moment it happens
   function hear(t, k, S, dt) {
-    function mark(o) { if (t.log) t.log.push(o); else if (t === tr) { var g = model ? model.scale : 1, q = o.at; if (vp) { var x = vp[0] * q[0] * g + vp[4] * q[1] * g + vp[8] * q[2] * g + vp[12], w = vp[3] * q[0] * g + vp[7] * q[1] * g + vp[11] * q[2] * g + vp[15]; o.x = clamp(x / (w || 1), -1, 1); o.far = Math.max(1, w); } Sound.mark(o); } }
+    function mark(o) { marked(t, o); }
     var c = t.cast[k], up = c.up || (c.up = []), v = c.vy || (c.vy = []), at = t.clock + dt;
     S.events.forEach(function (e) { if (e.type !== 'land') { var o = { t: at, who: k, speed: S.v }; for (var q in e) if (q !== 'who' && (typeof e[q] !== 'object' || q === 'pos')) o[q] = e[q]; if (e.who != null) o.whom = e.who; o.at = e.pos || e.at || [S.px, S.y || 0, S.pz]; mark(o); } });
     // the moment somebody who goes down reaches the floor
@@ -18148,7 +18195,7 @@ window.StageRecipes = {"guide": "# Characters from a recipe\n\nA recipe is one J
   function step(t, dt) {
     if (plays() && t.cast[0].pose) { var A0 = alive(), much = t.life == null ? set.life : t.life, r0 = Math.sqrt(model.scale); t.cast.forEach(function (c) { if (!c.live) c.live = A0.start(set.seed + 31 * c.nr, much, !c.nr); var v = A0.step(c.live, +set.clip, much, dt * r0) / model.scale; c.S.px += v * dt * r0 * Math.cos(c.S.h); c.S.pz += v * dt * r0 * Math.sin(c.S.h); c.S.v = v / r0; }); return; }
     var life = t.life == null ? set.life : t.life, once = t.once; STYLE.life = life; STYLE.ease = set.ease; STYLE.weight = t.other && t.other.heavy != null ? t.other.heavy : set.heavy; if (t === tr || !tr || filming) strew(t.cast[0].S); if (set.way) t.cast.forEach(function (c) { if (c.S.path || !c.S.minds) Stumble.mind(c.S, { heed: set.heed, up: set.blow.up ? 0.7 : false, rise: again() }); });
-    var LM = t.cast.length > 1 && !t.duel ? limits() : null, A = t.cast[0].S, want = LM ? Group.steer(t.cast.map(function (c) { return { x: c.S.px, z: c.S.pz, v: c.S.v || 0, h: c.S.h }; }), set.group.shape === 'loose' ? t.places.at.map(function (p, i) { var w = i ? 0.10 * (LM.far - LM.near) : 0, q = 0.3 * (t.clock || 0) + 2.1 * i; return [p[0] + w * Math.sin(q), p[1] + w * Math.sin(0.83 * q + i)]; }) : t.places.at, { min: LM.near, max: LM.far, trail: t.trail, turn: t.was != null ? clamp((A.h - t.was) / dt, -2, 2) : 0, size: beast() ? model.character.L / 0.92 : 1 }) : null; t.was = A.h;
+    var LM = t.cast.length > 1 && !t.duel ? limits() : null, A = t.cast[0].S, want = LM ? Group.steer(t.cast.map(function (c) { return { x: c.S.px, z: c.S.pz, v: c.S.v || 0, h: c.S.h }; }), set.group.shape === 'loose' ? t.places.at.map(function (p, i) { var w = i ? 0.10 * (LM.far - LM.near) : 0, q = 0.3 * (t.clock || 0) + 2.1 * i; return [p[0] + w * Math.sin(q), p[1] + w * Math.sin(0.83 * q + i)]; }) : t.places.at, { min: LM.near, max: LM.far, trail: t.trail, turn: t.was != null ? clamp((A.h - t.was) / dt, -2, 2) : 0, drives: driven() ? model.character.base : 0, size: beast() ? model.character.L / 0.92 : 1 }) : null; t.was = A.h;
     t.cast.forEach(function (c, k) {
       var S = c.S, lead = t.cast[0].S, inp = { speed: set.speed, steer: k ? 0 : set.steer, crouch: set.crouch, kit: M.kitFits(c.ch, set.kit) ? set.kit : 'hands', armed: c.ch.id === 'soldier' && !(set.home && bladed()) }, e; if (set.stance) inp.stance = set.stance;
       if (want && want[k]) { inp.heading = want[k].heading; inp.speed = want[k].speed; }
@@ -18166,7 +18213,7 @@ window.StageRecipes = {"guide": "# Characters from a recipe\n\nA recipe is one J
       if (driven()) { c.ch.soft = set.springs; if (set.brake) inp.brake = true; if (once.hit) { var hw = S.h + 1.2 + 0.9 * k, hp = 1.5 * c.ch.mass * Math.sqrt(c.ch.r / 0.3); inp.push = [hp * Math.cos(hw), 0.25 * hp, hp * Math.sin(hw)]; } c.pose = Wheels.step(S, c.ch, inp, STYLE, env, dt); if (t.log || Sound && Sound.on && !filming) rolls(t, k, S, dt); S.events.length = 0; return; }
       if (S.wear || S.mode === 'wings') inp.height = set.high; c.pose = M.step(S, c.ch, inp, STYLE, env, dt); c.pose = S.pose; if (S.wear) { S.lifeNow = life; c.wings = Winged.dress(S, c.ch, env, dt); } if (t.log || Sound && Sound.on && !filming) hear(t, k, S, dt); if (!k && t === tr) S.events.forEach(function (e) { if (e.type === 'rise' && set.down) { set.down = false; sync(); } if (e.type === 'alight' || e.type === 'jump') sync(); }); S.events.forEach(function (e) { if (e.type === 'fire') fired(t, c, e.gun); else if (e.type === 'pump' && !e.way && e.spent) pumped(t, c, e.gun); else if (e.type === 'met') struck(t, e); else if (e.type === 'work') Sites.heard(c, e); }); if (t.duel) { Fence.heard(t.duel, t.duel.fighters[k], S.events); t.duel.fighters[k].events.length = 0; if (t.duel.log.length > 40) t.duel.log.length = 0; } S.events.length = 0; S.lifeNow = life;
     });
-    if (t.duel) t.duel.t += dt; fly(t, dt); t.clock = (t.clock || 0) + dt; trace(t); t.once = {}; t.guardT = Math.max(0, t.guardT - dt); t.fireT = Math.max(0, (t.fireT || 0) - dt); t.aimT = Math.max(0, (t.aimT || 0) - dt); if (t.punches.length && t.guardT < 2.0 - 0.35 * (3 - t.punches.length)) t.once.punch = t.punches.shift();
+    if (driven() && t.cast.length > 1) Wheels.apart(t.cast.map(function (c) { return { S: c.S, V: c.ch }; }), dt); if (t.duel) t.duel.t += dt; fly(t, dt); t.clock = (t.clock || 0) + dt; trace(t); t.once = {}; t.guardT = Math.max(0, t.guardT - dt); t.fireT = Math.max(0, (t.fireT || 0) - dt); t.aimT = Math.max(0, (t.aimT || 0) - dt); if (t.punches.length && t.guardT < 2.0 - 0.35 * (3 - t.punches.length)) t.once.punch = t.punches.shift();
   }
   /* As many steps as there is time for, and all of the same length. (Steps of a fixed length do not fit: a body of another size runs
      on another clock, and then every fifth or sixth picture is a step ahead of the others, which is seen as a jerk.) */
@@ -18600,7 +18647,7 @@ window.StageRecipes = {"guide": "# Characters from a recipe\n\nA recipe is one J
     return { puppet: true, creature: true, kind: 'puppet', glb: g, nodes: g.nodes, order: g.order, rest: rest, skins: g.json.skins.map(function (s) { return { joints: s.joints, ibm: s.inverseBindMatrices != null ? g.array(s.inverseBindMatrices) : null }; }), legs: [], wings: [], animated: [], missing: [], label: ex.name, height: hi - lo, scale: 1, character: M.CHARACTERS.person, measures: {}, bones: { arm: [{ fingers: [] }, { fingers: [] }], leg: [{}, {}] }, toCharacter: on, pose: function () { return null; }, matrices: function () { return rest.map(function (m) { return mm(on, m); }); } };
   }
   /* On wheels: the same, but js/wheels.js drives it. */
-  function rolling(g, w) { var m = puppet(g); m.puppet = false; m.kind = 'machine'; m.drives = w; m.character = w.vehicle; m.height = w.height; return m; }
+  function rolling(g, w) { var m = puppet(g); m.puppet = false; m.kind = 'machine'; m.drives = w; m.character = w.vehicle; m.height = w.height; m.mass = w.vehicle.mass; return m; }
   function ownClips(g) { return (g.json.animations || []).map(function (a, i) { var x = a.extras || {}; return { i: i, name: a.name || 'clip ' + (i + 1), seconds: G.clipLength(g, i), loop: x.loop !== false, speed: x.speed || 0 }; }).filter(function (k) { return k.seconds > 0.05; }); }
   function clipButtons() {
     var L = model.own; $('clipsPart').hidden = !L.length; $('clipFound').hidden = true; $('clipSays').textContent = ''; document.body.classList.toggle('puppet', !!model.puppet); if (!L.length) return;

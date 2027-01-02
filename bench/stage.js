@@ -205,11 +205,16 @@
   function posted(p, L) { var y = height(p.x, p.z), k = L / 0.92; return [{ a: [p.x, y, p.z], b: [p.x, y + 1.72 * k, p.z], r: 0.055 * k, what: 'post', give: 0.03, col: '#7b5a3a' }, { a: [p.x, y + 0.98 * k, p.z], b: [p.x, y + 1.46 * k, p.z], r: 0.085 * k, what: 'post', give: 0.05, col: '#b59a5f' }]; }
   function manners(t) { var o = t.other, w = o && o.who != null ? o.who : set.manner; t.cast.forEach(function (c) { M.manner(c.S, w || null, set.much); }); }
   function recast() { cam.room = 0; tr = troupe(null); cast = tr.cast; tr2 = null; set.down = false; land.at = null; sync(); }
-  // what is heard of wheels: how fast they roll, how hard they are pressed, what knocks (bench/sound.js)
-  function rolls(t, k, S, dt) { if (k > 2) return; var V = t.cast[k].ch, on = 0, load = 0, slip = 0, turn = 0; S.wheels.forEach(function (w, i) { if (w.on) { on++; load += w.load / V.wheels[i].bears / S.wheels.length; slip = Math.max(slip, w.slip, Math.abs(w.side || 0) > 1 ? 0.4 : 0); } turn += Math.abs(w.rate) * V.wheels[i].r / S.wheels.length; }); var q = { t: t.clock + dt, who: k, v: S.v, turn: turn, on: on / S.wheels.length, load: load, slip: slip, pull: Math.abs(S.acc[0] * Math.cos(S.h) + S.acc[2] * Math.sin(S.h)), size: V.r, bits: S.events.filter(function (e) { return /^(land|stop|scrape|over|bump)$/.test(e.type); }).map(function (e) { return [e.type, e.speed || 1]; }) }; if (t.log) (t.rolls = t.rolls || []).push(q); else if (t === tr && Sound.rolls) Sound.rolls(q); }
+  // what is heard of wheels: ten times a second how fast they roll, how hard they are pressed and whether they slide; and every knock
+  function rolls(t, k, S, dt) {
+    var c = t.cast[k], V = c.ch, n = S.wheels.length, at = [S.px, S.y || 0, S.pz], now = t.clock + dt; S.events.forEach(function (e) { if (/^(land|stop|scrape|over|bump)$/.test(e.type)) marked(t, { t: now, who: k, type: 'wheel', kind: e.type, hard: e.speed || 1, speed: S.v, at: e.pos || at }); });
+    c.rolled = (c.rolled || 0) + dt; if (k > 2 || c.rolled < 0.1 - 1e-6) return; c.rolled = c.rolled > 0.2 ? 0 : c.rolled - 0.1; var q = { t: now, who: k, type: 'roll', speed: S.v, turn: 0, on: 0, load: 0, slip: 0, pull: Math.abs(S.acc[0] * Math.cos(S.h) + S.acc[2] * Math.sin(S.h)), size: V.r, at: at };
+    S.wheels.forEach(function (w, i) { q.turn += Math.abs(w.rate) * V.wheels[i].r / n; if (!w.on) return; q.on += 1 / n; q.load += w.load / V.wheels[i].bears / n; q.slip = Math.max(q.slip, w.slip, clamp(0.5 * (Math.abs(w.side || 0) - 0.8), 0, 1)); }); if (S.v > 0.03 || q.turn > 0.03) marked(t, q);
+  }
+  function marked(t, o) { if (t.log) t.log.push(o); else if (t === tr) { var g = model ? model.scale : 1, q = o.at; if (vp) { var x = vp[0] * q[0] * g + vp[4] * q[1] * g + vp[8] * q[2] * g + vp[12], w = vp[3] * q[0] * g + vp[7] * q[1] * g + vp[11] * q[2] * g + vp[15]; o.x = clamp(x / (w || 1), -1, 1); o.far = Math.max(1, w); } Sound.mark(o); } }
   // what a foley artist would mark: every foot as it lifts and lands, and whatever else the core reports, at the moment it happens
   function hear(t, k, S, dt) {
-    function mark(o) { if (t.log) t.log.push(o); else if (t === tr) { var g = model ? model.scale : 1, q = o.at; if (vp) { var x = vp[0] * q[0] * g + vp[4] * q[1] * g + vp[8] * q[2] * g + vp[12], w = vp[3] * q[0] * g + vp[7] * q[1] * g + vp[11] * q[2] * g + vp[15]; o.x = clamp(x / (w || 1), -1, 1); o.far = Math.max(1, w); } Sound.mark(o); } }
+    function mark(o) { marked(t, o); }
     var c = t.cast[k], up = c.up || (c.up = []), v = c.vy || (c.vy = []), at = t.clock + dt;
     S.events.forEach(function (e) { if (e.type !== 'land') { var o = { t: at, who: k, speed: S.v }; for (var q in e) if (q !== 'who' && (typeof e[q] !== 'object' || q === 'pos')) o[q] = e[q]; if (e.who != null) o.whom = e.who; o.at = e.pos || e.at || [S.px, S.y || 0, S.pz]; mark(o); } });
     // the moment somebody who goes down reaches the floor
@@ -681,7 +686,7 @@
     return { puppet: true, creature: true, kind: 'puppet', glb: g, nodes: g.nodes, order: g.order, rest: rest, skins: g.json.skins.map(function (s) { return { joints: s.joints, ibm: s.inverseBindMatrices != null ? g.array(s.inverseBindMatrices) : null }; }), legs: [], wings: [], animated: [], missing: [], label: ex.name, height: hi - lo, scale: 1, character: M.CHARACTERS.person, measures: {}, bones: { arm: [{ fingers: [] }, { fingers: [] }], leg: [{}, {}] }, toCharacter: on, pose: function () { return null; }, matrices: function () { return rest.map(function (m) { return mm(on, m); }); } };
   }
   /* On wheels: the same, but js/wheels.js drives it. */
-  function rolling(g, w) { var m = puppet(g); m.puppet = false; m.kind = 'machine'; m.drives = w; m.character = w.vehicle; m.height = w.height; return m; }
+  function rolling(g, w) { var m = puppet(g); m.puppet = false; m.kind = 'machine'; m.drives = w; m.character = w.vehicle; m.height = w.height; m.mass = w.vehicle.mass; return m; }
   function ownClips(g) { return (g.json.animations || []).map(function (a, i) { var x = a.extras || {}; return { i: i, name: a.name || 'clip ' + (i + 1), seconds: G.clipLength(g, i), loop: x.loop !== false, speed: x.speed || 0 }; }).filter(function (k) { return k.seconds > 0.05; }); }
   function clipButtons() {
     var L = model.own; $('clipsPart').hidden = !L.length; $('clipFound').hidden = true; $('clipSays').textContent = ''; document.body.classList.toggle('puppet', !!model.puppet); if (!L.length) return;

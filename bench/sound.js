@@ -16,7 +16,7 @@ var StageSound = function (a) {
   me.where = function () { var q = now(); return Sheet.where(q.m, q.land, Object.assign({}, set, { mass: set.mass || undefined, seed: q.seed, slow: q.slow > 1 })); };
   // a new place, body or floor: its sounds are made in the pauses between two pictures, the steps first
   function settle() {
-    var w = me.where(), k = JSON.stringify([w.nature, w.floor, w.space, w.mass, w.legs, w.seed, w.shoe, w.kit, w.body, w.breath, w.air, w.room, w.slow]); if (k === key && F) return; key = k; F = Foley.make(w); kept = {}; var m = now().m; nr = Sheet.legs(m); nrs = nr ? Math.max.apply(null, nr) : 0;
+    var w = me.where(), k = JSON.stringify([w.nature, w.floor, w.space, w.mass, w.legs, w.seed, w.shoe, w.kit, w.body, w.breath, w.air, w.room, w.slow]); if (k === key && F) return; key = k; F = Foley.make(w); kept = {}; var m = now().m; nr = Sheet.legs(m); nrs = nr && nr.length ? Math.max.apply(null, nr) : 0;
     var E = F.echo(); if (echo) echo.disconnect(); echo = null; if (E) { echo = ac.createConvolver(); echo.normalize = false; echo.buffer = buffer(E.L, E.R); wet.connect(echo); echo.connect(out); }
     if (place) { place.stop(); place = null; } var T = F.tone(6 * SR); if (T) { place = ac.createBufferSource(); place.buffer = buffer(T.L, T.R); place.loop = true; place.connect(out); place.start(); }
     busy = F.first(); a.tell('Making the sounds'); more(k);

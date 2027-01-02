@@ -7510,7 +7510,9 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
      places    g.at
      o         { min, max, trail: [] kept from one time to the next (it holds the way the leader came), turn: how fast the leader
                  turns (rad/s), pace: how much faster than the leader one may go to catch up (1.35), size: how large they are,
-                 for how close is close enough (1: people) }
+                 for how close is close enough (1: people),
+                 drives: how far its axles are apart, for what goes on wheels: it cannot step aside, so it comes over as it
+                 drives on, waits where it is ahead of its place, and never turns on the spot }
    Everybody walks to his own place by the leader: those beside him turn with him, those behind go where he went. He gives
    way to whoever comes nearer than min, keeps room to stop behind the next, and stands still once he is there. */
 (function (root, make) { if (typeof module === 'object' && module.exports) module.exports = make(); else root.ClioGroup = make(); })(typeof self !== 'undefined' ? self : this, function () {
@@ -7593,6 +7595,11 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
       var p = who[k], w = back(T, A, Math.max(0, -at[k][0])), c = Math.cos(w[2]), s = Math.sin(w[2]), f = Math.max(0, at[k][0]), r = at[k][1], ex = w[0] + c * f - s * r - p.x, ez = w[1] + s * f + c * r - p.z, off = Math.hypot(ex, ez);
       // as fast as his place moves (further out in a bend: faster), and back to it from where he is
       var on = Math.max(0, A.v * (1 - clamp(w[3], -1.5, 1.5) * r)) + (at[k][0] > -0.3 * u ? -om * r * (A.v < 0.3 ? 1 : 0) : 0), vx = on * c, vz = on * s, go = Math.min(off * 0.9 / ru, (stands ? 1.1 : 0.45 + 0.35 * A.v) * ru); if (off > 1e-6) { vx += ex / off * go; vz += ez / off * go; }
+      if (o.drives) {      // (of two who stand face to face the later one waits)
+        var L = Math.max(1.7 * o.drives, 0.9 * p.v), along = ex * c + ez * s, across = ez * c - ex * s, top = 1e9, hx = Math.cos(p.h), hz = Math.sin(p.h);
+        for (j = 0; j < n; j++) { if (j === k) continue; var e = who[j], ax = e.x - p.x, az = e.z - p.z, ad = Math.hypot(ax, az) || 1e-6, fw = (ax * hx + az * hz) / ad, sd = (az * hx - ax * hz) / ad; if (ad < 1.1 * lo && Math.abs(fw) < 0.9) across -= (sd < 0 ? -1 : 1) * (1.1 * lo - ad); var same = hx * Math.cos(e.h) + hz * Math.sin(e.h); if (fw > 0.55 && (same > -0.3 || k > j)) top = Math.min(top, Math.max(0, e.v * same) + (ad - 0.85 * lo) * 1.1); }
+        var v = stands ? (along > 0.10 * lo ? Math.min(0.9 * along, 0.5 + 0.9 * o.drives) : 0) : clamp(on + 0.8 * along, 0, pace * A.v + 0.5 * o.drives); out.push({ speed: clamp(v, 0, Math.max(0, top)), heading: w[2] + clamp(Math.atan2(across, L), -0.75, 0.75) }); continue;
+      }
       var tight = 0, m = 1e9, mx = 0, mz = 0, most = 1e9, fx = Math.cos(p.h), fz = Math.sin(p.h);
       for (j = 0; j < n; j++) {
         if (j === k) continue; var q = who[j], dx = p.x - q.x, dz = p.z - q.z, d = Math.hypot(dx, dz) || 1e-6; if (d < m) { m = d; mx = dx; mz = dz; } if (d < lo) { var x = (lo - d) * 1.6 / ru; vx += dx / d * x; vz += dz / d * x; tight = Math.max(tight, (lo - d) / lo); }
