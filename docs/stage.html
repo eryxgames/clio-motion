@@ -7923,7 +7923,7 @@ body.puppet #part-life > *:not(.always) { display: none !important; }
 });
 
 // Copyright 2026 Daniel Sandner. Licensed under the Apache License, Version 2.0 (see LICENSE). SPDX-License-Identifier: Apache-2.0
-/* What goes on wheels: cars, rovers, drones on the ground. Every wheel finds the ground under it, stands on a spring of its
+/* What goes on wheels: cars, rovers, drones on the ground, motorcycles; and what hovers where wheels would be. Every wheel finds the ground under it, stands on a spring of its
    own and turns as far as it has really come; the body hangs on the springs, so it noses down as it brakes, leans out of a
    curve, climbs a step one wheel after the other, jumps, and lands. This gives the look of driving. It is no model of a tyre:
    a driving game has its engine's vehicle for that, and can take from here what that does not give.
@@ -7933,6 +7933,10 @@ body.puppet #part-life > *:not(.always) { display: none !important; }
         at       the middle of the wheel as it stands at rest: x to its left, y up, z forwards, metres, the ground at y = 0
         r, w     its radius and its breadth;  steer: 1 turns with the steering, -0.5 half as much the other way, 0 not
         lo, hi   the box of the body;  up, down: how far a wheel may go up and hang down from there
+        Two wheels in a line (V.single) are a motorcycle: it keeps itself up by steering into the way it falls, so to go right it first
+        steers left; it lies in a curve as far as its speed asks, at most bank radians; slow, its rider holds it; brakes never throw it over.
+        hover: metres, and no wheels: it rides on air, turns by leaning, jumps, and with inp.height (metres) flies.
+        rider: { seat, bars, pegs, fork: { at, way } }: where somebody sits on it, see js/rider.js; bars, pegs: the left one
    var S = W.create(V, env, { x, z, h });             // env.terrain(x, z): the height of the ground; env.friction(x, z), if there is one
    W.step(S, V, { speed, steer }, { life }, env, dt);
         speed    metres a second it is to go; less than nothing: backwards;  steer: -1 to its left ... 1 to its right, or heading: where to
@@ -7940,10 +7944,11 @@ body.puppet #part-life > *:not(.always) { display: none !important; }
         aim      [x, y, z]: what its turret looks at
    S.pos, S.R (its left, up and forwards as columns), S.px, S.pz, S.h, S.v, S.om; S.wheels: [{ t (how far the spring is in), spin, turn, on, slip, load, at }]
    W.apart([{ S, V }, ...], dt);                      // several of them, after their step: none goes through another
+   S.bar, S.want: how far the bars are turned, and the curve it wants (1/m)
    S.events     { type: 'air' | 'land' (speed) | 'stop' (a spring at its end) | 'skid' | 'scrape' | 'over' | 'bump', wheel, pos, t }
 
    var m = W.open(bytes or glb);                      // a model with bones for its wheels: any named ...Wheel..., one each
-        null, if it has none or does not stand on them (fewer than three, or all in a line). What else it finds: the arms a wheel hangs on, springs and their rods, a turret, antennas, brushes
+        null, if it has none or does not stand on them (one alone, or more than two in a line), and nothing that hovers. What else it finds: a fork, the seat and the grips, the arms a wheel hangs on, springs and their rods, a turret, antennas, brushes
    m.vehicle, m.world(S)                              // the data above, and where every node is now (4 x 4, column by column)
    var clips = W.record(m, { clips: ['idle', 'drive', 'rough', 'left', 'right', 'jump'], fps: 24 });   // driven and written down, each closing in itself
    W.bake(m, clips, { keep: true })                   // the file with these clips in it, for an engine that has no ground to ask   */
@@ -8036,6 +8041,8 @@ body.puppet #part-life > *:not(.always) { display: none !important; }
     // in a curve that is too tight for its speed it slows down
     if (!V.skid && !V.hover && Math.abs(inp.steer || 0) > 0.02 && inp.heading == null) { var tight = Math.abs(clamp(inp.steer, -1, 1)) * most, fits = Math.sqrt((V.single ? 0.9 * G0 * Math.tan(Math.min(V.bank, Math.atan(0.9 * g / G0))) : 0.5 * g) / Math.max(tight, 1e-6)) * (1 + 1.2 * (1 - Math.abs(clamp(inp.steer, -1, 1)))); if (Math.abs(vT) > fits) vT = (vT < 0 ? -1 : 1) * fits; }
     S.low += (clamp(inp.crouch || 0, 0, 1) - S.low) * ease(5, dt);
+    // (a motorcycle that has come to a stop before an edge: a little hop gets it over)
+    S.stuck = V.single && Math.abs(inp.speed || 0) > 0.5 && !inp.brake && S.v < 0.25 ? (S.stuck || 0) + dt : 0; if (S.stuck > 0.6 && !S.hop && S.off < 0.02) { S.stuck = 0; S.hop = { t: 0, v: Math.sqrt(2 * G0 * 0.8 * V.r) }; }
     if (inp.jump && !S.hop && S.off < 0.02) S.hop = { t: 0, v: Math.sqrt(2 * G0 * (inp.jump === true ? (V.hover ? 2.6 * V.hover : Math.max(1.1 * V.r, 0.12)) : inp.jump)) }; if (S.hop) { S.hop.t += dt; if (S.hop.t > 0.60) S.hop = null; }
     if (inp.push) { var at = inp.pushAt || add(S.pos, out(R, [0, 0.6 * (V.hi[1] - V.com[1]), 0])); S.vel = mad(S.vel, inp.push, 1 / V.mass); S.w = add(S.w, spun(V, R, cross(sub(at, S.pos), inp.push))); }
     if (V.hover) return floats(S, V, inp, life, env, dt, vT);
@@ -8052,16 +8059,16 @@ body.puppet #part-life > *:not(.always) { display: none !important; }
     // how hard it pulls away or brakes, all wheels together: what the hill takes is added
     var want = (vT - fast) / 0.22, slow = vT * fast >= 0 && Math.abs(vT) < Math.abs(fast) || vT * fast < 0, a = clamp(want, slow || fast > vT && fast > 0 ? -0.62 * g : -V.power * G0, slow && fast < 0 ? 0.62 * g : V.power * G0); if (inp.brake === true) a = clamp(-fast / 0.05, -0.95 * g, 0.95 * g); var pull = V.mass * (a + G0 * f[1]);
     if (V.single) {
-      var xf = V.wheels[0].at[2], xr = V.wheels[1].at[2]; if (xf < xr) { xf = xr; xr = V.wheels[0].at[2]; } var wf = S.wheels[V.wheels[0].at[2] > V.wheels[1].at[2] ? 0 : 1], wr = S.wheels[V.wheels[0].at[2] > V.wheels[1].at[2] ? 1 : 0]; pull = clamp(pull, -(wr.on ? 0.82 : 0.45) * V.mass * G0 * (xf - V.com[2]) / V.com[1], (wf.on ? 0.80 : 0.4) * V.mass * G0 * (V.com[2] - xr) / V.com[1]);      // (no further than it stays on both wheels)
-      balance(S, V, T, fast, on, still, dt, Math.atan2(env.terrain(S.pos[0] + f[0] * (xf - V.com[2]), S.pos[2] + f[2] * (xf - V.com[2])) - env.terrain(S.pos[0] + f[0] * (xr - V.com[2]), S.pos[2] + f[2] * (xr - V.com[2])), V.base));
+      var xf = V.wheels[0].at[2], xr = V.wheels[1].at[2]; if (xf < xr) { xf = xr; xr = V.wheels[0].at[2]; } var wf = S.wheels[V.wheels[0].at[2] > V.wheels[1].at[2] ? 0 : 1], wr = S.wheels[V.wheels[0].at[2] > V.wheels[1].at[2] ? 1 : 0]; S.rear = S.rear == null ? wr.load : S.rear + (wr.load - S.rear) * ease(8, dt); pull = clamp(pull, -lerp(0.46, 0.64, smooth(0, 0.25, S.rear / (V.mass * G0 * 0.5))) * V.mass * G0 * (xf - V.com[2]) / V.com[1], (wf.on ? 0.80 : 0.4) * V.mass * G0 * (V.com[2] - xr) / V.com[1]);      // (no further than it stays on both wheels)
+      S.pull = pull = (S.pull || 0) + clamp(pull - (S.pull || 0), -2.8 * V.mass * G0 * dt, 2.8 * V.mass * G0 * dt); balance(S, V, T, fast, on, still, dt, Math.atan2(env.terrain(S.pos[0] + f[0] * (xf - V.com[2]), S.pos[2] + f[2] * (xf - V.com[2])) - env.terrain(S.pos[0] + f[0] * (xr - V.com[2]), S.pos[2] + f[2] * (xr - V.com[2])), V.base));
     }
     var hop = S.hop, soft = hop && hop.t < 0.20 ? 0.75 * V.up * smooth(0, 0.18, hop.t) : 0, kick = hop && hop.t >= 0.20 && hop.t < 0.30 ? V.mass * (hop.v / 0.10 + G0) / n : 0;
     for (i = 0; i < n; i++) {
       var q = V.wheels[i], w = S.wheels[i], rc = out(R, sub(q.at, V.com)), P = add(S.pos, rc), c = mad(P, u, w.t), rv = add(S.vel, cross(S.w, rc)), mw = Math.max(0.035 * V.mass, 1e-3) , k = q.bears / V.down * V.soft, damp = 2 * Math.sqrt(k * q.bears / G0);
       // the way it points: wheels nearer to the middle of the curve turn further
-      var tg = 0; if (q.steer) { var z = (q.at[2] - V.pivot) * (V.single ? Math.max(0.5, Math.sqrt(1 - R[0][1] * R[0][1])) : 1), b = Math.atan(z * S.steer / (1 + S.steer * (q.at[0]))); tg = V.pivotAll ? b : Math.abs(q.steer * z) > 1e-3 ? b * Math.abs(q.steer) * (q.steer * z < 0 ? -1 : 1) : 0; } w.turn = tg; var ct = Math.cos(tg), sn = Math.sin(tg), fw = [f[0] * ct + back[0] * sn, f[1] * ct + back[1] * sn, f[2] * ct + back[2] * sn], ax = [back[0] * ct - f[0] * sn, back[1] * ct - f[1] * sn, back[2] * ct - f[2] * sn];
+      var tg = 0; if (q.steer) { var z = (q.at[2] - V.pivot) * (V.single ? Math.max(0.5, Math.sqrt(1 - R[0][1] * R[0][1])) : 1), b = Math.atan(z * S.steer / (1 + S.steer * (q.at[0]))); tg = V.pivotAll ? b : Math.abs(q.steer * z) > 1e-3 ? b * Math.abs(q.steer) * (q.steer * z < 0 ? -1 : 1) : 0; } w.turn = tg; if (V.single && q.steer) S.bar = tg; var ct = Math.cos(tg), sn = Math.sin(tg), fw = [f[0] * ct + back[0] * sn, f[1] * ct + back[1] * sn, f[2] * ct + back[2] * sn], ax = [back[0] * ct - f[0] * sn, back[1] * ct - f[1] * sn, back[2] * ct - f[2] * sn];
       var hit = meet(env, c, fw, u, q.r, HIT, q.round), deep = hit.deep, load = 0, sink = 0.035 * q.r, flex = deep + sink, xs = flex / sink, kt = q.bears * (1 + TYRE * xs * xs) / (1 + TYRE) / sink;      // (at rest the tyre is pressed in by that much, and harder the further; it is drawn whole)
-      if (flex > 0) { var vn = dot(add(rv, [u[0] * w.v, u[1] * w.v, u[2] * w.v]), hit.n); load = Math.max(0, kt * flex - 0.35 * 2 * Math.sqrt(kt * mw) * vn); load = Math.min(load, 14 * q.bears) * smooth(0.05, 0.4, u[1]); }
+      if (flex > 0) { var vn = dot(add(rv, [u[0] * w.v, u[1] * w.v, u[2] * w.v]), hit.n); load = Math.max(0, kt * flex - (V.single ? 0.8 : 0.35) * 2 * Math.sqrt(kt * mw) * vn); load = Math.min(load, 14 * q.bears) * smooth(0.05, 0.4, u[1]); }
       w.on = load > 0; w.load = load; w.n = hit.n.slice(); w.at = hit.p.slice();
       // the spring: what it bears at rest, more as it goes in; its ends are hard
       var sag = w.t - 0.62 * V.up * S.low - soft, fs = Math.max(0, q.bears + k * sag) + clamp((w.v > 0 ? 0.34 : 0.46) * damp * w.v, -1.6 * q.bears, 2.2 * q.bears) + kick * (w.on || w.t > -0.6 * V.down ? 1 : 0), past = w.t - V.up; if (past > 0) { fs += 14 * k * past + 0.5 * damp * Math.max(w.v, 0); if (!w.stop && w.v > 0.35 * Math.sqrt(G0 * q.r)) S.events.push({ type: 'stop', wheel: i, pos: c.slice(), speed: w.v, t: S.t }); w.stop = 1; } else w.stop = 0;
@@ -8117,26 +8124,27 @@ body.puppet #part-life > *:not(.always) { display: none !important; }
   function floats(S, V, inp, life, env, dt, vT) {
     var N = Math.max(1, Math.ceil(dt * 120 - 1e-6)), d = dt / N, F = S.fl, t = env.terrain, h0 = V.hover, v0 = S.vel.slice(), lift0 = V.com[1], i, k, w0 = S.h;
     if (!F) F = S.fl = { bank: 0, bv: 0, nose: Math.asin(clamp(S.R[2][1], -1, 1)), nv: 0, om: 0, g: null, gv: 0, slope: 0, side: 0, high: 0, vy: 0, work: 1 };
-    var flies = (inp.height || 0) > h0 + 0.3; if (flies !== !!F.flies) { F.flies = flies; S.events.push({ type: flies ? 'lift' : 'sink', pos: S.pos.slice(), t: S.t }); }
+    var flies = (inp.height || 0) > h0 + 0.3; if (flies !== !!F.flies) { F.flies = flies; F.sinks = !flies; S.events.push({ type: flies ? 'lift' : 'sink', pos: S.pos.slice(), t: S.t }); }
     for (i = 0; i < N; i++) {
-      var c = Math.cos(S.h), s = Math.sin(S.h), vf = S.vel[0] * c + S.vel[2] * s, vr = -S.vel[0] * s + S.vel[2] * c, l = 0.42 * V.size[2], b = 0.45 * V.size[0], x = S.pos[0], z = S.pos[2], ahead = 0.24 * vf;
+      var c = Math.cos(S.h), s = Math.sin(S.h), vf = S.vel[0] * c + S.vel[2] * s, vr = -S.vel[0] * s + S.vel[2] * c, l = 0.42 * V.size[2], b = 0.45 * V.size[0], x = S.pos[0], z = S.pos[2], ahead = 0.30 * vf;
       function at(a, e) { return t(x + a * c - e * s, z + a * s + e * c); }
       // the ground under it and where it will be, the highest counts most, so that it is up before the step is there
       var gf = at(l, 0), gb = at(-l, 0), gm = at(0, 0), far = at(l + ahead, 0), mean = (gf + gb + gm) / 3, top = Math.max(gf, gb, gm, far, at(l + 0.5 * ahead, 0)), G1 = Math.max(mean, top - 0.25 * h0), sl = Math.atan2(gf - gb, 2 * l), si = Math.atan2(at(0, -b) - at(0, b), 2 * b);
       if (F.g == null) F.g = G1; var gw = flies ? 1.6 : 11; F.gv += (gw * gw * (G1 - F.g) - 2 * gw * F.gv) * d; F.g += F.gv * d; F.slope += (sl - F.slope) * ease(flies ? 1 : 8, d); F.side += (si - F.side) * ease(flies ? 1 : 8, d);
       // up and down
-      var hop = S.hop, low = 0.55 * h0 * S.low, want = F.g + lift0 - low, y = S.pos[1], vy = S.vel[1], ay, gap = y - lift0 - gm; if (hop && hop.t < 0.18) want -= 0.55 * h0 * smooth(0, 0.16, hop.t);
+      var hop = S.hop, low = 0.55 * h0 * S.low, want = F.g + lift0 - low + (flies ? 0 : 0.7 * l * Math.abs(Math.sin(F.nose - F.slope)) + 0.35 * b * Math.abs(Math.sin(F.bank - F.side))), y = S.pos[1], vy = S.vel[1], ay, gap = y - lift0 - gm; if (hop && hop.t < 0.18) want -= 0.55 * h0 * smooth(0, 0.16, hop.t);
       if (flies) { var vt = clamp(1.5 * (F.g + Math.min(inp.height, V.high) - h0 + lift0 - y), -4.5, 4.5); ay = clamp(3.2 * (vt - vy), -0.9 * G0, 1.3 * G0); }
-      else { ay = 40 * (want - y) + 8.5 * (0.8 * F.gv - vy); ay = clamp(ay, -G0, 2.6 * G0); var thin = smooth(1.5, 2.6, gap / h0 + 1 - 0); ay = lerp(ay, -0.92 * G0, thin); }      // (a cushion pushes, it does not pull; and high up there is none)
+      else if (F.sinks && gap > 1.4 * h0) ay = clamp(4 * (-clamp(1.7 * (gap - 0.8 * h0), 0.6, 4.5) - vy), -0.9 * G0, 1.8 * G0);      // (from up there it comes down slowly)
+      else { F.sinks = false; ay = 46 * (want - y) + 9.2 * (F.gv - vy); ay = clamp(ay, -G0, 2.6 * G0); var thin = smooth(1.5, 2.6, gap / h0 + 1 - 0); ay = lerp(ay, -0.92 * G0, thin); }      // (a cushion pushes, it does not pull; and high up there is none)
       if (hop && hop.t >= 0.18 && hop.t < 0.28) ay = hop.v / 0.10;
       if (!flies) ay += life * 0.25 * Math.sin(2.1 * (S.t + S.at0)) * (1 - smooth(1, 6, Math.abs(vf))); else ay += life * 0.3 * Math.sin(1.1 * (S.t + S.at0));
       // round, and how far it lies in the curve
       var most = Math.tan(V.lock) / V.base, v2 = Math.max(vf * vf, 1e-4), cap = G0 * Math.tan(V.bank) / v2, kap = inp.heading != null ? clamp(1.5 * wrap(inp.heading - S.h) / Math.max(Math.abs(vf), 1.2), -most, most) : clamp(inp.steer || 0, -1, 1) * most; var yr = clamp(vf * clamp(kap, -cap, cap), -2.2, 2.2); if (Math.abs(vf) < 2) yr = lerp(inp.heading != null ? clamp(1.5 * wrap(inp.heading - S.h), -1.3, 1.3) : 1.3 * clamp(inp.steer || 0, -1, 1), yr, smooth(0.3, 2, Math.abs(vf)));
-      var lie = Math.atan(vf * yr / G0) + 0.10 * clamp(yr, -1, 1) * (1 - smooth(1, 4, Math.abs(vf))) + life * 0.012 * Math.sin(1.3 * (S.t + S.at0) + 2) + (flies ? 0 : F.side * 0.8);
+      var idle = 0.10 * clamp(yr, -1, 1) * (1 - smooth(1, 4, Math.abs(vf))), lie = Math.atan(vf * yr / G0) + idle + life * 0.012 * Math.sin(1.3 * (S.t + S.at0) + 2) + (flies ? 0 : F.side * 0.8);
       F.bv += (30 * (lie - F.bank) - 8.8 * F.bv) * d; F.bv = clamp(F.bv, -2.2, 2.2); F.bank += F.bv * d; S.want = clamp(kap, -cap, cap); F.om += (yr - F.om) * ease(lerp(6, 4, smooth(4, 15, Math.abs(vf))), d);
       var af = inp.brake === true ? clamp(-vf / 0.25, -0.85 * G0, 0.85 * G0) : clamp((vT - vf) / 0.45, vT < vf ? -0.55 * G0 : -V.power * G0, V.power * G0), dive = F.slope * (flies ? 0 : 0.9) - 0.20 * clamp(af / G0, -1, 1) - 0.10 * Math.abs(F.bank) + (Math.abs(vf) > 0.5 || flies ? 0.5 * Math.atan2(vy - (flies ? 0 : F.gv), Math.max(Math.abs(vf), 3)) : 0); F.acc = af;
       F.nv += (26 * (dive - F.nose) - 8 * F.nv) * d; F.nose += F.nv * d;
-      var ar = G0 * Math.tan(clamp(F.bank - (flies ? 0 : F.side * 0.8), -1.1, 1.1)) * (1 + 0.3 * ay / G0) - vr / (flies ? 1.3 : 0.75); S.vel = [S.vel[0] + (c * af - s * ar) * d, vy + ay * d, S.vel[2] + (s * af + c * ar) * d]; S.h += F.om * d; S.pos = mad(S.pos, S.vel, d);
+      F.idle = (F.idle || 0) + (idle - (F.idle || 0)) * ease(4, d); var ar = G0 * Math.tan(clamp(F.bank - F.idle - (flies ? 0 : F.side * 0.8), -1.1, 1.1)) * (1 + 0.3 * ay / G0) - vr / (flies ? 1.3 : 0.75); S.vel = [S.vel[0] + (c * af - s * ar) * d, vy + ay * d, S.vel[2] + (s * af + c * ar) * d]; S.h += F.om * d; S.pos = mad(S.pos, S.vel, d);
       // never through the ground
       var least = Math.max(gm, gf - l * Math.sin(F.nose), gb + l * Math.sin(F.nose)) + lift0 - 0.8 * h0; if (S.pos[1] < least) { if (S.vel[1] < -0.6) S.events.push({ type: 'scrape', pos: [x, gm, z], speed: -S.vel[1], t: S.t }); S.pos[1] = least; S.vel[1] = Math.max(S.vel[1], 0); }
       F.high = gap; F.vy = S.vel[1];
@@ -8369,7 +8377,7 @@ body.puppet #part-life > *:not(.always) { display: none !important; }
       var kA = decay(14, dt); for (i = 0; i < 3; i++) Q.A[i] += (clamp(X.acc[i], -3 * G0, 3 * G0) - Q.A[i]) * kA; var af = dot(Q.A, F) / G0, au = dot(Q.A, U) / G0;
       // ---- where he is asked to look, and with which hand he shoots
       function bearing(p) { var d = sub(p, add(X.pos, mul(U, 0.6))); return wrap(Math.atan2(d[2], d[0]) - h); }
-      var aims = !!(inp.armed && inp.aim), ba = aims ? bearing(inp.aim) : 0, arm = inp.armed && !V.hands; if (G.q < 0.02) G.side = inp.hand === 'left' ? 1 : inp.hand === 'right' ? 0 : aims && ba > 0.35 ? 0 : 1; else if (aims && !inp.hand && Math.abs(ba) < 2.5 && (G.side ? ba > 0.95 : ba < -0.95)) arm = false; if (aims && (arm || G.q > 0) && (G.side ? ba > 1.7 : ba < -1.7)) ba += G.side ? -2 * PI : 2 * PI;      // (out of that arm's reach: it is put away and the other one takes over)
+      var aims = !!(inp.armed && inp.aim), ba = aims ? bearing(inp.aim) : 0, arm = inp.armed && !V.hands && !!ch.mount && M.kitFits(ch, 'pistol'); if (G.q < 0.02) { G.can = true; G.side = inp.hand === 'left' ? 1 : inp.hand === 'right' ? 0 : aims && ba > 0.35 ? 0 : 1; } else if (aims && !inp.hand && (Math.abs(ba) < 2.5 && (G.side ? ba > 0.95 : ba < -0.95) || G.can === false)) arm = false; if (aims && (arm || G.q > 0) && (G.side ? ba > 1.7 : ba < -1.7)) ba += G.side ? -2 * PI : 2 * PI;      // (out of that arm's reach: it is put away and the other one takes over)
       var busy = S.act && S.act.name === 'reload' ? clamp(S.act.t / S.act.dur, 0, 1) : -1; G.q = clamp(G.q + (arm ? dt / 0.72 : -dt / 0.55), 0, 1); var gs = G.side ? -1 : 1, gun = smooth(0.48, 1, G.q);
 
       // ---- his own weight, on springs
@@ -8416,15 +8424,20 @@ body.puppet #part-life > *:not(.always) { display: none !important; }
         /* The pistol: from the bar to the holster at that hip, out, and up; with nothing to aim at it is held before the shoulder, its muzzle up. */
         j = G.side; var s1 = gs, out1 = mul(B.s, s1), Hq = smooth(0, 0.40, G.q), Uq = smooth(0.48, 1, G.q), holster = add(add(H, mul(B.u, 0.09 * k)), add(mul(Rt, s1 * (0.185 * k)), mul(F, -0.02 * k))), hdir = unit(add(mul(B.u, -0.92), mul(F, -0.35))), hup = unit(off(mul(F, 1), hdir)), sh = B.sh[j];
         var rd = add(add(sh, mul(B.f, 0.24 * k)), add(mul(out1, 0.05 * k), mul(B.u, -0.05 * k))), rdir = unit(add(mul(U, 0.9), mul(F, 0.42))), rup = unit(off(mul(F, -1), rdir)), goal = rd, gd = rdir, gu = rup;
-        if (aims && G.can !== false) {
-          var d1 = unit(sub(inp.aim, sh)), m; for (m = 0; m < 3; m++) { goal = mad(sh, d1, 0.965 * reach); var n1 = unit(off(Y, d1)), mz = add(goal, add(mul(d1, D.len - D.grip[0]), mul(n1, -D.grip[1]))); gd = unit(sub(inp.aim, mz)); gu = unit(off(Y, gd)); d1 = unit(add(d1, mul(sub(gd, d1), 0))); }
+        // the arm goes round to where he aims, on its own side of him, and out to it and back: never at once
+        var on1 = aims && G.can !== false; G.out = G.q < 0.02 ? 0 : clamp((G.out || 0) + (on1 ? dt / 0.28 : -dt / 0.24), 0, 1); if (on1) {
+          var dA = unit(sub(inp.aim, sh)), yA = ba + wrap(Math.atan2(dA[2], dA[0]) - h - ba), pA = Math.asin(clamp(dA[1], -1, 1)); if (G.by == null || G.out <= dt / 0.27) { G.by = yA; G.bp = pA; } else { G.by += clamp(16 * dt / (1 + 16 * dt) * (yA - G.by), -8.5 * dt, 8.5 * dt); G.bp += clamp(16 * dt / (1 + 16 * dt) * (pA - G.bp), -6 * dt, 6 * dt); }
+        }
+        if (G.out > 0 && G.by != null) {
+          var d1 = add(mul(add(mul(head0, Math.cos(G.by)), mul(right0, Math.sin(G.by))), Math.cos(G.bp)), mul(Y, Math.sin(G.bp))), go = smooth(0, 1, G.out), full = mad(sh, d1, 0.965 * reach), n1 = unit(off(Y, d1)), mz = add(full, add(mul(d1, D.len - D.grip[0]), mul(n1, -D.grip[1]))), to1 = on1 ? unit(sub(inp.aim, mz)) : d1;
+          goal = add(mix(rd, full, go), mul(out1, 0.10 * k * Math.sin(PI * go))); gd = unit(mix(rdir, to1, go)); gu = unit(off(mix(rup, Y, go), gd));
         }
         if (busy >= 0) { var lap = add(B.c, add(mul(B.f, 0.25 * k), add(mul(B.u, -0.24 * k), mul(out1, 0.03 * k)))), bq = smooth(0, 0.16, busy) * (1 - smooth(0.84, 1, busy)); goal = mix(goal, lap, bq); gd = unit(mix(gd, unit(add(mul(F, 0.8), mul(U, 0.5))), bq)); gu = unit(off(mix(gu, U, bq), gd)); }
         if (!G.dir || Uq < 0.02) { G.dir = hdir; G.up = hup; } G.dir = toward(G.dir, unit(mix(hdir, gd, Uq)), 11 * dt * (0.3 + 0.7 * Uq) + Math.acos(clamp(dot(G.dir, unit(mix(hdir, gd, Uq))), -1, 1)) * decay(16, dt)); G.up = unit(off(mix(G.up, unit(off(mix(hup, gu, Uq), G.dir)), decay(16, dt)), G.dir));
-        var ready = goal, arc = Math.sin(PI * Uq), at = G.q < 0.44 ? add(mix(grip[j].p, holster, Hq), mul(Rt, s1 * 0.13 * k * Math.sin(PI * Hq))) : add(mix(holster, ready, Uq), add(mul(out1, 0.10 * k * arc), mul(F, 0.05 * k * arc))), kick = S.kick && S.kick[0] ? S.kick[0].x : 0, up1 = S.rise ? S.rise.x : 0, dd = G.dir, uu = G.up; G.hit = aims && G.can !== false && busy < 0 && G.q >= 1 && Math.acos(clamp(dot(G.dir, gd), -1, 1)) < 0.05;
+        var ready = goal, arc = Math.sin(PI * Uq), at = G.q < 0.44 ? add(mix(grip[j].p, holster, Hq), mul(Rt, s1 * 0.13 * k * Math.sin(PI * Hq))) : add(mix(holster, ready, Uq), add(mul(out1, 0.10 * k * arc), mul(F, 0.05 * k * arc))), kick = S.kick && S.kick[0] ? S.kick[0].x : 0, up1 = S.rise ? S.rise.x : 0, dd = G.dir, uu = G.up; G.hit = on1 && G.out >= 1 && busy < 0 && G.q >= 1 && Math.acos(clamp(dot(G.dir, gd), -1, 1)) < 0.05;
         if (G.q >= 0.44) { at = mad(at, dd, clamp(kick, -0.07, 0.02)); var d3 = add(mul(dd, Math.cos(up1)), mul(uu, Math.sin(up1))); uu = add(mul(uu, Math.cos(up1)), mul(dd, -Math.sin(up1))); dd = d3; } hand[j] = at; free[j] = smooth(0, 0.12, G.q); pole[j] = G.q < 0.44 ? mix(pole[j], add(mul(out1, 1), mul(B.f, -0.7)), Hq) : add(mul(U, -1), add(mul(out1, 0.35), mul(B.f, -0.1)));
         w = G.q < 0.44 ? M.propBy('pistol', holster, hdir, hup, ch) : { at: at, d: dd, n: uu };
-      } else { G.dir = null; G.hit = false; }
+      } else { G.dir = G.by = null; G.hit = false; G.out = 0; }
       // a new magazine: the other hand lets go of the bar for it
       if (busy >= 0 && G.q > 0.9) { var o1 = 1 - G.side, s2 = o1 ? -1 : 1, belt = add(add(H, mul(B.u, 0.10 * k)), add(mul(B.s, s2 * 0.16 * k), mul(B.f, 0.08 * k))), well = mad(hand[G.side], G.up, -0.12), p3 = busy < 0.25 ? mix(grip[o1].p, belt, smooth(0, 0.25, busy)) : busy < 0.36 ? belt : busy < 0.60 ? mix(belt, well, smooth(0.36, 0.58, busy)) : mix(well, grip[o1].p, smooth(0.62, 1, busy)); hand[o1] = p3; free[o1] = smooth(0, 0.1, busy) * (1 - smooth(0.94, 1, busy)); pole[o1] = add(mul(U, -0.8), mul(B.s, s2 * 0.6)); }
       Q.free = free; var arms = [0, 1].map(function (e) { var kj = ik2(B.sh[e], hand[e], A.upper, A.lower, pole[e]); return { shoulder: B.sh[e], elbow: kj.mid, hand: kj.end, side: e ? -1 : 1 }; });

@@ -65,7 +65,7 @@
       var kA = decay(14, dt); for (i = 0; i < 3; i++) Q.A[i] += (clamp(X.acc[i], -3 * G0, 3 * G0) - Q.A[i]) * kA; var af = dot(Q.A, F) / G0, au = dot(Q.A, U) / G0;
       // ---- where he is asked to look, and with which hand he shoots
       function bearing(p) { var d = sub(p, add(X.pos, mul(U, 0.6))); return wrap(Math.atan2(d[2], d[0]) - h); }
-      var aims = !!(inp.armed && inp.aim), ba = aims ? bearing(inp.aim) : 0, arm = inp.armed && !V.hands; if (G.q < 0.02) G.side = inp.hand === 'left' ? 1 : inp.hand === 'right' ? 0 : aims && ba > 0.35 ? 0 : 1; else if (aims && !inp.hand && Math.abs(ba) < 2.5 && (G.side ? ba > 0.95 : ba < -0.95)) arm = false; if (aims && (arm || G.q > 0) && (G.side ? ba > 1.7 : ba < -1.7)) ba += G.side ? -2 * PI : 2 * PI;      // (out of that arm's reach: it is put away and the other one takes over)
+      var aims = !!(inp.armed && inp.aim), ba = aims ? bearing(inp.aim) : 0, arm = inp.armed && !V.hands && !!ch.mount && M.kitFits(ch, 'pistol'); if (G.q < 0.02) { G.can = true; G.side = inp.hand === 'left' ? 1 : inp.hand === 'right' ? 0 : aims && ba > 0.35 ? 0 : 1; } else if (aims && !inp.hand && (Math.abs(ba) < 2.5 && (G.side ? ba > 0.95 : ba < -0.95) || G.can === false)) arm = false; if (aims && (arm || G.q > 0) && (G.side ? ba > 1.7 : ba < -1.7)) ba += G.side ? -2 * PI : 2 * PI;      // (out of that arm's reach: it is put away and the other one takes over)
       var busy = S.act && S.act.name === 'reload' ? clamp(S.act.t / S.act.dur, 0, 1) : -1; G.q = clamp(G.q + (arm ? dt / 0.72 : -dt / 0.55), 0, 1); var gs = G.side ? -1 : 1, gun = smooth(0.48, 1, G.q);
 
       // ---- his own weight, on springs
@@ -112,15 +112,20 @@
         /* The pistol: from the bar to the holster at that hip, out, and up; with nothing to aim at it is held before the shoulder, its muzzle up. */
         j = G.side; var s1 = gs, out1 = mul(B.s, s1), Hq = smooth(0, 0.40, G.q), Uq = smooth(0.48, 1, G.q), holster = add(add(H, mul(B.u, 0.09 * k)), add(mul(Rt, s1 * (0.185 * k)), mul(F, -0.02 * k))), hdir = unit(add(mul(B.u, -0.92), mul(F, -0.35))), hup = unit(off(mul(F, 1), hdir)), sh = B.sh[j];
         var rd = add(add(sh, mul(B.f, 0.24 * k)), add(mul(out1, 0.05 * k), mul(B.u, -0.05 * k))), rdir = unit(add(mul(U, 0.9), mul(F, 0.42))), rup = unit(off(mul(F, -1), rdir)), goal = rd, gd = rdir, gu = rup;
-        if (aims && G.can !== false) {
-          var d1 = unit(sub(inp.aim, sh)), m; for (m = 0; m < 3; m++) { goal = mad(sh, d1, 0.965 * reach); var n1 = unit(off(Y, d1)), mz = add(goal, add(mul(d1, D.len - D.grip[0]), mul(n1, -D.grip[1]))); gd = unit(sub(inp.aim, mz)); gu = unit(off(Y, gd)); d1 = unit(add(d1, mul(sub(gd, d1), 0))); }
+        // the arm goes round to where he aims, on its own side of him, and out to it and back: never at once
+        var on1 = aims && G.can !== false; G.out = G.q < 0.02 ? 0 : clamp((G.out || 0) + (on1 ? dt / 0.28 : -dt / 0.24), 0, 1); if (on1) {
+          var dA = unit(sub(inp.aim, sh)), yA = ba + wrap(Math.atan2(dA[2], dA[0]) - h - ba), pA = Math.asin(clamp(dA[1], -1, 1)); if (G.by == null || G.out <= dt / 0.27) { G.by = yA; G.bp = pA; } else { G.by += clamp(16 * dt / (1 + 16 * dt) * (yA - G.by), -8.5 * dt, 8.5 * dt); G.bp += clamp(16 * dt / (1 + 16 * dt) * (pA - G.bp), -6 * dt, 6 * dt); }
+        }
+        if (G.out > 0 && G.by != null) {
+          var d1 = add(mul(add(mul(head0, Math.cos(G.by)), mul(right0, Math.sin(G.by))), Math.cos(G.bp)), mul(Y, Math.sin(G.bp))), go = smooth(0, 1, G.out), full = mad(sh, d1, 0.965 * reach), n1 = unit(off(Y, d1)), mz = add(full, add(mul(d1, D.len - D.grip[0]), mul(n1, -D.grip[1]))), to1 = on1 ? unit(sub(inp.aim, mz)) : d1;
+          goal = add(mix(rd, full, go), mul(out1, 0.10 * k * Math.sin(PI * go))); gd = unit(mix(rdir, to1, go)); gu = unit(off(mix(rup, Y, go), gd));
         }
         if (busy >= 0) { var lap = add(B.c, add(mul(B.f, 0.25 * k), add(mul(B.u, -0.24 * k), mul(out1, 0.03 * k)))), bq = smooth(0, 0.16, busy) * (1 - smooth(0.84, 1, busy)); goal = mix(goal, lap, bq); gd = unit(mix(gd, unit(add(mul(F, 0.8), mul(U, 0.5))), bq)); gu = unit(off(mix(gu, U, bq), gd)); }
         if (!G.dir || Uq < 0.02) { G.dir = hdir; G.up = hup; } G.dir = toward(G.dir, unit(mix(hdir, gd, Uq)), 11 * dt * (0.3 + 0.7 * Uq) + Math.acos(clamp(dot(G.dir, unit(mix(hdir, gd, Uq))), -1, 1)) * decay(16, dt)); G.up = unit(off(mix(G.up, unit(off(mix(hup, gu, Uq), G.dir)), decay(16, dt)), G.dir));
-        var ready = goal, arc = Math.sin(PI * Uq), at = G.q < 0.44 ? add(mix(grip[j].p, holster, Hq), mul(Rt, s1 * 0.13 * k * Math.sin(PI * Hq))) : add(mix(holster, ready, Uq), add(mul(out1, 0.10 * k * arc), mul(F, 0.05 * k * arc))), kick = S.kick && S.kick[0] ? S.kick[0].x : 0, up1 = S.rise ? S.rise.x : 0, dd = G.dir, uu = G.up; G.hit = aims && G.can !== false && busy < 0 && G.q >= 1 && Math.acos(clamp(dot(G.dir, gd), -1, 1)) < 0.05;
+        var ready = goal, arc = Math.sin(PI * Uq), at = G.q < 0.44 ? add(mix(grip[j].p, holster, Hq), mul(Rt, s1 * 0.13 * k * Math.sin(PI * Hq))) : add(mix(holster, ready, Uq), add(mul(out1, 0.10 * k * arc), mul(F, 0.05 * k * arc))), kick = S.kick && S.kick[0] ? S.kick[0].x : 0, up1 = S.rise ? S.rise.x : 0, dd = G.dir, uu = G.up; G.hit = on1 && G.out >= 1 && busy < 0 && G.q >= 1 && Math.acos(clamp(dot(G.dir, gd), -1, 1)) < 0.05;
         if (G.q >= 0.44) { at = mad(at, dd, clamp(kick, -0.07, 0.02)); var d3 = add(mul(dd, Math.cos(up1)), mul(uu, Math.sin(up1))); uu = add(mul(uu, Math.cos(up1)), mul(dd, -Math.sin(up1))); dd = d3; } hand[j] = at; free[j] = smooth(0, 0.12, G.q); pole[j] = G.q < 0.44 ? mix(pole[j], add(mul(out1, 1), mul(B.f, -0.7)), Hq) : add(mul(U, -1), add(mul(out1, 0.35), mul(B.f, -0.1)));
         w = G.q < 0.44 ? M.propBy('pistol', holster, hdir, hup, ch) : { at: at, d: dd, n: uu };
-      } else { G.dir = null; G.hit = false; }
+      } else { G.dir = G.by = null; G.hit = false; G.out = 0; }
       // a new magazine: the other hand lets go of the bar for it
       if (busy >= 0 && G.q > 0.9) { var o1 = 1 - G.side, s2 = o1 ? -1 : 1, belt = add(add(H, mul(B.u, 0.10 * k)), add(mul(B.s, s2 * 0.16 * k), mul(B.f, 0.08 * k))), well = mad(hand[G.side], G.up, -0.12), p3 = busy < 0.25 ? mix(grip[o1].p, belt, smooth(0, 0.25, busy)) : busy < 0.36 ? belt : busy < 0.60 ? mix(belt, well, smooth(0.36, 0.58, busy)) : mix(well, grip[o1].p, smooth(0.62, 1, busy)); hand[o1] = p3; free[o1] = smooth(0, 0.1, busy) * (1 - smooth(0.94, 1, busy)); pole[o1] = add(mul(U, -0.8), mul(B.s, s2 * 0.6)); }
       Q.free = free; var arms = [0, 1].map(function (e) { var kj = ik2(B.sh[e], hand[e], A.upper, A.lower, pole[e]); return { shoulder: B.sh[e], elbow: kj.mid, hand: kj.end, side: e ? -1 : 1 }; });
