@@ -210,8 +210,9 @@ def set_seed(S, seed):
     S.vary_now = [0.0] * 8
     S.look = Look()
     S.rest = Rest()
-    S.beat = Beat()
-    for i in range(8):
+    n = max(8, len(S.legs))
+    S.beat = Beat(n)
+    for i in range(n):
         x = 2 * rnd(S) - 1
         S.beat.own[i] = x if S.seed else 0.0
     return S
@@ -223,10 +224,10 @@ class Beat:
 
     __slots__ = ("on", "k", "slow", "own", "to", "off", "at", "high")
 
-    def __init__(self):
+    def __init__(self, n=8):
         self.on, self.k, self.slow = False, 1.0, [0.0, 0.0]
-        self.own, self.to, self.off, self.high = [0.0] * 8, [0.0] * 8, [0.0] * 8, [0.0] * 8
-        self.at = [(0.0, 0.0)] * 8
+        self.own, self.to, self.off, self.high = [0.0] * n, [0.0] * n, [0.0] * n, [0.0] * n
+        self.at = [(0.0, 0.0)] * n
 
 
 def new_beat(S, i):

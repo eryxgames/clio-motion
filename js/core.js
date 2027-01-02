@@ -378,7 +378,7 @@
     for (var i = 0; i < HABITS.length + 3; i++) { var x = 2 * rnd(S) - 1; if (i >= 3) S.habit[HABITS[i - 3]] = S.seed ? x : 0; }      // (the first few of a new row are thrown away)
     for (i = 0; i < 8; i++) S.vary[i] = S.varyNow[i] = 0;
     S.look = newLook(); S.rest = { t: 0, wait: 0, side: 0, x: sp(0) };
-    S.beat = { on: false, k: 1, slow: [0, 0], own: [], to: [], off: [], at: [], high: [] }; for (i = 0; i < 8; i++) { x = 2 * rnd(S) - 1; S.beat.own.push(S.seed ? x : 0); S.beat.to.push(0); S.beat.off.push(0); S.beat.at.push([0, 0]); S.beat.high.push(0); }
+    S.beat = { on: false, k: 1, slow: [0, 0], own: [], to: [], off: [], at: [], high: [] }; var n = Math.max(8, S.legs.length); for (i = 0; i < n; i++) { x = 2 * rnd(S) - 1; S.beat.own.push(S.seed ? x : 0); S.beat.to.push(0); S.beat.off.push(0); S.beat.at.push([0, 0]); S.beat.high.push(0); }
     return S;
   }
   function newLook() { return { t: 0, wait: 0, yaw: 0, pitch: 0, eye: [0, 0], head: [sp(0), sp(0)] }; }
@@ -474,10 +474,10 @@
       item: null, actRise: 0, hopWant: 0, brace: sp(0), braceH: 0, stun: 0, faced: false, wade: 0, swim: null,
       tread: { edges: [], deep: 0, rise: 0, many: 1, way: 0, slope: 0, on: 0, push: 0, off: 0 }, seed: 0, rng: 0, habit: {}, vary: [], varyNow: [], look: null, rest: null, strideK: 1, aimK: 0, aimUp: 0, back: sp(0), hold: null, tall: 0
     };
-    S.crouchV = 0; S.manner = null; S.load = null; S.recoil = null; S.had = null; setSeed(S, 0); if (ch.manner) manner(S, ch.manner);
     S.legs = ch.legs.map(function (l) {
       var fx = l.rest[0] + (ch.human ? EASY * ch.tall : 0); return { ball: [fx, env.terrain(fx), l.rest[1]], swing: null, alpha: 0, strike: sp(0), join: null, slope: 0, fwd: 0, drop: 0, refY: g0, w: null, hd: 0 };
     });
+    S.crouchV = 0; S.manner = null; S.load = null; S.recoil = null; S.had = null; setSeed(S, 0); if (ch.manner) manner(S, ch.manner);
     if (ch.fish) { S.mode = 'swim'; S.y = S.lastY = g0 + 1.5 * ch.L; }
     return S;
   }
