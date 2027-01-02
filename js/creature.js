@@ -10,7 +10,7 @@
 
    Names. The body: Body, or Hips Spine1 Spine2 ... Chest. Limbs, numbered from the body outwards after an underscore, with
    an end that is not a bone: LegR1_1 LegR1_2 ... LegR1_end (right, first from the front), LegL1, LegC1 (in the middle);
-   Tail_1 ..., Tongue_1 ..., Head, Jaw, Gun, Shell, PincerR_1, PincerL_1. It faces +z with y up, as glTF has it.
+   WingR_1 WingR_2 WingR_3 WingR_F1_1 ..., and a second pair behind it, WingR2_1 ... WingR2_F1_1 ...; Tail_1 ..., Tongue_1 ..., Head, Jaw, Gun, Shell, PincerR_1, PincerL_1. It faces +z with y up, as glTF has it.
 
    A leg may have two bones or more. The first two are solved for; the rest keep the ground: toes lie flat and curl in the
    air, what is above them tips as the leg goes back, a claw leans half as far as the leg does. Tails and tongues are
@@ -50,7 +50,7 @@
 
     /* How it carries itself, by kind: tuck: how far its feet stand under the hips from where the file has them (0: where the
        file has them); low: how much lower than in the file it may carry itself, to stride out; wave: how far the spine turns with the steps; look: how much the head goes about; lift, bob, sway: as in the core */
-    var STYLE = { creature: { tuck: 0.5, low: 0.14, wave: 0.10, look: 1, lift: 0.17, bob: 0.45, sway: 0.4, still: 1, thick: 0.065 }, machine: { tuck: 0, low: 0.06, wave: 0, look: 0, lift: 0.20, bob: 0.30, sway: 0.15, still: 0.25, thick: 0.05 } };
+    var STYLE = { creature: { curl: 3.1, tuck: 0.5, low: 0.14, wave: 0.10, look: 1, lift: 0.17, bob: 0.45, sway: 0.4, still: 1, thick: 0.065 }, machine: { tuck: 0, low: 0.06, wave: 0, look: 0, lift: 0.20, bob: 0.30, sway: 0.15, still: 0.25, thick: 0.05 } };
 
     function open(g, o) {
       o = o || {}; var nodes = g.nodes, n = nodes.length, ex = g.json.asset && g.json.asset.extras && g.json.asset.extras.clio || {}, kind = o.kind || ex.kind || 'creature', st = {}, k, i; for (k in STYLE[kind]) st[k] = STYLE[kind][k]; for (k in o.style || {}) st[k] = o.style[k];
@@ -64,7 +64,7 @@
       var head = chain('Head') || chain('Neck'), jaw = chain('Jaw'), gun = chain('Gun'), shell = chain('Shell'), pin = [chain('PincerR'), chain('PincerL')].filter(Boolean), tails = ['Tail', 'Tongue', 'Tail1', 'Tail2', 'Tail3', 'Tongue1', 'Tongue2'].map(chain).filter(Boolean);
       // what else hangs from it: feelers, stumps, arms that do not walk; and wings, each an arm, a hand and fingers
       var hangs = []; nodes.forEach(function (q) { var m = /^((Feeler|Stub|Arm)[RLC]?\d*)(_1)?$/.exec(q.name); if (m && !hangs.some(function (c) { return c.name === m[1]; })) { var c = chain(m[1]); if (c) { c.kind = m[2]; hangs.push(c); } } });
-      var wings = !Wings ? [] : ['R', 'L'].filter(function (s) { return name['Wing' + s + '_1'] != null; }).map(function (s) { var w = 'Wing' + s, f = [], i = 1; while (name[w + '_F' + i + '_1'] != null) { var c = [name[w + '_F' + i + '_1'], name[w + '_F' + i + '_2'], name[w + '_F' + i + '_end']].filter(function (x) { return x != null; }); f.push(c); i++; } return Wings.rig(s, p0, { arm: [name[w + '_1'], name[w + '_2'], name[w + '_3']], fingers: f }); }), flies = wings.length === 2 && legs.length < 4;
+      var wings = !Wings ? [] : ['R', 'L', 'R2', 'L2'].filter(function (s) { return name['Wing' + s + '_1'] != null; }).map(function (s) { var w = 'Wing' + s, f = [], i = 1; while (name[w + '_F' + i + '_1'] != null) { var c = [name[w + '_F' + i + '_1'], name[w + '_F' + i + '_2'], name[w + '_F' + i + '_end']].filter(function (x) { return x != null; }); f.push(c); i++; } var W = Wings.rig(s[0], p0, { arm: [name[w + '_1'], name[w + '_2'], name[w + '_3']], fingers: f }); W.key = s; return W; }), flies = wings.length >= 2 && legs.length < 4;
       var ground = 1e9; legs.forEach(function (l) { ground = Math.min(ground, l.end[1]); }); var hipUp = 0; legs.forEach(function (l) { hipUp = Math.max(hipUp, p0[l.bones[0]][1] - ground); }); ground = Math.min(ground, 0) < -Math.min(0.02, 0.04 * hipUp) ? ground : 0;
 
       // the sole of each foot: the lowest corner that hangs from the leg's last bones (a foot may be in the air in the file);
@@ -117,7 +117,7 @@
         var span = wings[0].span + wings[1].span, area = 0, low0 = 1e9, k2; wings.forEach(function (w) { var tips = w.fingers.map(function (f) { return p0[f[f.length - 1]]; }), a = [p0[w.arm[2]]].concat(tips), S0 = p0[w.arm[0]], i2; for (i2 = 0; i2 + 1 < a.length; i2++) area += 0.5 * len(cross(sub(a[i2], S0), sub(a[i2 + 1], S0))); });
         span += 0.35 * (len(sub(p0[wings[0].arm[2]], p0[wings[0].arm[0]])) + len(sub(p0[wings[1].arm[2]], p0[wings[1].arm[0]])));      // (in the file they may be held up)
         for (k2 in sole) low0 = Math.min(low0, sole[k2]); ground = Math.min(low0, 0) < 1e8 ? low0 : 0; var r0 = mul(p0[spine[0]], 1 / spine.length); spine.slice(1).forEach(function (q) { r0 = add(r0, mul(p0[q], 1 / spine.length)); }); r0[2] = 0; var L = 0.25 * span, ch = {}, k3; for (k3 in M.CHARACTERS.spider) ch[k3] = M.CHARACTERS.spider[k3];
-        legs = []; ch.id = 'creature'; ch.kind = 'wings'; ch.label = ex.name || 'Creature'; ch.L = L; ch.legs = []; ch.rootHeight = r0[1] - ground; ch.jumpH = 0; ch.thick = 0.05 * L; ch.viewH = 2.2 * L; ch.wing = { span: span, area: area, big: o.big || ex.big || 5, r: r0[1] - ground + 0.12 * span, vmax: 1.6 * span }; ch.vmax = ch.wing.vmax; ch.own = Wings.step; var clear = null, four = false;
+        legs = []; ch.id = 'creature'; ch.kind = 'wings'; ch.label = ex.name || 'Creature'; ch.L = L; ch.legs = []; ch.rootHeight = r0[1] - ground; ch.jumpH = 0; ch.thick = 0.05 * L; ch.viewH = 2.2 * L; ch.wing = { span: span, area: area, big: o.big || ex.big || 5, r: r0[1] - ground + 0.12 * span, vmax: 1.6 * span, pairs: wings.length > 2 ? 2 : 1, rear: o.rear || ex.rear || 0 }; ch.vmax = ch.wing.vmax; ch.own = Wings.step; var clear = null, four = false;
       }
       var lo = 1e9, hi = -1e9; g.nodes.forEach(function (nd) { if (nd.mesh == null) return; g.json.meshes[nd.mesh].primitives.forEach(function (pr) { var a = g.json.accessors[pr.attributes.POSITION]; if (a.min && nd.skin != null) { lo = Math.min(lo, a.min[1]); hi = Math.max(hi, a.max[1]); } }); });
 
@@ -249,10 +249,10 @@
         sp.forEach(function (s, e) { var f = sp.length > 1 ? e / (sp.length - 1) - 0.4 : 0; // on the wing the back gives with every beat, the hips a little after the shoulders
           var give = wing ? 0.075 * wing.R.flap * 0 + 0.05 * (1 - (S && S.air ? S.air.glide : 0)) * (S && S.air ? S.air.amp : 0.5) * Math.sin(2 * PI * (phase - 0.16 * (1 - e / Math.max(sp.length - 1, 1)))) * (e - 0.5 * (sp.length - 1)) : 0;
           put(s.i, qmul(qmul(about(U, ys[e] + lead * f), about(Z, breath * (e ? 1 : -0.5) + give)), Rb)); });
-        if (wing) wings.forEach(function (w) { var o = w.pose(wing[w.side]), a = nodes[w.arm[0]].parent; w.arm.forEach(function (b) { put(b, qmul(q[a], o[b])); }); w.fingers.forEach(function (f) { f.forEach(function (b) { if (o[b]) put(b, qmul(q[a], o[b])); }); }); });
+        if (wing) wings.forEach(function (w) { var o = w.pose(wing[w.key]), a = nodes[w.arm[0]].parent; w.arm.forEach(function (b) { put(b, qmul(q[a], o[b])); }); w.fingers.forEach(function (f) { f.forEach(function (b) { if (o[b]) put(b, qmul(q[a], o[b])); }); }); });
         // ---- the head stays level and looks about; the jaw works with the breath
-        var g0 = p.gaze || p.mounts && p.mounts[0] && p.mounts[0].dir || X, gy = Math.atan2(-dot(g0, Z), dot(g0, X)), gp = Math.asin(clamp(dot(g0, U), -1, 1));
-        if (head) head.bones.forEach(function (b, e) { var s = (e + 1) / head.bones.length, idle = st.look * life * (1 - 0.6 * moving); put(b, qmul(qmul(about(U, s * (0.7 * clamp(gy, -0.9, 0.9) + 1.3 * lead + 0.30 * (1 + 0.4 * I.much) * idle * drift(0.9, 1) + (robot ? life * (1 - 0.55 * moving) * W.look[0] : 0))), about(Z, s * (0.7 * clamp(gp, -0.6, 0.6) + 0.10 * (1 + 0.4 * I.much) * idle * drift(0.7, 4) + 0.06 * life * I.head + 0.02 * moving * Math.sin(4 * PI * phase)) + (robot ? s * life * (1 - 0.55 * moving) * W.look[1] : 0) + s * soft * W.hn[0])), qmul(about(X, s * soft * W.hr[0]), Rb))); });
+        var g0 = p.gaze || p.mounts && p.mounts[0] && p.mounts[0].dir || X, gy = Math.atan2(-dot(g0, Z), dot(g0, X)), gp = Math.asin(clamp(dot(g0, U), -1, 1)), bow = wing && ch.wing.rear ? -1.35 * Math.max(0, p.nod || 0) : 0;      // (what rears up keeps its face to the front)
+        if (head) head.bones.forEach(function (b, e) { var s = (e + 1) / head.bones.length, idle = st.look * life * (1 - 0.6 * moving); put(b, qmul(qmul(about(U, s * (0.7 * clamp(gy, -0.9, 0.9) + 1.3 * lead + 0.30 * (1 + 0.4 * I.much) * idle * drift(0.9, 1) + (robot ? life * (1 - 0.55 * moving) * W.look[0] : 0))), about(Z, s * (bow + 0.7 * clamp(bow ? 0 : gp, -0.6, 0.6) + 0.10 * (1 + 0.4 * I.much) * idle * drift(0.7, 4) + 0.06 * life * I.head + 0.02 * moving * Math.sin(4 * PI * phase)) + (robot ? s * life * (1 - 0.55 * moving) * W.look[1] : 0) + s * soft * W.hn[0])), qmul(about(X, s * soft * W.hr[0]), Rb))); });
         if (jaw) put(jaw.bones[0], qmul(q[jaw.from], about([0, 0, 1], gape * (0.16 + life * (0.09 * Math.sin(2 * PI * lt / (1.9 * Tn)) + 0.10 * drift(0.6, 2)) - 0.10 * smooth(0.5, 1, v / ch.vmax)))));
         if (gun) put(gun.bones[0], qmul(qmul(about(Z, 0.8 * clamp(gp, -0.6, 0.8) + 0.05 * life * drift(0.5, 3) + soft * W.hn[0]), about(U, robot && !head ? life * (1 - 0.55 * moving) * W.look[0] : 0)), q[gun.from]));
         if (shell) { C.y += (p.root[1] - C.y) * decay(16 / Tn, dt); var sag = clamp((C.y - p.root[1]) / L, -0.03, 0.03); put(shell.bones[0], qmul(about(Z, -0.5 * sag), q[shell.from])); t[shell.bones[0]] = add(t[shell.bones[0]], mul(U, 0.35 * sag * L)); }
@@ -261,7 +261,7 @@
           var m = c.bones.length, tongue = /^Tongue/.test(c.name), s = C.link[c.name], par = q[c.from], bx = turn(par, [1, 0, 0]), yaw = Math.atan2(-bx[2], bx[0]), a, b, w = (tongue ? 11 : 9) / Tn, e; if (!s) s = C.link[c.name] = { a: c.bones.map(function () { return yaw; }), y: c.bones.map(function () { return p.root[1]; }) };
           for (e = 0, a = yaw, b = t[c.from][1]; e < m; e++) { s.a[e] += wrap(a - s.a[e]) * decay(w, dt); s.y[e] += (b - s.y[e]) * decay(1.6 * w, dt); a = s.a[e]; b = s.y[e]; }
           var A = (tongue ? 0.05 : four ? 0.16 : 0.10) * moving, Y = (tongue ? 0.30 : 0.16) * (1 + 0.4 * I.much) * life * (1 - 0.4 * moving), f = tongue ? 1.5 : 0.75; for (e = 0; e < m; e++) {
-            var r = (e + 1) / m, lag = clamp(wrap(s.a[e] - yaw), -1.1 * r, 1.1 * r), rise = clamp((s.y[e] - t[c.from][1]) / L, -0.15, 0.15), y = lag + r * (A * Math.sin(2 * PI * phase - 2.6 * r + 0.6) + Y * drift(f, 1.7 - 2.2 * r)), z = r * (0.6 * Y * drift(0.8 * f, 5 - 2.0 * r) + (tongue ? 0.10 * life * Math.sin(2 * PI * lt / (1.9 * Tn) - 2 * r) : 0.10 * life * I.tail)) - 0.9 * rise * r;
+            var r = (e + 1) / m, lag = clamp(wrap(s.a[e] - yaw), -1.1 * r, 1.1 * r), rise = clamp((s.y[e] - t[c.from][1]) / L, -0.15, 0.15), y = lag + r * (A * Math.sin(2 * PI * phase - 2.6 * r + 0.6) + Y * drift(f, 1.7 - 2.2 * r)), z = r * (0.6 * Y * drift(0.8 * f, 5 - 2.0 * r) + (tongue ? 0.10 * life * Math.sin(2 * PI * lt / (1.9 * Tn) - 2 * r) : 0.10 * life * I.tail)) - 0.9 * rise * r + (wing && ch.wing.rear ? st.curl * smooth(0.1, 1, S && S.air ? S.air.slow : 0) * r : 0);
             put(c.bones[e], qmul(qmul(about(U, y), about(Z, z)), par));
           }
         });
@@ -273,6 +273,7 @@
             for (e = 0; e < m; e++) {
               s.a[e] += wrap(a - s.a[e]) * decay(w, dt); s.n[e] += (b - s.n[e]) * decay(w, dt); s.v[e] += (u - s.v[e]) * decay(1.5 * w, dt); a = s.a[e]; b = s.n[e]; u = s.v[e]; var r = (e + 1) / m, id = 1.7 * h;
               var y2 = clamp(wrap(s.a[e] - yaw), -0.9, 0.9) * long + long * life * 0.16 * r * drift(0.55, id - 1.6 * r), z2 = -down * long * (0.95 * fwd * (0.4 + 0.6 * r) + gain) + clamp(s.n[e] - tilt, -0.6, 0.6) * long - clamp(0.55 * (s.v[e] - C.hv) / Math.sqrt(GRAV * L) * 3, -0.35, 0.35) * r * long + long * life * 0.13 * r * drift(0.7, id + 4 - 1.9 * r);
+              if (c.kind === 'Arm' && wing && ch.wing.rear) z2 -= 1.2 * Math.max(0, p.nod || 0) * (e ? 0.8 : 1);      // (its arms hang while it is reared up)
               if (c.kind === 'Arm') z2 += e === 1 ? 0.35 * fwd : e === 2 ? -0.25 * fwd + 0.10 * life * drift(0.8, id) : 0;
               put(c.bones[e], qmul(qmul(about(U, y2), about(Z, z2)), par));
             }
