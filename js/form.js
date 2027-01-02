@@ -279,5 +279,43 @@
         var nx = u.nor[3 * v], ny = u.nor[3 * v + 1], nz = u.nor[3 * v + 2], d = T.T[0] * nx + T.T[1] * ny + T.T[2] * nz, tx = T.T[0] - d * nx, ty = T.T[1] - d * ny, tz = T.T[2] - d * nz, tl = Math.sqrt(tx * tx + ty * ty + tz * tz) || 1; u.tan.push(tx / tl, ty / tl, tz / tl, T.sign); } } u.color = u.g.colors; u.h = u.g.h; u.f = u.g.f; delete u.map; delete u.g; });
     if (cut) { out.charts = cut.charts; out.w = o.map; out.filled = cut.filled; } out.before = before; out.hidden = hidden; return out;
   }
-  return { shape: shape, build: build, field: field, nets: nets, lighten: lighten, smin: smin };
+  // ------------------------------------------------------------------ things that are turned on a lathe rather than modelled: tyres, rims, springs
+  // flat faces become a mesh whose corners are parted where the surface bends by more than a third of a right angle or so
+  function parted(P, F, tone) {
+    var n = F.length / 3, N = [], by = {}, i, e, o = { pos: [], nor: [], idx: [], tone: [], from: [] }; for (i = 0; i < n; i++) { var a = F[3 * i], b = F[3 * i + 1], c = F[3 * i + 2], q = cross(sub(P[b], P[a]), sub(P[c], P[a])); N.push(q); [a, b, c].forEach(function (v) { (by[v] = by[v] || []).push(i); }); }
+    var U = N.map(function (q) { var l = len(q) || 1; return [q[0] / l, q[1] / l, q[2] / l]; }), seen = {};
+    for (i = 0; i < n; i++) for (e = 0; e < 3; e++) { var v = F[3 * i + e], s = [0, 0, 0]; by[v].forEach(function (t) { if (dot(U[t], U[i]) > 0.80) { s[0] += N[t][0]; s[1] += N[t][1]; s[2] += N[t][2]; } }); var l = len(s) || 1; s = [s[0] / l, s[1] / l, s[2] / l]; var k = v + '|' + tone[i] + '|' + s.map(function (x) { return Math.round(64 * x); }).join(), at = seen[k]; if (at === undefined) { at = seen[k] = o.pos.length / 3; o.pos.push(P[v][0], P[v][1], P[v][2]); o.nor.push(s[0], s[1], s[2]); o.tone.push(tone[i]); o.from.push(v); } o.idx.push(at); }
+    return o;
+  }
+  /* A wheel: x along its axle, outwards, y up, z forwards, its middle at nought. tone: 0 the tyre, 1 the rim, 2 what is dark in it.
+     o: { r, w, rim (of r), tread: 'blocks' | 'ribs' | 'plain', lugs, spokes, deep (how deep the tread is, of r) } */
+  function wheel(o) {
+    var r = o.r, w = o.w, rb = r * (o.rim || 0.58), h = r - rb, g = (o.deep || 0.05) * r, tread = o.tread || 'blocks', lugs = o.lugs || Math.max(12, Math.round(2 * Math.PI * r / Math.max(0.36 * r, 0.02))), P = [], F = [], T = [], PI = Math.PI;
+    function quad(a, b, c, d, t) { F.push(a, c, b, a, d, c); T.push(t, t); }
+    // rows from the inner edge over the tread to the outer one: [x, height, kind]; kind 1: the shoulder blocks, 2: the middle ones
+    var half = w / 2, row = [[-0.40, -h, 0], [-0.49, -0.72 * h, 0], [-0.50, -0.40 * h, 0], [-0.47, -0.16 * h, 1], [-0.43, 0, 1], [-0.22, 0, 1], [-0.19, 0, 2], [0, 0.012 * r, 2], [0.19, 0, 2], [0.22, 0, 1], [0.43, 0, 1], [0.47, -0.16 * h, 1], [0.50, -0.40 * h, 0], [0.49, -0.72 * h, 0], [0.40, -h, 0]], rows = row.length, cols, ang = [], up = [];
+    if (tread === 'blocks') { cols = 8 * lugs; for (var i = 0; i < lugs; i++) [0, 0.05, 0.40, 0.45, 0.50, 0.55, 0.90, 0.95].forEach(function (u, e) { ang.push((i + u) / lugs * 2 * PI); up.push(e); }); } else { cols = Math.max(28, Math.round(40 * Math.sqrt(r / 0.3))); for (i = 0; i < cols; i++) { ang.push(i / cols * 2 * PI); up.push(1); } }
+    function raised(e, kind) { return kind === 2 ? e === 1 || e === 2 : e === 5 || e === 6; }      // (blocks in the middle and at the shoulders, in turns)
+    for (i = 0; i < cols; i++) row.forEach(function (q, k) {
+      var x = q[0] * w, e = up[i], rr = r + q[1], a = ang[i]; if (q[2] && tread === 'blocks') { if (!raised(e, q[2])) rr -= g * (q[1] < -0.01 * r ? 0.5 : 1); a += (q[2] === 2 ? 0.35 : 0.18) * (Math.abs(q[0]) / 0.5) * 2 * PI / lugs; }
+      if (tread === 'ribs' && (k === 5 || k === 6 || k === 8 || k === 9)) rr -= g; P.push([x, rr * Math.cos(a), rr * Math.sin(a)]);
+    });
+    for (i = 0; i < cols; i++) for (var k = 0; k + 1 < rows; k++) { var i2 = (i + 1) % cols; quad(i * rows + k, i * rows + k + 1, i2 * rows + k + 1, i2 * rows + k, 0); }
+    // the rim: a profile that is turned, from the inside over the dish to the cap. Where it is open between the spokes one sees the drum behind
+    function lathe(prof, n, t, shut) { var at = P.length, e; for (i = 0; i < n; i++) { var a = i / n * 2 * PI; prof.forEach(function (q) { P.push([q[0] * w, q[1] * rb * Math.cos(a), q[1] * rb * Math.sin(a)]); }); } var m = prof.length; for (i = 0; i < n; i++) for (e = 0; e + 1 < m; e++) { i2 = (i + 1) % n; quad(at + i * m + e, at + i * m + e + 1, at + i2 * m + e + 1, at + i2 * m + e, t); } if (shut) { var mid = P.length, j = shut > 0 ? m - 1 : 0; P.push([prof[j][0] * w, 0, 0]); for (i = 0; i < n; i++) { var a1 = at + i * m + j, a2 = at + ((i + 1) % n) * m + j; if (shut > 0) F.push(a1, a2, mid); else F.push(a2, a1, mid); T.push(t); } } }
+    var n = Math.max(20, Math.round(34 * Math.sqrt(r / 0.3))); lathe([[-0.28, 0.90], [-0.28, 0.10]], n, 2, 1); lathe([[-0.34, 0.10], [-0.34, 0.90], [-0.42, 1.04]], n, 2, -1); lathe([[0.39, 1.05], [0.44, 1.04], [0.425, 0.95], [0.34, 0.89], [0.20, 0.86], [-0.29, 0.88]], n, 1, 0); lathe([[0.02, 0.80], [0.02, 0.30]], n, 2, 0);
+    lathe([[0.00, 0.34], [0.20, 0.33], [0.235, 0.29], [0.24, 0.16], [0.31, 0.15], [0.325, 0.11]], 14, 1, 1);
+    // spokes, and the bolts round the middle
+    var sp = o.spokes == null ? 6 : o.spokes; function box(a, r0, r1, w0, w1, x0, x1, xo, t) { var c = Math.cos(a), s = Math.sin(a), at = P.length; [[x0, r0, w0], [x0 + xo, r1, w1], [x1, r0, w0], [x1 + xo, r1, w1]].forEach(function (q) { [-1, 1].forEach(function (d) { var y = q[1] * rb, z = d * q[2] * rb; P.push([q[0] * w, y * c - z * s, y * s + z * c]); }); }); [[4, 5, 7, 6], [1, 0, 2, 3], [0, 4, 6, 2], [5, 1, 3, 7], [2, 6, 7, 3], [0, 1, 5, 4]].forEach(function (q) { quad(at + q[0], at + q[1], at + q[2], at + q[3], t); }); }
+    for (i = 0; i < sp; i++) box(i / sp * 2 * PI, 0.26, 0.90, 0.13, 0.085, 0.07, 0.22, 0.10, 1); for (i = 0; i < 5; i++) box((i + 0.5) / 5 * 2 * PI, 0.20, 0.27, 0.035, 0.035, 0.20, 0.27, 0, 2);
+    return parted(P, F, T);
+  }
+  /* A spring: wire round the line from nought to (0, l, 0). along: for every corner how far up it is, 0 to 1. */
+  function coil(o) {
+    var R = o.r, w = o.wire, l = o.l, turns = o.turns || 7, S = 6, seg = 12, n = Math.round(turns * seg), P = [], F = [], T = [], along = [], i, k, PI = Math.PI; for (i = 0; i <= n; i++) { var t = i / n, a = 2 * PI * turns * t, flat = clamp((t - 0.06) / 0.88, 0, 1), y = w + (l - 2 * w) * flat, c = [Math.cos(a), 0, Math.sin(a)]; for (k = 0; k < S; k++) { var b = 2 * PI * k / S; P.push([c[0] * (R + w * Math.cos(b)), y + w * Math.sin(b), c[2] * (R + w * Math.cos(b))]); along.push(y / l); } }
+    for (i = 0; i < n; i++) for (k = 0; k < S; k++) { var k2 = (k + 1) % S, p = i * S + k, q = i * S + k2, r = p + S, s = q + S; F.push(p, q, s, p, s, r); T.push(0, 0); } [0, n].forEach(function (e) { for (k = 1; k + 1 < S; k++) { if (e) F.push(e * S, e * S + k, e * S + k + 1); else F.push(0, k + 1, k); T.push(0); } });
+    var m = parted(P, F, T); m.along = m.from.map(function (v) { return along[v]; }); return m;
+  }
+
+  return { shape: shape, build: build, wheel: wheel, coil: coil, field: field, nets: nets, lighten: lighten, smin: smin };
 });

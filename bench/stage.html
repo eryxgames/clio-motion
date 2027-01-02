@@ -107,7 +107,7 @@ body.puppet #part-life > *:not(.always) { display: none !important; }
   <h2 id="recipePart">From a recipe</h2>
   <p class="soft">A short text, which a language model can write: it names bones, shapes and poses. The model, its skin and its clips are made of it here, and what is wrong with it is said in words.</p>
   <div class="pair"><button class="btn" id="recipeHow">Copy the instructions</button><button class="btn" id="recipeOpen" aria-expanded="false" aria-controls="recipeMore">Paste or write one</button></div>
-  <div class="seg" id="recipes" role="group" aria-label="Examples"><button data-v="lamplighter">Lamplighter</button><button data-v="night-baker">Night baker</button><button data-v="brass-diver">Brass diver</button><button data-v="tin-watchman">Tin watchman</button><button data-v="moss-hound">Moss hound</button><button data-v="reef-lizard">Reef lizard</button><button data-v="post-heron">Post heron</button><button data-v="ribbon-snake">Ribbon snake</button><button data-v="kettle-crab">Kettle crab</button><button data-v="milking-stool">Milking stool</button><button data-v="pot-cactus">Pot cactus</button><button data-v="street-sweeper">Street sweeper</button></div>
+  <div class="seg" id="recipes" role="group" aria-label="Examples"><button data-v="lamplighter">Lamplighter</button><button data-v="night-baker">Night baker</button><button data-v="brass-diver">Brass diver</button><button data-v="tin-watchman">Tin watchman</button><button data-v="moss-hound">Moss hound</button><button data-v="reef-lizard">Reef lizard</button><button data-v="post-heron">Post heron</button><button data-v="ribbon-snake">Ribbon snake</button><button data-v="kettle-crab">Kettle crab</button><button data-v="milking-stool">Milking stool</button><button data-v="pot-cactus">Pot cactus</button><button data-v="street-sweeper">Street sweeper</button><button data-v="ridge-scout">Ridge scout</button></div>
   <div id="recipeMore" hidden>
     <label class="field"><span>The recipe</span><textarea id="recipe" rows="12" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder='{ "name": "...", "skeleton": { "like": "person" }, "parts": [ ... ] }'></textarea></label>
     <div class="pair"><button class="btn main" id="recipeMake">Make it</button><button class="btn" id="recipeSave">Save the recipe</button><button class="btn" id="recipeTell" hidden>Copy the report</button></div>
@@ -135,6 +135,14 @@ body.puppet #part-life > *:not(.always) { display: none !important; }
   <div class="seg" id="wear" role="group" aria-label="Wings"><button data-v="">None</button><button data-v="feathers">Feathers</button><button data-v="dragon">Dragon's</button><button data-v="bat">Bat's</button></div>
   <div class="pair"><button class="btn" id="soar">Take off</button></div>
   <p class="soft">For people of any make. On the ground they lie folded on the back; in the air speed, turn and height do what they say.</p>
+  </div>
+  <div id="driving" hidden>
+  <h2>Wheels</h2>
+  <div class="pair"><button class="btn" id="brake" aria-pressed="false">Brake hard</button></div>
+  <div class="row"><label for="springs">Springs</label><input type="range" id="springs" min="0.4" max="2.5" step="0.05"><output id="springsOut" for="springs"></output></div>
+  <p class="what">The floor is</p>
+  <div class="seg" id="holds" role="group" aria-label="The floor is"><button data-v="1">Dry</button><button data-v="0.45">Wet</button><button data-v="0.12">Ice</button></div>
+  <p class="soft" id="drivingIs"></p>
   </div>
   <div id="flight" hidden>
   <h2>Flight</h2>
@@ -304,6 +312,7 @@ body.puppet #part-life > *:not(.always) { display: none !important; }
 /*__PIECES__*/
 /*__GROUP__*/
 /*__ALIVE__*/
+/*__WHEELS__*/
 /*__PLAN__*/
 /*__GRIPS__*/
 /*__EASE__*/

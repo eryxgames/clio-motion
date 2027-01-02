@@ -1,0 +1,56 @@
+{
+  "name": "Ridge scout",
+  "about": "A drone on four wheels: each on an arm and a spring of its own, with a turret full of eyes that stays level while the body shakes.",
+  "kind": "machine",
+  "skeleton": { "like": "vehicle", "wheels": 4, "radius": 0.30, "wide": 0.23, "base": 1.62, "track": 1.42, "height": 0.62, "inner": 0.46, "turret": [0, 0.97, 0.12] },
+  "drive": { "steer": "front", "speed": 11, "mass": 260, "travel": [0.13, 0.12] },
+  "bones": {
+    "Antenna": { "from": "Body", "through": [[0.27, 0.90, -0.72], [0.27, 1.42, -0.80]], "links": 4 },
+    "Aerial": { "from": "Body", "through": [[-0.24, 0.90, -0.55], [-0.24, 1.18, -0.58]], "links": 3 }
+  },
+  "faces": 26000,
+  "texture": 2048,
+  "parts": [
+    { "name": "wheels", "shapes": [{ "wheel": "all", "r": 0.30, "wide": 0.23, "rim": 0.56, "tread": "blocks", "spokes": 6, "rimColor": "#4a4f54" }] },
+    { "name": "springs", "shapes": [{ "spring": ["ShockL1", "RodL1"], "r": 0.042, "wire": 0.0085, "turns": 7, "color": "#d9651f" }, { "spring": ["ShockL2", "RodL2"], "r": 0.042, "wire": 0.0085, "turns": 7, "color": "#d9651f" }] },
+    { "name": "arms", "color": "#34383c", "skin": "hard", "material": "metal", "rough": 0.5, "shapes": [
+      { "rod": "LinkL1", "at": [0, 0, 0.16], "to": [0.395, -0.042, 0.01], "r": 0.022 }, { "rod": "LinkL1", "at": [0, 0, -0.16], "to": [0.395, -0.042, -0.01], "r": 0.022 }, { "rod": "LinkL1", "at": [0.24, -0.026, 0.065], "to": [0.24, -0.026, -0.065], "r": 0.017 },
+      { "rod": "LinkL2", "at": [0, 0, 0.16], "to": [0.395, -0.042, 0.01], "r": 0.022 }, { "rod": "LinkL2", "at": [0, 0, -0.16], "to": [0.395, -0.042, -0.01], "r": 0.022 }, { "rod": "LinkL2", "at": [0.24, -0.026, 0.065], "to": [0.24, -0.026, -0.065], "r": 0.017 },
+      { "rod": "TopL1", "at": [0, 0, 0.11], "to": [0.385, -0.042, 0.01], "r": 0.016 }, { "rod": "TopL1", "at": [0, 0, -0.11], "to": [0.385, -0.042, -0.01], "r": 0.016 },
+      { "rod": "TopL2", "at": [0, 0, 0.11], "to": [0.385, -0.042, 0.01], "r": 0.016 }, { "rod": "TopL2", "at": [0, 0, -0.11], "to": [0.385, -0.042, -0.01], "r": 0.016 }] },
+    { "name": "hubs", "color": "#26292c", "skin": "hard", "shapes": [
+      { "rod": "HubL1", "at": [0, -0.02, 0], "to": [0, 0.19, 0], "r": 0.030 }, { "rod": "HubL1", "at": [0, 0.084, 0], "to": [0.06, 0.084, 0], "r": 0.055 },
+      { "rod": "HubL2", "at": [0, -0.02, 0], "to": [0, 0.19, 0], "r": 0.030 }, { "rod": "HubL2", "at": [0, 0.084, 0], "to": [0.06, 0.084, 0], "r": 0.055 }] },
+    { "name": "dampers", "color": "#1f2124", "skin": "hard", "rough": 0.4, "shapes": [
+      { "limb": "ShockL1", "r": 0.024, "along": [0, 0.55] }, { "limb": "ShockL2", "r": 0.024, "along": [0, 0.55] },
+      { "limb": "RodL1", "r": 0.011, "along": [0, 0.75], "color": "#b9bcc0" }, { "limb": "RodL2", "r": 0.011, "along": [0, 0.75], "color": "#b9bcc0" }] },
+    { "name": "hull", "color": "#4b5258", "skin": "hard", "material": { "of": "metal", "much": 0.5 }, "rough": 0.55, "paint": [{ "wear": "#8d959b", "much": 0.5 }, { "dirt": "#6b6152", "much": 0.5 }], "shapes": [
+      { "box": "Body", "at": [0, 0.02, -0.06], "size": [0.50, 0.26, 1.50], "round": 0.05 },
+      { "box": "Body", "at": [0, -0.13, 0], "size": [0.40, 0.10, 1.62], "round": 0.03, "color": "#2b2e31" },
+      { "box": "Body", "at": [0, 0.15, -0.20], "size": [0.72, 0.17, 0.92], "round": 0.05 },
+      { "box": "Body", "at": [0, 0.135, 0.46], "size": [0.58, 0.10, 0.66], "round": 0.035, "turn": [11, 0, 0] },
+      { "box": "Body", "at": [0, 0.255, -0.30], "size": [0.50, 0.06, 0.62], "round": 0.025, "color": "#3a4045" },
+      { "box": "Body", "at": [0, 0.05, 0.80], "size": [0.46, 0.15, 0.10], "round": 0.03, "color": "#2b2e31" }] },
+    { "name": "mudguards", "color": "#3c4247", "skin": "hard", "rough": 0.6, "shapes": [
+      { "box": "Body", "at": [0.34, 0.16, 0.62], "size": [0.20, 0.035, 0.42], "round": 0.015, "turn": [8, 0, 0], "mirror": true },
+      { "box": "Body", "at": [0.36, 0.17, -0.78], "size": [0.20, 0.035, 0.40], "round": 0.015, "turn": [-10, 0, 0], "mirror": true }] },
+    { "name": "bars", "color": "#1d1f21", "rough": 0.45, "shapes": [
+      { "path": "Body", "through": [[0.20, -0.10, 0.86], [0.22, -0.02, 0.98], [0.22, 0.10, 0.96], [0.17, 0.15, 0.80]], "r": 0.016, "mirror": true },
+      { "rod": "Body", "at": [-0.22, -0.02, 0.98], "to": [0.22, -0.02, 0.98], "r": 0.016 }, { "rod": "Body", "at": [-0.22, 0.10, 0.96], "to": [0.22, 0.10, 0.96], "r": 0.016 },
+      { "path": "Body", "through": [[0.26, 0.24, -0.02], [0.28, 0.31, -0.08], [0.28, 0.31, -0.52], [0.26, 0.24, -0.60]], "r": 0.013, "mirror": true },
+      { "box": "Body", "at": [0.33, -0.08, 0], "size": [0.12, 0.03, 0.62], "round": 0.01, "mirror": true }] },
+    { "name": "lamps", "color": "#fff2cf", "glow": 0.9, "rough": 0.2, "shapes": [
+      { "egg": "Body", "at": [0.165, 0.085, 0.845], "r": [0.038, 0.026, 0.018], "mirror": true }, { "egg": "Body", "at": [0.085, 0.085, 0.85], "r": [0.022, 0.020, 0.014], "mirror": true }] },
+    { "name": "tail lamps", "color": "#e23a22", "glow": 0.8, "rough": 0.3, "shapes": [{ "box": "Body", "at": [0.27, 0.15, -0.665], "size": [0.10, 0.025, 0.02], "round": 0.008, "mirror": true }] },
+    { "name": "turret", "color": "#33383c", "skin": "hard", "material": { "of": "metal", "much": 0.4 }, "rough": 0.5, "shapes": [
+      { "rod": "Turret", "at": [0, -0.07, 0], "to": [0, 0.02, 0], "r": 0.105 }, { "box": "Turret", "at": [0.105, 0.11, 0], "size": [0.03, 0.20, 0.09], "round": 0.012, "mirror": true }, { "box": "Turret", "at": [0, 0.035, 0], "size": [0.23, 0.05, 0.12], "round": 0.015 }] },
+    { "name": "head", "color": "#454c52", "skin": "hard", "material": { "of": "metal", "much": 0.4 }, "rough": 0.5, "shapes": [
+      { "box": "Head", "at": [0, 0, 0.02], "size": [0.17, 0.13, 0.20], "round": 0.02 }, { "box": "Head", "at": [0.20, 0.01, 0.02], "size": [0.12, 0.15, 0.18], "round": 0.02, "mirror": true }, { "rod": "Head", "at": [-0.15, 0, 0], "to": [0.15, 0, 0], "r": 0.03 },
+      { "rod": "Head", "at": [0, 0.07, 0], "to": [0, 0.085, 0], "r": 0.05, "color": "#b9bcc0" }, { "rod": "Head", "at": [0, 0.13, 0], "to": [0, 0.14, 0], "r": 0.05, "color": "#b9bcc0" }] },
+    { "name": "eyes", "color": "#0d1a24", "rough": 0.08, "shapes": [
+      { "ball": "Head", "at": [-0.035, 0.005, 0.115], "r": 0.036 }, { "ball": "Head", "at": [0.20, 0.045, 0.105], "r": 0.027, "mirror": true }, { "ball": "Head", "at": [0.20, -0.025, 0.105], "r": 0.027, "mirror": true }] },
+    { "name": "small eye", "color": "#e07b1f", "glow": 0.5, "rough": 0.1, "shapes": [{ "ball": "Head", "at": [0.045, -0.02, 0.115], "r": 0.017 }] },
+    { "name": "lidar", "color": "#1b6f8e", "glow": 0.25, "rough": 0.12, "shapes": [{ "rod": "Head", "at": [0, 0.085, 0], "to": [0, 0.13, 0], "r": 0.042 }] },
+    { "name": "antennas", "color": "#151617", "shapes": [{ "chain": "Antenna", "r": [0.011, 0.005] }, { "chain": "Aerial", "r": [0.010, 0.006] }] }
+  ]
+}
