@@ -796,7 +796,7 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
     for (var i = 0; i < HABITS.length + 3; i++) { var x = 2 * rnd(S) - 1; if (i >= 3) S.habit[HABITS[i - 3]] = S.seed ? x : 0; }      // (the first few of a new row are thrown away)
     for (i = 0; i < 8; i++) S.vary[i] = S.varyNow[i] = 0;
     S.look = newLook(); S.rest = { t: 0, wait: 0, side: 0, x: sp(0) };
-    S.beat = { on: false, k: 1, slow: [0, 0], own: [], to: [], off: [], at: [], high: [] }; for (i = 0; i < 8; i++) { x = 2 * rnd(S) - 1; S.beat.own.push(S.seed ? x : 0); S.beat.to.push(0); S.beat.off.push(0); S.beat.at.push([0, 0]); S.beat.high.push(0); }
+    S.beat = { on: false, k: 1, slow: [0, 0], own: [], to: [], off: [], at: [], high: [] }; var n = Math.max(8, S.legs.length); for (i = 0; i < n; i++) { x = 2 * rnd(S) - 1; S.beat.own.push(S.seed ? x : 0); S.beat.to.push(0); S.beat.off.push(0); S.beat.at.push([0, 0]); S.beat.high.push(0); }
     return S;
   }
   function newLook() { return { t: 0, wait: 0, yaw: 0, pitch: 0, eye: [0, 0], head: [sp(0), sp(0)] }; }
@@ -892,10 +892,10 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
       item: null, actRise: 0, hopWant: 0, brace: sp(0), braceH: 0, stun: 0, faced: false, wade: 0, swim: null,
       tread: { edges: [], deep: 0, rise: 0, many: 1, way: 0, slope: 0, on: 0, push: 0, off: 0 }, seed: 0, rng: 0, habit: {}, vary: [], varyNow: [], look: null, rest: null, strideK: 1, aimK: 0, aimUp: 0, back: sp(0), hold: null, tall: 0
     };
-    S.crouchV = 0; S.manner = null; S.load = null; S.recoil = null; S.had = null; setSeed(S, 0); if (ch.manner) manner(S, ch.manner);
     S.legs = ch.legs.map(function (l) {
       var fx = l.rest[0] + (ch.human ? EASY * ch.tall : 0); return { ball: [fx, env.terrain(fx), l.rest[1]], swing: null, alpha: 0, strike: sp(0), join: null, slope: 0, fwd: 0, drop: 0, refY: g0, w: null, hd: 0 };
     });
+    S.crouchV = 0; S.manner = null; S.load = null; S.recoil = null; S.had = null; setSeed(S, 0); if (ch.manner) manner(S, ch.manner);
     if (ch.fish) { S.mode = 'swim'; S.y = S.lastY = g0 + 1.5 * ch.L; }
     return S;
   }
@@ -6785,7 +6785,14 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
      W.pose(a) -> { bone: quaternion }       a: { flap, hand, sweep, twist, fold, bend: 0 at rest for all but flap and hand, which are
                                              heights above the level, rad }
      Wings.stroke(ph, o) -> a                one beat: ph 0 at the top, o { amp, slow 0..1, glide 0..1, side: how much more or less }
-     Wings.step(S, ch, inp, st, env, dt)     a step of the flight: ch.wing { span, area, mass, big, r: how high the body is, vmax }   */
+     Wings.step(S, ch, inp, st, env, dt)     a step of the flight: ch.wing { span, area, mass, big, r: how high the body is, vmax,
+                                             pairs: 1 or 2, rear: how far it rears up when it hangs still, rad }
+
+   Two pairs (ch.wing.pairs: 2) beat as those of dragonflies do: the hind pair leads. Hanging still it is half a beat ahead, so
+   that one pair holds the body while the other goes up (Alexander 1984; Wang and Russell 2007); under way about a quarter, where
+   the hind wings win back most of the swirl the fore wings leave (Usherwood and Lehmann 2008); and both beat together for a few
+   beats when it climbs, sets off, is struck or turns hard (Alexander 1984; Rueppell and Hilfert-Rueppell 2020). Going from one to
+   the other takes one or two beats. The pose then has wing.R2 and wing.L2 too, and pose.lead says how far ahead they are. */
 (function (root, make) { if (typeof module === 'object' && module.exports) module.exports = make(); else root.ClioWings = make(); })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
   var PI = Math.PI, TAU = 2 * PI, G = 9.81;
@@ -6851,7 +6858,7 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
     function rnd(S) { S.wrng = (S.wrng * 1664525 + 1013904223) >>> 0; return S.wrng / 4294967296; }
     function step(S, ch, inp, st, env, dt) {
       var w = ch.wing, W = S.air, K = ch.wingK || (ch.wingK = measures(ch)), life = st.life || 0, span = w.span;
-      if (!W || S.mode !== 'wings') { S.wrng = ((S.seed || 0) * 2654435761 + 12345) >>> 0; W = S.air = { vy: 0, effort: 0.9, glide: 0, amp: 0.7, beats: 0, next: 5 + Math.floor(4 * rnd(S)), rest: 0, k: 1, a: 1, drift: [0, 0], push: [0, 0], roll: [0, 0], nod: 0, bank: 0, y: null, slow: 1 }; S.mode = 'wings'; S.phase = 0.2; for (var e = 0; e < 3; e++) rnd(S); }
+      if (!W || S.mode !== 'wings') { S.wrng = ((S.seed || 0) * 2654435761 + 12345) >>> 0; W = S.air = { vy: 0, effort: 0.9, glide: 0, amp: 0.7, beats: 0, next: 5 + Math.floor(4 * rnd(S)), rest: 0, k: 1, a: 1, drift: [0, 0], push: [0, 0], roll: [0, 0], nod: 0, bank: 0, y: null, slow: 1, lead: 0.5, join: 0 }; S.mode = 'wings'; S.phase = 0.2; for (var e = 0; e < 3; e++) rnd(S); }
       S.t += dt; var top = w.vmax, vT = clamp(inp.speed || 0, 0, top), cruise = Math.min(K.cruise, 0.75 * top);
       // the course
       var he = inp.heading != null ? Math.atan2(Math.sin(inp.heading - S.h), Math.cos(inp.heading - S.h)) : 0, omT = inp.heading != null ? clamp(1.6 * he, -1, 1) : 0.9 * clamp(inp.steer || 0, -1, 1); S.om += (omT - S.om) * decay(1.8, dt); S.h += S.om * dt; S.h = Math.atan2(Math.sin(S.h), Math.cos(S.h));
@@ -6867,20 +6874,32 @@ input[type="range"]::-moz-range-thumb { width: 9px; height: 18px; background: va
       }
       // how far the wings go: so that the tips draw their wave at a Strouhal number of about 0.3; more, the slower it flies
       var tip = 0.45 * span, St = 0.3 * S.v / (f * 2 * tip), want = clamp(Math.max(St, lerp(0.52, 0.95, smooth(0.35, 1.0, W.effort))), 0.35, 1.0); W.amp += (want * W.a - W.amp) * decay(3, dt);
+      // two pairs: how far the hind one is ahead, in beats
+      var two = w.pairs === 2, hind = 0, FORE = two ? 0.6 : 1, HIND = 1 - FORE;
+      if (two) {
+        var urge = smooth(0.15, 0.45, clamp(1.2 * W.vy / cruise, 0, 1) + clamp(0.5 * S.a / K.g, 0, 1) + Math.max(0, Math.abs(S.om) - 0.45) + Math.abs(W.roll[0])); W.join += (urge - W.join) * decay(1.4 * f, dt);
+        var was2 = frac(S.phase + W.lead); W.lead += (lerp(0.28, 0.5, W.slow) * (1 - W.join) - W.lead) * decay(1.1 * f, dt); hind = frac(S.phase + W.lead);
+        if (W.lead > 0.08 && W.glide < 0.5 && hind < 0.5 && (W.hind || was2) > 0.5) S.events.push({ type: 'beat', hard: 0.6 * W.amp * f * span, last: DOWN / f, pos: [S.px, S.y || 1, S.pz] }); W.hind = hind || 1e-9;
+      }
       // the height: over the ground by as much as it was given, a little restless
       var ground = env.terrain(S.px, S.pz), high = ground + w.r + (inp.height || 0) + (inp.crouch ? -0.25 * inp.crouch * w.r : 0) + 0.028 * span * life * (Math.sin(0.43 * S.t + (S.seed || 0)) + 0.6 * Math.sin(0.27 * S.t + 2 * (S.seed || 0))); if (inp.jump) W.vy += 1.6 * Math.sqrt(K.g * span);
       if (W.y == null) W.y = high; var vyT = clamp(1.4 * (high - W.y), -0.5 * cruise, 0.45 * cruise) - 0.10 * cruise * W.glide; W.vy += (vyT - W.vy) * decay(2.2, dt); W.y = Math.max(W.y + W.vy * dt, ground + 0.75 * w.r);
       // the body hangs from a lift that comes and goes: lowest in the middle of the way down
-      var H = 0.85 * K.g / Math.pow(TAU * f, 2) * clamp(W.effort + 0.3, 0, 1.2) * (1 - W.glide), heave = -H * Math.cos(TAU * (S.phase - 0.5 * DOWN));
+      var H = 0.85 * K.g / Math.pow(TAU * f, 2) * clamp(W.effort + 0.3, 0, 1.2) * (1 - W.glide), heave = -H * (FORE * Math.cos(TAU * (S.phase - 0.5 * DOWN)) + HIND * Math.cos(TAU * (hind - 0.5 * DOWN)));
       if (inp.hit) { var J = inp.hit.impulse, hc0 = Math.cos(S.h), hs0 = Math.sin(S.h); W.roll[1] += 1.6 * (J[2] * hc0 - J[0] * hs0) / Math.sqrt(w.big); W.push[0] += 0.5 * J[0]; W.push[1] += 0.5 * (J[2] || 0); W.effort = 1.2; W.rest = 0; S.events.push({ type: 'hit', pos: [S.px, S.y, S.pz] }); }
       W.push[0] *= Math.exp(-1.8 * dt); W.push[1] *= Math.exp(-1.8 * dt); W.roll[1] += (-14 * W.roll[0] - 3.4 * W.roll[1]) * dt; W.roll[0] += W.roll[1] * dt;
       // it leans into a turn, rears up when it hangs still, dips its nose to gather speed
-      var bT = clamp(Math.atan(S.v * S.om / K.g), -0.75, 0.75) + 0.03 * life * W.drift[1] + clamp(W.roll[0], -0.9, 0.9); W.bank += (bT - W.bank) * decay(3.2, dt); var nT = 0.02 + 0.50 * smooth(0.25, 1, W.slow) + clamp(0.8 * W.vy / Math.max(S.v, 0.5 * cruise), -0.35, 0.35) - clamp(0.22 * S.a / K.g, -0.25, 0.2); W.nod += (nT - W.nod) * decay(2.4, dt);
-      var nod = W.nod + 0.05 * (1 - W.glide) * W.amp * Math.sin(TAU * (S.phase - 0.12)), ch1 = Math.cos(S.h), sh1 = Math.sin(S.h); S.px += (S.v * ch1 + W.push[0]) * dt; S.pz += (S.v * sh1 + W.push[1]) * dt; S.x += S.v * dt; S.y = S.lastY = W.y + heave; S.standing = S.v < 0.05;
+      var bT = clamp(Math.atan(S.v * S.om / K.g), -0.75, 0.75) + 0.03 * life * W.drift[1] + clamp(W.roll[0], -0.9, 0.9); W.bank += (bT - W.bank) * decay(3.2, dt); var nT = 0.02 + (w.rear || 0.50) * smooth(0.25, 1, W.slow) + clamp(0.8 * W.vy / Math.max(S.v, 0.5 * cruise), -0.35, 0.35) - clamp(0.22 * S.a / K.g, -0.25, 0.2); W.nod += (nT - W.nod) * decay(2.4, dt);
+      var nod = W.nod + 0.05 * (1 - W.glide) * W.amp * (FORE * Math.sin(TAU * (S.phase - 0.12)) - HIND * Math.sin(TAU * (hind - 0.12))), ch1 = Math.cos(S.h), sh1 = Math.sin(S.h); S.px += (S.v * ch1 + W.push[0]) * dt; S.pz += (S.v * sh1 + W.push[1]) * dt; S.x += S.v * dt; S.y = S.lastY = W.y + heave; S.standing = S.v < 0.05;
       var cn = Math.cos(nod), sn = Math.sin(nod), cb = Math.cos(W.bank), sb = Math.sin(W.bank), ax = [cn * ch1, sn, cn * sh1], up0 = [-sn * ch1, cn, -sn * sh1], rt = [-sh1, 0, ch1], up = [up0[0] * cb + rt[0] * sb, up0[1] * cb + rt[1] * sb, up0[2] * cb + rt[2] * sb];
       var tr = 0.03 * life * (Math.sin(2.1 * S.t) + Math.sin(3.4 * S.t + 1)), lean = clamp(W.bank, -0.6, 0.6), look = inp.aim || inp.look, gaze = null; if (look) { var d = sub(look, [S.px, S.y, S.pz]); if (dot(d, ax) > 0) gaze = unit(d); }
-      function one(s) { var in1 = lean * s, a = stroke(S.phase, { amp: W.amp * (1 - 0.18 * in1), slow: W.slow, glide: W.glide, tremble: tr * s }); a.fold += 0.10 * Math.max(0, in1); a.flap += 0.10 * in1; return a; }
-      S.local = S.pose = { kind: 'wings', root: [S.px, S.y, S.pz], axis: ax, up: up, heading: S.h, legs: [], gaze: gaze, wing: { R: one(1), L: one(-1) }, nod: nod, flying: true };
+      // two pairs that do not beat together would meet: the further apart in time, the further apart they are spread, like an X
+      var apart = two ? (w.spread == null ? 0.5 : w.spread) * (0.25 + 0.75 * smooth(0, 0.16, W.lead)) * (1 - 0.5 * W.glide) : 0;
+      function one(s) { var in1 = lean * s, a = stroke(S.phase, { amp: W.amp * (1 - 0.18 * in1), slow: W.slow, glide: W.glide, tremble: tr * s }); a.fold += 0.10 * Math.max(0, in1); a.flap += 0.10 * in1; a.sweep -= 0.8 * apart; return a; }
+      // the hind pair: a smaller beat about a lower middle, held further back
+      var high = two ? smooth(0.1, 0.45, W.nod) : 0;      // reared up, the hind pair beats behind the back and less deep: below hang the arms
+      function after(s) { var in1 = lean * s, a = stroke(hind, { amp: (0.82 - 0.17 * high) * W.amp * (1 - 0.18 * in1), slow: W.slow, glide: W.glide, tremble: -tr * s }); a.fold += 0.10 * Math.max(0, in1); a.flap += 0.10 * in1 - 0.12 + 0.62 * high; a.hand -= 0.12; a.sweep += apart; return a; }
+      S.local = S.pose = { kind: 'wings', root: [S.px, S.y, S.pz], axis: ax, up: up, heading: S.h, legs: [], gaze: gaze, wing: two ? { R: one(1), L: one(-1), R2: after(1), L2: after(-1) } : { R: one(1), L: one(-1) }, lead: two ? W.lead : 0, nod: nod, flying: true };
       S.stats = { Fr: 0, stride: S.v / f, period: 1 / f, duty: DOWN, run: 0, phases: [0], v: S.v, gait: W.glide > 0.6 ? 'Gliding' : S.v < 0.12 * cruise ? 'Hanging in the air' : 'Flying', steps: 60 * f, air: 1, heading: S.h, turn: S.om, glide: W.glide };
       return S.pose;
     }

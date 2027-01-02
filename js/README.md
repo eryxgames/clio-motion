@@ -16,7 +16,7 @@ No dependencies beyond Node.js.
 | `js/model.js` | Moves a model made elsewhere on its own skeleton: measures the body, live poses, and clips written into the file. |
 | `js/fingers.js` | Finger bones for hands that come without them. `model.js` calls it (`fingers: false` leaves the hands as they are). |
 | `js/creature.js` | The same as `model.js` for skeletons that [CLIo Rig](https://github.com/eryxgames/clio-rig) made: creatures and machines with any number of legs. `model.js` hands such files over by itself. |
-| `js/wings.js` | Wings with joints: a beat, and a flight that follows from weight and span. `creature.js` uses it for models with wings. |
+| `js/wings.js` | Wings with joints: a beat, and a flight that follows from weight and span, with one pair or two (`WingR2_1` ...: the hind pair leads, as a dragonfly's does). `creature.js` uses it for models with wings. |
 | `js/fall.js` | A person knocked down by a force. Adds itself to the core. |
 | `js/rise.js` | And getting up again, however he lies. Needs `fall.js` before it. |
 | `js/stumble.js` | Tripping over what lies about and slipping on what is wet. Needs `fall.js` before it. |
