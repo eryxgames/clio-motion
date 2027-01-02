@@ -15,7 +15,8 @@
         brake    true: as hard as it can;  crouch: 0 ... 1, how low it lies;  jump: true;  push: [x, y, z] in newton seconds, pushAt: where
         aim      [x, y, z]: what its turret looks at
    S.pos, S.R (its left, up and forwards as columns), S.px, S.pz, S.h, S.v, S.om; S.wheels: [{ t (how far the spring is in), spin, turn, on, slip, load, at }]
-   S.events     { type: 'air' | 'land' (speed) | 'stop' (a spring at its end) | 'skid' | 'scrape' | 'over', wheel, pos, t }
+   W.apart([{ S, V }, ...], dt);                      // several of them, after their step: none goes through another
+   S.events     { type: 'air' | 'land' (speed) | 'stop' (a spring at its end) | 'skid' | 'scrape' | 'over' | 'bump', wheel, pos, t }
 
    var m = W.open(bytes or glb);                      // a model with bones for its wheels: any named ...Wheel..., one each
         null, if it has none or does not stand on them (fewer than three, or all in a line). What else it finds: the arms a wheel hangs on, springs and their rods, a turret, antennas, brushes
@@ -170,6 +171,22 @@
     }); S.wl = S.w.slice();
   }
 
+  /* Several of them: each is taken as a line with rounded ends, as long and as broad as it stands on the ground. Where two of
+     them would be in one place they push each other off, each by its weight, and where they touch decides how they turn. */
+  function apart(list, dt) {
+    function line(q) { var V = q.V, r = 0.5 * Math.max(V.track + V.wheels[0].w, V.size[0]), l = Math.max(0, 0.5 * Math.max(V.base + 2 * V.r, V.size[2]) - r), c = [q.S.pos[0], q.S.pos[2]], f = [Math.cos(q.S.h), Math.sin(q.S.h)]; return { r: r, l: l, c: c, f: f }; }
+    function near(p, L) { var s = clamp((p[0] - L.c[0]) * L.f[0] + (p[1] - L.c[1]) * L.f[1], -L.l, L.l); return [L.c[0] + s * L.f[0], L.c[1] + s * L.f[1]]; }
+    var A = list.map(line), i, j; for (i = 0; i < list.length; i++) for (j = i + 1; j < list.length; j++) {
+      var a = A[i], b = A[j], far = Math.hypot(a.c[0] - b.c[0], a.c[1] - b.c[1]); if (far > a.l + a.r + b.l + b.r || Math.abs(list[i].S.pos[1] - list[j].S.pos[1]) > 0.5 * (list[i].V.hi[1] + list[j].V.hi[1])) continue;
+      // the nearest points of two short lines: from one to the other and back, from both ends and the middle
+      var best = null; [-1, 0, 1].forEach(function (e) { var p = [a.c[0] + e * a.l * a.f[0], a.c[1] + e * a.l * a.f[1]], q, k; for (k = 0; k < 4; k++) { q = near(p, b); p = near(q, a); } var d = Math.hypot(p[0] - q[0], p[1] - q[1]); if (!best || d < best.d - 1e-6) best = { d: d, p: p, q: q }; });
+      var deep = a.r + b.r - best.d; if (deep <= 0) continue; var n = best.d > 1e-6 ? [(best.p[0] - best.q[0]) / best.d, (best.p[1] - best.q[1]) / best.d] : far > 1e-6 ? [(a.c[0] - b.c[0]) / far, (a.c[1] - b.c[1]) / far] : [1, 0], at = [best.q[0] + n[0] * (b.r - 0.5 * deep), best.q[1] + n[1] * (b.r - 0.5 * deep)];
+      var Si = list[i].S, Sj = list[j].S, Vi = list[i].V, Vj = list[j].V, ri = [at[0] - Si.pos[0], 0, at[1] - Si.pos[2]], rj = [at[0] - Sj.pos[0], 0, at[1] - Sj.pos[2]], vi = add(Si.vel, cross(Si.w, ri)), vj = add(Sj.vel, cross(Sj.w, rj)), vn = (vi[0] - vj[0]) * n[0] + (vi[2] - vj[2]) * n[1], m = 1 / (1 / Vi.mass + 1 / Vj.mass), J = m * clamp(Math.min(900 * dt, 6) * deep * Math.sqrt(0.3 / Vi.r) - Math.min(1, 40 * dt) * Math.min(vn, 0) * 1.1, 0, 8), v = [J * n[0], 0, J * n[1]], w = [-v[0], 0, -v[2]];
+      Si.vel = mad(Si.vel, v, 1 / Vi.mass); Sj.vel = mad(Sj.vel, w, 1 / Vj.mass); Si.w = mad(Si.w, spun(Vi, Si.R, cross(ri, v)), 0.6); Sj.w = mad(Sj.w, spun(Vj, Sj.R, cross(rj, w)), 0.6); Si.wheels.concat(Sj.wheels).forEach(function (q) { q.hold = null; });
+      if (vn < -0.4 * Math.sqrt(G0 * Vi.r) * 0.5 && (Si.bumped == null || Si.t - Si.bumped > 0.3)) { Si.bumped = Si.t; Si.events.push({ type: 'bump', pos: [at[0], Si.pos[1], at[1]], speed: -vn, t: Si.t }); }
+    }
+  }
+
   // ------------------------------------------------------------------ models
   function mul4(a, b) { var o = new Array(16), c, r; for (c = 0; c < 4; c++) for (r = 0; r < 4; r++) o[4 * c + r] = a[r] * b[4 * c] + a[4 + r] * b[4 * c + 1] + a[8 + r] * b[4 * c + 2] + a[12 + r] * b[4 * c + 3]; return o; }
   function move4(v) { return [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, v[0], v[1], v[2], 1]; }
@@ -285,6 +302,6 @@
       Object.keys(set).forEach(function (i) { var q = json.nodes[i], l = base[i]; delete q.matrix; q.translation = l.t; q.rotation = l.r; q.scale = l.s; });
       var bin = new Uint8Array(size), at = 0; parts.forEach(function (p) { bin.set(p, at); at += p.length; }); json.buffers = json.buffers && json.buffers.length ? json.buffers : [{}]; json.buffers[0] = { byteLength: size }; if (!json.animations.length) delete json.animations; return G.write(json, bin);
     }
-    return { vehicle: vehicle, create: create, place: place, step: step, setSeed: setSeed, open: open, meet: meet, record: record, bake: bake };
+    return { vehicle: vehicle, create: create, place: place, step: step, setSeed: setSeed, apart: apart, open: open, meet: meet, record: record, bake: bake };
   };
 });
