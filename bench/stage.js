@@ -106,7 +106,7 @@
   function beast() { return !!(model && model.creature); }
   function driven() { return !!(model && model.drives); }      // on wheels: js/wheels.js moves it
   function longNow() { if (model.long) return model.long; var z = [1e9, -1e9]; model.glb.json.meshes.forEach(function (m) { m.primitives.forEach(function (p) { var a = model.glb.json.accessors[p.attributes.POSITION]; if (a.min) { z[0] = Math.min(z[0], a.min[2]); z[1] = Math.max(z[1], a.max[2]); } }); }); model.ahead = 0.5 * (z[0] + z[1]); return (model.long = z[1] - z[0]); }
-  function tallNow() { if (beast()) return model.span || (model.span = Math.max(model.height, 0.8 * longNow(), model.flies ? 0.84 * model.character.wing.span : 0) / 1.76); return model && model.height ? clamp(model.height / model.scale / 1.76, 0.8, 1.8) : 1; }
+  function tallNow() { if (beast()) return model.span || (model.span = Math.max(model.height, (driven() ? 1.2 : 0.8) * longNow(), model.flies ? 0.84 * model.character.wing.span : 0) / 1.76); return model && model.height ? clamp(model.height / model.scale / 1.76, 0.8, 1.8) : 1; }
 
   // ------------------------------------------------------------- the model
   var model = null, shapes = [], jTex = gl.createTexture(), jData = null, jW = 0, jH = 0;

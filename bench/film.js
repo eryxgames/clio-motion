@@ -132,7 +132,7 @@ var StageFilm = function (a) {
       else a.paint(who[i], a.set.show, v, r, { cell: cell[i] });
     });
   }
-  function middle(who) { var s = a.scale(), x = 0, y = 0, z = 0, n = who.length; if (a.set.close && who[0].hand) return who[0].hand.slice(); who.forEach(function (p) { x += p.x / n; y += p.y / n; z += p.z / n; }); if (n > 1 && a.set.foe === 'duel') { var two = a.midst(who); x = two[0]; z = two[1]; } return [x + (f.act === 'blows' ? 0.42 * s : a.tooled() && a.set.work && a.set.speed < 0.05 ? 0.45 * s : f.act === 'draw' ? 0.28 * s : 0), y + (0.89 - 0.32 * a.set.crouch + (n === 1 ? 0.95 * Math.max(0, 1 - a.cam.dist / 3.6) : 0)) * a.tall() * s, z]; }      // (nearer: the upper half of him; with a blade: he and the room it needs)
+  function middle(who) { var s = a.scale(), x = 0, y = 0, z = 0, n = who.length; if (a.set.close && who[0].hand) return who[0].hand.slice(); who.forEach(function (p) { x += p.x / n; y += p.y / n; z += p.z / n; }); if (n > 1 && a.set.foe === 'duel') { var two = a.midst(who); x = two[0]; z = two[1]; } return [x + (f.act === 'blows' ? 0.42 * s : a.tooled() && a.set.work && a.set.speed < 0.05 ? 0.45 * s : f.act === 'draw' ? 0.28 * s : 0), a.driven() ? y + 0.46 * a.model().height : y + (0.89 - 0.32 * a.set.crouch + (n === 1 ? 0.95 * Math.max(0, 1 - a.cam.dist / 3.6) : 0)) * a.tall() * s, z]; }      // (nearer: the upper half of him; with a blade: he and the room it needs)
 
   // ------------------------------------------------------------- on the page, before the film is made
   function place() { var st = a.cv.parentElement, s = SHAPES[f.shape], w = st.clientWidth, h = st.clientHeight, k = Math.min((w - 16) / s.w, (h - 16) / s.h), W = Math.round(s.w * k), H = Math.round(s.h * k); [a.cv, over].forEach(function (c) { c.style.width = W + 'px'; c.style.height = H + 'px'; c.style.left = Math.round((w - W) / 2) + 'px'; c.style.top = Math.round((h - H) / 2) + 'px'; }); return [W, H]; }
@@ -258,10 +258,10 @@ var StageFilm = function (a) {
   };
   // and with something on wheels
   var ROLLERS = {
-    five: { pace: 0.30, head: 'Five of them, one set of rules', sub: 'None can step aside, so each thinks ahead.', cam: [0.55, 0.30, 9.0] },
-    wheels: { pace: 0.30, head: 'Every wheel for itself', sub: 'Each finds the ground and springs by its own weight.', cam: [0.95, 0.10, 4.9] },
-    leap: { pace: 0.35, head: 'A jump, four times slower', sub: 'The springs push off, hang out, and take it again.', cam: [1.20, 0.05, 4.9] },
-    halt: { pace: 0.70, head: 'It brakes, and it shows', sub: 'The weight goes forward, and the springs give way.', cam: [1.50, 0.06, 5.2] }
+    five: { pace: 0.30, head: 'Five of them, one set of rules', sub: 'None can step aside, so each thinks ahead.', cam: [0.55, 0.30, 6.0] },
+    wheels: { pace: 0.30, head: 'Every wheel for itself', sub: 'Each finds the ground and springs by its own weight.', cam: [0.95, 0.10, 3.3] },
+    leap: { pace: 0.35, head: 'A jump, four times slower', sub: 'The springs push off, hang out, and take it again.', cam: [1.20, 0.05, 3.3] },
+    halt: { pace: 0.70, head: 'It brakes, and it shows', sub: 'The weight goes forward, and the springs give way.', cam: [1.50, 0.06, 3.5] }
   };
   function idea4(id) { var q = IDEAS[id], m = a.model(), w = m && m.creature && (m.drives ? ROLLERS : m.flies ? FLIERS : BEASTS)[id], o = { set: {}, f: {}, cam: q.cam }, k; for (k in q.set) o.set[k] = q.set[k]; for (k in q.f) o.f[k] = q.f[k]; if (w) { o.set.speed = w.pace * m.character.vmax; o.set.seed = 7; o.f.head = w.head; o.f.sub = w.sub; o.cam = w.cam; } return o; }
   function pick(id) { var q = idea4(id), k; idea = id; for (k in q.set) if (k !== 'kit') a.set[k] = k === 'blow' ? Object.assign({}, q.set.blow) : q.set[k]; if (q.set.kit != null) a.take(q.set.kit); if (id === 'weight' || id === 'arms' || id === 'shot' || id === 'load' || id === 'sights' || id === 'blade' || id === 'cut') a.set.wear = ''; if (/^(post|duel|draw|both|cross)$/.test(id)) a.set.wear = ''; a.set.foe = q.set.foe || ''; a.set.foeKit = q.set.foeKit || ''; a.set.home = !!q.set.home; a.set.stance = ''; for (k in q.f) f[k] = q.f[k]; a.cam.yaw = q.cam[0]; a.cam.pit = q.cam[1]; a.cam.dist = q.cam[2] || (q.set.n > 1 ? 5.6 : 3.6); a.set.steer = 0; a.set.crouch = 0; a.set.guard = false; a.set.brake = false; a.set.springs = a.set.holds = 1; a.level(IDEAS[id].land); a.recast(); at = null; if (f.on) a.colours(); else open(true); }
