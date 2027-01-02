@@ -130,6 +130,11 @@ body.puppet #part-life > *:not(.always) { display: none !important; }
   <div class="row" id="highRow" hidden><label for="high">Height</label><input type="range" id="high" min="0" max="4" step="0.1"><output id="highOut" for="high"></output></div>
   <div class="seg" id="ground" role="group" aria-label="Ground"><button data-v="flat">Flat</button><button data-v="rough">Rough</button><button data-v="stairs">Stairs</button><button data-v="hills">Hills</button></div>
   <div class="pair"><button class="btn" id="jump">Jump</button></div>
+  <div id="mouth" hidden>
+  <h2>Its mouth</h2>
+  <div class="pair"><button class="btn" id="mBite">Bite</button><button class="btn" id="mRoar">Roar</button><button class="btn" id="mReveal">Show slowly</button></div>
+  <div class="row"><label for="gape">Held open</label><input type="range" id="gape" min="0" max="1" step="0.02"><output id="gapeOut" for="gape"></output></div>
+  </div>
   <div class="people">
   <h2>Wings</h2>
   <div class="seg" id="wear" role="group" aria-label="Wings"><button data-v="">None</button><button data-v="feathers">Feathers</button><button data-v="dragon">Dragon's</button><button data-v="bat">Bat's</button></div>
@@ -361,6 +366,7 @@ body.puppet #part-life > *:not(.always) { display: none !important; }
 <script>
 /*__WINGS__*/
 /*__WINGED__*/
+/*__MOUTH__*/
 /*__CREATURE__*/
 </script>
 <script>
