@@ -241,7 +241,7 @@
   /* Several of them: each is taken as a line with rounded ends, as long and as broad as it stands on the ground. Where two of
      them would be in one place they push each other off, each by its weight, and where they touch decides how they turn. */
   function apart(list, dt) {
-    function line(q) { var V = q.V, r = 0.5 * Math.max(V.track + V.wheels[0].w, V.size[0]), l = Math.max(0, 0.5 * Math.max(V.base + 2 * V.r, V.size[2]) - r), c = [q.S.pos[0], q.S.pos[2]], f = [Math.cos(q.S.h), Math.sin(q.S.h)]; return { r: r, l: l, c: c, f: f }; }
+    function line(q) { var V = q.V, r = 0.5 * Math.max(V.track + (V.wheels[0] ? V.wheels[0].w : 0), V.size[0]), l = Math.max(0, 0.5 * Math.max(V.base + 2 * V.r, V.size[2]) - r), c = [q.S.pos[0], q.S.pos[2]], f = [Math.cos(q.S.h), Math.sin(q.S.h)]; return { r: r, l: l, c: c, f: f }; }
     function near(p, L) { var s = clamp((p[0] - L.c[0]) * L.f[0] + (p[1] - L.c[1]) * L.f[1], -L.l, L.l); return [L.c[0] + s * L.f[0], L.c[1] + s * L.f[1]]; }
     var A = list.map(line), i, j; for (i = 0; i < list.length; i++) for (j = i + 1; j < list.length; j++) {
       var a = A[i], b = A[j], far = Math.hypot(a.c[0] - b.c[0], a.c[1] - b.c[1]); if (far > a.l + a.r + b.l + b.r || Math.abs(list[i].S.pos[1] - list[j].S.pos[1]) > 0.5 * (list[i].V.hi[1] + list[j].V.hi[1])) continue;
