@@ -16,6 +16,11 @@ Creatures open their mouths.
 - **On the Model Stage**: Move, *Its mouth*.
 - A creature that is not told anything moves exactly as before. In JavaScript only so far.
 
+Tentacles stay out of the body they grow from.
+
+- **Where arms may go** (`js/tentacles.js`): a file can say in `asset.extras.limits` the way each arm grows, how far its base may turn from that, and which parts of the body are hard (discs and tubes). Arms then no longer fold back through a shell or a trunk, and a creature strikes only at what lies on the side its arms come out of. `T.open(bytes, { limits: false })` turns it off.
+- Creatures whose files say nothing of it move exactly as before. In JavaScript only so far.
+
 ## 0.54.0
 
 Creatures of tentacles.

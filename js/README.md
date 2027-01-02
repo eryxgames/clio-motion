@@ -871,6 +871,18 @@ its restlessness away, `high` is how high it carries itself (1).
 **How it goes** is `m.character.style`, and can be changed while it lives: `crawl`, `haul`, `stilt`, `tumble`, `ooze`, `lurk`, `buried`. With it `nerve`, `stretch`, `firm`, `vmax`. Any body can be told any of them; `T.STYLES` has the numbers behind each. Without a model, `T.character({ style: 'haul', arms: 16, L: 1.7, r: 0.36, spread: 'ball' })` is enough, and `S.pose.arms` has the line and the
 thickness of each arm.
 
+**Where its arms may go.** An arm can point anywhere, also back into the body it grows from. That does no harm to something soft; out of a shell or a trunk it looks wrong. A file may say how its arms sit on the body, in `asset.extras.limits`. Then each leaves the body the way it grew, stays out of its hard parts, and goes only after what lies on its own side:
+
+    "limits": {
+      "body":  [{ "bone": "Body", "shape": "disc", "at": [0, 0, 0], "axis": [0, 0, 1], "radius": 1.55, "half": 0.75 },
+                { "bone": "Body", "shape": "tube", "from": [0, -0.9, 0], "to": [0, 0.1, 0.2], "radius": [0.71, 0.56] }],
+      "limbs": [{ "name": "Tentacle1", "bone": "Tentacle1_1", "parent": "Body", "dir": [0, 0.1, 0.99], "spread": 0.3, "inside": 0.66 }]
+    }
+
+Metres and radians. What is in `body` is seen from `bone`, `dir` from `parent`, the bone the arm hangs on. `dir` is the way its first link points at rest, not the line from its root to its tip. `spread` is how far its base may turn from that: about 0.3 inside a mouth, 0.45 on a head, 0.6 for a bunch that hangs. `inside` is how much of its length lies in flesh: so far it keeps to `spread`,
+further on it bends as it likes and is outside the body. At the distance d from its middle a disc is `half * sqrt(1 - (d / radius)^8)` thick to either side; a tube has flat ends. All `body` parts go with the body as one. Without `limits`, or with `T.open(bytes, { limits: false })`, arms go anywhere, as before. Without a model: `T.character({ ..., limits: { body, limbs } })`, one limb
+for each arm in their order, seen from the middle of the body. Arms of a buried one come out of the ground and have no such limits.
+
 **What it gives back**: `S.pos`, `S.vel`, `S.v` of its middle; `S.held`, the number of what it has; `S.events`, to be emptied by you: `shoot`, `grip`, `letgo`, `miss`, `catch`, `toss`, `land`, `leap`, `emerge`, `sink`, `tap`, `thud`, each with `arm`, `pos`, `hard`, `what`.
 
 **What is real in it.** Nothing moves the body but the pull and push of its arms along themselves, its weight, the ground, and what it carries. What they can give together is worked out 120 times a second, with a limit for each. Where that is not enough it hangs, slides or falls. Arms keep their volume, hold where they took hold, and never turn faster than flesh can. What is not: it keeps its back
