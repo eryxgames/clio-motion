@@ -3932,7 +3932,7 @@
     // the numeric kernel on its own, for the ports in other languages to be checked against
     manner: manner, MANNERS: MANNERS, thing: thing,
     kernel: { clamp: clamp, lerp: lerp, frac: frac, smooth: smooth, decay: decay, spring: spring, ease: ease, idleNoise: idleNoise, idlePeriod: idlePeriod, gaitParams: gaitParams, reachChain: reachChain }, frameOf: frameOf, l2w: l2w, w2l: w2l, wrapPi: wrapPi,
-    eased: function (f) { api.soften = f; }, blendPose: blendPose, bulk: bulk, ik2: ik2, PROPS: PROPS, KITS: KITS, kitFits: kitFits, kitsOf: kitsOf, CRATE: CRATE, PUNCH: PUNCH, SWINGS: SWINGS, BLADES: BLADES, reachOf: reachOf, shapes: shapes, coming: coming, gapOf: gapOf, muzzles: muzzles, lob: lob, startReload: startReload, LAD_PH: LAD_PH, LAD_DUTY: LAD_DUTY, idlePeriod: idlePeriod
+    eased: function (f) { api.soften = f; }, blendPose: blendPose, bulk: bulk, ik2: ik2, PROPS: PROPS, KITS: KITS, kitFits: kitFits, kitsOf: kitsOf, CRATE: CRATE, PUNCH: PUNCH, SWINGS: SWINGS, BLADES: BLADES, reachOf: reachOf, propBy: propBy, shapes: shapes, coming: coming, gapOf: gapOf, muzzles: muzzles, lob: lob, startReload: startReload, LAD_PH: LAD_PH, LAD_DUTY: LAD_DUTY, idlePeriod: idlePeriod
   };
   return api;
 });

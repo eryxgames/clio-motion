@@ -1,0 +1,51 @@
+{
+  "name": "Night courier",
+  "about": "A motorcycle that leans, dives and takes bumps, for somebody to ride: a fork that steers and slides, an arm with its spring at the back.",
+  "kind": "machine",
+  "skeleton": { "like": "motorcycle", "radius": 0.31, "wide": [0.12, 0.17], "base": 1.42, "rake": 26, "seat": 0.80, "bars": 1.02, "grip": 0.33 },
+  "drive": { "speed": 42, "mass": 285, "travel": [0.12, 0.07], "bank": 45, "sound": "engine" },
+  "faces": 42000,
+  "texture": 2048,
+  "parts": [
+    { "name": "wheels", "shapes": [{ "wheel": "WheelM1", "r": 0.31, "wide": 0.12, "rim": 0.72, "tread": "ribs", "spokes": 10, "rimColor": "#a8743a" }, { "wheel": "WheelM2", "r": 0.31, "wide": 0.17, "rim": 0.68, "tread": "ribs", "spokes": 10, "rimColor": "#a8743a" }] },
+    { "name": "spring", "shapes": [{ "spring": ["ShockM2", "RodM2"], "r": 0.036, "wire": 0.007, "turns": 7, "color": "#c8452b" }] },
+    { "name": "fork", "color": "#c9a45a", "skin": "hard", "material": "metal", "rough": 0.3, "shapes": [
+      { "rod": "Fork", "at": [0.096, 0.055, -0.027], "to": [0.096, -0.30, 0.147], "r": 0.023, "mirror": true }] },
+    { "name": "sliders", "color": "#2a2d30", "skin": "hard", "material": "metal", "rough": 0.45, "shapes": [
+      { "rod": "Slider", "at": [0.096, 0.02, -0.01], "to": [0.096, -0.285, 0.139], "r": 0.030, "mirror": true }, { "rod": "Slider", "at": [-0.096, -0.285, 0.139], "to": [0.096, -0.285, 0.139], "r": 0.014 },
+      { "path": "Slider", "through": [[0, 0.055, 0.02], [0, 0.052, 0.14], [0, 0.005, 0.27]], "r": 0.016, "wide": 4.2 }] },
+    { "name": "clamps", "color": "#1f2224", "skin": "hard", "material": "metal", "rough": 0.5, "shapes": [
+      { "box": "Fork", "at": [0, 0.045, -0.022], "size": [0.24, 0.028, 0.065], "round": 0.01 }, { "box": "Fork", "at": [0, -0.11, 0.054], "size": [0.24, 0.032, 0.065], "round": 0.01 }, { "rod": "Fork", "at": [0, 0.05, -0.045], "to": [0, -0.11, 0.03], "r": 0.030 },
+      { "path": "Fork", "through": [[0, 0.085, -0.035], [0.11, 0.095, -0.045], [0.19, 0.150, -0.075], [0.28, 0.160, -0.095]], "r": 0.012, "mirror": true }, { "rod": "Fork", "at": [0.03, 0.045, -0.025], "to": [0.03, 0.09, -0.036], "r": 0.013, "mirror": true }] },
+    { "name": "grips", "color": "#17181a", "skin": "hard", "rough": 0.9, "shapes": [{ "rod": "Fork", "at": [0.27, 0.160, -0.094], "to": [0.395, 0.160, -0.099], "r": 0.0165, "mirror": true }, { "path": "Fork", "through": [[0.235, 0.158, -0.075], [0.26, 0.145, -0.035], [0.36, 0.142, -0.030]], "r": 0.006, "mirror": true }] },
+    { "name": "mirrors", "color": "#1a1c1e", "skin": "hard", "rough": 0.3, "shapes": [{ "path": "Fork", "through": [[0.23, 0.165, -0.08], [0.25, 0.24, -0.05], [0.29, 0.29, -0.04]], "r": 0.006, "mirror": true }, { "egg": "Fork", "at": [0.305, 0.305, -0.04], "r": [0.055, 0.032, 0.012], "mirror": true }] },
+    { "name": "lamp", "color": "#24272a", "skin": "hard", "rough": 0.35, "shapes": [{ "rod": "Fork", "at": [0, -0.035, 0.07], "to": [0, -0.045, 0.145], "r": [0.060, 0.088] }, { "box": "Fork", "at": [0, 0.075, 0.035], "size": [0.13, 0.055, 0.035], "round": 0.012, "turn": [-28, 0, 0] }] },
+    { "name": "light", "color": "#fff3d6", "glow": 0.95, "rough": 0.15, "shapes": [{ "egg": "Fork", "at": [0, -0.046, 0.147], "r": [0.073, 0.073, 0.014] }] },
+    { "name": "dials", "color": "#7fd4ff", "glow": 0.5, "rough": 0.2, "shapes": [{ "box": "Fork", "at": [0, 0.088, 0.013], "size": [0.10, 0.032, 0.010], "round": 0.004, "turn": [-28, 0, 0] }] },
+    { "name": "arm", "color": "#33373b", "skin": "hard", "material": "metal", "rough": 0.5, "shapes": [
+      { "path": "Swing", "through": [[0.10, 0, 0.01], [0.118, -0.03, -0.25], [0.118, -0.077, -0.525]], "r": [0.030, 0.026, 0.022], "mirror": true }, { "rod": "Swing", "at": [-0.11, 0, 0], "to": [0.11, 0, 0], "r": 0.028 }, { "rod": "Swing", "at": [-0.118, -0.077, -0.511], "to": [0.118, -0.077, -0.511], "r": 0.014 }, { "box": "Swing", "at": [0, -0.005, -0.10], "size": [0.20, 0.05, 0.05], "round": 0.015 }] },
+    { "name": "damper", "color": "#b9bcc0", "skin": "hard", "rough": 0.3, "shapes": [{ "limb": "ShockM2", "r": 0.016, "along": [0, 0.6] }, { "limb": "RodM2", "r": 0.009, "along": [0, 0.8] }] },
+    { "name": "tank", "color": "#16324a", "skin": "hard", "rough": 0.22, "paint": [{ "wear": "#8a9096", "much": 0.15 }], "shapes": [
+      { "egg": "Body", "at": [0, 0.235, 0.155], "r": [0.150, 0.110, 0.255] }, { "box": "Body", "at": [0, 0.185, 0.10], "size": [0.235, 0.14, 0.40], "round": 0.055 }, { "egg": "Body", "at": [0.155, 0.16, -0.02], "r": [0.05, 0.10, 0.11], "mirror": true, "cut": true }] },
+    { "name": "stripe", "color": "#e8e4d8", "rough": 0.3, "skin": "hard", "shapes": [{ "path": "Body", "through": [[0, 0.330, 0.02], [0, 0.345, 0.15], [0, 0.318, 0.30]], "r": 0.007, "wide": 4 }] },
+    { "name": "cap", "color": "#c7cacd", "material": "metal", "rough": 0.25, "skin": "hard", "shapes": [{ "rod": "Body", "at": [0, 0.33, 0.19], "to": [0, 0.352, 0.192], "r": 0.030 }] },
+    { "name": "saddle", "color": "#3b2619", "material": "leather", "rough": 0.7, "shapes": [
+      { "box": "Body", "at": [0, 0.150, -0.235], "size": [0.245, 0.075, 0.30], "round": 0.036 }, { "box": "Body", "at": [0, 0.175, -0.50], "size": [0.21, 0.075, 0.32], "round": 0.036, "turn": [7, 0, 0] }, { "box": "Body", "at": [0, 0.155, -0.07], "size": [0.16, 0.070, 0.14], "round": 0.032 }] },
+    { "name": "tail", "color": "#16324a", "skin": "hard", "rough": 0.25, "shapes": [{ "box": "Body", "at": [0, 0.125, -0.56], "size": [0.19, 0.075, 0.34], "round": 0.03, "turn": [9, 0, 0] }, { "path": "Body", "through": [[0, 0.09, -0.66], [0, 0.05, -0.86], [0, -0.03, -0.98]], "r": 0.014, "wide": 5 }] },
+    { "name": "tail lamp", "color": "#e02a1c", "glow": 0.9, "rough": 0.3, "shapes": [{ "box": "Body", "at": [0, 0.155, -0.737], "size": [0.13, 0.028, 0.014], "round": 0.007 }] },
+    { "name": "frame", "color": "#1b1d1f", "skin": "hard", "rough": 0.5, "shapes": [
+      { "path": "Body", "through": [[0, 0.215, 0.41], [0.115, 0.09, 0.26], [0.125, -0.02, 0.02], [0.115, -0.20, -0.20]], "r": 0.020, "mirror": true }, { "path": "Body", "through": [[0, 0.14, 0.42], [0.06, -0.10, 0.34], [0.10, -0.33, 0.20], [0.10, -0.34, -0.12], [0.11, -0.21, -0.21]], "r": 0.017, "mirror": true },
+      { "path": "Body", "through": [[0.12, -0.02, -0.02], [0.095, 0.07, -0.25], [0.085, 0.10, -0.58]], "r": 0.015, "mirror": true }, { "rod": "Body", "at": [0, 0.24, 0.43], "to": [0, 0.12, 0.49], "r": 0.036 }, { "rod": "Body", "at": [-0.115, -0.215, -0.20], "to": [0.115, -0.215, -0.20], "r": 0.022 }, { "rod": "Body", "at": [-0.10, 0.045, -0.235], "to": [0.10, 0.045, -0.235], "r": 0.016 }] },
+    { "name": "engine", "color": "#5a6066", "skin": "hard", "material": "metal", "rough": 0.55, "paint": [{ "dirt": "#3a342c", "much": 0.35 }], "shapes": [
+      { "box": "Body", "at": [0, -0.245, 0.02], "size": [0.27, 0.19, 0.38], "round": 0.045 }, { "rod": "Body", "at": [0.135, -0.235, 0.09], "to": [0.170, -0.235, 0.09], "r": 0.085, "mirror": true }, { "rod": "Body", "at": [0.135, -0.225, -0.09], "to": [0.158, -0.225, -0.09], "r": 0.060, "mirror": true }] },
+    { "name": "cylinders", "color": "#2d3033", "skin": "hard", "material": "metal", "rough": 0.6, "shapes": [
+      { "box": "Body", "at": [0, -0.065, 0.150], "size": [0.19, 0.22, 0.14], "round": 0.02, "turn": [24, 0, 0] }, { "box": "Body", "at": [0, -0.065, -0.065], "size": [0.19, 0.22, 0.14], "round": 0.02, "turn": [-20, 0, 0] },
+      { "box": "Body", "at": [0, -0.10, 0.135], "size": [0.235, 0.012, 0.18], "round": 0.004, "turn": [24, 0, 0] }, { "box": "Body", "at": [0, -0.065, 0.150], "size": [0.235, 0.012, 0.18], "round": 0.004, "turn": [24, 0, 0] }, { "box": "Body", "at": [0, -0.03, 0.165], "size": [0.235, 0.012, 0.18], "round": 0.004, "turn": [24, 0, 0] },
+      { "box": "Body", "at": [0, -0.10, -0.050], "size": [0.235, 0.012, 0.18], "round": 0.004, "turn": [-20, 0, 0] }, { "box": "Body", "at": [0, -0.065, -0.065], "size": [0.235, 0.012, 0.18], "round": 0.004, "turn": [-20, 0, 0] }, { "box": "Body", "at": [0, -0.03, -0.078], "size": [0.235, 0.012, 0.18], "round": 0.004, "turn": [-20, 0, 0] }] },
+    { "name": "pipes", "color": "#8b7f74", "skin": "hard", "material": "metal", "rough": 0.3, "shapes": [
+      { "path": "Body", "through": [[-0.05, -0.06, 0.235], [-0.07, -0.14, 0.33], [-0.11, -0.33, 0.24], [-0.15, -0.335, -0.02], [-0.165, -0.26, -0.28]], "r": 0.022 }, { "path": "Body", "through": [[-0.06, -0.07, -0.14], [-0.15, -0.13, -0.20], [-0.165, -0.26, -0.28]], "r": 0.022 }] },
+    { "name": "silencer", "color": "#26282a", "skin": "hard", "material": "metal", "rough": 0.4, "shapes": [{ "rod": "Body", "at": [-0.165, -0.262, -0.26], "to": [-0.178, -0.115, -0.70], "r": [0.036, 0.048] }] },
+    { "name": "pegs", "color": "#2a2c2e", "skin": "hard", "rough": 0.7, "shapes": [{ "rod": "Body", "at": [0.11, -0.293, -0.114], "to": [0.265, -0.293, -0.114], "r": 0.012, "mirror": true }, { "path": "Body", "through": [[0.115, -0.215, -0.19], [0.13, -0.26, -0.15], [0.12, -0.293, -0.114]], "r": 0.012, "mirror": true }] },
+    { "name": "plate", "color": "#d9d5c8", "rough": 0.6, "skin": "hard", "shapes": [{ "box": "Body", "at": [0, -0.02, -0.975], "size": [0.16, 0.11, 0.008], "round": 0.004, "turn": [20, 0, 0] }] }
+  ]
+}

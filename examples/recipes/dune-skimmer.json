@@ -1,0 +1,41 @@
+{
+  "name": "Dune skimmer",
+  "about": "A hovercycle: no wheels, two rotors in rings that carry it, for somebody to ride. It lies in its curves, jumps, and flies if it is told to.",
+  "kind": "machine",
+  "skeleton": { "like": "hovercycle", "base": 1.5, "seat": 0.80, "bars": 1.02, "grip": 0.33, "lift": 0.35 },
+  "drive": { "speed": 48, "mass": 310, "bank": 52, "sound": "hover" },
+  "bones": { "RotorF": ["Body", [0, 0.52, 0.90]], "RotorF_end": ["RotorF", [0, 0.62, 0.90]], "RotorB": ["Body", [0, 0.54, -0.92]], "RotorB_end": ["RotorB", [0, 0.64, -0.92]] },
+  "faces": 44000,
+  "texture": 2048,
+  "parts": [
+    { "name": "rings", "color": "#d9cdb4", "skin": "hard", "rough": 0.45, "paint": [{ "wear": "#7d7a72", "much": 0.45 }, { "dirt": "#b08a58", "much": 0.5 }], "shapes": [
+      { "ring": "Body", "at": [0, -0.085, 0.90], "r": [0.305, 0.050], "wide": 1.3 }, { "ring": "Body", "at": [0, -0.065, -0.92], "r": [0.315, 0.054], "wide": 1.3 }] },
+    { "name": "spiders", "color": "#33383b", "skin": "hard", "material": "metal", "rough": 0.5, "shapes": [
+      { "rod": "Body", "at": [-0.29, -0.125, 0.90], "to": [0.29, -0.125, 0.90], "r": 0.013 }, { "rod": "Body", "at": [0, -0.125, 0.61], "to": [0, -0.125, 1.19], "r": 0.013 }, { "rod": "Body", "at": [0, -0.14, 0.90], "to": [0, -0.07, 0.90], "r": 0.045 },
+      { "rod": "Body", "at": [-0.30, -0.105, -0.92], "to": [0.30, -0.105, -0.92], "r": 0.013 }, { "rod": "Body", "at": [0, -0.105, -1.22], "to": [0, -0.105, -0.62], "r": 0.013 }, { "rod": "Body", "at": [0, -0.12, -0.92], "to": [0, -0.05, -0.92], "r": 0.045 }] },
+    { "name": "front rotor", "color": "#22262a", "skin": "hard", "rough": 0.35, "shapes": [
+      { "box": "RotorF", "at": [0.14, 0.02, 0], "size": [0.24, 0.010, 0.060], "round": 0.004, "turn": [14, 0, 0] }, { "box": "RotorF", "at": [-0.14, 0.02, 0], "size": [0.24, 0.010, 0.060], "round": 0.004, "turn": [-14, 0, 0] }, { "box": "RotorF", "at": [0, 0.02, 0.14], "size": [0.060, 0.010, 0.24], "round": 0.004, "turn": [0, 0, -14] }, { "box": "RotorF", "at": [0, 0.02, -0.14], "size": [0.060, 0.010, 0.24], "round": 0.004, "turn": [0, 0, 14] }, { "egg": "RotorF", "at": [0, 0.03, 0], "r": [0.048, 0.036, 0.048] }] },
+    { "name": "back rotor", "color": "#22262a", "skin": "hard", "rough": 0.35, "shapes": [
+      { "box": "RotorB", "at": [0.145, 0.02, 0], "size": [0.25, 0.010, 0.062], "round": 0.004, "turn": [14, 0, 0] }, { "box": "RotorB", "at": [-0.145, 0.02, 0], "size": [0.25, 0.010, 0.062], "round": 0.004, "turn": [-14, 0, 0] }, { "box": "RotorB", "at": [0, 0.02, 0.145], "size": [0.062, 0.010, 0.25], "round": 0.004, "turn": [0, 0, -14] }, { "box": "RotorB", "at": [0, 0.02, -0.145], "size": [0.062, 0.010, 0.25], "round": 0.004, "turn": [0, 0, 14] }, { "egg": "RotorB", "at": [0, 0.03, 0], "r": [0.048, 0.036, 0.048] }] },
+    { "name": "keel", "color": "#3a4044", "skin": "hard", "material": "metal", "rough": 0.55, "paint": [{ "dirt": "#8a6a44", "much": 0.5 }], "shapes": [
+      { "box": "Body", "at": [0, -0.135, 0], "size": [0.26, 0.17, 1.16], "round": 0.05 }, { "path": "Body", "through": [[0.10, -0.06, 0.42], [0.20, -0.07, 0.58], [0.31, -0.085, 0.76]], "r": [0.040, 0.034, 0.030], "mirror": true }, { "path": "Body", "through": [[0.10, -0.05, -0.44], [0.20, -0.055, -0.60], [0.32, -0.065, -0.78]], "r": [0.040, 0.034, 0.030], "mirror": true }] },
+    { "name": "glow", "color": "#8fe9ff", "glow": 0.9, "rough": 0.3, "shapes": [{ "box": "Body", "at": [0, -0.222, 0], "size": [0.13, 0.014, 0.86], "round": 0.006 }, { "ring": "Body", "at": [0, -0.136, 0.90], "r": [0.290, 0.009] }, { "ring": "Body", "at": [0, -0.118, -0.92], "r": [0.300, 0.009] }] },
+    { "name": "shell", "color": "#c9642a", "skin": "hard", "rough": 0.35, "paint": [{ "wear": "#cfc4ae", "much": 0.45 }, { "dirt": "#a98556", "much": 0.45 }], "shapes": [
+      { "egg": "Body", "at": [0, 0.185, 0.19], "r": [0.150, 0.135, 0.31] }, { "box": "Body", "at": [0, 0.065, 0.10], "size": [0.25, 0.25, 0.56], "round": 0.07 }, { "path": "Body", "through": [[0, 0.13, 0.42], [0, 0.10, 0.58], [0, 0.02, 0.70]], "r": [0.10, 0.07, 0.035], "wide": 1.5 }, { "egg": "Body", "at": [0.155, 0.13, -0.02], "r": [0.05, 0.11, 0.12], "mirror": true, "cut": true }] },
+    { "name": "vents", "color": "#1d2022", "skin": "hard", "rough": 0.6, "shapes": [{ "box": "Body", "at": [0.122, 0.04, 0.24], "size": [0.022, 0.10, 0.20], "round": 0.01, "mirror": true }, { "box": "Body", "at": [0.137, 0.065, 0.24], "size": [0.012, 0.012, 0.19], "round": 0.004, "mirror": true, "color": "#9a9488" }, { "box": "Body", "at": [0.137, 0.025, 0.24], "size": [0.012, 0.012, 0.19], "round": 0.004, "mirror": true, "color": "#9a9488" }] },
+    { "name": "saddle", "color": "#2c2a28", "material": "leather", "rough": 0.75, "shapes": [
+      { "box": "Body", "at": [0, 0.150, -0.235], "size": [0.245, 0.075, 0.30], "round": 0.036 }, { "box": "Body", "at": [0, 0.180, -0.48], "size": [0.20, 0.085, 0.25], "round": 0.038, "turn": [10, 0, 0] }, { "box": "Body", "at": [0, 0.155, -0.07], "size": [0.16, 0.070, 0.14], "round": 0.032 }] },
+    { "name": "tail", "color": "#c9642a", "skin": "hard", "rough": 0.35, "paint": [{ "wear": "#cfc4ae", "much": 0.45 }], "shapes": [
+      { "box": "Body", "at": [0, 0.045, -0.36], "size": [0.20, 0.16, 0.50], "round": 0.05 }, { "box": "Body", "at": [0, 0.15, -0.62], "size": [0.15, 0.09, 0.26], "round": 0.035, "turn": [12, 0, 0] }, { "box": "Body", "at": [0.275, 0.12, -1.02], "size": [0.016, 0.26, 0.24], "round": 0.006, "turn": [-22, 0, 8], "mirror": true }] },
+    { "name": "tail lamp", "color": "#ff4a2a", "glow": 0.9, "rough": 0.3, "shapes": [{ "box": "Body", "at": [0, 0.185, -0.752], "size": [0.12, 0.024, 0.014], "round": 0.006 }] },
+    { "name": "bars", "color": "#1d1f21", "skin": "hard", "material": "metal", "rough": 0.45, "shapes": [
+      { "rod": "Bars", "at": [0, -0.05, 0.02], "to": [0, 0.09, -0.05], "r": 0.024 }, { "path": "Bars", "through": [[0, 0.09, -0.05], [0.11, 0.10, -0.055], [0.19, 0.152, -0.085], [0.28, 0.160, -0.108]], "r": 0.012, "mirror": true }] },
+    { "name": "grips", "color": "#17181a", "skin": "hard", "rough": 0.9, "shapes": [{ "rod": "Bars", "at": [0.27, 0.160, -0.108], "to": [0.395, 0.160, -0.113], "r": 0.0165, "mirror": true }, { "path": "Bars", "through": [[0.235, 0.158, -0.090], [0.26, 0.145, -0.050], [0.36, 0.142, -0.045]], "r": 0.006, "mirror": true }] },
+    { "name": "screen", "color": "#5f8ea0", "skin": "hard", "rough": 0.08, "shapes": [{ "path": "Body", "through": [[0, 0.285, 0.36], [0, 0.385, 0.325], [0, 0.465, 0.265]], "r": [0.012, 0.010, 0.006], "wide": 11 }] },
+    { "name": "dials", "color": "#ffb45a", "glow": 0.6, "rough": 0.2, "shapes": [{ "box": "Bars", "at": [0, 0.115, -0.045], "size": [0.11, 0.040, 0.012], "round": 0.005, "turn": [-35, 0, 0] }] },
+    { "name": "lights", "color": "#fff3d6", "glow": 0.95, "rough": 0.15, "shapes": [{ "box": "Body", "at": [0.055, 0.045, 0.705], "size": [0.060, 0.022, 0.014], "round": 0.008, "mirror": true }] },
+    { "name": "pegs", "color": "#2a2c2e", "skin": "hard", "rough": 0.7, "shapes": [{ "rod": "Body", "at": [0.11, -0.293, -0.12], "to": [0.265, -0.293, -0.12], "r": 0.012, "mirror": true }, { "path": "Body", "through": [[0.10, -0.17, -0.20], [0.135, -0.24, -0.16], [0.12, -0.293, -0.12]], "r": 0.013, "mirror": true }] },
+    { "name": "skids", "color": "#4a5054", "skin": "hard", "material": "metal", "rough": 0.5, "shapes": [{ "path": "Body", "through": [[0.13, -0.16, 0.34], [0.17, -0.262, 0.24], [0.17, -0.262, -0.34], [0.13, -0.16, -0.44]], "r": 0.012, "mirror": true }] },
+    { "name": "bag", "color": "#6b5a3c", "material": "canvas", "rough": 0.9, "shapes": [{ "box": "Body", "at": [0.175, 0.02, -0.42], "size": [0.10, 0.19, 0.26], "round": 0.035 }, { "rod": "Body", "at": [-0.15, 0.12, -0.30], "to": [-0.15, 0.10, -0.60], "r": 0.055 }] }
+  ]
+}

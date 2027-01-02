@@ -482,7 +482,7 @@
             // past the vertical the sole looks back: the foot's own way is then the other way round
             if (dot(flat, kf) < 0) flat = mul(flat, -1); flat = fl > 0.02 ? unit(mix(kf, unit(flat), smooth(0.1, 0.4, fl)), kf) : kf;
             // lying down there is no level to go by: the foot lies across the hinge of the knee
-            var fs = L.across && pose.down ? unit(mix(unit(off(L.across, fd)), [-flat[2], 0, flat[0]], calm)) : [-flat[2], 0, flat[0]], td = unit(sub(L.toe, L.ball)), qf = frame(fd, fs), qt = frame(td, fs);
+            var fs = L.across && pose.riding ? unit(off(L.across, fd)) : L.across && pose.down ? unit(mix(unit(off(L.across, fd)), [-flat[2], 0, flat[0]], calm)) : [-flat[2], 0, flat[0]], td = unit(sub(L.toe, L.ball)), qf = frame(fd, fs), qt = frame(td, fs);
             set[l.foot] = qmul(qf, R0['f' + k]); if (l.toe != null) { set[l.toe] = qmul(dot(td, fd) > 0.2 ? qt : qf, R0['f' + k]); if (S && S.eased && M.easeTurn) set[l.toe] = qmul(set[l.foot], M.easeTurn(S, 't' + k, qmul(qinv(set[l.foot]), set[l.toe]), 0.8)); }
           } else set[l.foot] = set[l.lower];
         }
