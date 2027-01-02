@@ -9,6 +9,13 @@ A second pair of wings, and more than eight legs.
 - **More than eight legs**: every leg has a rhythm of its own (`setSeed` in `js/core.js`, and in Python). With more than eight, every position was not a number as soon as the body had any life. Bodies with up to eight legs move exactly as before. The C library still takes eight at most.
 - In JavaScript only so far, but for the legs.
 
+Creatures open their mouths.
+
+- **Bite, roar, show slowly, or stay open** (`js/mouth.js`, new): `inp.mouth` is one of `'bite'`, `'roar'`, `'reveal'` or how far it is to be open, 0 to 1. Head, neck and body go with it, the feet stay. The events `bite`, `roar` and `reveal` say when the jaws meet, for how long it is loud, and when all of it is seen. With a `target` the head turns to it. Before, a creature's jaw only went with its breath.
+- **Any creature with a bone called `Jaw`**, walking or flying. How far it goes, and which fangs, pincers or feelers take part, the file may say in `asset.extras.clio.mouth`.
+- **On the Model Stage**: Move, *Its mouth*.
+- A creature that is not told anything moves exactly as before. In JavaScript only so far.
+
 ## 0.54.0
 
 Creatures of tentacles.

@@ -3883,7 +3883,7 @@
   }
   function one(S, ch, inp, st, env, dt) {
     S.now = (S.now || 0) + dt; if (S.raw) { S.pose = S.raw; S.raw = null; } if (S.recoil && S.mode !== 'ground') S.recoil = null;
-    var ev0 = S.events.length, p = move(S, ch, inp, st, env, dt);
+    var ev0 = S.events.length, p = move(S, ch, inp, st, env, dt); if (ch.mouth) ch.mouth(S, ch, inp, dt);      // (js/mouth.js)
     if (p && p.props && ch.kind === 'biped' && !p.sheath && bladeOf(S)) p.sheath = worn(S, ch, p);
     if (st.ease > 0 && api.soften && !S.inner) { S.raw = S.pose; p = S.pose = api.soften(S, ch, dt, st.ease, ev0); }
     return p;

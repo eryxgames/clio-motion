@@ -16,6 +16,7 @@ No dependencies beyond Node.js.
 | `js/model.js` | Moves a model made elsewhere on its own skeleton: measures the body, live poses, and clips written into the file. |
 | `js/fingers.js` | Finger bones for hands that come without them. `model.js` calls it (`fingers: false` leaves the hands as they are). |
 | `js/creature.js` | The same as `model.js` for skeletons that [CLIo Rig](https://github.com/eryxgames/clio-rig) made: creatures and machines with any number of legs. `model.js` hands such files over by itself. |
+| `js/mouth.js` | A creature's mouth, told to bite, roar, show itself slowly or stay open: [The mouth](#the-mouth-of-a-creature). `creature.js` uses it. |
 | `js/wings.js` | Wings with joints: a beat, and a flight that follows from weight and span, with one pair or two (`WingR2_1` ...: the hind pair leads, as a dragonfly's does). `creature.js` uses it for models with wings. |
 | `js/fall.js` | A person knocked down by a force. Adds itself to the core. |
 | `js/rise.js` | And getting up again, however he lies. Needs `fall.js` before it. |
@@ -567,6 +568,31 @@ they take a thing, and a grip for each kind of thing held. `S.lifeNow` (0 to 1) 
 `docs/stage.html` (Model Stage) is all of this in a page: drop a file on it. `js/figure.js` makes the detailed person
 it opens with. What was looked into first, and what is not done yet: [`notes/life-and-models.md`](../notes/life-and-models.md).
 Models with no skeleton, and any with a body of another kind, go on the templates instead ("Your own art" above).
+
+### The mouth of a creature
+
+A creature on a skeleton of its own (`js/creature.js`) with a bone called `Jaw` opens its mouth when it is told to (`js/mouth.js`):
+
+    M.step(S, model.character, { speed: 0, mouth: 'bite' }, style, env, dt);
+    M.step(S, model.character, { speed: 0, mouth: { do: 'reveal', hold: 3 } }, style, env, dt);
+    M.step(S, model.character, { speed: 0, mouth: 0.6 }, style, env, dt);
+
+| `mouth` | |
+|---|---|
+| `'bite'` | back and wide open, forward, shut. The event `bite` comes as the jaws meet: `pos`, `dir`, and `miss` if there was a target |
+| `'roar'` | takes breath, then head up, wide open and trembling. The event `roar` comes as it begins, `last` is how long it goes on, for the sound |
+| `'reveal'` | slowly: what hangs round the mouth parts, the jaw opens a little, waits, and goes all the way. The event `reveal` comes when it is wide open |
+| a number | held open so far, 0 to 1, until it is `null` again |
+
+With `{ do, target, much, hold }` the head turns to `target`, `much` (1) is how big the movement is, `hold` how many seconds a roar or a reveal stays open; `Infinity` until
+it is told something else, as `mouth: 0`. A word may stay there: it is done once, and again after a step without it. Large bodies take longer. The feet stay where they
+stand, and it can walk or fly meanwhile.
+
+How far a jaw goes is guessed from the skeleton. Better the file says it, and what else belongs to the mouth (fangs, lips, pincers, feelers), in `asset.extras.clio.mouth`:
+
+    "mouth": { "Jaw": { "axis": [1, 0, 0], "shut": -25, "wide": 20 }, "FeelerL1_1": { "axis": [0, 0, 1], "wide": 40 } }
+
+degrees from how each bone is in the file, about an axis of the file. `model.mouth` says which bones take part, and is null where nothing can open. In JavaScript only so far.
 
 ## Two characters: the fistfight
 
