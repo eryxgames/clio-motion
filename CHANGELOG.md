@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.53.0
+
+Somebody to ride them: a motorcycle and a hovercycle.
+
+- **A motorcycle** (two wheels in a line, `js/wheels.js`) keeps itself up by steering: to go right it first steers left, falls into the curve and is caught there. It leans as far as its speed and the curve ask, dives when it brakes, goes over rough ground, kerbs and stairs, jumps, and stands on its rider's foot.
+- **A hovercycle** rides on air. It has only its lean to turn with, keeps clear of steps and ramps by looking ahead, jumps, and flies as high as it is told, up there as over the ground.
+- **The rider** (`js/rider.js`, new) goes with the bank and keeps his head nearer to level, looks into the curve, takes the brakes with his arms and the bumps with his knees, puts a foot down. He looks behind him, and takes the pistol with the hand that gets to where he aims: ahead, to both sides, behind, while the other hand steers. Hands and feet are where they belong to the millimetre.
+- **On the Model Stage**: Move, *Rides*. Where he looks, what he shoots at, a view that turns with him, take off and land. Groups ride together. Any `.glb` with two wheel bones in a line, or one called `Hover`, is ridden as soon as it is opened.
+- **In recipes**: `"like": "motorcycle"` and `"like": "hovercycle"`, and in `"drive"` the words `bank`, `sound`, `seat`, `bars`, `pegs`. Two new examples, **Night courier** and **Dune skimmer**, a small scooter in the guide, and ready pieces for a fork and a handlebar. Wheels that are seen from both sides have rims on both.
+- **Their sound**: an engine that goes up through its gears and ticks over when it stands, and rotors. Measured, not listened to.
+- **Painted surfaces**: faces that turn away from their piece of the map get one of their own. On some models a few hundredths to a third of a percent of the surface had its grain the wrong way round.
+- **Videos**: from curve to curve, shooting over the shoulder, the hovercycle jumping and flying.
+- In JavaScript only so far, as all that goes on wheels.
+
 ## 0.52.0
 
 Bodies on wheels that feel the ground, a bar of icons for the stage's panel, and marks to drag for how a thing is held.

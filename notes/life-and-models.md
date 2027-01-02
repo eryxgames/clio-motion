@@ -686,7 +686,32 @@ many rounds are taken as make both nearly whole, and the rest is shared out.
 **Sound.** What rolls is a run of pieces of a third of a second, each begun while the one before fades, so that pitch and loudness can follow: the tyre by speed, load and floor, the motor by how fast it turns and how hard it pulls. Checked by measuring only (louder by 11 dB from 1 to 4 m/s, within 3 dB of itself at a
 steady speed, silent when it stands), not by ear.
 
-Not done: fewer than three wheels, tracks, legs with wheels, trailers, a driver in the seat, and C, Python and the plug-ins.
+Not done: tracks, legs with wheels, trailers, a driver in the seat of a car, and C, Python and the plug-ins. Two wheels came next (section 27).
+
+## 27. Somebody on two wheels, or on none
+
+**What keeps it up.** Two wheels in a line fall over, and are caught by steering towards the side to which they fall. Once it moves fast enough a machine without a rider can do that by itself [108], and neither the gyroscopic effect of the wheels nor the trail of the front one is needed for it [109]. So nothing here holds the motorcycle
+upright when it is under way: the steering follows from how far it is over, how far it should be, and how fast it is falling. Nobody told it to countersteer, and it does: to turn right at 12 m/s the bars first go 2 degrees to the left, and it turns 0.4 s later. Under about 3 m/s steering is too weak, and the rider holds it, as he does.
+
+**How far it leans** is given by the speed and the curve, tan(bank) = v x turning / g, for a tyre without breadth. A broad tyre stands on its edge, so the body has to go a little further: 39 degrees where the sum says 34, with tyres 12 and 18 cm wide. The force of the ground has to be put at that edge, not under the middle of the wheel; with
+the second the machine leaned 35 degrees and turned as for 19. It goes to 44 degrees at the most. Untrained riders were said to stop at 15 to 25 degrees and trained ones at 34 to 40 (measured in 1973, here only from a later paper that cites it).
+
+**The dive.** Brakes push at the ground and the weight is above it, so the fork goes in and the back comes up: 5 to 7 degrees here, from 20 m/s. Left to the full grip of the tyre it goes over its front wheel. The limit is at two thirds of that, put on over a quarter of a second. It stops from 20 m/s in 3.5 s, which is no record.
+
+**What the rider does.** The plain picture, a stiff doll that lies in the curve with the machine, is not what is measured. At low speed, in U-turns and right-angled turns, riders shift against the turn, and lean with it when they are fast; how much differs from rider to rider [110]. Leaning with, into and out of the curve changes how the machine answers
+[111]. Here he is upright by half of the bank under walking pace, and goes with it, a little into the curve, from about 6 m/s on. He is on springs: fore and aft, to the side, up and down, sliding, and twisting, so everything reaches him late and goes a little too far.
+
+**The head** is nobody's ornament. Pilots who fly by sight tilt it against the bank, to keep the horizon level in the eye: in one study of nine pilots by about 0.4 of the bank, and hardly further beyond 15 to 20 degrees [112]; others found the same reflex in a simulator, weaker the higher they flew [113]. Riders are not pilots, and no measured number for them was found. He takes back 0.6
+of the tilt, 26 degrees at the most, so at a bank of 39 his head is over by 13. He looks where he is going to be, not where he is.
+
+**Behind him** he can look 110 degrees round, from the hips (up to 47), the neck and the eyes. One hand lets go for it and rests behind the seat. **The pistol** is a matter of reach: each arm gets from across the chest to behind the hip on its own side. Which hand takes it is decided by where the target is; if that goes out of reach the pistol
+is put away and the other hand draws it. The arm goes round him on that side, never through him.
+
+**On air** there is nothing to hold on to sideways. What turns a hovercycle is its lift, leaned over, as with a helicopter. So it always leans exactly as the sum says, slides on a little when it straightens up, and lifts its nose to brake. The cushion is soft and only pushes. It looks ahead by a third of a second, or it is in the step before it has risen.
+
+Checked: both machines on flat, rough and hilly ground, stairs, a kerb and a ramp at 30, 60 and 144 pictures a second; hands within 0.1 mm of the grips and feet of the pegs; no limb longer; six targets round him hit from rough ground; the hovercycle never nearer to the ground than 8 cm.
+
+Not done: falling off, getting on and off as a movement, a passenger, hanging off to the side as racers do, wheelies, and C, Python and the plug-ins. The sound was measured, not heard.
 
 ## Sources
 
@@ -909,3 +934,9 @@ Tools and models named: [Meshy's rigging page](https://docs.meshy.ai/), [UniRig]
 105. Peachey DR (1985). Solid texturing of complex surfaces. SIGGRAPH '85. [10.1145/325334.325246](https://doi.org/10.1145/325334.325246) (not read in full)
 106. Worley S (1996). A cellular texture basis function. SIGGRAPH '96. [10.1145/237170.237267](https://doi.org/10.1145/237170.237267) (not read in full)
 107. Lévy B, Petitjean S, Ray N, Maillot J (2002). Least squares conformal maps for automatic texture atlas generation. ACM Transactions on Graphics. [10.1145/566654.566590](https://doi.org/10.1145/566654.566590) (not read in full)
+108. Meijaard JP, Papadopoulos JM, Ruina A, Schwab AL (2007). Linearized dynamics equations for the balance and steer of a bicycle: a benchmark and review. Proceedings of the Royal Society A. [10.1098/rspa.2007.1857](https://doi.org/10.1098/rspa.2007.1857) (not read in full)
+109. Kooijman JDG, Meijaard JP, Papadopoulos JM, Ruina A, Schwab AL (2011). A bicycle can be self-stable without gyroscopic or caster effects. Science. [10.1126/science.1201959](https://doi.org/10.1126/science.1201959) (not read in full)
+110. Garman CMR, Sharpe SS, Frank TA, Fowler GF (2018). Motorcycle rider kinematics during low and high speed turning maneuvers. SAE Technical Paper. [10.4271/2018-01-0536](https://doi.org/10.4271/2018-01-0536) (not read in full)
+111. Zhu S, Murakami S, Nishimura H (2012). Motion analysis of a motorcycle taking into account the rider's effects. Vehicle System Dynamics. [10.1080/00423114.2012.660166](https://doi.org/10.1080/00423114.2012.660166) (not read in full)
+112. Merryman RFK (1997). The optokinetic cervical reflex (OKCR) in pilots of high-performance aircraft. AL/CF-TR-1997-0082, Armstrong Laboratory. [ADA329028](https://apps.dtic.mil/sti/pdfs/ADA329028.pdf) (read as an automatic account of its text)
+113. Stewart MA, Pingali S, Newman DG (2021). Increasing altitude and the optokinetic cervical reflex. Aerospace Medicine and Human Performance. [10.3357/AMHP.5699.2021](https://doi.org/10.3357/AMHP.5699.2021) (not read in full)

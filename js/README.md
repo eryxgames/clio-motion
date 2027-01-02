@@ -31,7 +31,8 @@ No dependencies beyond Node.js.
 | `js/clipcheck.js` | Looks through the clips of any `.glb`: `ClioClipCheck(ClioGlb)(bytes)` gives numbers for each clip and `problems` in words. |
 | `js/alive.js` | Life for a file's own clips: `A = ClioAlive(ClioGlb)(glb)`, then for each of many `L = A.start(seed, life)`, `A.step(L, clip, life, dt)`, `A.pose(L)`. Each plays the clip in his own time and with movements of his own on top of it. Needs `glb.js`. |
 | `js/group.js` | Who stands where in a group, and how they keep it while they walk: `ClioGroup.places({ n: 7, min: 0.8, max: 1.6, shape: 'wedge' })` gives places from the leader, `ClioGroup.steer(who, places, o)` a speed and a heading for each, which `M.step` takes. Needs none of the other files. |
-| `js/wheels.js` | Bodies on wheels, driven live on any ground: [On wheels](#on-wheels). Needs `glb.js` to read models, and nothing else. |
+| `js/wheels.js` | Bodies on wheels, driven live on any ground, motorcycles and what hovers: [On wheels](#on-wheels). Needs `glb.js` to read models, and nothing else. |
+| `js/rider.js` | Somebody on a motorcycle or a hovercycle: leans, braces, looks about, shoots with one hand: [Riding](#riding). Needs `core.js`. |
 | `js/trail.js` | Hair, scarves, sashes: chains of bones that hang from a model. `model.js` finds and moves them by itself; without this file they stay stiff. |
 | `js/foley.js` | What a movement sounds like: marks in (a foot lands, lifts, a blow), sounds out, live or mixed into a loop. Needs `vendor/ballistic/engine.js`. |
 | `js/soundsheet.js` | A film's cue sheet made into its sound, its log and its .wav. |
@@ -795,8 +796,35 @@ and stays on the floor. What a file says itself (`extras.clio.vehicle`, from a r
 **Clips** for an engine that cannot ask the ground: `W.bake(m, W.record(m), { keep: true })` writes `idle`, `drive`, `rough`, `left`, `right` and `jump` into the file, each of them driven and then closed. They stay in place; `extras.speed`
 is how fast the ground goes by, `extras.turn` how fast it turns (radians a second).
 
+**Two wheels in a line** are a motorcycle. It keeps itself up as a real one does, by steering: to go right, its front wheel goes left first, it falls to the right, and is caught there. It lies in a curve as far as its speed and the curve ask, at most `bank` radians (0.76). Slow, whoever sits on it holds it; standing
+it leans on his foot, or on its stand. Brakes and engine never lift it over a wheel. Before an edge that stops it, it makes a little hop.
+
+**No wheels, and `hover: 0.35`** (or a bone called `Hover...`): it rides on that much air, keeps clear of steps and kerbs by looking ahead, goes round a curve only because it leans, and slides on a little. `jump: true` and, for flying, `height: 6` (metres over the ground); without `height` it comes down again.
+
 **What it is not.** The body is one rigid piece on springs, a tyre is a ring that holds or slides, and there is no gearbox. It is made to look right and never to fall over its own sums. A racing game has its
-engine's vehicle for that. In C, Python and the plug-ins it is not there yet. A step of a four-wheeled drone takes 0.07 ms, its bones 0.02 ms, in Node on one core.
+engine's vehicle for that. In C, Python and the plug-ins none of it is there yet. A step of a four-wheeled drone takes 0.07 ms, its bones 0.02 ms, in Node on one core.
+
+
+## Riding
+
+Somebody of the core on a motorcycle or a hovercycle (`js/rider.js`):
+
+    const Rider = require('./js/rider.js')(M);                 // M: js/core.js
+    const V = m.vehicle, X = W.create(V, env, {});             // the machine, from js/wheels.js; V.rider says where he sits
+    const S = M.createState(ch, env);
+    Rider.sit(S, ch, X, V);
+    // every frame: first the machine, then he
+    W.step(X, V, { speed: 12, steer: 0.3 }, style, env, dt);
+    Rider.step(S, ch, X, V, { look: [x, y, z], armed: true, aim: [x, y, z], fire: true }, style, env, dt);
+    // S.pose, S.events: as on foot
+    Rider.off(S, ch, env, X);                                  // he stands beside it
+
+He goes with the bank a little later than the machine, lets it lie down under him when it is slow, keeps his head nearer to level (at 39 degrees it is over by 13) and looks into the curve before it comes. When it brakes his weight goes onto his arms, over bumps his knees give, in a jump he stands on the pegs. Standing, one foot comes
+down; on air it stays where it is. By himself he looks at the road, into a mirror, over his shoulder; with `look` where he is told, and for what is behind him he lets go with one hand.
+
+`armed` takes the pistol from the hip, with the hand that gets there: `aim` ahead and to the left is for the left hand, to the right for the right one, straight behind for either (`hand: 'left'` or `'right'` if you want it so). The other hand stays on the bars, and lets go only to load. `fire` lets off when he is on it. Civilians carry no weapons, here as on foot.
+
+`V.rider` is `{ seat, bars, pegs, fork: { at, way } }`, places in the model in metres, of bars and pegs the left one. A recipe brings it along; in any other model with two wheels in a line, or one that hovers, it is guessed from the shape. `Rider.bars(X, V)` says where the grips are now.
 
 ## Sound
 

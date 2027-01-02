@@ -32,7 +32,7 @@
     function has(B, n) { return B.some(function (b) { return b.name === n || b.name === n + '_1'; }) || n === 'Head' && !!skull(B); }
     function person(B) { return B.some(function (b) { return b.name === 'LeftArm'; }); }
     function kindOf(B) { return person(B) ? 'person' : B.some(function (b) { return /^Wheel[LM]?\d/.test(b.name); }) ? 'vehicle' : 'animal'; }
-    function fits(q, r) { var B = bones(r), who = (/person|animal|vehicle/.exec(q.group) || [null])[0]; if (B.length && who && who !== kindOf(B)) return 'that is for ' + (who === 'animal' ? 'an animal' : who === 'vehicle' ? 'what goes on wheels' : 'a person'); if (!B.length) return q.into ? '' : 'it has no bones yet'; if (q.into && !(r.parts || []).length) return 'it has no parts yet'; var no = q.needs.filter(function (n) { return !has(B, n); }); return no.length ? 'it has no ' + no.join(', ') : ''; }
+    function fits(q, r) { var B = bones(r); if (B.length && /motorcycle/.test(q.group) && !has(B, 'Fork')) return 'that is for a motorcycle'; var who = (/person|animal|vehicle/.exec(q.group) || [null])[0]; if (B.length && who && who !== kindOf(B)) return 'that is for ' + (who === 'animal' ? 'an animal' : who === 'vehicle' ? 'what goes on wheels' : 'a person'); if (!B.length) return q.into ? '' : 'it has no bones yet'; if (q.into && !(r.parts || []).length) return 'it has no parts yet'; var no = q.needs.filter(function (n) { return !has(B, n); }); return no.length ? 'it has no ' + no.join(', ') : ''; }
     function named(x, from, to) { return JSON.parse(JSON.stringify(x).split(JSON.stringify(from)).join(JSON.stringify(to))); }
     function put(q, r, part) {
       r = copy(r); var j = copy(q.json), B = bones(r), k = skull(B), have = {}, n; if (k && k !== 'Head') j = named(j, 'Head', k);

@@ -15,7 +15,7 @@ the character is supposed to look like.
 
 **Whole examples** are in [`examples/recipes`](../examples/recipes), and on the stage as buttons. People: `lamplighter` (coat, scarf, cap), `night-baker` (apron, rolled sleeves),
 `brass-diver` (cloth and stiff metal), `tin-watchman` (all metal). Animals: `moss-hound`, `reef-lizard`, `post-heron` (two legs, a long neck), `ribbon-snake` (one chain). Things: `kettle-crab`
-(six legs), `milking-stool` (three, with bones of its own), `pot-cactus` (none), `street-sweeper` (wheels on the body, and clips of its own). On wheels with springs: `ridge-scout`. [Ready pieces](#pieces-to-start-from) are further down.
+(six legs), `milking-stool` (three, with bones of its own), `pot-cactus` (none), `street-sweeper` (wheels on the body, and clips of its own). On wheels with springs: `ridge-scout`. To be ridden: `night-courier` (a motorcycle), `dune-skimmer` (a hovercycle). [Ready pieces](#pieces-to-start-from) are further down.
 
 ## Where things are
 
@@ -71,7 +71,7 @@ further out), `legBones` (3), `spine` (3: how many bones with `Hips` and `Chest`
 to the foot), `LegL2_1` ...; `Tail_1` ...; `Head`, or with a neck `Head_1` ... of which the last is the skull; `Jaw`.
 `node tools/recipe.js --bones my.json` prints where they all are.
 
-**`"skeleton": { "like": "vehicle" }`** is for what goes on wheels: see [On wheels](#on-wheels).
+**`"skeleton": { "like": "vehicle" }`** is for what goes on wheels: see [On wheels](#on-wheels). `"motorcycle"` and `"hovercycle"` are for what somebody sits astride: see [To be ridden](#to-be-ridden).
 
 **`"bones"`** adds bones, or moves ready ones, or is the whole skeleton:
 
@@ -256,7 +256,41 @@ front, `WheelL1`, and what it hangs on: `LinkL1` (the lower arm), `TopL1` (the u
 **`"drive"`** beside `skeleton` says how it goes: `steer` (`"front"`, `"all"`, `"none"`: it turns as a tank does), `speed` at the most (m/s), `mass` (kg), `travel` (`[in, out]`: how far a wheel may go up and hang down), `soft` (1;
 0.5 wallows, 2 is stiff), `lock` (degrees, 34), `grip` (0.95), `wheels` that are driven (`"all"`, `"front"`, `"rear"`). All of it may be left out. (`"drive": true` inside a clip is something else: [one wheel in one clip](#clips).)
 
-Any `.glb` whose bones have `Wheel` in their names, three of them or more, is driven the same way, if each bone begins in the middle of its wheel.
+Any `.glb` whose bones have `Wheel` in their names, three of them or more, or two in a line, is driven the same way, if each bone begins in the middle of its wheel.
+
+## To be ridden
+
+A motorcycle or a hovercycle is made like a vehicle, and brings its rider's place with it: on the Model Stage a figure gets on at once, holds the bars, puts his feet on the pegs, leans into the curves, looks about and can shoot. Do not make a rider.
+
+```json
+{
+  "name": "Errand scooter",
+  "kind": "machine",
+  "skeleton": { "like": "motorcycle", "radius": 0.24, "wide": [0.10, 0.12], "base": 1.24, "rake": 25, "seat": 0.76, "bars": 1.00, "grip": 0.30, "sit": -0.30, "pegs": [0.13, 0.35, 0.06] },
+  "drive": { "speed": 25, "mass": 190, "travel": [0.09, 0.05], "bank": 42, "sound": "electric" },
+  "parts": [
+    { "name": "wheels", "shapes": [{ "wheel": "WheelM1", "tread": "ribs", "rimColor": "#d8dadb" }, { "wheel": "WheelM2", "tread": "ribs", "rimColor": "#d8dadb" }] },
+    { "name": "fork", "color": "#33383c", "skin": "hard", "shapes": [{ "rod": "Fork", "at": [0, 0.10, -0.045], "to": [0, -0.26, 0.12], "r": 0.030 }, { "rod": "Slider", "at": [0.075, -0.02, 0.01], "to": [0.075, -0.30, 0.14], "r": 0.020, "mirror": true }, { "rod": "Slider", "at": [-0.075, -0.02, 0.01], "to": [0.075, -0.02, 0.01], "r": 0.020 }] },
+    { "name": "bars", "color": "#1d1f21", "skin": "hard", "shapes": [{ "path": "Fork", "through": [[0, 0.10, -0.045], [0.14, 0.16, -0.07], [0.36, 0.18, -0.10]], "r": 0.014, "mirror": true }] },
+    { "name": "arm", "color": "#33383c", "skin": "hard", "shapes": [{ "limb": "Swing", "r": 0.035 }] },
+    { "name": "spring", "shapes": [{ "spring": ["ShockM2", "RodM2"], "r": 0.030, "color": "#d9651f" }] },
+    { "name": "shell", "color": "#7fb3a6", "skin": "hard", "rough": 0.3, "shapes": [{ "box": "Body", "at": [0, 0.02, -0.32], "size": [0.28, 0.26, 0.62], "round": 0.10 }, { "box": "Body", "at": [0, -0.27, 0.04], "size": [0.38, 0.07, 0.52], "round": 0.03 }, { "box": "Body", "at": [0, -0.16, -0.20], "size": [0.16, 0.26, 0.16], "round": 0.04 }, { "box": "Body", "at": [0, 0.00, 0.30], "size": [0.34, 0.56, 0.06], "round": 0.03 }] },
+    { "name": "seat", "color": "#4a2f22", "skin": "hard", "rough": 0.8, "shapes": [{ "box": "Body", "at": [0, 0.17, -0.27], "size": [0.24, 0.06, 0.56], "round": 0.03 }] }
+  ]
+}
+```
+
+**`"like": "motorcycle"`** has `radius`, `wide` (`[front, back]`), `base` (axle to axle), `rake` (degrees that the fork leans back), `seat` (height of it), `sit` (how far before or behind the middle he sits; behind is less than nothing), `bars` (height of the grips), `grip` (how far
+each is from the middle), `head` (height of the steering head), `pegs` (the left one: `[x, y, z]`). Its bones: `Body`; `Fork`, which steers, with bars, lamp and mirrors on it; `Slider`, the lower half of the fork, which slides; `WheelM1`; `Swing`, the arm at the back; `WheelM2`; `ShockM2` and `RodM2` for its spring.
+
+**`"like": "hovercycle"`** (or `"hoverbike"`) has no wheels: `lift` (metres of air under its lowest part, 0.35), and of the words above `base`, `rake`, `seat`, `sit`, `bars`, `grip`, `head`, `pegs`. Its bones: `Body`, and `Bars`, which steer. Rotors are bones of your own on `Body`, called `Rotor...` so that they go round. Build it at the height at which it floats.
+
+**In `"drive"`**, besides the words for a vehicle: `bank` (degrees that it leans at the most, 44), `sound` (`"engine"`, `"electric"`, `"hover"`), and `seat`, `bars`, `pegs` as places in the model, if the ones from the skeleton do not fit what you built.
+
+- The grips end where `bars` and `grip` say: lead the handlebar there (in the example to 0.30 and beyond at a height of 1.00).
+- He needs room: nothing higher than the seat where his thighs are, and nothing over the pegs.
+- It has to look right from both sides, and from above in a curve. Leave 3 cm between what steers or slides and what does not.
+- A wheel under a mudguard needs the `travel` as room over it.
 
 ## Pieces to start from
 
@@ -368,6 +402,20 @@ belong into one of its parts. Sizes are for a person of 1.75. The Model Stage pu
 { "parts": [{ "name": "post", "color": "#33383c", "skin": "hard", "shapes": [{ "rod": "Turret", "at": [0, -0.03, 0], "to": [0, 0.10, 0], "r": 0.045 }] },
   { "name": "head", "color": "#454c52", "skin": "hard", "shapes": [{ "box": "Head", "at": [0, 0, 0.02], "size": [0.26, 0.11, 0.14], "round": 0.03 }] },
   { "name": "eyes", "color": "#0d1a24", "rough": 0.08, "shapes": [{ "ball": "Head", "at": [0.07, 0, 0.085], "r": 0.032, "mirror": true }] }] }
+```
+
+### On a motorcycle
+
+**A fork.** Two legs on `Fork`, their lower halves on `Slider`, which goes up into them; a clamp on top and one below.
+```json
+{ "parts": [{ "name": "fork", "color": "#c9a45a", "skin": "hard", "material": "metal", "rough": 0.3, "shapes": [{ "rod": "Fork", "at": [0.096, 0.055, -0.027], "to": [0.096, -0.30, 0.147], "r": 0.023, "mirror": true }] },
+  { "name": "sliders", "color": "#2a2d30", "skin": "hard", "material": "metal", "rough": 0.45, "shapes": [{ "rod": "Slider", "at": [0.096, 0.02, -0.01], "to": [0.096, -0.285, 0.139], "r": 0.030, "mirror": true }, { "rod": "Slider", "at": [-0.096, -0.285, 0.139], "to": [0.096, -0.285, 0.139], "r": 0.014 }] },
+  { "name": "clamps", "color": "#1f2224", "skin": "hard", "material": "metal", "rough": 0.5, "shapes": [{ "box": "Fork", "at": [0, 0.045, -0.022], "size": [0.24, 0.028, 0.065], "round": 0.01 }, { "box": "Fork", "at": [0, -0.11, 0.054], "size": [0.24, 0.032, 0.065], "round": 0.01 }] }] }
+```
+**A handlebar with grips.** From the clamp up and out; the grips are black and a little thicker.
+```json
+{ "parts": [{ "name": "bars", "color": "#1f2224", "skin": "hard", "material": "metal", "rough": 0.5, "shapes": [{ "path": "Fork", "through": [[0, 0.085, -0.035], [0.11, 0.095, -0.045], [0.19, 0.150, -0.075], [0.28, 0.160, -0.095]], "r": 0.012, "mirror": true }] },
+  { "name": "grips", "color": "#17181a", "skin": "hard", "rough": 0.9, "shapes": [{ "rod": "Fork", "at": [0.27, 0.160, -0.094], "to": [0.395, 0.160, -0.099], "r": 0.0165, "mirror": true }] }] }
 ```
 
 ### On its surface

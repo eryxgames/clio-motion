@@ -74,6 +74,7 @@ made elsewhere (Meshy, Mixamo ...) dropped on the page walks at once.
 - People who walk like a man, a woman, a trained man or a trained woman, as much or as little of it as you like.
 - Bodies on wheels: every wheel finds the ground under it, hangs on a spring of its own and turns as far as it has come; the body nods, leans, climbs a step one wheel after the other, jumps and gets back
   onto its wheels, a turret on it stays level, an antenna whips. From a recipe, or any `.glb` with a bone for each wheel. In JavaScript so far.
+- Riders: a motorcycle that leans and is kept up by steering, and a hovercycle that jumps and flies. Whoever sits on it leans with it, takes the bumps, looks behind him and shoots with one hand while the other steers. In JavaScript so far.
 - A motion filter that takes the breaks out of a movement and lets nothing come late.
 - Models from elsewhere (Meshy, Mixamo, VRoid, Unreal ...) on their own skeletons: the model is measured, and the
   motion is worked out for that body. Hands that come without finger bones are given them. Try one: [Model Stage](https://eryxgames.github.io/clio-motion/stage.html), which
