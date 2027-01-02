@@ -664,14 +664,14 @@ The library had no wheels but those in clips. A clip cannot know the ground: on 
 length it may hang down decides how stiff the spring is, and no other number is needed. The ends are hard, and dampers hold more on the way out than on the way in. 480 small steps a second, whatever the rate of pictures.
 
 **The ground is met by the rim**, at 17 places from well in front to well behind, and the place where the ground stands furthest into it counts. With one place under the axle a wheel jumps onto a kerb; this way it rolls up its edge. The force goes
-from that place to the middle of the wheel, so a kerb also holds the wheel back. The tyre is a spring that gets harder the further it is in: it goes in by 1 % of the radius on the flat, 2 % on rough ground, 10 % at the edge of a step. Before it got harder it was 30 %.
+from that place to the middle of the wheel, so a kerb also holds the wheel back. The tyre is a spring that gets harder the further it is in: it goes in by 1 % of the radius on the flat, 2 % on rough ground, 10 % at the edge of a step.
 
 **Along the ground** each wheel holds as much as its load times the grip. First comes what keeps it from sliding sideways, and what is left is for driving and braking. What is asked beyond that turns the wheel faster or stops it, and is seen and heard as a slide. Standing, each wheel
 is held by the place where it stands, otherwise a parked car creeps down a hill by rounding.
 
 **In a curve** the lines through all axles meet in one point, so the inner wheel turns further: 44 degrees against 28 at full lock. The curve is limited by what the tyres hold, so it slows down for a tight one. Where nothing steers, the two sides go at different speeds.
 
-**What is seen follows from that.** The drone (260 kg, springs 13 cm in and 12 out) noses down by 7 to 9 degrees when it brakes from 8 m/s, which takes it 3.2 m, and up by 5 when it pulls away. It leans out of a curve by 2 to 7. An antenna is a spring with a weight that feels the shake of the place it stands
+**What is seen follows from that.** The drone (260 kg, springs 13 cm in and 12 out) noses down by 7 to 9 degrees when it brakes hard, which takes it 3.2 m from 8 m/s, and up by 5 when it pulls away. It leans out of a curve by 2 to 7. An antenna is a spring with a weight that feels the shake of the place it stands
 on; a turret looks in the world and not on the body, so it stays level.
 
 **Over on its side** it turns itself back, which no such machine does. It is the same bargain as for people who get up: a thing on the stage that lies there is of no use.

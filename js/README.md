@@ -731,6 +731,12 @@ stock's toe. The rear end is the butt plate, what stands highest over the grip t
 outline: say so with `like`. [CLIo Rig](https://github.com/eryxgames/clio-rig)'s command `thing` does the same to a file, makes it light,
 and writes what it found into it.
 
+### How it is held
+
+`Thing.read(pos, idx, { grip: [0.31, -0.05], fore: [0.62, 0.01], butt: 0.02, eye: 0.11 })` puts the right hand, the left hand, the shoulder and the line he looks along where you want them, in shares of its length from the rear end and up from the barrel.
+For a tool it is metres from the end of its handle: `ch.things = { axe: { hands: { left: 0.04, far: 0.62 } } }`, with `near`, `high` and `carry` for where the right hand comes to as it strikes, lifts and carries. Model Stage shows the thing from the side
+under "Hands", with a mark for each of these to be dragged, and "Copy the numbers" gives this text.
+
 ### Where its shots come out
 
     t.bores                                               // [[along, up, to the right], ...] in metres; t.found: those found on the model
