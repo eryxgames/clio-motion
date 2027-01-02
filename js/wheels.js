@@ -294,6 +294,7 @@
       clips.forEach(function (c) {
         var fr = c.loop ? c.frames.concat([c.frames[0]]) : c.frames, k = fr.length, an = { name: c.name, channels: [], samplers: [] }, tm = new Float32Array(k), ti, L; for (var i = 0; i < k; i++) tm[i] = c.duration * i / (k - 1); ti = put(tm, 'SCALAR', [0], [tm[k - 1]]); L = fr.map(function (S) { var W = m.world(S, 1); return n.map(function (_, i) { return local(W, i); }); });
         n.forEach(function (q, i) {
+          if (q.skin != null) return;      // (what is skinned follows its bones alone)
           var r = new Float32Array(4 * k), t = new Float32Array(3 * k), dr = 0, dt = 0, e, a; for (e = 0; e < k; e++) { var l = L[e][i], b = base[i], s = 1; if (e && l.r[0] * r[4 * e - 4] + l.r[1] * r[4 * e - 3] + l.r[2] * r[4 * e - 2] + l.r[3] * r[4 * e - 1] < 0) s = -1; for (a = 0; a < 4; a++) r[4 * e + a] = s * l.r[a]; for (a = 0; a < 3; a++) { t[3 * e + a] = l.t[a]; dt = Math.max(dt, Math.abs(l.t[a] - b.t[a])); } dr = Math.max(dr, 1 - Math.abs(l.r[0] * b.r[0] + l.r[1] * b.r[1] + l.r[2] * b.r[2] + l.r[3] * b.r[3])); }
           if (dr < 1e-9 && dt < 1e-5 * (1 + m.height)) return; set[i] = true; if (dr >= 1e-9) { an.samplers.push({ input: ti, output: put(r, 'VEC4'), interpolation: 'LINEAR' }); an.channels.push({ sampler: an.samplers.length - 1, target: { node: i, path: 'rotation' } }); } if (dt >= 1e-5 * (1 + m.height)) { an.samplers.push({ input: ti, output: put(t, 'VEC3'), interpolation: 'LINEAR' }); an.channels.push({ sampler: an.samplers.length - 1, target: { node: i, path: 'translation' } }); }
         });
