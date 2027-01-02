@@ -27,6 +27,9 @@
      S.events  { type: 'shoot' | 'grip' | 'letgo' | 'miss' | 'catch' | 'toss' | 'land' | 'leap' | 'emerge' | 'sink' | 'tap', arm, pos, hard, what }
      S.pose    { at, arms: [{ p: [[x, y, z] ...], r: [...], how }] }
 
+     V.limits  where its arms may go, if the file says so (asset.extras.limits) or `character` is told: how far the base of each may turn from the way it grew, and the parts
+               of the body they keep out of. `T.open(bytes, { limits: false })` leaves them as free as without
+
    Arms keep their volume: what gets longer gets thinner. All sizes in metres, kilograms and seconds. */
 (function (root, make) { if (typeof module === 'object' && module.exports) module.exports = make(); else root.ClioTentacles = make(); })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
@@ -77,7 +80,7 @@
   function character(o) {
     o = o || {}; var n = o.arms && !Array.isArray(o.arms) ? o.arms : 12, r = o.r || 0.32, L = o.L || 1.5, arms = Array.isArray(o.arms) ? o.arms : spread(n, o.spread || 'ball').map(function (d) { return { at: mul(d, 0.8 * r), dir: d, len: L, r: [o.thick || 0.06, o.tip || 0.012] }; }), V = { style: STYLES[o.style] ? o.style : 'crawl', r: r, arms: arms, mass: o.mass || Math.round(1000 * (4.19 * r * r * r + arms.reduce(function (a, q) { return a + PI * q.len * (q.r[0] * q.r[0] + q.r[0] * q.r[1] + q.r[1] * q.r[1]) / 3; }, 0))), lumps: o.lumps || [] };
     V.L = arms.length ? arms.reduce(function (a, q) { return a + q.len; }, 0) / arms.length : L; if (!V.lumps.length) [[0, 0, 0.5], [0, 0, -0.5], [0.45, 0, 0], [-0.45, 0, 0], [0, 0.42, 0], [0, -0.38, 0]].forEach(function (q) { V.lumps.push({ at: mul(q, r), r: 0.62 * r }); });
-    V.kind = 'tentacles'; V.id = o.id || 'tentacles'; V.human = false; V.legs = []; V.mount = { type: 'none' }; V.stretch = o.stretch || 2.3; V.strong = o.strong || clamp(3.2 / Math.sqrt(Math.max(arms.length, 1)), 0.5, 1.6); V.n = o.n || 12; V.vmax = o.speed || STYLES[V.style].vmax; V.firm = o.firm; V.nerve = o.nerve; V.bundle = o.bundle; return V;
+    V.kind = 'tentacles'; V.id = o.id || 'tentacles'; V.human = false; V.legs = []; V.mount = { type: 'none' }; V.stretch = o.stretch || 2.3; V.strong = o.strong || clamp(3.2 / Math.sqrt(Math.max(arms.length, 1)), 0.5, 1.6); V.n = o.n || 12; V.vmax = o.speed || STYLES[V.style].vmax; V.firm = o.firm; V.nerve = o.nerve; V.bundle = o.bundle; V.limits = o.limits ? limits(o.limits, V) : null; return V;
   }
   // n ways out of a ball, evenly (a spiral), or in a ring, a crown, or all below
   function spread(n, how) {
@@ -124,7 +127,7 @@
   function seek(S, V, Q, a, way, env, lo, hi, pull) {
     var q = a.root, A = V.arms[a.i], best = null, bs = -1e9, k, many = 9, reach = A.len, rods = S.rods;
     function judge(p, n, kind, rod) {
-      var d = sub(p, q), l = len(d); if (l < lo * reach || l > hi * reach) return; var u = mul(d, 1 / l), s = 1.3 * dot(u, way) + 0.35 * (1 - Math.abs(l / reach - 0.5 * (lo + hi))); if (pull) s += 0.9 * dot(u, pull);
+      var d = sub(p, q), l = len(d); if (l < lo * reach || l > hi * reach || V.limits && aside(S, V, a, p) > 1.6) return; var u = mul(d, 1 / l), s = 1.3 * dot(u, way) + 0.35 * (1 - Math.abs(l / reach - 0.5 * (lo + hi))); if (pull) s += 0.9 * dot(u, pull);
       // not where others hold, not through the body, and rather on what faces it
       S.arms.forEach(function (b) { if (b !== a && (b.m === 'grip' || b.m === 'shoot') && b.A) { var e = dist(b.A, p) / (0.30 * reach); if (e < 1) s -= 0.55 * (1 - e); } }); s -= 0.5 * Math.max(0, dot(u, n)); if (dot(u, body(S.R, A.dir)) < -0.35) s -= 0.5; s += 0.30 * (Q.nerve || 0) * (rnd(S) - 0.5); if (rod) s += 0.35;
       if (s > bs) { bs = s; best = { p: p, n: n, kind: kind, rod: rod || null }; }
@@ -155,7 +158,7 @@
     var way = [Math.cos(S.h), 0, Math.sin(S.h)]; if (Q.beats) { S.beat += h / Q.beats * (0.6 + 0.6 * clamp(sp / V.vmax, 0, 1)); var bt = S.beat % 1; S.flow = smooth(0, 0.18, bt) * (1 - smooth(0.42, 0.62, bt)); } else S.flow = 1;
     var go = sp * S.burst * (Q.beats ? 0.25 + 1.9 * S.flow : 1), side = [-way[2], 0, way[0]], want = mad(mul(way, go), side, 0.22 * sp * S.wander[0]); if (S.rods) want = past(S, V, want); S.want = mix(S.want, want, ease(6, h)); S.way = way;
     arms(S, V, Q, inp, env, h, sp); if (Q.fixed || Q.under) still(S, V, Q, inp, env, h, sp); else forces(S, V, Q, inp, env, h, sp);
-    for (i = 0; i < S.arms.length; i++) { rope(S, V, Q, S.arms[i], env, h); turnOver(S, V, S.arms[i], env, h); } things(S, V, Q, inp, env, h);
+    for (i = 0; i < S.arms.length; i++) { rope(S, V, Q, S.arms[i], env, h); if (V.limits) confine(S, V, S.arms[i], env); turnOver(S, V, S.arms[i], env, h); } things(S, V, Q, inp, env, h);
     S.px = S.pos[0]; S.py = S.pos[1]; S.pz = S.pos[2]; S.v = Math.hypot(S.vel[0], S.vel[2]); S.y = S.pos[1];
   }
   // round what stands in its way, on the side on which it is already
@@ -179,9 +182,9 @@
         else if (S.leap && S.leap.air) drop = a.t > 0.02; else { if (l > most) drop = true; else if (a.t > a.age && plenty) drop = moving > 0.1 || a.t > 3 * a.age; else if (plenty && moving > 0.2 && a.t > 0.12 && ahead < -0.25 && a.u > -0.05 * V.mass * G0 && l > 0.8 * A.len) drop = true; else if (plenty && l < 0.16 * A.len && a.u >= 0 && a.t > 0.15) drop = true;
           // one that swings lets go when it has swung through and goes upwards
           if (Q.bounds && a.rod && a.t > 0.18 && ahead < -0.15 && S.vel[1] > 0.15 * spd) drop = true; if (Q.rolls && a.t > 0.06) { var b = Math.atan2(-dot(d, S.way), -d[1]); if (b > (held > 4 && dot(S.vel, S.way) > 1.05 * len(S.want) ? 0.45 : 0.75) || dot(d, S.way) < -0.55 * A.len) drop = true; } }
-        if (drop) { letGo(S, V, Q, a); held--; } continue;
+        if (V.limits && aside(S, V, a, a.A) > 1.9) drop = true; if (drop) { letGo(S, V, Q, a); held--; } continue;
       }
-      if (a.m === 'hold') continue; if (a.m === 'free') { a.rest -= h; if (a.rest <= 0 && !a.hide && (!a.group || !Q.bundle)) free.push(a); }
+      if (a.m === 'hold') { if (V.limits && aside(S, V, a, a.A) > 1.9) letGo(S, V, Q, a); continue; } if (a.m === 'free') { a.rest -= h; if (a.rest <= 0 && !a.hide && (!a.group || !Q.bundle)) free.push(a); }
     }
     if (Q.rolls) {      // a wheel without a rim: each spoke is set down where the rim would touch
       var hi = Math.max(0.5 * V.r, up), sd = [-S.way[2], 0, S.way[0]]; free.forEach(function (b) { var d = body(S.R, V.arms[b.i].dir), an = Math.atan2(dot(d, S.way), -d[1]), s = dot(d, sd); if (an < 0.05 || an > 1.05 + Math.min(0.7, 0.10 * S.v / hi) || Math.abs(s) > 0.72) return; var go = mad(mad(S.pos, S.way, hi * an + 0.10 * dot(S.vel, S.way)), sd, s * 1.3 * hi), to = [go[0], env.terrain(go[0], go[2]), go[2]]; if (dist(to, b.root) > 1.3 * V.arms[b.i].len) return; b.age = 9; shoot(S, V, Q, b, to, normal(env, to[0], to[2])); b.T = Math.min(b.T, 0.10 - 0.004 * Math.min(S.v, 8)); }); }
@@ -285,7 +288,7 @@
     var items = env.items || [], it = prey(S, V, inp, env), i, q; S.hunger -= h; if (S.held != null && (!items[S.held] || items[S.held].gone)) { drop(S, V, Q, env, null); } if (it < 0 || inp.let) { if (inp.let && S.held != null) drop(S, V, Q, env, null); return; } q = items[it];
     var held = S.arms.filter(function (a) { return a.m === 'hold'; }).length, out = S.arms.filter(function (a) { return a.m === 'shoot' && a.item >= 0; }).length, wants = clamp(Math.ceil(q.m / (0.55 * V.strong * V.mass) + 1), 1, Math.max(2, Math.round(0.35 * S.arms.length))); if (Q.under || Q.fixed) wants = Math.min(wants + 1, Math.ceil(0.6 * S.arms.length)); if (held + out >= wants || S.hunger > 0 || S.calm > 0.8) return;
     // the one that reaches it best strikes; where there are more, they come a moment after one another
-    var best = null, bs = -1e9; S.arms.forEach(function (a) { if (a.hide || a.sink || a.m === 'hold' || a.m === 'shoot' || a.group && Q.bundle && S.legs[a.group - 1].on && a.m === 'grip' || a.missed > S.t - 0.5 || Q.under && a.t < 0.35 || !a.root) return; var A = V.arms[a.i], d = sub(q.p, a.root), l = len(d), far = Math.min(V.stretch * 0.95, Math.max(1.7, Q.far)) * A.len; if (l - q.r > far) return; var s = -l / A.len + (a.out ? 0 : 0.8 * dot(unit(d), body(S.R, A.dir))) - (a.m === 'grip' ? 0.6 : 0); if (s > bs) { bs = s; best = a; } });
+    var best = null, bs = -1e9; S.arms.forEach(function (a) { if (a.hide || a.sink || a.m === 'hold' || a.m === 'shoot' || a.group && Q.bundle && S.legs[a.group - 1].on && a.m === 'grip' || a.missed > S.t - 0.5 || Q.under && a.t < 0.35 || !a.root) return; var A = V.arms[a.i], d = sub(q.p, a.root), l = len(d), far = Math.min(V.stretch * 0.95, Math.max(1.7, Q.far)) * A.len; if (l - q.r > far || V.limits && aside(S, V, a, q.p) > 1.45) return; var s = -l / A.len + (a.out ? 0 : 0.8 * dot(unit(d), body(S.R, A.dir))) - (a.m === 'grip' ? 0.6 : 0); if (s > bs) { bs = s; best = a; } });
     if (!best) return; if (best.m === 'grip') letGo(S, V, Q, best); shoot(S, V, Q, best, q.p, Y, { item: it, strike: true, dart: Math.max(Q.dart, 6.5), way: Q.under ? 'whip' : 'dart' }); S.hunger = held ? 0.10 + 0.15 * rnd(S) : out ? 0.06 : 0.25 + 0.3 * rnd(S);
   }
   function drop(S, V, Q, env, v) { var it = env.items && S.held != null ? env.items[S.held] : null; S.arms.forEach(function (a) { if (a.m === 'hold') letGo(S, V, Q, a); }); if (it) { it.by = null; it.spared = S.t + 2.5; if (v && !it.pulled) it.v = v; } S.held = null; S.took = null; S.fling = null; }
@@ -361,6 +364,43 @@
     if (pinned) { var e = sub(fix, N[end]); for (i = 1; i <= end; i++) { k = i / end; P[i] = mad(N[i], e, k * k * (3 - 2 * k)); } } else for (i = 1; i <= end; i++) P[i] = N[i];
   }
 
+  // ------------------------------------------------------------------ where its arms may go
+  /* An arm cannot leave the body any way it likes: it comes out the way it grew, and only further along is it free to go elsewhere. Nor does it go through what is hard
+     about the body, a shell or a trunk. Only for bodies that say so:
+       { body:  [{ shape: 'disc', at, axis, radius, half }              a thick disc with a round rim: at the distance d from its middle, half * sqrt(1 - (d / radius)^8) to either side
+                 { shape: 'tube', from, to, radius: [there, here] }],   round, its ends flat
+         limbs: [{ dir, spread, inside }] }                             for each arm (null: free): the way its first link points at rest, how far it may turn from that (radians), and how much of
+                                                                        its length lies in flesh: so far it keeps to that, and from there on it is outside the body
+     all seen from the middle of the body. `open` makes it from what a file says, which is seen from the bones. */
+  var FREE = 4.5;      // radians an arm gains for each of its lengths once it is out
+  function limits(o, V) {
+    var solid = (o.body || []).filter(function (b) { return b.shape === 'disc' || b.shape === 'tube'; }).map(function (b) { return b.shape === 'disc' ? { shape: 'disc', at: b.at, axis: unit(b.axis), radius: b.radius, half: b.half } : b; });
+    return { body: solid, limbs: V.arms.map(function (A, e) {
+      var b = (o.limbs || [])[e], n = V.n, lim = [], out = [], k; if (!b || !b.dir) return null; var inside = b.inside || 0, spread = b.spread == null ? 0.45 : b.spread, c = inside / A.len, d = unit(b.dir), go = mad(A.at, d, inside); for (k = 0; k <= n; k++) { lim.push(spread + FREE * Math.max(0, (k - 1) / n - c)); out.push(k ? smooth(0, 1, (k / n - c) / 0.12 + 0.3) : 0); }
+      // one that comes out of a face of a disc never goes over to the other
+      return { dir: d, go: go, lim: lim, out: out, side: solid.map(function (q) { if (q.shape !== 'disc') return 0; var h = dot(sub(go, q.at), q.axis); return Math.abs(h) > 0.8 * q.half ? (h < 0 ? -1 : 1) : 0; }) };
+    }) };
+  }
+  // how far from the way arm a grew the place p lies, seen from where it comes out (radians)
+  function aside(S, V, a, p) { var K = V.limits.limbs[a.i]; return K && p && !a.out ? Math.acos(clamp(dot(unit(home(S.R, sub(p, add(S.pos, body(S.R, K.go))))), K.dir), -1, 1)) : 0; }
+  // no link points further from the axis than it may. What its end loses by that is shared out along it, so that what holds stays where it holds as long as it can reach
+  function rooted(P, axis, lim) {
+    var n = P.length - 1, lens = [], fine = true, k, it, q = P, o, e, d, l; for (k = 1; k <= n; k++) { d = sub(P[k], P[k - 1]); l = len(d); lens.push(l); if (fine && lim[k] < PI && dot(d, axis) < l * Math.cos(lim[k]) - 1e-9) fine = false; } if (fine) return P;
+    for (it = 0; ; it++) { o = [P[0]]; for (k = 1; k <= n; k++) { d = sub(q[k], q[k - 1]); l = len(d); o.push(mad(o[k - 1], lim[k] < PI ? toward(axis, unit(d, axis), lim[k]) : unit(d, axis), clamp(l, 0.85 * lens[k - 1], 1.15 * lens[k - 1]))); } e = sub(P[n], o[n]); if (it === 5 || len(e) < 0.01) return o; q = o.map(function (v, i) { return mad(v, e, smooth(0, 1, i / n)); }); }
+  }
+  // the nearest way out of one part of the body, for a place q on an arm that is r thick there; null if it is not in it
+  function wayOut(b, q, r, side) {
+    var h, d, R, l, f; if (b.shape === 'disc') { l = sub(q, b.at); h = dot(l, b.axis); f = mad(l, b.axis, -h); d = len(f); R = b.radius + r; if (d >= R) return null; var T = (b.half + r) * Math.sqrt(1 - Math.pow(d / R, 8)), s = side || (h < 0 ? -1 : 1), a = T - s * h; if (Math.abs(h) >= T) return null; return a <= R - d || d < 0.3 * R ? mul(b.axis, s * a) : mul(f, (R - d) / d); }
+    var ax = sub(b.to, b.from), L = len(ax), u = mul(ax, 1 / (L || 1)); h = dot(sub(q, b.from), u); if (h < -r || h > L + r) return null; f = sub(q, mad(b.from, u, h)); d = len(f); R = lerp(b.radius[0], b.radius[1], clamp(h / (L || 1), 0, 1)) + r; if (d >= R) return null; return L + r - h < R - d || d < 1e-4 ? mul(u, L + r - h) : mul(f, (R - d) / d);
+  }
+  function confine(S, V, a, env) {
+    var K = V.limits.limbs[a.i], A = V.arms[a.i], n = V.n, P = a.P, k; if (!K || a.out || a.hide) return; var N = rooted(P, body(S.R, K.dir), K.lim), holds = a.m === 'grip' || a.m === 'hold';
+    for (k = 1; k <= n; k++) {
+      var p = N[k], r = lerp(A.r[0], A.r[1], k / n); if (K.out[k]) V.limits.body.forEach(function (b, i) { var w = wayOut(b, home(S.R, sub(p, S.pos)), r, K.side[i]); if (w) p = mad(p, body(S.R, w), K.out[k]); }); if (p === P[k]) continue;
+      if (!holds) { var g = env.terrain(p[0], p[2]) + 0.5 * r; if (p[1] < g) p = [p[0], g, p[2]]; } a.Q[k] = add(a.Q[k], sub(p, P[k])); P[k] = p;
+    }
+  }
+
   // ------------------------------------------------------------------ which way its under side looks
   /* The frames along it are carried from its root without any twist of their own; then it is turned, little by little towards its tip, so that its suckers
      are on what it holds. */
@@ -384,12 +424,20 @@
   // ------------------------------------------------------------------ a model of one
   /* Any file with arms made of lines of bones: Tentacle1_1, Tentacle1_2 ... (or Arm, Feeler, Tendril with two numbers), three lines or more of four bones
      or more. What the file says of itself (asset.extras.clio.tentacles) is its style and measures; the rest is measured on its skin. Its soft body may have bones of its
-     own, Core_1, Core_2 ..., which then go with the lumps. */
+     own, Core_1, Core_2 ..., which then go with the lumps. Where its arms may go it says in asset.extras.limits (`limits` above). */
   var ARM = /^(.*(?:tentacle|tendril|feeler|cirrus|arm)[a-z]*?[ _.-]*\d+|.*(?:tentacle|tendril|feeler)[^0-9]*)[ _.-]+(\d+|end)$/i, TAIL = /(?:^|[ _.:-])(end|tip|nub)$/i;
   return function (Glb) {
     function at4(M, v) { return [M[0] * v[0] + M[4] * v[1] + M[8] * v[2] + M[12], M[1] * v[0] + M[5] * v[1] + M[9] * v[2] + M[13], M[2] * v[0] + M[6] * v[1] + M[10] * v[2] + M[14]]; }
-    function open(src) {
-      var g = src && src.nodes ? src : Glb.read(src), n = g.nodes, rest = Glb.worldOf(g), by = {}, order = [], own = ((g.json.asset && g.json.asset.extras || {}).clio || {}).tentacles || {}; function pos(i) { return [rest[i][12], rest[i][13], rest[i][14]]; }
+    // what a file says of where its limbs may go (asset.extras.limits), seen from the middle of the body. Its places are in the space of `bone`, its directions in that of `parent`
+    function told(L, n, rest, lines, mid) {
+      function by(name) { for (var i = 0; i < n.length; i++) if (n[i].name === name) return rest[i]; return null; }
+      function way(M, v) { return unit([M[0] * v[0] + M[4] * v[1] + M[8] * v[2], M[1] * v[0] + M[5] * v[1] + M[9] * v[2], M[2] * v[0] + M[6] * v[1] + M[10] * v[2]]); }
+      function size(M) { return len([M[0], M[1], M[2]]); }
+      return { body: (L.body || []).map(function (b) { var M = by(b.bone), s; if (!M) return {}; s = size(M); return b.shape === 'disc' ? { shape: 'disc', at: sub(at4(M, b.at), mid), axis: way(M, b.axis), radius: s * b.radius, half: s * b.half } : b.shape === 'tube' ? { shape: 'tube', from: sub(at4(M, b.from), mid), to: sub(at4(M, b.to), mid), radius: [s * b.radius[0], s * b.radius[1]] } : {}; }),
+        limbs: lines.map(function (l) { var b = (L.limbs || []).filter(function (q) { return q.bone === n[l[0]].name; })[0], M = b && by(b.parent); return b && M ? { dir: way(M, b.dir), spread: b.spread, inside: (b.inside || 0) * size(M) } : null; }) };
+    }
+    function open(src, opt) {
+      var g = src && src.nodes ? src : Glb.read(src), n = g.nodes, rest = Glb.worldOf(g), by = {}, order = [], ext = g.json.asset && g.json.asset.extras || {}, own = (ext.clio || {}).tentacles || {}; function pos(i) { return [rest[i][12], rest[i][13], rest[i][14]]; }
       n.forEach(function (q, i) { var m = ARM.exec(String(q.name || '').replace(/^.*[:|]/, '')); if (!m) return; if (!by[m[1]]) { by[m[1]] = []; order.push(m[1]); } by[m[1]].push(i); });
       var lines = order.map(function (k) { var l = by[k].filter(function (i) { return by[k].indexOf(n[i].parent) < 0; }); if (l.length !== 1) return null; var o = [l[0]], a = l[0]; for (;;) { var c = by[k].filter(function (i) { return n[i].parent === a; }); if (c.length !== 1) break; a = c[0]; o.push(a); } return o; }).filter(function (o) { return o && o.length >= 4; }); if (lines.length < 3) return null;
       var hull = n.map(function (q, i) { return i; }).filter(function (i) { return /^(body|core|root|hips)$/i.test(String(n[i].name || '')); })[0]; if (hull == null) hull = n[lines[0][0]].parent; var core = []; n.forEach(function (q, i) { if (/^core_\d+$/i.test(String(q.name || ''))) core.push(i); });
@@ -398,7 +446,7 @@
       function thick(l, k, or) { var v = skin[l[k]], a = pos(l[k]), d = unit(sub(pos(l[Math.min(k + 1, l.length - 1)]), pos(l[Math.max(0, k - 1)]))), s = []; if (!v) return or; v.forEach(function (q) { s.push(len(off(sub(q, a), d))); }); s.sort(function (x, y) { return x - y; }); return s[Math.floor(0.6 * s.length)] || or; }
       var mid = pos(hull), links = Math.max.apply(null, lines.map(function (l) { return l.length; })) - 1, arms = lines.map(function (l) { var d = unit(sub(pos(l[l.length - 1]), pos(l[0]))), L = 0, k, e = TAIL.test(String(n[l[l.length - 1]].name || '')); for (k = 1; k < l.length; k++) L += dist(pos(l[k]), pos(l[k - 1])); if (!e) L *= l.length / (l.length - 1); var r0 = thick(l, 0, 0.05 * L), r1 = Math.min(thick(l, l.length - (e ? 2 : 1), 0.01 * L), 0.9 * r0); return { at: sub(pos(l[0]), mid), dir: d, len: L, r: own.thick ? [own.thick, own.tip || 0.2 * own.thick] : [r0, Math.max(r1 - (r0 - r1) / l.length, 0.06 * r0)] }; });
       var far = 0; [hull].concat(core).forEach(function (i) { (skin[i] || []).forEach(function (v) { far = Math.max(far, dist(v, mid)); }); }); var r = own.r || (far > 0 ? 0.9 * far : Math.max.apply(null, arms.map(function (a) { return len(a.at); })) * 1.2) || 0.2, o = {}; Object.keys(own).forEach(function (k) { o[k] = own[k]; }); o.arms = arms; o.r = r; o.n = clamp(links, 6, 20); if (core.length >= 3) o.lumps = core.map(function (i) { return { at: sub(pos(i), mid), r: (own.lump || 0.62 * r) }; });
-      var V = character(o), line = {}; lines.forEach(function (l, a) { l.forEach(function (i, k) { line[i] = [a, k / (l.length - 1), k]; }); }); var R0 = lines.map(function (l) { var P = l.map(pos), d = arms[lines.indexOf(l)].dir; return { f: frames(P, P.length - 1, underOf(d), d, 0), r: P.map(function (_, k) { var A = arms[lines.indexOf(l)]; return lerp(A.r[0], A.r[1], k / (P.length - 1)); }) }; });
+      o.limits = ext.limits && !(opt && opt.limits === false) ? told(ext.limits, n, rest, lines, mid) : null; var V = character(o), line = {}; lines.forEach(function (l, a) { l.forEach(function (i, k) { line[i] = [a, k / (l.length - 1), k]; }); }); var R0 = lines.map(function (l) { var P = l.map(pos), d = arms[lines.indexOf(l)].dir; return { f: frames(P, P.length - 1, underOf(d), d, 0), r: P.map(function (_, k) { var A = arms[lines.indexOf(l)]; return lerp(A.r[0], A.r[1], k / (P.length - 1)); }) }; });
       /* One matrix for each bone. Each keeps its shape and is made larger or smaller as a whole; that an arm gets longer comes of the bones going apart, the skin between
          two of them following both. So it can be written into a file as it is (bake), and any engine plays it. */
       function put(A, B, s, p, c) { var m = new Array(16), i, j; for (j = 0; j < 3; j++) { for (i = 0; i < 3; i++) m[4 * j + i] = s * (A[0][i] * B[0][j] + A[1][i] * B[1][j] + A[2][i] * B[2][j]); m[4 * j + 3] = 0; } for (i = 0; i < 3; i++) m[12 + i] = p[i] - (m[i] * c[0] + m[4 + i] * c[1] + m[8 + i] * c[2]); m[15] = 1; return m; }
