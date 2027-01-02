@@ -31,6 +31,7 @@ No dependencies beyond Node.js.
 | `js/clipcheck.js` | Looks through the clips of any `.glb`: `ClioClipCheck(ClioGlb)(bytes)` gives numbers for each clip and `problems` in words. |
 | `js/alive.js` | Life for a file's own clips: `A = ClioAlive(ClioGlb)(glb)`, then for each of many `L = A.start(seed, life)`, `A.step(L, clip, life, dt)`, `A.pose(L)`. Each plays the clip in his own time and with movements of his own on top of it. Needs `glb.js`. |
 | `js/group.js` | Who stands where in a group, and how they keep it while they walk: `ClioGroup.places({ n: 7, min: 0.8, max: 1.6, shape: 'wedge' })` gives places from the leader, `ClioGroup.steer(who, places, o)` a speed and a heading for each, which `M.step` takes. Needs none of the other files. |
+| `js/wheels.js` | Bodies on wheels, driven live on any ground: [On wheels](#on-wheels). Needs `glb.js` to read models, and nothing else. |
 | `js/trail.js` | Hair, scarves, sashes: chains of bones that hang from a model. `model.js` finds and moves them by itself; without this file they stay stiff. |
 | `js/foley.js` | What a movement sounds like: marks in (a foot lands, lifts, a blow), sounds out, live or mixed into a loop. Needs `vendor/ballistic/engine.js`. |
 | `js/soundsheet.js` | A film's cue sheet made into its sound, its log and its .wav. |
@@ -768,6 +769,29 @@ into the time between two pictures shows as a jerk that no filter in the motion 
 joints in each step, in the world's own measure, so there are no weights and nothing to skin. For a character of the core that
 flies (`ch.fly`) `dress` follows the core's flight and leaves its pose alone.
 
+## On wheels
+
+    const W = require('./js/wheels.js')(require('./js/glb.js'));
+    const m = W.open(bytes);                                   // null if it has no wheels, or does not stand on them
+    const S = W.create(m.vehicle, env, { x: 0, z: 0, h: 0 });  // env.terrain(x, z): how high the ground is
+    // every frame
+    W.step(S, m.vehicle, { speed: 4, steer: 0.3 }, { life: 1 }, env, dt);
+    const nodes = m.world(S);                                  // where every node of the file is now, 4 by 4
+
+`speed` is what it is to come to (less than nothing: backwards), `steer` from -1 (left) to 1, or `heading` for where it is to go. `brake: true` brakes as hard as the ground holds, `jump: true` jumps, `crouch`
+lowers it, `push: [x, y, z]` (newton-seconds) shoves it, `aim: [x, y, z]` is what its turret looks at. `S.events` has `air`, `land`, `stop` (a spring at its end), `skid`, `scrape`, `bump` and `over`; empty it yourself.
+Several of them: `W.apart([{ S, V }, ...], dt)` after their steps, so that none goes through another, and `ClioGroup.steer(who, places, { drives: m.vehicle.base, ... })` for a group that keeps its order as wheels can.
+
+**What it finds in a model** by the names of the bones: a wheel is the first bone of a line with `Wheel` in it, and begins in the middle of the wheel. Its size is measured on its skin. What is between it and the body is the arm it hangs on and
+the hub it steers with. A spring (`Shock`, `Spring`, `Damper` with the same side and number) is turned towards its arm, a rod on the arm slides into it, a `Turret`, `Neck` or `Mast` looks about, `Antenna` and `Aerial` whip, `Brush` goes round
+and stays on the floor. What a file says itself (`extras.clio.vehicle`, from a recipe's `"drive"`) goes before what is guessed. Without a model, `W.vehicle({ wheels: [{ at, r, w, steer }], lo, hi, mass })` is enough.
+
+**Clips** for an engine that cannot ask the ground: `W.bake(m, W.record(m), { keep: true })` writes `idle`, `drive`, `rough`, `left`, `right` and `jump` into the file, each of them driven and then closed. They stay in place; `extras.speed`
+is how fast the ground goes by, `extras.turn` how fast it turns (radians a second).
+
+**What it is not.** The body is one rigid piece on springs, a tyre is a ring that holds or slides, and there is no gearbox. It is made to look right and never to fall over its own sums. A racing game has its
+engine's vehicle for that. In C, Python and the plug-ins it is not there yet. A step of a four-wheeled drone takes 0.07 ms, its bones 0.02 ms, in Node on one core.
+
 ## Sound
 
     require('./vendor/ballistic/engine.js');
@@ -779,6 +803,8 @@ flies (`ch.fly`) `dress` follows the core's flight and leaves its pose alone.
       const s = foley.sound(e.key, e.i);      // { ch: samples at 48 kHz, hit: where in it the moment is }, made once and kept
       play(s.ch, { at: e.t - s.hit / e.rate, gain: e.gain * foley.level(e.key), pan: 0.6 * e.x, rate: e.rate });
     }
+
+What goes on wheels is heard from a mark of the type `roll` ten times a second (`speed`, `turn`: how fast its wheels turn in m/s, `pull`, `load`, `slip`, `on`, `size`) and one of the type `wheel` for every knock (`kind`: `land`, `stop`, `bump`, `scrape`, `over`; `hard`).
 
 `e.send` is how much of it the space hears against how much is heard directly, `e.cut` a low-pass in Hz (0: none). A person's
 `shoe` is `bare`, `soft`, `hard`, `boot` or `armour`. A `fire` sounds as the `kit` does (`rifle`, `pistols`, `shotgun` ...). `floor` in a mark is what is under that foot, so that a body can walk from wood onto gravel. `foley.echo()` is the space as an

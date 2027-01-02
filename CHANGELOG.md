@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.52.0
+
+Bodies on wheels that feel the ground, a bar of icons for the stage's panel, and marks to drag for how a thing is held.
+
+- **On wheels** (`js/wheels.js`): every wheel finds the ground under it, has a spring and a damper of its own, steers, and turns as far as it has really come. The body noses down when it brakes, leans out of a curve, climbs a step one wheel after the other, jumps, lands, is shoved, stays where it is parked on a slope and gets back onto its
+  wheels. A turret stays level and looks about, antennas whip, springs and rods follow the arms. On flat, rough and stepped ground and on hills, dry, wet or icy. The look of driving, not a model of a tyre. In JavaScript only so far.
+- **Any `.glb` with a bone for each wheel** is driven on the Model Stage as it comes (three wheels at least, each bone beginning in the middle of its wheel). The street sweeper, too: what it did in its clips it does live, and its clips are still there.
+- **In recipes**: `"skeleton": { "like": "vehicle" }` with arms, hubs, springs and a turret; the shapes `"wheel"` (blocks, ribs or plain, rim and spokes) and `"spring"`; `"drive"` for weight, speed, steering and travel. A new example, **Ridge scout**, a drone on four wheels. A chapter in the guide, with a whole small example and six ready pieces.
+  Wheels and springs count in `"faces"`.
+- **Clips for engines**: `idle`, `drive`, `rough`, `left`, `right` and `jump` are driven, closed and written into the file ("Save with clips", `tools/recipe.js`).
+- **Groups on wheels** come over as they drive, wait for their place, and push each other off where they touch.
+- **Their sound**: tyres by speed and floor, the motor, a slide, every knock. Measured, not listened to.
+- **Videos**: over rough ground, a jump slowed down, it brakes.
+- **The clip check** finds wheels that do not turn, turn backwards or too fast for their clip, in any file.
+- **The stage's panel in eight parts** under a bar of icons: Model, Recipe, Move, Life, Hands, Falls, Sound, Video. Keys 1 to 8. A dot says that something in there is on; what does not suit the body is pale, and says why.
+- **How a thing is held** (Hands): a tool or a gun from the side, with marks for each hand, the butt and the eye, to be dragged. He takes hold there at once. Your own gun keeps its marks in the saved `.glb`. In code: `gripLow`, `butt` and `eye` for `ClioThing`, `ch.things.axe = { hands: {...} }` for tools.
+
 ## 0.51.0
 
 Models from recipes come to life, each in its own way, and wheels that roll.

@@ -8,7 +8,7 @@
     "Antenna": { "from": "Body", "through": [[0.20, 0.755, -0.73], [0.20, 1.33, -0.80]], "links": 4 },
     "Aerial": { "from": "Body", "through": [[-0.24, 0.90, -0.55], [-0.24, 1.18, -0.58]], "links": 3 }
   },
-  "faces": 26000,
+  "faces": 48000,
   "texture": 2048,
   "parts": [
     { "name": "wheels", "shapes": [{ "wheel": "all", "r": 0.30, "wide": 0.23, "rim": 0.56, "tread": "blocks", "spokes": 6, "rimColor": "#4a4f54" }] },

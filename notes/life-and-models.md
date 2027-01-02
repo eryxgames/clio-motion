@@ -656,6 +656,38 @@ the tail, an ear. Where the head is busy in the clip already, it looks about les
 
 **Wheels.** The street sweeper from the recipes rolled backwards on its left and not at all on its right, and nobody had said so, neither the one who wrote it nor the check. How far a wheel turns is no matter of taste: the way it goes divided by its circumference. So it is worked out now, and what does not fit is said.
 
+## 26. What goes on wheels
+
+The library had no wheels but those in clips. A clip cannot know the ground: on a step it floats or sinks, and in a curve all wheels turn alike. So a body on wheels is driven (`js/wheels.js`).
+
+**One rigid body, and for each wheel one number**, how far it is up from where it stands at rest. Its spring bears at rest what is its share of the weight; as far down as the wheel may hang it bears nothing, so the
+length it may hang down decides how stiff the spring is, and no other number is needed. The ends are hard, and dampers hold more on the way out than on the way in. 480 small steps a second, whatever the rate of pictures.
+
+**The ground is met by the rim**, at 17 places from well in front to well behind, and the place where the ground stands furthest into it counts. With one place under the axle a wheel jumps onto a kerb; this way it rolls up its edge. The force goes
+from that place to the middle of the wheel, so a kerb also holds the wheel back. The tyre is a spring that gets harder the further it is in: it goes in by 1 % of the radius on the flat, 2 % on rough ground, 10 % at the edge of a step. Before it got harder it was 30 %.
+
+**Along the ground** each wheel holds as much as its load times the grip. First comes what keeps it from sliding sideways, and what is left is for driving and braking. What is asked beyond that turns the wheel faster or stops it, and is seen and heard as a slide. Standing, each wheel
+is held by the place where it stands, otherwise a parked car creeps down a hill by rounding.
+
+**In a curve** the lines through all axles meet in one point, so the inner wheel turns further: 44 degrees against 28 at full lock. The curve is limited by what the tyres hold, so it slows down for a tight one. Where nothing steers, the two sides go at different speeds.
+
+**What is seen follows from that.** The drone (260 kg, springs 13 cm in and 12 out) noses down by 7 to 9 degrees when it brakes from 8 m/s, which takes it 3.2 m, and up by 5 when it pulls away. It leans out of a curve by 2 to 7. An antenna is a spring with a weight that feels the shake of the place it stands
+on; a turret looks in the world and not on the body, so it stays level.
+
+**Over on its side** it turns itself back, which no such machine does. It is the same bargain as for people who get up: a thing on the stage that lies there is of no use.
+
+**In a file** every arm swings about its own joint, while the sums let the wheel go straight up and down. The wheel is then 2 to 3 cm further in than they have it, as in a real one. Nothing is stretched: springs are turned towards their arms and the rod slides into them.
+
+**Clips from driving.** A round has to close. On flat ground that is so after one turn of the wheels. Rough ground is made to come again after four, and it is driven until one round is like the one before. In a curve the inner and the outer wheels need different numbers of turns: as
+many rounds are taken as make both nearly whole, and the rest is shared out.
+
+**In a group** nothing on wheels can step aside. Each aims at a place on the leader's way ahead of its own, comes over as it drives, and waits where it is too far on. Of two that stand face to face the later one waits. In a hairpin with the leader at 4 m/s the inner ones still touch, now and then, and push each other off.
+
+**Sound.** What rolls is a run of pieces of a third of a second, each begun while the one before fades, so that pitch and loudness can follow: the tyre by speed, load and floor, the motor by how fast it turns and how hard it pulls. Checked by measuring only (louder by 11 dB from 1 to 4 m/s, within 3 dB of itself at a
+steady speed, silent when it stands), not by ear.
+
+Not done: fewer than three wheels, tracks, legs with wheels, trailers, a driver in the seat, and C, Python and the plug-ins.
+
 ## Sources
 
 1. Fukuchi RK, Fukuchi CA, Duarte M (2017). A public dataset of running biomechanics and the effects of running

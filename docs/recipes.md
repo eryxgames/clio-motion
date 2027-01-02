@@ -15,7 +15,7 @@ the character is supposed to look like.
 
 **Whole examples** are in [`examples/recipes`](../examples/recipes), and on the stage as buttons. People: `lamplighter` (coat, scarf, cap), `night-baker` (apron, rolled sleeves),
 `brass-diver` (cloth and stiff metal), `tin-watchman` (all metal). Animals: `moss-hound`, `reef-lizard`, `post-heron` (two legs, a long neck), `ribbon-snake` (one chain). Things: `kettle-crab`
-(six legs), `milking-stool` (three, with bones of its own), `pot-cactus` (none), `street-sweeper` (wheels). [Ready pieces](#pieces-to-start-from) are further down.
+(six legs), `milking-stool` (three, with bones of its own), `pot-cactus` (none), `street-sweeper` (wheels on the body, and clips of its own). On wheels with springs: `ridge-scout`. [Ready pieces](#pieces-to-start-from) are further down.
 
 ## Where things are
 
@@ -71,6 +71,8 @@ further out), `legBones` (3), `spine` (3: how many bones with `Hips` and `Chest`
 to the foot), `LegL2_1` ...; `Tail_1` ...; `Head`, or with a neck `Head_1` ... of which the last is the skull; `Jaw`.
 `node tools/recipe.js --bones my.json` prints where they all are.
 
+**`"skeleton": { "like": "vehicle" }`** is for what goes on wheels: see [On wheels](#on-wheels).
+
 **`"bones"`** adds bones, or moves ready ones, or is the whole skeleton:
 
 ```json
@@ -92,7 +94,7 @@ softer from link to link, in every clip and when it walks. Do not animate it unl
 ## Parts
 
 A list of parts, each with a `name`, a `color` (`"#rrggbb"`) and `shapes`, or `like`, or `over`. `"faces"` beside `parts` is the number of
-triangles in all (8000).
+triangles in all (8000; 16000 on wheels, of which a wheel takes 1500 to 6000).
 
 - **`"like": "skeleton"`** is a plain body for a ready skeleton, with `build` (1; 1.3 heavy, 0.85 slight). `"bones": [...]` takes only that of these
   bones, so that head and hands can be one colour and the rest another.
@@ -121,6 +123,7 @@ along the bone (0 its joint, 1 its end).
 | `{ "path": "Head", "through": [[...], [...], [...]], "r": [0.02, 0.005] }` | through several places: horns, handles, mouths |
 | `{ "box": "Spine2", "at": [0, 0, -0.18], "size": [0.3, 0.4, 0.15], "round": 0.02 }` | whole width, height and depth |
 | `{ "ring": "Neck", "r": [0.08, 0.02] }` | radius of the ring, thickness of its rim; it lies flat unless turned |
+| `{ "wheel": "all" }`, `{ "spring": ["ShockL1", "RodL1"] }` | turned on a lathe, with edges of their own: see [On wheels](#on-wheels) |
 
 All may have `turn: [x, y, z]` in degrees (egg, box, ring), `wide: 1.6` (limb, chain, rod, path: flat, so many times as wide as thick), a `color` of their own,
 `"cut": true` (takes away instead of adding), and `"bones": ["Hips", "LeftUpLeg", "RightUpLeg"]` for one that several bones carry between them:
@@ -220,6 +223,41 @@ hangs in this clip, `"trail": false` stops it.
 `"live": ["idle", "walk", "run", "jump"]` beside `clips` says which of the library's own motions go into the file (the first three if unsaid, `false` for none), `"manner"`: `"man"`, `"woman"`,
 `"trained man"`, `"trained woman"`.
 
+## On wheels
+
+A body on wheels needs no clips. On the Model Stage, and in a game through [`js/wheels.js`](../js/README.md), it is driven: every wheel finds the ground under it, hangs on a spring of its
+own, steers and turns as far as it has come, and the body nods, leans and climbs as they let it. For engines without that, `idle`, `drive`, `rough`, `left`, `right` and `jump` are written into the file.
+
+```json
+{
+  "name": "Parcel cart",
+  "kind": "machine",
+  "skeleton": { "like": "vehicle", "wheels": 4, "radius": 0.16, "wide": 0.10, "base": 0.80, "track": 0.66, "height": 0.34, "turret": [0, 0.66, 0.28] },
+  "drive": { "steer": "front", "speed": 5, "mass": 60, "travel": [0.06, 0.05] },
+  "parts": [
+    { "name": "wheels", "shapes": [{ "wheel": "all", "r": 0.16, "wide": 0.10, "tread": "ribs", "spokes": 5, "rimColor": "#d8dadb" }] },
+    { "name": "springs", "shapes": [{ "spring": ["ShockL1", "RodL1"], "r": 0.022, "wire": 0.005, "color": "#c9a227" }, { "spring": ["ShockL2", "RodL2"], "r": 0.022, "wire": 0.005, "color": "#c9a227" }] },
+    { "name": "arms", "color": "#3a3f44", "skin": "hard", "shapes": [{ "limb": "LinkL1", "r": 0.014 }, { "limb": "LinkL2", "r": 0.014 }, { "limb": "TopL1", "r": 0.011 }, { "limb": "TopL2", "r": 0.011 }, { "limb": "HubL1", "r": 0.03 }, { "limb": "HubL2", "r": 0.03 }] },
+    { "name": "frame", "color": "#2b2f33", "skin": "hard", "shapes": [{ "box": "Body", "at": [0, -0.16, 0], "size": [0.26, 0.12, 1.00], "round": 0.03 }] },
+    { "name": "box", "color": "#e8e4da", "skin": "hard", "paint": [{ "wear": "#9aa0a3", "much": 0.4 }], "shapes": [{ "box": "Body", "at": [0, 0.10, -0.05], "size": [0.46, 0.42, 0.90], "round": 0.05 }] },
+    { "name": "eye", "color": "#20272c", "rough": 0.2, "shapes": [{ "rod": "Turret", "at": [0, -0.02, 0], "to": [0, 0.06, 0], "r": 0.05 }, { "box": "Head", "at": [0, 0, 0.02], "size": [0.14, 0.08, 0.10], "round": 0.02 }] }
+  ]
+}
+```
+
+**The skeleton** has `wheels` (4; 3 has one in front, in the middle; 6, 8), `radius` and `wide` of a wheel, `base` (first axle to last), `track` (left to right, middle of the wheels),
+`height` (of the joint of `Body`), `inner` (how far apart the arms begin), `arms` (`false`: the wheels sit on the body), `turret` (`true`, or its place). Its bones: `Body`; for each wheel, numbered from the
+front, `WheelL1`, and what it hangs on: `LinkL1` (the lower arm), `TopL1` (the upper one), `HubL1` (steers), `ShockL1` (on the body) and `RodL1` (on the arm), which slides into it; `Turret`, which turns, and
+`Head`, which nods. Make the left side only: the right one is mirrored. The arms begin at `inner`, so something of the body has to be there for them to hang on. Antennas are chains called `Antenna` or `Aerial`: they whip.
+
+**`wheel`**: `"all"` or one bone; `r`, `wide`, `rim` (how much of it is rim, 0.58), `tread` (`"blocks"`, `"ribs"`, `"plain"`), `spokes`, `color`, `rimColor`. **`spring`**: from one bone's joint to another's; `r` of the coil,
+`wire`, `turns`, `color`. Both keep colours of their own and take no paint.
+
+**`"drive"`** beside `skeleton` says how it goes: `steer` (`"front"`, `"all"`, `"none"`: it turns as a tank does), `speed` at the most (m/s), `mass` (kg), `travel` (`[in, out]`: how far a wheel may go up and hang down), `soft` (1;
+0.5 wallows, 2 is stiff), `lock` (degrees, 34), `grip` (0.95), `wheels` that are driven (`"all"`, `"front"`, `"rear"`). All of it may be left out. (`"drive": true` inside a clip is something else: [one wheel in one clip](#clips).)
+
+Any `.glb` whose bones have `Wheel` in their names, three of them or more, is driven the same way, if each bone begins in the middle of its wheel.
+
 ## Pieces to start from
 
 Each of these is a part of a recipe that works as it stands. `parts` are added to the parts of yours, `bones` and `clips` to its bones and clips; `paint` and `material`
@@ -301,6 +339,35 @@ belong into one of its parts. Sizes are for a person of 1.75. The Model Stage pu
 **Eyes that glow.** `glow` belongs to a part, so they are one of their own.
 ```json
 { "parts": [{ "name": "eyes", "color": "#ffd76a", "glow": 0.9, "shapes": [{ "ball": "Head", "at": [0.052, 0.040, 0.075], "r": 0.016, "mirror": true }] }] }
+```
+
+### On a vehicle
+
+**Wheels for the ground.** Blocks for soil and stones; `"ribs"` for a road, `"plain"` for a toy. Without `r` and `wide` they are as large as the skeleton has them.
+```json
+{ "parts": [{ "name": "wheels", "shapes": [{ "wheel": "all", "tread": "blocks", "spokes": 6, "rimColor": "#8d9296" }] }] }
+```
+**Springs in two colours.** Wire round the line from the body to the arm, the damper inside it and its bright rod.
+```json
+{ "parts": [{ "name": "springs", "shapes": [{ "spring": ["ShockL1", "RodL1"], "color": "#d9651f" }, { "spring": ["ShockL2", "RodL2"], "color": "#d9651f" }] },
+  { "name": "dampers", "color": "#1f2124", "skin": "hard", "shapes": [{ "limb": "ShockL1", "r": 0.018, "along": [0, 0.55] }, { "limb": "ShockL2", "r": 0.018, "along": [0, 0.55] },
+    { "limb": "RodL1", "r": 0.009, "along": [0, 0.75], "color": "#b9bcc0" }, { "limb": "RodL2", "r": 0.009, "along": [0, 0.75], "color": "#b9bcc0" }] }] }
+```
+**Arms and hubs.** What the wheels hang on. They end inside the body: give it something there.
+```json
+{ "parts": [{ "name": "arms", "color": "#34383c", "skin": "hard", "material": "metal", "rough": 0.5, "shapes": [{ "limb": "LinkL1", "r": 0.018 }, { "limb": "LinkL2", "r": 0.018 }, { "limb": "TopL1", "r": 0.014 }, { "limb": "TopL2", "r": 0.014 },
+  { "limb": "HubL1", "r": 0.035 }, { "limb": "HubL2", "r": 0.035 }] }] }
+```
+**An antenna that whips.** A chain on the body; its name is what makes it stiff and springy.
+```json
+{ "bones": { "Antenna": { "from": "Body", "near": true, "through": [[0.12, 0.10, -0.30], [0.12, 0.60, -0.36]], "links": 4 } },
+  "parts": [{ "name": "antenna", "color": "#151617", "shapes": [{ "chain": "Antenna", "r": [0.010, 0.004] }, { "ball": "Antenna_4", "at": [0, 0.125, -0.015], "r": 0.012, "color": "#d9651f" }] }] }
+```
+**Two eyes that look about.** For a vehicle with `"turret": true`: the post turns with `Turret`, the eyes nod with `Head`.
+```json
+{ "parts": [{ "name": "post", "color": "#33383c", "skin": "hard", "shapes": [{ "rod": "Turret", "at": [0, -0.03, 0], "to": [0, 0.10, 0], "r": 0.045 }] },
+  { "name": "head", "color": "#454c52", "skin": "hard", "shapes": [{ "box": "Head", "at": [0, 0, 0.02], "size": [0.26, 0.11, 0.14], "round": 0.03 }] },
+  { "name": "eyes", "color": "#0d1a24", "rough": 0.08, "shapes": [{ "ball": "Head", "at": [0.07, 0, 0.085], "r": 0.032, "mirror": true }] }] }
 ```
 
 ### On its surface
@@ -393,6 +460,17 @@ belong into one of its parts. Sizes are for a person of 1.75. The Model Stage pu
 **It wags its tail.** Animated, the tail no longer hangs in this clip.
 ```json
 { "clips": { "Wag": { "seconds": 0.9, "moves": { "Tail": { "side": { "wave": 13, "times": 2, "delay": 0.07 } }, "Hips": { "side": { "wave": 3, "times": 2, "at": 0.04 } } } } } }
+```
+
+### Movements of a vehicle
+
+It drives by itself; a clip is for what it does besides.
+
+**Looks round.** The turret turns, waits, and comes back; the head nods last.
+```json
+{ "clips": { "Look round": { "seconds": 3.2, "loop": false, "poses": [
+  { "at": 0, "Turret": { "turn": 0 }, "Head": { "lean": 0 } }, { "at": 0.20, "Turret": { "turn": 70 } }, { "at": 0.38, "Turret": { "turn": 70 }, "Head": { "lean": 0 } },
+  { "at": 0.62, "Turret": { "turn": -55 }, "Head": { "lean": 12 } }, { "at": 0.80, "Turret": { "turn": -55 }, "Head": { "lean": 12 } }, { "at": 1, "Turret": { "turn": 0 }, "Head": { "lean": 0 } } ] } } }
 ```
 
 ## What the report looks for

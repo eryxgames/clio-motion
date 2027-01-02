@@ -20,18 +20,19 @@
     });
     // the bones it names that it does not bring with it
     function needs(q) {
-      var own = {}, o = {}, SH = /^(limb|chain|ball|egg|rod|path|box|ring)$/; Object.keys(q.bones || {}).forEach(function (n) { own[n] = true; var f = q.bones[n]; f = Array.isArray(f) ? f[0] : f.from; if (f) o[f] = true; });
-      (function walk(x) { if (Array.isArray(x)) { if (x.length > 1 && typeof x[0] === 'string' && typeof x[1] === 'number') o[x[0]] = true; x.forEach(walk); } else if (x && typeof x === 'object') Object.keys(x).forEach(function (k) { if (SH.test(k) && typeof x[k] === 'string') o[x[k]] = true; if (k === 'bones' && Array.isArray(x[k])) x[k].forEach(function (n) { o[n] = true; }); walk(x[k]); }); })(q.parts || []);
+      var own = {}, o = {}, SH = /^(limb|chain|ball|egg|rod|path|box|ring|wheel)$/; Object.keys(q.bones || {}).forEach(function (n) { own[n] = true; var f = q.bones[n]; f = Array.isArray(f) ? f[0] : f.from; if (f) o[f] = true; });
+      (function walk(x) { if (Array.isArray(x)) { if (x.length > 1 && typeof x[0] === 'string' && typeof x[1] === 'number') o[x[0]] = true; x.forEach(walk); } else if (x && typeof x === 'object') Object.keys(x).forEach(function (k) { if (SH.test(k) && typeof x[k] === 'string') o[x[k] === 'all' ? 'WheelL2' : x[k]] = true; if (k === 'spring' && Array.isArray(x[k])) x[k].forEach(function (n) { o[n] = true; }); if (k === 'bones' && Array.isArray(x[k])) x[k].forEach(function (n) { o[n] = true; }); walk(x[k]); }); })(q.parts || []);
       (function walk(x) { if (Array.isArray(x)) { if (typeof x[0] === 'string' && typeof x[1] === 'number') o[x[0]] = true; x.forEach(walk); } else if (x && typeof x === 'object') Object.keys(x).forEach(function (k) { walk(x[k]); }); })(q.clips || {});
       Object.keys(q.clips || {}).forEach(function (n) { var c = q.clips[n]; Object.keys(c.moves || {}).forEach(function (b) { o[b] = true; }); (c.poses || []).forEach(function (p) { Object.keys(p).forEach(function (b) { if (b !== 'at' && b !== 'hit') o[b] = true; }); }); if (c.steps) o.Hips = true; });
-      return Object.keys(o).filter(function (n) { return !own[n]; });
+      return Object.keys(o).filter(function (n) { return !own[n] && !own[n.replace(/_\d+$/, '')]; });
     }
     function bones(r) { try { return r && (r.skeleton || r.bones) ? R.skeleton(copy(r)) : []; } catch (e) { return []; } }
     // the head of one with a long neck is the last of its links
     function skull(B) { if (B.some(function (b) { return b.name === 'Head'; })) return 'Head'; var l = B.filter(function (b) { return /^Head_\d+$/.test(b.name); }); return l.length ? l[l.length - 1].name : null; }
     function has(B, n) { return B.some(function (b) { return b.name === n || b.name === n + '_1'; }) || n === 'Head' && !!skull(B); }
     function person(B) { return B.some(function (b) { return b.name === 'LeftArm'; }); }
-    function fits(q, r) { var B = bones(r), who = /person/.test(q.group) ? true : /animal/.test(q.group) ? false : null; if (B.length && who !== null && who !== person(B)) return who ? 'that is for a person' : 'that is for an animal'; if (!B.length) return q.into ? '' : 'it has no bones yet'; if (q.into && !(r.parts || []).length) return 'it has no parts yet'; var no = q.needs.filter(function (n) { return !has(B, n); }); return no.length ? 'it has no ' + no.join(', ') : ''; }
+    function kindOf(B) { return person(B) ? 'person' : B.some(function (b) { return /^Wheel[LM]?\d/.test(b.name); }) ? 'vehicle' : 'animal'; }
+    function fits(q, r) { var B = bones(r), who = (/person|animal|vehicle/.exec(q.group) || [null])[0]; if (B.length && who && who !== kindOf(B)) return 'that is for ' + (who === 'animal' ? 'an animal' : who === 'vehicle' ? 'what goes on wheels' : 'a person'); if (!B.length) return q.into ? '' : 'it has no bones yet'; if (q.into && !(r.parts || []).length) return 'it has no parts yet'; var no = q.needs.filter(function (n) { return !has(B, n); }); return no.length ? 'it has no ' + no.join(', ') : ''; }
     function named(x, from, to) { return JSON.parse(JSON.stringify(x).split(JSON.stringify(from)).join(JSON.stringify(to))); }
     function put(q, r, part) {
       r = copy(r); var j = copy(q.json), B = bones(r), k = skull(B), have = {}, n; if (k && k !== 'Head') j = named(j, 'Head', k);
