@@ -22,7 +22,7 @@ body { background: var(--bg); color: var(--ink); font: 15px/1.45 var(--body); di
 button, input { font: inherit; color: inherit; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .stage { position: relative; height: 100%; overflow: hidden; background: var(--air); }
-#view { display: block; width: 100%; height: 100%; object-fit: contain; touch-action: none; cursor: grab; } #over { display: none; pointer-events: none; } #note { overflow-wrap: anywhere; } #plan { display: block; width: 100%; height: 170px; margin: 10px 0 4px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); } #bores { display: block; width: 100%; max-width: 260px; aspect-ratio: 1; touch-action: manipulation; cursor: crosshair; border: 1px solid var(--line); border-radius: 2px; background: var(--chip); }
+#view { display: block; width: 100%; height: 100%; object-fit: contain; touch-action: none; cursor: grab; } #over { display: none; pointer-events: none; } #note { overflow-wrap: anywhere; } #plan { display: block; width: 100%; height: 170px; margin: 10px 0 4px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); } #grips { display: block; width: 100%; aspect-ratio: 680 / 300; touch-action: none; cursor: grab; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); margin: 6px 0; } #bores { display: block; width: 100%; max-width: 260px; aspect-ratio: 1; touch-action: manipulation; cursor: crosshair; border: 1px solid var(--line); border-radius: 2px; background: var(--chip); }
 .film .stage { background: var(--bg); } .film #view, .film #over { display: block; position: absolute; } .film .title, .film .clock #slow, .film .clock #pause { display: none; } .film .clock { z-index: 1; }
 .title { position: absolute; left: 20px; top: 14px; pointer-events: none; }
 h1 { font: 900 40px/1 var(--display); letter-spacing: 0.02em; text-transform: uppercase; margin: 0; } #mark { display: none; height: 34px; width: auto; fill: currentColor; }
@@ -188,6 +188,17 @@ body.puppet #part-life > *:not(.always) { display: none !important; }
     <p class="soft" id="boresHow">This is the weapon seen from the front. Tap where a shot comes out, and tap a mark to take it away. Saved with the weapon, it is found again.</p>
   </div>
   <p class="soft">A weapon is a .glb without a skeleton. Its barrels, its grip and where the other hand goes are read off its shape; what it weighs is felt.</p>
+  <div id="gripRow" hidden>
+    <h3 id="gripsHead">How it is held</h3>
+    <canvas id="grips" role="img" aria-labelledby="gripsHead" aria-describedby="gripsHow"></canvas>
+    <div class="seg" id="gripOf" role="group" aria-label="Which mark"></div>
+    <div class="row" id="gripXRow"><label for="gripX">Along it</label><input type="range" id="gripX" step="0.002"><output id="gripXOut" for="gripX"></output></div>
+    <div class="row" id="gripYRow"><label for="gripY">Height</label><input type="range" id="gripY" step="0.002"><output id="gripYOut" for="gripY"></output></div>
+    <div class="row" id="gripTRow"><label for="gripT">Tilt</label><input type="range" id="gripT" min="-60" max="75" step="1"><output id="gripTOut" for="gripT"></output></div>
+    <p class="soft" id="gripSay" role="status"></p>
+    <div class="pair"><button class="btn" id="gripBack" hidden>As it was</button><button class="btn" id="gripSee" aria-pressed="false">Look at his hands</button><button class="btn" id="gripCopy" hidden title="As ch.things, for the code of a game">Copy the numbers</button></div>
+    <p class="soft" id="gripsHow">Seen from his right side. Drag a mark, or move it with the sliders; he follows at once. A ring shows where the hand is now, if it is not at its mark.</p>
+  </div>
   <div class="pair"><button class="btn" id="fists" aria-pressed="false">Fists up</button><button class="btn" id="take">Take something</button><button class="btn" id="hands" aria-pressed="false">Look at the hand</button></div>
   <p class="soft">A hand with nothing in it is never quite still: it closes, rubs thumb and finger, drums, stretches. It opens before it takes a thing, and holds each its own way.</p>
   </div>
@@ -4262,6 +4273,8 @@ body.puppet #part-life > *:not(.always) { display: none !important; }
   var BACK = 0.30, ARM = 0.90, NECK = 0.04;      // (as in reachFor: how much of a bend the hips take back; how far an arm goes, less than there, as it is swung; how far the shoulders are below the chest's point)
 
   return function install(M) {
+    // how somebody holds his own (ch.things.axe = { hands: { left, far, near, high, carry } }, metres from its end): any of the numbers above
+    function its(ch, name) { var h = ch && ch.things && ch.things[name] && ch.things[name].hands, L = TOOLS[name], o = {}, k; if (!h) return L; for (k in L) o[k] = L[k]; for (k in h) if (h[k] != null && L[k] != null) o[k] = h[k]; return o; }
     // the middle between his shoulders with his knees bent by c and his back by th, in his own frame
     function mid(S, ch, c, th) { var Ts = ch.torso.len - NECK; return [S.x + Ts * Math.sin(th) * (1 - BACK), S.gRef.x + ch.rootHeight * (1 - ch.crouchDrop * c) + Ts * Math.cos(th), 0]; }
     /* The plane of a blow: into, which way the tool goes; e, the way from his hands to the work as far as it is square to that, a little upwards where that can be
@@ -4276,7 +4289,7 @@ body.puppet #part-life > *:not(.always) { display: none !important; }
     function dug(L, at, into, dl, deep) { var e = unit([1, 0, 0].map(function (x, i) { return x - into[i] * into[0]; })), d = unit(add(add(mul(into, Math.cos(dl)), mul(e, Math.sin(dl))), [0, 0, -0.18])), p = mad(at, into, deep); return { o: mad(p, d, -L.at[0]), d: d, n: unit([-d[1] * d[0], d[0] * d[0] + d[2] * d[2], -d[1] * d[2]]) }; }      // (its upper end is beside him and not before him: it points a little to the left)
     /* Of all the ways to stand there and hit it the one that costs least: a bent back, bent knees, a handle that is not square to its way, arms that are too long or too short. */
     function plan(S, ch, name, at, into, deep) {
-      var L = TOOLS[name], D = M.thing(ch, name), T = ch.torso, thick = ch.bulk ? Math.max(0, ch.bulk.front - 0.12) : 0, Ra = ARM * (ch.arms.upper + ch.arms.lower), best = null, e = plane(S, ch, L, at, into), i, j, k; if (deep == null) deep = L.bite;
+      var L = its(ch, name), D = M.thing(ch, name), T = ch.torso, thick = ch.bulk ? Math.max(0, ch.bulk.front - 0.12) : 0, Ra = ARM * (ch.arms.upper + ch.arms.lower), best = null, e = plane(S, ch, L, at, into), i, j, k; if (deep == null) deep = L.bite;
       // how far a hand is before him, at its height
       function before(h, m, th) { var Ts = T.len - NECK, y = Ts * Math.cos(th), q = clamp((h[1] - m[1]) / y + 1, 0, 1); return h[0] - (m[0] - Ts * Math.sin(th) * (1 - q)); }
       for (k = 0; k <= 7; k++) {
@@ -4297,7 +4310,7 @@ body.puppet #part-life > *:not(.always) { display: none !important; }
     function still(ch, y) { return { x: 0, gRef: { x: y || 0 } }; }
     /* Where to stand for a piece of work: { x, z, heading, cost }. heading: which way he would rather face; what is hit from the side (a tree) is before him, and the way into it to his left. */
     function from(ch, name, o, heading, ground) {
-      var L = TOOLS[name], S = still(ch, ground || 0), into = unit(o.into || down(name)), h = heading || 0, flat = Math.sqrt(into[0] * into[0] + into[2] * into[2]), best = null, x, c, s, z = L.left == null ? ch.torso.shoulderW : 0;
+      var L = its(ch, name), S = still(ch, ground || 0), into = unit(o.into || down(name)), h = heading || 0, flat = Math.sqrt(into[0] * into[0] + into[2] * into[2]), best = null, x, c, s, z = L.left == null ? ch.torso.shoulderW : 0;
       if (flat > 0.5) h = L.left == null ? Math.atan2(into[2], into[0]) : L.time ? h : Math.atan2(into[0], -into[2]);
       c = Math.cos(h); s = Math.sin(h); var il = L.time ? [Math.sqrt(1 - into[1] * into[1]), into[1], 0] : [into[0] * c + into[2] * s, into[1], -into[0] * s + into[2] * c];
       for (x = 0.24; x <= 1.5; x += 0.02) { var p = plan(S, ch, name, [x, o.at[1], z], il, o.deep), cost = p.cost + 0.5 * Math.abs(x - (L.bite > 0.05 ? 0.7 : 0.6)); if (!best || cost < best.cost - 1e-9) best = { cost: cost, x: x }; }
@@ -4306,28 +4319,28 @@ body.puppet #part-life > *:not(.always) { display: none !important; }
     function down(name) { return TOOLS[name].time ? [0.42, -0.9, 0] : [0, -1, 0]; }
     // what he works on if he is not told: a nail on a bench, a log on a block, the ground before him
     function spot(S, ch, env, name, side) {
-      var L = TOOLS[name], T = ch.torso, k = ch.L / 0.92, c = Math.cos(S.h), s = Math.sin(S.h), g = S.gRef.x, dir = side ? L.left == null ? [1, 0, 0] : unit([0, -0.45, -1]) : null, y = side ? (L.left == null ? 1.36 : 0.78) * k : name === 'hammer' ? ch.rootHeight + T.len - NECK - ch.arms.upper - 0.30 * k : name === 'axe' ? 0.72 * k : 0, into = dir || down(name), f = from(ch, name, { at: [0, y, 0], into: dir && L.left != null ? [dir[2] * -1, dir[1], 0] : into }, 0), z = L.left == null ? T.shoulderW : 0, x = f.far;
+      var L = its(ch, name), T = ch.torso, k = ch.L / 0.92, c = Math.cos(S.h), s = Math.sin(S.h), g = S.gRef.x, dir = side ? L.left == null ? [1, 0, 0] : unit([0, -0.45, -1]) : null, y = side ? (L.left == null ? 1.36 : 0.78) * k : name === 'hammer' ? ch.rootHeight + T.len - NECK - ch.arms.upper - 0.30 * k : name === 'axe' ? 0.72 * k : 0, into = dir || down(name), f = from(ch, name, { at: [0, y, 0], into: dir && L.left != null ? [dir[2] * -1, dir[1], 0] : into }, 0), z = L.left == null ? T.shoulderW : 0, x = f.far;
       function w(a, b) { return [S.px + a * c - b * s, 0, S.pz + a * s + b * c]; } var at = w(x, z), to = w(0.35 * k, -1.9 * k); at[1] = y > 0 ? g + y : env.terrain(at[0], at[2]); to[1] = env.terrain(to[0], to[2]);
       return { at: at, into: unit([into[0] * c - into[2] * s, into[1], into[0] * s + into[2] * c]), to: to };
     }
 
     // ------------------------------------------------- the time of it
     function begin(S, ch, B, W, k, env) {
-      var name = M.KITS[S.kit].tool, L = TOOLS[name], D = M.thing(ch, name), o = W === true ? spot(S, ch, env, name) : W, c = Math.cos(S.h), s = Math.sin(S.h), dn = down(name), into = o.into ? unit(o.into) : [dn[0] * c, dn[1], dn[0] * s];
-      var p = planned(S, ch, B, name, o.at, into, o.deep != null ? o.deep : L.bite); return { name: 'work', tool: name, kit: S.kit, t: 0, dur: 1e9, done: false, on: true, w: 0, stage: 0, x: 0, n: 0, amp: name === 'hammer' ? 0.55 : 0.9, p0: p, p1: p, p: p, hold: o.hold ? o.hold.slice() : null, to: o.to ? o.to.slice() : null, slow: Math.pow(D.was ? D.mass / D.was : 1, 0.27) * k, hit: null, prev: null, vel: [0, 0, 0], sh: 0, st: 0, load: 0, lies: null };
+      var name = M.KITS[S.kit].tool, L = its(ch, name), D = M.thing(ch, name), o = W === true ? spot(S, ch, env, name) : W, c = Math.cos(S.h), s = Math.sin(S.h), dn = down(name), into = o.into ? unit(o.into) : [dn[0] * c, dn[1], dn[0] * s];
+      var p = planned(S, ch, B, name, o.at, into, o.deep != null ? o.deep : L.bite); return { name: 'work', tool: name, held: L.left + ' ' + L.far, kit: S.kit, t: 0, dur: 1e9, done: false, on: true, w: 0, stage: 0, x: 0, n: 0, amp: name === 'hammer' ? 0.55 : 0.9, p0: p, p1: p, p: p, hold: o.hold ? o.hold.slice() : null, to: o.to ? o.to.slice() : null, slow: Math.pow(D.was ? D.mass / D.was : 1, 0.27) * k, hit: null, prev: null, vel: [0, 0, 0], sh: 0, st: 0, load: 0, lies: null };
     }
     function secs(a, L, W) {      // of the three parts of a blow, for so many in a second
       var T = [L.up * a.slow, L.down * a.slow, L.stay * a.slow], all = T[0] + T[1] + T[2], r = W && W.rate; if (!r) return T; var want = clamp(1 / r, 0.22, 8); if (want >= all) return [T[0], T[1], T[2] + want - all];
       T[2] = Math.max(0, T[2] - (all - want)); all = T[0] + T[1] + T[2]; if (want < all) { var q = want / all; T[0] *= q; T[1] *= q; T[2] *= q; } return T;
     }
     function tick(S, ch, inp, dt, B, AC, a, k) {
-      var L = TOOLS[a.tool], W = inp.work, ok = !!W && S.standing && S.kit === a.kit && !!(inp.armed || ch.mount.civil) && !S.jump, bl = S.bl, q; a.t += dt;
+      var L = its(ch, a.tool), W = inp.work, ok = !!W && S.standing && S.kit === a.kit && !!(inp.armed || ch.mount.civil) && !S.jump, bl = S.bl, q; a.t += dt;
       if (!ok && a.on && (!S.standing || !(a.stage === 1 && a.x > 0.25) || L.time)) a.on = false;
       a.w = clamp(a.w + (a.on ? dt / (0.55 * k) : -dt / ((S.standing ? 0.55 : 0.28) * k)), 0, 1); if (!a.on && a.w <= 0) { S.act = null; return; }
       var w = smooth(0, 1, a.w), F = L.feet, on = a.on ? 1 : 0;
       if (W && W !== true) { a.to = W.to ? W.to.slice() : a.to; a.hold = W.hold ? W.hold.slice() : null; }
       function renew() {      // the next one goes where the work is now
-        a.p0 = a.p1; if (!a.on || !W || W === true) return; var i1 = W.into ? unit(W.into) : a.p1.into, d1 = W.deep != null ? W.deep : L.bite; if (len(sub(W.at, a.p1.at)) + len(sub(i1, a.p1.into)) + Math.abs(d1 - a.p1.deep) > 0.002) a.p1 = planned(S, ch, B, a.tool, W.at, i1, d1);
+        a.p0 = a.p1; var held = L.left + ' ' + L.far; if (!a.on || !W || W === true) return; var i1 = W.into ? unit(W.into) : a.p1.into, d1 = W.deep != null ? W.deep : L.bite; if (len(sub(W.at, a.p1.at)) + len(sub(i1, a.p1.into)) + Math.abs(d1 - a.p1.deep) > 0.002 || a.held !== held) { a.p1 = planned(S, ch, B, a.tool, W.at, i1, d1); a.held = held; }
       }
       var c, th, tw, hy, side = 0, lat, sb, sp, sl;
       if (L.time) {
@@ -4373,7 +4386,7 @@ body.puppet #part-life > *:not(.always) { display: none !important; }
     }
     // the tool at work, in his frame: where the right hand has it (h), its bearing, the hands along it. now: the middle between his shoulders as it is
     function working(S, ch, B, a, now) {
-      var L = TOOLS[a.tool], D = M.thing(ch, a.tool), p = a.p;
+      var L = its(ch, a.tool), D = M.thing(ch, a.tool), p = a.p;
       if (L.time) { var J = scoop(S, ch, B, a, L), cp = Math.cos(J[3]), sp = Math.sin(J[3]), cy = Math.cos(J[4]), sy = Math.sin(J[4]), d1 = [cp * cy, sp, cp * sy], n1 = [-sp * cy, cp, -sp * sy], r1 = cross(d1, n1); return { g: [J[0], J[1], J[2]], d: d1, n: add(mul(n1, Math.cos(J[5])), mul(r1, Math.sin(J[5]))), h: L.far, left: lerp(L.left, L.left - 0.08, smooth(0.44, 0.7, a.x) * (1 - smooth(0.8, 1, a.x))) }; }
       var at = B.toL(p.at), into = unit(sub(B.toL(add(p.at, p.into)), at)), up = mul(into, -1), e = plane(S, ch, L, at, into), v = cross(e, up), dl = p.dl + (a.stage === 2 && L.left != null ? 0.09 * Math.sin(2 * Math.PI * a.x) * Math.sin(Math.PI * a.x) : 0), w = landed(D, L, at, into, e, dl, p.deep), ref = L.left == null ? L.far : L.left, m0 = mid(S, ch, p.c, p.th), P0 = mad(w.o, w.d, ref);
       var Q = L.left == null ? mad(P0, e, -0.95 * ch.arms.lower) : m0, r = sub(P0, Q), ra = dot(r, e), rb = dot(r, up), rc = dot(r, v), f1 = L.arc * a.amp * a.sh, f2 = L.turn * a.amp * a.st, rho = lerp(1, L.rise, a.sh) * (a.stage === 0 ? 1 - L.fold * Math.sin(Math.PI * clamp(a.x, 0, 1)) : 1);
@@ -4390,7 +4403,7 @@ body.puppet #part-life > *:not(.always) { display: none !important; }
     /* The tool in the hand, on the shoulder, at work, and on its way between those. X: { chest, u, f, side: his axes, free: where the free right hand would be, sh: where the shoulders are (right, left), all as they are in the end;
        by, stow, turn: from the core }. Gives { w: the tool, k: how much he is at work, two: how much the left hand is on it, left: a place for the left hand, or null } */
     function held(S, ch, X, B, act, e, dt) {
-      var name = M.KITS[S.kit].tool, L = TOOLS[name], D = M.thing(ch, name), a = act && act.name === 'work' && act.tool === name ? act : null, k = ch.L / 0.92, Ra = 0.965 * (ch.arms.upper + ch.arms.lower), thick = ch.bulk ? Math.max(0, ch.bulk.front - 0.12) : 0, w = a ? smooth(0, 1, a.w) : 0, i;
+      var name = M.KITS[S.kit].tool, L = its(ch, name), D = M.thing(ch, name), a = act && act.name === 'work' && act.tool === name ? act : null, k = ch.L / 0.92, Ra = 0.965 * (ch.arms.upper + ch.arms.lower), thick = ch.bulk ? Math.max(0, ch.bulk.front - 0.12) : 0, w = a ? smooth(0, 1, a.w) : 0, i;
       // carried: it hangs from the hand and goes with it
       var fw = X.free[0] - X.sh[0][0], pt = L.hang + 0.9 * fw, g = X.free, d = unit([Math.cos(pt), Math.sin(pt), -0.10]), n = [-Math.sin(pt), Math.cos(pt), 0], h = L.carry, left = null, two = 0; n = unit(mad(n, d, -dot(n, d)));
       S.toolUp += ((X.over ? 1 : 0) - S.toolUp) * (1 - Math.exp(-6 / k * dt)); if (name !== 'hammer' && S.toolUp > 0.001) {      // or lies on the shoulder, and the hand holds its end down
@@ -7905,6 +7918,57 @@ body.puppet #part-life > *:not(.always) { display: none !important; }
 })(typeof self !== 'undefined' ? self : this);
 
 // Copyright 2026 Daniel Sandner. Licensed under the Apache License, Version 2.0 (see LICENSE). SPDX-License-Identifier: Apache-2.0
+/* How a thing is held: the thing seen from his right side, and marks on it that can be dragged - his hands, his shoulder,
+   the line he looks along.
+
+   var grips = StageGrips(canvas, { move: function (key, [along, up]) { ... }, pick: function (key) { ... }, done: function () { ... } });
+   grips.thing(pos, idx, m, name)    its corners and faces, m from there to along, up, right (metres, column by column), and a name:
+                                     the picture is made once for a name
+   grips.draw(marks, o)              marks: [{ key, x, y, way: 'x' | 'y' | 'xy', kind: 'hand' | 'rest' | 'eye', low: [x, y] or null, now: [x, y] or null }]
+                                     low: where his little finger is; now: where the hand is at this moment; o: { on: key, colors: { ink, muted, line, accent, bg } } */
+(function (root) {
+  'use strict';
+  root.StageGrips = function (cv, o) {
+    var W = 680, H = 300, PAD = 44, pic = null, name = '', box = [0, 0, 1, 1], k = 1, marks = [], held = null, off = [0, 0];
+    cv.width = W; cv.height = H;
+    function X(x) { return W / 2 + (x - (box[0] + box[2]) / 2) * k; } function Y(y) { return H / 2 - (y - (box[1] + box[3]) / 2) * k; }
+    // each face once, what is nearer covers what is further, lit from the upper left
+    function thing(pos, idx, m, nm) {
+      if (nm === name) return; name = nm; var n = pos.length / 3, Q = new Float32Array(3 * n), i, e, lo = [1e9, 1e9], hi = [-1e9, -1e9];
+      for (i = 0; i < n; i++) for (e = 0; e < 3; e++) { var v = m[e] * pos[3 * i] + m[4 + e] * pos[3 * i + 1] + m[8 + e] * pos[3 * i + 2] + m[12 + e]; Q[3 * i + e] = v; if (e < 2) { lo[e] = Math.min(lo[e], v); hi[e] = Math.max(hi[e], v); } }
+      box = [lo[0], lo[1], hi[0], hi[1]]; k = Math.min((W - 2 * PAD) / Math.max(hi[0] - lo[0], 1e-3), (H - 2 * PAD) / Math.max(hi[1] - lo[1], 1e-3)); pic = document.createElement('canvas'); pic.width = W; pic.height = H;
+      var c = pic.getContext('2d'), px = c.createImageData(W, H), Z = new Float32Array(W * H).fill(-1e9);
+      for (i = 0; i < idx.length; i += 3) {
+        var a = 3 * idx[i], b = 3 * idx[i + 1], d = 3 * idx[i + 2], ax = X(Q[a]), ay = Y(Q[a + 1]), bx = X(Q[b]), by = Y(Q[b + 1]), dx = X(Q[d]), dy = Y(Q[d + 1]), A = (bx - ax) * (dy - ay) - (dx - ax) * (by - ay); if (Math.abs(A) < 1e-6) continue;
+        var ux = Q[b] - Q[a], uy = Q[b + 1] - Q[a + 1], uz = Q[b + 2] - Q[a + 2], vx = Q[d] - Q[a], vy = Q[d + 1] - Q[a + 1], vz = Q[d + 2] - Q[a + 2], nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, l = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1; if (nz < 0) l = -l;
+        var g = Math.max(0.1, Math.min(1, 0.42 + 0.34 * (-0.35 * nx + 0.72 * ny + 0.6 * nz) / l)), y, x;
+        for (y = Math.max(0, Math.floor(Math.min(ay, by, dy))); y <= Math.min(H - 1, Math.ceil(Math.max(ay, by, dy))); y++) for (x = Math.max(0, Math.floor(Math.min(ax, bx, dx))); x <= Math.min(W - 1, Math.ceil(Math.max(ax, bx, dx))); x++) {
+          var wa = ((bx - x) * (dy - y) - (dx - x) * (by - y)) / A, wb = ((dx - x) * (ay - y) - (ax - x) * (dy - y)) / A, wc = 1 - wa - wb; if (wa < -0.001 || wb < -0.001 || wc < -0.001) continue; var z = wa * Q[a + 2] + wb * Q[b + 2] + wc * Q[d + 2], q = y * W + x; if (z <= Z[q]) continue; Z[q] = z; px.data[4 * q] = 232 * g; px.data[4 * q + 1] = 238 * g; px.data[4 * q + 2] = 235 * g; px.data[4 * q + 3] = 255; }
+      }
+      c.putImageData(px, 0, 0);
+    }
+    function draw(L, q) {
+      marks = L; var c = cv.getContext('2d'), col = q.colors; c.clearRect(0, 0, W, H); if (!pic) return; c.drawImage(pic, 0, 0); c.lineCap = 'round'; c.lineJoin = 'round';
+      L.forEach(function (m, i) {
+        var x = X(m.x), y = Y(m.y), on = m.key === q.on, hue = m.kind === 'hand' ? col.accent : m.kind === 'rest' ? col.ink : col.muted;
+        if (m.kind === 'eye') { c.setLineDash([9, 8]); c.lineWidth = 2; c.strokeStyle = hue; c.beginPath(); c.moveTo(Math.min(x, 20), y); c.lineTo(W - 12, y); c.stroke(); c.setLineDash([]); }
+        if (m.low) { var lx = X(m.low[0]), ly = Y(m.low[1]), l = Math.hypot(lx - x, ly - y) || 1; lx = x + (lx - x) / l * 52; ly = y + (ly - y) / l * 52; c.lineWidth = 10; c.strokeStyle = col.bg; c.beginPath(); c.moveTo(x, y); c.lineTo(lx, ly); c.stroke(); c.lineWidth = 6; c.strokeStyle = hue; c.stroke(); }
+        if (m.now && Math.hypot(X(m.now[0]) - x, Y(m.now[1]) - y) > 7) { c.lineWidth = 3; c.strokeStyle = hue; c.beginPath(); c.arc(X(m.now[0]), Y(m.now[1]), 13, 0, 7); c.stroke(); }
+        c.beginPath(); c.arc(x, y, on ? 21 : 17, 0, 7); c.fillStyle = hue; c.fill(); c.lineWidth = on ? 5 : 3; c.strokeStyle = col.bg; c.stroke(); c.fillStyle = col.bg; c.font = '600 21px system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(String(i + 1), x, y + 1);
+      });
+    }
+    function at(e) { var r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H, r.width ? W / r.width : 1]; }
+    cv.addEventListener('pointerdown', function (e) {
+      var p = at(e), best = 30 * p[2], hit = null; marks.forEach(function (m) { var d = Math.hypot(X(m.x) - p[0], Y(m.y) - p[1]); if (d < best) { best = d; hit = m; } }); if (!hit) return;
+      held = hit.key; off = [X(hit.x) - p[0], Y(hit.y) - p[1]]; cv.setPointerCapture(e.pointerId); e.preventDefault(); o.pick(held);
+    });
+    cv.addEventListener('pointermove', function (e) { if (!held) return; var p = at(e); o.move(held, [(p[0] + off[0] - W / 2) / k + (box[0] + box[2]) / 2, (H / 2 - p[1] - off[1]) / k + (box[1] + box[3]) / 2]); });
+    ['pointerup', 'pointercancel'].forEach(function (n) { cv.addEventListener(n, function () { if (held) { held = null; o.done(); } }); });
+    return { thing: thing, draw: draw, get box() { return box; }, get held() { return held; } };
+  };
+})(window);
+
+// Copyright 2026 Daniel Sandner. Licensed under the Apache License, Version 2.0 (see LICENSE). SPDX-License-Identifier: Apache-2.0
 /* CLIo Motion - easing: a filter for the last bit of jerk
    A body in the core moves by rules that are exact: a foot stops where it lands, a hand is on what it holds, a leg is no longer
    than it is. Where one rule takes over from another, a part can change its speed from one step to the next. Flesh does not. This
@@ -8031,7 +8095,8 @@ body.puppet #part-life > *:not(.always) { display: none !important; }
 
      var Thing = ClioThing, t = Thing.read(pos, idx, o);        // corners (x y z ...) and faces of the model, in its own measure
      o (all optional): like 'rifle' | 'shotgun' | 'pistol' | 'chaingun' | 'launcher'; len: metres from end to end; mass: kg; flip: the other
-        end is the muzzle; muzzle: [x, y, z] the way it points; up: [x, y, z] and thin: [x, y, z] where they are not to be guessed; grip, fore: [along, up] and bores: [[along, up, right], ...] in shares of its length;
+        end is the muzzle; muzzle: [x, y, z] the way it points; up: [x, y, z] and thin: [x, y, z] where they are not to be guessed; grip, gripLow (where his little finger is), fore: [along, up] and bores: [[along, up, right], ...] in shares of its length;
+        butt, eye: how high on its rear end his shoulder is, and the line he looks along, in the same shares;
         salvo: how many barrels go off with one shot (1: one after another)
      t { like, len, scale, mass, com, grip, gripLow, fore, near, magA, magB, body, butt, eye, bores, m: [16], sure, seen, front }
         bores: where shots come out, [along, up, to the right] each: one, or as many as it has barrels
@@ -8123,6 +8188,9 @@ body.puppet #part-life > *:not(.always) { display: none !important; }
     // from the model's own coordinates
     var m = new Array(16).fill(0), ca = front > 0 ? 1 : -1; m[4 * along] = ca * s; m[4 * up + 1] = su * s; var hand = det(along, up, thin) * ca * su; m[4 * thin + 2] = hand * s; m[15] = 1;
     m[12] = -ca * s * (front > 0 ? lo[along] : hi[along]) - (like === 'pistol' ? rear * cell * s : 0); m[13] = -su * s * (su > 0 ? lo[up] : hi[up]) - (bore) * cell * s; m[14] = -hand * s * (lo[thin] + hi[thin]) / 2; t.m = m;
+    // what is said and not found: the lower end of the grip goes along with it, and so does where his other hand is as he carries it
+    if (o.gripLow) t.gripLow = [o.gripLow[0] * len, o.gripLow[1] * len]; else if (o.grip) t.gripLow = [t.gripLow[0] + t.grip[0] - px1(m1), t.gripLow[1] + t.grip[1] - py1(g1)];
+    if (held && o.butt != null) t.butt = o.butt * len; if (o.eye != null) t.eye = o.eye * len; if (held && (o.fore || o.grip)) t.near = Math.min(t.fore[0], Math.max(t.grip[0] + 0.15, t.fore[0] - 0.14));
     t.front = ahead(pos, idx, t); t.found = barrels(t.front, t); t.bores = o.bores && o.bores.length ? o.bores.map(function (b) { return [b[0] * len, b[1] * len, (b[2] || 0) * len]; }) : t.found; t.salvo = clamp(Math.round(o.salvo || 1), 1, t.bores.length); return t;
   }
 
@@ -17608,7 +17676,7 @@ window.StageRecipes = {"guide": "# Characters from a recipe\n\nA recipe is one J
   }
 
   // ------------------------------------------------------------- who is on the stage
-  var set = { clip: '', speed: 1.4, steer: 0, life: 1, crouch: 0, high: 0.6, wear: '', n: 1, show: 'model', kit: 'hands', seed: 7, watch: true, slow: false, paused: false, down: false, bones: false, blow: { push: 220, from: 'front', at: 'chest', out: false, up: true, way: '', pace: 1 }, way: '', heed: 0.3, manner: '', much: 1, chosen: false, heavy: 1, ease: 1, aim: false, group: { shape: 'loose', near: 0, far: 0, wide: 0, deep: 0 }, foe: '', foeKit: '', stance: '', home: false, work: true, shoulder: false, site: '', tempo: 1, gun: false, twin: false, kick: 1 }, env = { terrain: height }, tr = null, tr2 = null, cast = [], STYLE = { bounce: 1, stride: 1, arm: 1, lean: 1, step: 1, snap: 0.3, life: 1, ease: 1 };
+  var set = { clip: '', speed: 1.4, steer: 0, life: 1, crouch: 0, high: 0.6, wear: '', n: 1, show: 'model', kit: 'hands', seed: 7, watch: true, slow: false, paused: false, down: false, bones: false, blow: { push: 220, from: 'front', at: 'chest', out: false, up: true, way: '', pace: 1 }, way: '', heed: 0.3, manner: '', much: 1, chosen: false, heavy: 1, ease: 1, aim: false, group: { shape: 'loose', near: 0, far: 0, wide: 0, deep: 0 }, foe: '', foeKit: '', stance: '', home: false, work: true, shoulder: false, site: '', tempo: 1, gun: false, twin: false, kick: 1, grips: {}, grip: '' }, env = { terrain: height }, tr = null, tr2 = null, cast = [], STYLE = { bounce: 1, stride: 1, arm: 1, lean: 1, step: 1, snap: 0.3, life: 1, ease: 1 };
   var cam = { yaw: 0.75, pit: 0.12, dist: 3.6, at: [0, 0.9, 0], dt: 0 };
   /* What lies in his way: things to fall over and places to slip on, one after another, laid a few steps ahead of him as he
      goes. Whether he sees them is his affair (heed). */
@@ -17633,6 +17701,7 @@ window.StageRecipes = {"guide": "# Characters from a recipe\n\nA recipe is one J
   function arm(ch) {
     ch.things = gun && set.gun ? {} : null; if (ch.things) ch.things[gun.t.like] = ClioThing.numbers(gun.t);
     if (set.kick !== 1) (M.KITS[set.kit].props || []).forEach(function (k) { var D = M.PROPS[k]; if (D.kick) { ch.things = ch.things || {}; var T = ch.things[k] || (ch.things[k] = {}); T.kick = (T.kick || D.kick) * set.kick; T.rise = (T.rise || D.rise) * set.kick; } });
+    (M.KITS[set.kit].props || []).forEach(function (k) { var g = set.grips[k], T; if (!g || gun && set.gun && gun.t.like === k) return; ch.things = ch.things || {}; T = ch.things[k] || (ch.things[k] = {}); Object.keys(g).forEach(function (e) { T[e] = g[e]; }); });      // (how somebody set that a thing of ours is held)
     if (ch.broad) M.bulk(ch, ch.broad); return ch; }
   function openGun(g, name) {
     var world = [], pos = [], idx = []; g.order.forEach(function (i) { var n = g.nodes[i], m = G.mat(n.t, n.r, n.s); world[i] = n.parent < 0 ? m : G.mul(world[n.parent], m); });
@@ -18026,11 +18095,51 @@ window.StageRecipes = {"guide": "# Characters from a recipe\n\nA recipe is one J
   // the same file, with what was found and set written into it (asset.extras.clio.thing, as CLIo Rig does)
   act('gunSave', function () {
     var g = gun.glb, j = JSON.parse(JSON.stringify(g.json, function (k, v) { return k === 'cache' ? undefined : v; })), t = gun.t, x = (j.asset.extras = j.asset.extras || {}), c = (x.clio = x.clio || {}), way = [t.m[0], t.m[4], t.m[8]], l = Math.hypot(way[0], way[1], way[2]), nm = gun.name.replace(/[^A-Za-z0-9 ._-]/g, '') + '.glb'; function r(v) { return +v.toFixed(4); } function part(a) { return a.map(function (v) { return r(v / t.len); }); }
-    c.thing = Object.assign({}, c.thing, { like: t.like, len: r(t.len), mass: t.mass, muzzle: way.map(function (v) { return r(v / l) + 0; }), grip: part(t.grip), bores: t.bores.map(part), salvo: t.salvo }); if (t.fore) c.thing.fore = part(t.fore);
+    c.thing = Object.assign({}, c.thing, { like: t.like, len: r(t.len), mass: t.mass, muzzle: way.map(function (v) { return r(v / l) + 0; }), grip: part(t.grip), bores: t.bores.map(part), salvo: t.salvo }); if (t.fore) c.thing.fore = part(t.fore); c.thing.gripLow = part(t.gripLow); ['butt', 'eye'].forEach(function (n) { if (gun.o[n] != null) c.thing[n] = r(t[n] / t.len); else delete c.thing[n]; });
     handOver(nm, new Blob([G.write(j, g.bin)], { type: 'model/gltf-binary' })).then(function () { note(nm + ' is saved with its ' + (t.bores.length > 1 ? t.bores.length + ' barrels' : 'barrel') + ', its grip and its weight.'); }, function (e) { note('Not saved: ' + (e && e.message || 'declined') + '.', true); });
   });
   function refit() { [tr, tr2].forEach(function (t) { if (t) t.cast.forEach(function (c) { arm(c.ch); }); }); sync(); }
-  segs.push(function () { var on = !!gun && set.gun && !M.KITS[set.kit].civil && set.kit !== 'hands' && !bladed(); $('gunMore').hidden = !on; $('gunAway').hidden = !on; $('gunName').textContent = on ? gun.name : ''; if (on) { $('gunLen').value = gun.t.len; $('gunLenOut').textContent = gun.t.len.toFixed(2) + ' m'; $('gunMass').value = gun.t.mass; $('gunMassOut').textContent = gun.t.mass.toFixed(1) + ' kg'; press($('gunFlip'), !!gun.o.flip); var nb = gun.t.bores.length; $('salvo').hidden = nb < 2; $('gunSave').hidden = !canSave; $('boresFound').hidden = !gun.o.bores; $('boresSay').textContent = gun.o.bores ? (nb > 1 ? nb + ' places set' : 'One place set') : nb > 1 ? nb + ' barrels found' : 'One barrel found'; drawBores(); } $('armsRow').hidden = !!M.KITS[set.kit].civil || set.kit === 'hands' || bladed(); $('kickRow').hidden = $('armsRow').hidden; press($('aim'), set.aim); });
+  segs.push(function () { var on = !!gun && set.gun && !M.KITS[set.kit].civil && set.kit !== 'hands' && !bladed(); $('gunMore').hidden = !on; $('gunAway').hidden = !on; $('gunName').textContent = on ? gun.name : ''; if (on) { $('gunLen').value = gun.t.len; $('gunLenOut').textContent = gun.t.len.toFixed(2) + ' m'; $('gunMass').value = gun.t.mass; $('gunMassOut').textContent = gun.t.mass.toFixed(1) + ' kg'; press($('gunFlip'), !!gun.o.flip); var nb = gun.t.bores.length; $('salvo').hidden = nb < 2; $('gunSave').hidden = !canSave; $('boresFound').hidden = !gun.o.bores; $('boresSay').textContent = gun.o.bores ? (nb > 1 ? nb + ' places set' : 'One place set') : nb > 1 ? nb + ' barrels found' : 'One barrel found'; drawBores(); } $('armsRow').hidden = !!M.KITS[set.kit].civil || set.kit === 'hands' || bladed() || tooled(); $('kickRow').hidden = $('armsRow').hidden; press($('aim'), set.aim); });
+  /* How it is held: marks on the thing from the side (bench/grips.js). Our own things keep what is set in set.grips, by their names, as ch.things
+     wants it; a weapon that was brought keeps it with itself (gun.o), and is saved with it. */
+  var gripped = StageGrips($('grips'), { pick: function (k) { set.grip = k; sync(); }, move: function (k, p) { setGrip(k, p[0], p[1]); }, done: function () { sync(); } });
+  function gripKind() { var k = !beast() && (M.KITS[set.kit].props || [])[0]; return !k || k === 'case' || k === 'trolley' ? '' : k; }
+  function gripMine() { return !!gun && set.gun && gun.t.like === gripKind(); }
+  function gripMarks() {
+    var k = gripKind(); if (!k) return []; var tool = M.KITS[set.kit].tool, own = gripMine(), g = set.grips[k] || {}, D = own ? gun.t : Object.assign({}, M.PROPS[k], g), L = [];
+    if (tool) { var h = Object.assign({}, Tools.TOOLS[tool], g.hands); if (h.left != null) L.push({ key: 'left', say: tool === 'shovel' ? 'Left hand' : 'Hand that stays', x: h.left, y: 0, way: 'x', kind: 'hand' }); L.push({ key: 'far', say: h.near === h.far ? (h.left != null ? 'Right hand' : 'Hand') : 'The other, as it hits', x: h.far, y: 0, way: 'x', kind: 'hand' }); if (h.near !== h.far) L.push({ key: 'near', say: 'and as he lifts it', x: h.near, y: 0, way: 'x', kind: 'hand' }); return L; }
+    var two = twoHands(), blade = bladed(), way = blade ? 'x' : 'xy'; L.push({ key: 'grip', say: two ? 'Front hand' : 'Hand', x: D.grip[0], y: D.grip[1], way: way, kind: 'hand', low: blade ? null : D.gripLow });
+    if (D.fore) L.push({ key: 'fore', say: two ? 'Rear hand' : 'Other hand', x: D.fore[0], y: D.fore[1], way: way, kind: 'hand' }); if (D.butt != null) L.push({ key: 'butt', say: 'Shoulder', x: 0, y: D.butt, way: 'y', kind: 'rest' }); if (D.eye != null && !blade) L.push({ key: 'eye', say: 'Eye', x: Math.max(0.02, D.grip[0] - 0.10), y: D.eye, way: 'y', kind: 'eye' }); return L;
+  }
+  function gripNow(L) {      // where his hands really are on it, along it and up
+    var w = cast[0] && cast[0].pose && cast[0].pose.props && cast[0].pose.props[0], k = gripKind(); if (!w || w.kind !== k || M.KITS[set.kit].tool) return; L.forEach(function (m) { var p = w[m.key]; if (m.kind !== 'hand' || !p || m.key !== 'fore') return; var d = [0, 1, 2].map(function (e) { return p[e] - w.o[e]; }), a = d[0] * w.dir[0] + d[1] * w.dir[1] + d[2] * w.dir[2], u = d[0] * w.up[0] + d[1] * w.up[1] + d[2] * w.up[2]; m.now = [a, u]; });
+  }
+  function setGrip(key, x, y, tilt) {
+    var k = gripKind(), m = gripMarks().filter(function (q) { return q.key === key; })[0], own = gripMine(), g, B = gripped.box, r = function (v) { return Math.round(1e4 * v) / 1e4; }; if (!m) return; x = m.way === 'y' ? m.x : clamp(x, B[0] + 0.01, B[2] - 0.01); y = m.way === 'x' ? m.y : clamp(y, B[1] - 0.04, B[3] + 0.06);
+    g = own ? gun.o : set.grips[k] || (set.grips[k] = {}); function put(n, v) { g[n] = own ? typeof v === 'number' ? v / gun.t.len : v.map(function (q) { return q / gun.t.len; }) : typeof v === 'number' ? r(v) : v.map(r); }
+    if (M.KITS[set.kit].tool) { var T = Tools.TOOLS[M.KITS[set.kit].tool], h = g.hands || (g.hands = {}), same = T.near === T.far; h[key] = r(x); if (same && key === 'far') { h.near = h.carry = h.far; if (T.high != null) h.high = h.far; if (T.carry !== T.far) delete h.carry; } refit(); return; }
+    if (key === 'grip') { var l = m.low ? [m.low[0] - m.x, m.low[1] - m.y] : null; put('grip', [x, y]); if (l) { if (tilt != null) { var n = Math.hypot(l[0], l[1]), a = tilt * Math.PI / 180; l = [-n * Math.sin(a), -n * Math.cos(a)]; } put('gripLow', [x + l[0], y + l[1]]); } else if (!own) { var P = M.PROPS[k]; put('gripLow', [P.gripLow[0] + x - P.grip[0], P.gripLow[1] + y - P.grip[1]]); } }
+    else put(key, key === 'fore' ? [x, y] : y); if (own) measureGun(); refit();
+  }
+  function drawGrips() {
+    var k = gripKind(); if (!k || $('gripRow').hidden || !$('grips').offsetParent) return; var L = gripMarks(), css = getComputedStyle(document.documentElement), v = function (n) { return css.getPropertyValue(n).trim(); }, q; gripNow(L);
+    if (gripMine()) gripped.thing(gun.pos, gun.idx, gun.t.m, gun.name + gun.t.len + gun.t.m.join()); else { q = Props.mesh(k).main; gripped.thing(q.p, q.i, [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1], k); }
+    gripped.draw(L, { on: set.grip, colors: { ink: v('--ink'), muted: v('--muted'), line: v('--line'), accent: v('--accent'), bg: v('--chip') } });
+    var f = L.filter(function (m) { return m.now; })[0], away = f ? Math.hypot(f.now[0] - f.x, f.now[1] - f.y) : 0, hands = L.filter(function (m) { return m.kind === 'hand'; }), tight = hands.length > 1 && !M.KITS[set.kit].tool && Math.hypot(hands[0].x - hands[1].x, hands[0].y - hands[1].y) < 0.085;
+    $('gripSay').textContent = tight ? 'His hands are on top of each other: a hand is about 9 cm broad.' : away > 0.03 ? 'As he stands now he takes it ' + Math.round(100 * away) + ' cm nearer: ' + (set.aim ? 'his arm does not reach further while he aims.' : 'so it is carried. Aim to see the other way.') : '';
+  }
+  setInterval(function () { if (!document.hidden && !(Film && Film.on) && !gripped.held) drawGrips(); }, 150);
+  $('gripOf').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { set.grip = b.dataset.v; sync(); } });
+  ['gripX', 'gripY', 'gripT'].forEach(function (id) { $(id).addEventListener('input', function () { var m = gripMarks().filter(function (q) { return q.key === set.grip; })[0]; if (!m) return; setGrip(m.key, id === 'gripX' ? +this.value : m.x, id === 'gripY' ? +this.value : m.y, id === 'gripT' ? +this.value : null); }); });
+  act('gripBack', function () { var k = gripKind(); if (gripMine()) { ['grip', 'gripLow', 'fore', 'butt', 'eye'].forEach(function (n) { delete gun.o[n]; }); measureGun(); } else delete set.grips[k]; refit(); });
+  act('gripSee', function () { set.close = !set.close; if (!set.close) cam.hand = null; });
+  $('gripCopy').addEventListener('click', function () { var k = gripKind(), o = {}; o[k] = set.grips[k]; var t = 'ch.things = ' + JSON.stringify(o) + ';', b = this; navigator.clipboard.writeText(t).then(function () { b.textContent = 'Copied'; setTimeout(function () { b.textContent = 'Copy the numbers'; }, 1600); }, function () { $('gripSay').textContent = t; }); });
+  segs.push(function () {
+    var L = gripMarks(), on = L.length > 0; $('gripRow').hidden = !on; if (!on) return; if (!L.some(function (m) { return m.key === set.grip; })) set.grip = L[0].key; var m = L.filter(function (q) { return q.key === set.grip; })[0], box = $('gripOf'), key = L.map(function (q) { return q.key + q.say; }).join();
+    if (box.dataset.key !== key) { box.dataset.key = key; box.replaceChildren.apply(box, L.map(function (q, i) { var b = document.createElement('button'); b.dataset.v = q.key; b.textContent = (i + 1) + '  ' + q.say; return b; })); } [].forEach.call(box.children, function (b) { press(b, b.dataset.v === set.grip); });
+    drawGrips(); var B = gripped.box, cm = function (v) { return (100 * v).toFixed(1) + ' cm'; }; $('gripXRow').hidden = m.way === 'y'; $('gripYRow').hidden = m.way === 'x'; $('gripTRow').hidden = !m.low; $('gripX').min = B[0]; $('gripX').max = B[2]; $('gripX').value = m.x; $('gripXOut').textContent = cm(m.x - B[0]); $('gripY').min = B[1] - 0.04; $('gripY').max = B[3] + 0.06; $('gripY').value = m.y; $('gripYOut').textContent = cm(m.y);
+    if (m.low) { var t = Math.round(Math.atan2(m.x - m.low[0], m.y - m.low[1]) * 180 / Math.PI); $('gripT').value = t; $('gripTOut').textContent = t + '\u00b0'; } var k = gripKind(), own = gripMine(); $('gripBack').hidden = own ? !(gun.o.grip || gun.o.fore || gun.o.butt != null || gun.o.eye != null) : !set.grips[k]; $('gripCopy').hidden = own || !set.grips[k]; press($('gripSee'), !!set.close);
+  });
   // creatures: with wings they fly from the start, and there is no need to look for it
   seg('air', function () { if (!model || !model.flies) return ''; var x = set.speed / model.character.vmax; return x < 0.02 ? 'hover' : x < 0.35 ? 'slow' : x < 0.75 ? 'cruise' : 'fast'; }, function (v) { set.speed = Math.floor(20 * { hover: 0, slow: 0.22, cruise: 0.55, fast: 1 }[v] * model.character.vmax) / 20; sync(); });
   segs.push(function () { $('flight').hidden = !beast(); if (!beast()) return; $('air').hidden = !model.flies; $('flightIs').textContent = model.flies ? 'It has wings, so it flies from the moment it is opened. Steer it with Speed, Turn and Height at the top; how fast the wings beat follows from its weight and span.' : 'This one has no wings and stays on the ground. A model with wings flies by itself: CLIo Rig gives it their bones (a limb of the kind "wing" in its plan).'; });

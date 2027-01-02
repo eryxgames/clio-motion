@@ -22,7 +22,7 @@ body { background: var(--bg); color: var(--ink); font: 15px/1.45 var(--body); di
 button, input { font: inherit; color: inherit; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .stage { position: relative; height: 100%; overflow: hidden; background: var(--air); }
-#view { display: block; width: 100%; height: 100%; object-fit: contain; touch-action: none; cursor: grab; } #over { display: none; pointer-events: none; } #note { overflow-wrap: anywhere; } #plan { display: block; width: 100%; height: 170px; margin: 10px 0 4px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); } #bores { display: block; width: 100%; max-width: 260px; aspect-ratio: 1; touch-action: manipulation; cursor: crosshair; border: 1px solid var(--line); border-radius: 2px; background: var(--chip); }
+#view { display: block; width: 100%; height: 100%; object-fit: contain; touch-action: none; cursor: grab; } #over { display: none; pointer-events: none; } #note { overflow-wrap: anywhere; } #plan { display: block; width: 100%; height: 170px; margin: 10px 0 4px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); } #grips { display: block; width: 100%; aspect-ratio: 680 / 300; touch-action: none; cursor: grab; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); margin: 6px 0; } #bores { display: block; width: 100%; max-width: 260px; aspect-ratio: 1; touch-action: manipulation; cursor: crosshair; border: 1px solid var(--line); border-radius: 2px; background: var(--chip); }
 .film .stage { background: var(--bg); } .film #view, .film #over { display: block; position: absolute; } .film .title, .film .clock #slow, .film .clock #pause { display: none; } .film .clock { z-index: 1; }
 .title { position: absolute; left: 20px; top: 14px; pointer-events: none; }
 h1 { font: 900 40px/1 var(--display); letter-spacing: 0.02em; text-transform: uppercase; margin: 0; } #mark { display: none; height: 34px; width: auto; fill: currentColor; }
@@ -188,6 +188,17 @@ body.puppet #part-life > *:not(.always) { display: none !important; }
     <p class="soft" id="boresHow">This is the weapon seen from the front. Tap where a shot comes out, and tap a mark to take it away. Saved with the weapon, it is found again.</p>
   </div>
   <p class="soft">A weapon is a .glb without a skeleton. Its barrels, its grip and where the other hand goes are read off its shape; what it weighs is felt.</p>
+  <div id="gripRow" hidden>
+    <h3 id="gripsHead">How it is held</h3>
+    <canvas id="grips" role="img" aria-labelledby="gripsHead" aria-describedby="gripsHow"></canvas>
+    <div class="seg" id="gripOf" role="group" aria-label="Which mark"></div>
+    <div class="row" id="gripXRow"><label for="gripX">Along it</label><input type="range" id="gripX" step="0.002"><output id="gripXOut" for="gripX"></output></div>
+    <div class="row" id="gripYRow"><label for="gripY">Height</label><input type="range" id="gripY" step="0.002"><output id="gripYOut" for="gripY"></output></div>
+    <div class="row" id="gripTRow"><label for="gripT">Tilt</label><input type="range" id="gripT" min="-60" max="75" step="1"><output id="gripTOut" for="gripT"></output></div>
+    <p class="soft" id="gripSay" role="status"></p>
+    <div class="pair"><button class="btn" id="gripBack" hidden>As it was</button><button class="btn" id="gripSee" aria-pressed="false">Look at his hands</button><button class="btn" id="gripCopy" hidden title="As ch.things, for the code of a game">Copy the numbers</button></div>
+    <p class="soft" id="gripsHow">Seen from his right side. Drag a mark, or move it with the sliders; he follows at once. A ring shows where the hand is now, if it is not at its mark.</p>
+  </div>
   <div class="pair"><button class="btn" id="fists" aria-pressed="false">Fists up</button><button class="btn" id="take">Take something</button><button class="btn" id="hands" aria-pressed="false">Look at the hand</button></div>
   <p class="soft">A hand with nothing in it is never quite still: it closes, rubs thumb and finger, drums, stretches. It opens before it takes a thing, and holds each its own way.</p>
   </div>
@@ -294,6 +305,7 @@ body.puppet #part-life > *:not(.always) { display: none !important; }
 /*__GROUP__*/
 /*__ALIVE__*/
 /*__PLAN__*/
+/*__GRIPS__*/
 /*__EASE__*/
 /*__THING__*/
 /*__PROPS__*/

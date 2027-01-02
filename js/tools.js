@@ -47,6 +47,8 @@
   var BACK = 0.30, ARM = 0.90, NECK = 0.04;      // (as in reachFor: how much of a bend the hips take back; how far an arm goes, less than there, as it is swung; how far the shoulders are below the chest's point)
 
   return function install(M) {
+    // how somebody holds his own (ch.things.axe = { hands: { left, far, near, high, carry } }, metres from its end): any of the numbers above
+    function its(ch, name) { var h = ch && ch.things && ch.things[name] && ch.things[name].hands, L = TOOLS[name], o = {}, k; if (!h) return L; for (k in L) o[k] = L[k]; for (k in h) if (h[k] != null && L[k] != null) o[k] = h[k]; return o; }
     // the middle between his shoulders with his knees bent by c and his back by th, in his own frame
     function mid(S, ch, c, th) { var Ts = ch.torso.len - NECK; return [S.x + Ts * Math.sin(th) * (1 - BACK), S.gRef.x + ch.rootHeight * (1 - ch.crouchDrop * c) + Ts * Math.cos(th), 0]; }
     /* The plane of a blow: into, which way the tool goes; e, the way from his hands to the work as far as it is square to that, a little upwards where that can be
@@ -61,7 +63,7 @@
     function dug(L, at, into, dl, deep) { var e = unit([1, 0, 0].map(function (x, i) { return x - into[i] * into[0]; })), d = unit(add(add(mul(into, Math.cos(dl)), mul(e, Math.sin(dl))), [0, 0, -0.18])), p = mad(at, into, deep); return { o: mad(p, d, -L.at[0]), d: d, n: unit([-d[1] * d[0], d[0] * d[0] + d[2] * d[2], -d[1] * d[2]]) }; }      // (its upper end is beside him and not before him: it points a little to the left)
     /* Of all the ways to stand there and hit it the one that costs least: a bent back, bent knees, a handle that is not square to its way, arms that are too long or too short. */
     function plan(S, ch, name, at, into, deep) {
-      var L = TOOLS[name], D = M.thing(ch, name), T = ch.torso, thick = ch.bulk ? Math.max(0, ch.bulk.front - 0.12) : 0, Ra = ARM * (ch.arms.upper + ch.arms.lower), best = null, e = plane(S, ch, L, at, into), i, j, k; if (deep == null) deep = L.bite;
+      var L = its(ch, name), D = M.thing(ch, name), T = ch.torso, thick = ch.bulk ? Math.max(0, ch.bulk.front - 0.12) : 0, Ra = ARM * (ch.arms.upper + ch.arms.lower), best = null, e = plane(S, ch, L, at, into), i, j, k; if (deep == null) deep = L.bite;
       // how far a hand is before him, at its height
       function before(h, m, th) { var Ts = T.len - NECK, y = Ts * Math.cos(th), q = clamp((h[1] - m[1]) / y + 1, 0, 1); return h[0] - (m[0] - Ts * Math.sin(th) * (1 - q)); }
       for (k = 0; k <= 7; k++) {
@@ -82,7 +84,7 @@
     function still(ch, y) { return { x: 0, gRef: { x: y || 0 } }; }
     /* Where to stand for a piece of work: { x, z, heading, cost }. heading: which way he would rather face; what is hit from the side (a tree) is before him, and the way into it to his left. */
     function from(ch, name, o, heading, ground) {
-      var L = TOOLS[name], S = still(ch, ground || 0), into = unit(o.into || down(name)), h = heading || 0, flat = Math.sqrt(into[0] * into[0] + into[2] * into[2]), best = null, x, c, s, z = L.left == null ? ch.torso.shoulderW : 0;
+      var L = its(ch, name), S = still(ch, ground || 0), into = unit(o.into || down(name)), h = heading || 0, flat = Math.sqrt(into[0] * into[0] + into[2] * into[2]), best = null, x, c, s, z = L.left == null ? ch.torso.shoulderW : 0;
       if (flat > 0.5) h = L.left == null ? Math.atan2(into[2], into[0]) : L.time ? h : Math.atan2(into[0], -into[2]);
       c = Math.cos(h); s = Math.sin(h); var il = L.time ? [Math.sqrt(1 - into[1] * into[1]), into[1], 0] : [into[0] * c + into[2] * s, into[1], -into[0] * s + into[2] * c];
       for (x = 0.24; x <= 1.5; x += 0.02) { var p = plan(S, ch, name, [x, o.at[1], z], il, o.deep), cost = p.cost + 0.5 * Math.abs(x - (L.bite > 0.05 ? 0.7 : 0.6)); if (!best || cost < best.cost - 1e-9) best = { cost: cost, x: x }; }
@@ -91,28 +93,28 @@
     function down(name) { return TOOLS[name].time ? [0.42, -0.9, 0] : [0, -1, 0]; }
     // what he works on if he is not told: a nail on a bench, a log on a block, the ground before him
     function spot(S, ch, env, name, side) {
-      var L = TOOLS[name], T = ch.torso, k = ch.L / 0.92, c = Math.cos(S.h), s = Math.sin(S.h), g = S.gRef.x, dir = side ? L.left == null ? [1, 0, 0] : unit([0, -0.45, -1]) : null, y = side ? (L.left == null ? 1.36 : 0.78) * k : name === 'hammer' ? ch.rootHeight + T.len - NECK - ch.arms.upper - 0.30 * k : name === 'axe' ? 0.72 * k : 0, into = dir || down(name), f = from(ch, name, { at: [0, y, 0], into: dir && L.left != null ? [dir[2] * -1, dir[1], 0] : into }, 0), z = L.left == null ? T.shoulderW : 0, x = f.far;
+      var L = its(ch, name), T = ch.torso, k = ch.L / 0.92, c = Math.cos(S.h), s = Math.sin(S.h), g = S.gRef.x, dir = side ? L.left == null ? [1, 0, 0] : unit([0, -0.45, -1]) : null, y = side ? (L.left == null ? 1.36 : 0.78) * k : name === 'hammer' ? ch.rootHeight + T.len - NECK - ch.arms.upper - 0.30 * k : name === 'axe' ? 0.72 * k : 0, into = dir || down(name), f = from(ch, name, { at: [0, y, 0], into: dir && L.left != null ? [dir[2] * -1, dir[1], 0] : into }, 0), z = L.left == null ? T.shoulderW : 0, x = f.far;
       function w(a, b) { return [S.px + a * c - b * s, 0, S.pz + a * s + b * c]; } var at = w(x, z), to = w(0.35 * k, -1.9 * k); at[1] = y > 0 ? g + y : env.terrain(at[0], at[2]); to[1] = env.terrain(to[0], to[2]);
       return { at: at, into: unit([into[0] * c - into[2] * s, into[1], into[0] * s + into[2] * c]), to: to };
     }
 
     // ------------------------------------------------- the time of it
     function begin(S, ch, B, W, k, env) {
-      var name = M.KITS[S.kit].tool, L = TOOLS[name], D = M.thing(ch, name), o = W === true ? spot(S, ch, env, name) : W, c = Math.cos(S.h), s = Math.sin(S.h), dn = down(name), into = o.into ? unit(o.into) : [dn[0] * c, dn[1], dn[0] * s];
-      var p = planned(S, ch, B, name, o.at, into, o.deep != null ? o.deep : L.bite); return { name: 'work', tool: name, kit: S.kit, t: 0, dur: 1e9, done: false, on: true, w: 0, stage: 0, x: 0, n: 0, amp: name === 'hammer' ? 0.55 : 0.9, p0: p, p1: p, p: p, hold: o.hold ? o.hold.slice() : null, to: o.to ? o.to.slice() : null, slow: Math.pow(D.was ? D.mass / D.was : 1, 0.27) * k, hit: null, prev: null, vel: [0, 0, 0], sh: 0, st: 0, load: 0, lies: null };
+      var name = M.KITS[S.kit].tool, L = its(ch, name), D = M.thing(ch, name), o = W === true ? spot(S, ch, env, name) : W, c = Math.cos(S.h), s = Math.sin(S.h), dn = down(name), into = o.into ? unit(o.into) : [dn[0] * c, dn[1], dn[0] * s];
+      var p = planned(S, ch, B, name, o.at, into, o.deep != null ? o.deep : L.bite); return { name: 'work', tool: name, held: L.left + ' ' + L.far, kit: S.kit, t: 0, dur: 1e9, done: false, on: true, w: 0, stage: 0, x: 0, n: 0, amp: name === 'hammer' ? 0.55 : 0.9, p0: p, p1: p, p: p, hold: o.hold ? o.hold.slice() : null, to: o.to ? o.to.slice() : null, slow: Math.pow(D.was ? D.mass / D.was : 1, 0.27) * k, hit: null, prev: null, vel: [0, 0, 0], sh: 0, st: 0, load: 0, lies: null };
     }
     function secs(a, L, W) {      // of the three parts of a blow, for so many in a second
       var T = [L.up * a.slow, L.down * a.slow, L.stay * a.slow], all = T[0] + T[1] + T[2], r = W && W.rate; if (!r) return T; var want = clamp(1 / r, 0.22, 8); if (want >= all) return [T[0], T[1], T[2] + want - all];
       T[2] = Math.max(0, T[2] - (all - want)); all = T[0] + T[1] + T[2]; if (want < all) { var q = want / all; T[0] *= q; T[1] *= q; T[2] *= q; } return T;
     }
     function tick(S, ch, inp, dt, B, AC, a, k) {
-      var L = TOOLS[a.tool], W = inp.work, ok = !!W && S.standing && S.kit === a.kit && !!(inp.armed || ch.mount.civil) && !S.jump, bl = S.bl, q; a.t += dt;
+      var L = its(ch, a.tool), W = inp.work, ok = !!W && S.standing && S.kit === a.kit && !!(inp.armed || ch.mount.civil) && !S.jump, bl = S.bl, q; a.t += dt;
       if (!ok && a.on && (!S.standing || !(a.stage === 1 && a.x > 0.25) || L.time)) a.on = false;
       a.w = clamp(a.w + (a.on ? dt / (0.55 * k) : -dt / ((S.standing ? 0.55 : 0.28) * k)), 0, 1); if (!a.on && a.w <= 0) { S.act = null; return; }
       var w = smooth(0, 1, a.w), F = L.feet, on = a.on ? 1 : 0;
       if (W && W !== true) { a.to = W.to ? W.to.slice() : a.to; a.hold = W.hold ? W.hold.slice() : null; }
       function renew() {      // the next one goes where the work is now
-        a.p0 = a.p1; if (!a.on || !W || W === true) return; var i1 = W.into ? unit(W.into) : a.p1.into, d1 = W.deep != null ? W.deep : L.bite; if (len(sub(W.at, a.p1.at)) + len(sub(i1, a.p1.into)) + Math.abs(d1 - a.p1.deep) > 0.002) a.p1 = planned(S, ch, B, a.tool, W.at, i1, d1);
+        a.p0 = a.p1; var held = L.left + ' ' + L.far; if (!a.on || !W || W === true) return; var i1 = W.into ? unit(W.into) : a.p1.into, d1 = W.deep != null ? W.deep : L.bite; if (len(sub(W.at, a.p1.at)) + len(sub(i1, a.p1.into)) + Math.abs(d1 - a.p1.deep) > 0.002 || a.held !== held) { a.p1 = planned(S, ch, B, a.tool, W.at, i1, d1); a.held = held; }
       }
       var c, th, tw, hy, side = 0, lat, sb, sp, sl;
       if (L.time) {
@@ -158,7 +160,7 @@
     }
     // the tool at work, in his frame: where the right hand has it (h), its bearing, the hands along it. now: the middle between his shoulders as it is
     function working(S, ch, B, a, now) {
-      var L = TOOLS[a.tool], D = M.thing(ch, a.tool), p = a.p;
+      var L = its(ch, a.tool), D = M.thing(ch, a.tool), p = a.p;
       if (L.time) { var J = scoop(S, ch, B, a, L), cp = Math.cos(J[3]), sp = Math.sin(J[3]), cy = Math.cos(J[4]), sy = Math.sin(J[4]), d1 = [cp * cy, sp, cp * sy], n1 = [-sp * cy, cp, -sp * sy], r1 = cross(d1, n1); return { g: [J[0], J[1], J[2]], d: d1, n: add(mul(n1, Math.cos(J[5])), mul(r1, Math.sin(J[5]))), h: L.far, left: lerp(L.left, L.left - 0.08, smooth(0.44, 0.7, a.x) * (1 - smooth(0.8, 1, a.x))) }; }
       var at = B.toL(p.at), into = unit(sub(B.toL(add(p.at, p.into)), at)), up = mul(into, -1), e = plane(S, ch, L, at, into), v = cross(e, up), dl = p.dl + (a.stage === 2 && L.left != null ? 0.09 * Math.sin(2 * Math.PI * a.x) * Math.sin(Math.PI * a.x) : 0), w = landed(D, L, at, into, e, dl, p.deep), ref = L.left == null ? L.far : L.left, m0 = mid(S, ch, p.c, p.th), P0 = mad(w.o, w.d, ref);
       var Q = L.left == null ? mad(P0, e, -0.95 * ch.arms.lower) : m0, r = sub(P0, Q), ra = dot(r, e), rb = dot(r, up), rc = dot(r, v), f1 = L.arc * a.amp * a.sh, f2 = L.turn * a.amp * a.st, rho = lerp(1, L.rise, a.sh) * (a.stage === 0 ? 1 - L.fold * Math.sin(Math.PI * clamp(a.x, 0, 1)) : 1);
@@ -175,7 +177,7 @@
     /* The tool in the hand, on the shoulder, at work, and on its way between those. X: { chest, u, f, side: his axes, free: where the free right hand would be, sh: where the shoulders are (right, left), all as they are in the end;
        by, stow, turn: from the core }. Gives { w: the tool, k: how much he is at work, two: how much the left hand is on it, left: a place for the left hand, or null } */
     function held(S, ch, X, B, act, e, dt) {
-      var name = M.KITS[S.kit].tool, L = TOOLS[name], D = M.thing(ch, name), a = act && act.name === 'work' && act.tool === name ? act : null, k = ch.L / 0.92, Ra = 0.965 * (ch.arms.upper + ch.arms.lower), thick = ch.bulk ? Math.max(0, ch.bulk.front - 0.12) : 0, w = a ? smooth(0, 1, a.w) : 0, i;
+      var name = M.KITS[S.kit].tool, L = its(ch, name), D = M.thing(ch, name), a = act && act.name === 'work' && act.tool === name ? act : null, k = ch.L / 0.92, Ra = 0.965 * (ch.arms.upper + ch.arms.lower), thick = ch.bulk ? Math.max(0, ch.bulk.front - 0.12) : 0, w = a ? smooth(0, 1, a.w) : 0, i;
       // carried: it hangs from the hand and goes with it
       var fw = X.free[0] - X.sh[0][0], pt = L.hang + 0.9 * fw, g = X.free, d = unit([Math.cos(pt), Math.sin(pt), -0.10]), n = [-Math.sin(pt), Math.cos(pt), 0], h = L.carry, left = null, two = 0; n = unit(mad(n, d, -dot(n, d)));
       S.toolUp += ((X.over ? 1 : 0) - S.toolUp) * (1 - Math.exp(-6 / k * dt)); if (name !== 'hammer' && S.toolUp > 0.001) {      // or lies on the shoulder, and the hand holds its end down

@@ -7,7 +7,8 @@
 
      var Thing = ClioThing, t = Thing.read(pos, idx, o);        // corners (x y z ...) and faces of the model, in its own measure
      o (all optional): like 'rifle' | 'shotgun' | 'pistol' | 'chaingun' | 'launcher'; len: metres from end to end; mass: kg; flip: the other
-        end is the muzzle; muzzle: [x, y, z] the way it points; up: [x, y, z] and thin: [x, y, z] where they are not to be guessed; grip, fore: [along, up] and bores: [[along, up, right], ...] in shares of its length;
+        end is the muzzle; muzzle: [x, y, z] the way it points; up: [x, y, z] and thin: [x, y, z] where they are not to be guessed; grip, gripLow (where his little finger is), fore: [along, up] and bores: [[along, up, right], ...] in shares of its length;
+        butt, eye: how high on its rear end his shoulder is, and the line he looks along, in the same shares;
         salvo: how many barrels go off with one shot (1: one after another)
      t { like, len, scale, mass, com, grip, gripLow, fore, near, magA, magB, body, butt, eye, bores, m: [16], sure, seen, front }
         bores: where shots come out, [along, up, to the right] each: one, or as many as it has barrels
@@ -99,6 +100,9 @@
     // from the model's own coordinates
     var m = new Array(16).fill(0), ca = front > 0 ? 1 : -1; m[4 * along] = ca * s; m[4 * up + 1] = su * s; var hand = det(along, up, thin) * ca * su; m[4 * thin + 2] = hand * s; m[15] = 1;
     m[12] = -ca * s * (front > 0 ? lo[along] : hi[along]) - (like === 'pistol' ? rear * cell * s : 0); m[13] = -su * s * (su > 0 ? lo[up] : hi[up]) - (bore) * cell * s; m[14] = -hand * s * (lo[thin] + hi[thin]) / 2; t.m = m;
+    // what is said and not found: the lower end of the grip goes along with it, and so does where his other hand is as he carries it
+    if (o.gripLow) t.gripLow = [o.gripLow[0] * len, o.gripLow[1] * len]; else if (o.grip) t.gripLow = [t.gripLow[0] + t.grip[0] - px1(m1), t.gripLow[1] + t.grip[1] - py1(g1)];
+    if (held && o.butt != null) t.butt = o.butt * len; if (o.eye != null) t.eye = o.eye * len; if (held && (o.fore || o.grip)) t.near = Math.min(t.fore[0], Math.max(t.grip[0] + 0.15, t.fore[0] - 0.14));
     t.front = ahead(pos, idx, t); t.found = barrels(t.front, t); t.bores = o.bores && o.bores.length ? o.bores.map(function (b) { return [b[0] * len, b[1] * len, (b[2] || 0) * len]; }) : t.found; t.salvo = clamp(Math.round(o.salvo || 1), 1, t.bores.length); return t;
   }
 
