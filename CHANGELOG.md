@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+A second pair of wings, and more than eight legs.
+
+- **Four wings** (`js/wings.js`, `js/creature.js`): a creature with the bones `WingR2_1` ... and `WingL2_1` ... behind its first pair beats both, as dragonflies do. Hanging still the hind pair is half a beat ahead, under way about a quarter; climbing, setting off and turning hard all four beat together. So that the pairs do not meet they are spread like an X. Until now the second pair was held still.
+- **How far a flier rears up** when it hangs still can be set: `asset.extras.clio.rear` in the file, `rear` when it is opened, in radians. Its face stays to the front, its arms hang and its tail curls.
+- **More than eight legs**: every leg has a rhythm of its own (`setSeed` in `js/core.js`, and in Python). With more than eight, every position was not a number as soon as the body had any life. Bodies with up to eight legs move exactly as before. The C library still takes eight at most.
+- In JavaScript only so far, but for the legs.
+
 ## 0.54.0
 
 Creatures of tentacles.
