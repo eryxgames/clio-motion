@@ -1,0 +1,21 @@
+{
+  "recipe": 1,
+  "name": "Cellar bloom",
+  "about": "Flows: part of it goes ahead, holds, and the rest is drawn in after it. An example for docs/recipes.md: a creature of tentacles.",
+  "skeleton": { "like": "tentacles", "arms": 26, "length": 1.05, "body": 0.52, "spread": "skirt", "links": 10, "vary": 0.35 },
+  "drive": { "style": "ooze", "nerve": 0.35 },
+  "faces": 34000,
+  "texture": 1024,
+  "parts": [
+    { "name": "feelers", "shapes": [{ "arms": "all", "r": [0.046, 0.026, 0.014, 0.007], "flare": 1.0, "color": "#b98a8c", "under": "#d9b3a8", "tip": "#f2e3c8", "rough": 0.22 }] },
+    { "name": "mass", "color": "#a8757c", "rough": 0.24, "blend": 0.16, "material": { "of": "skin", "size": 0.06 },
+      "paint": [{ "spots": "#7a4453", "size": 0.16, "much": 0.45 }, { "spots": "#e0c0a6", "size": 0.05, "much": 0.22 }, { "fade": "#5f3a48", "side": "down", "much": 0.7 }],
+      "shapes": [
+        { "ball": "Core", "r": 0.33 },
+        { "ball": "Core_3", "at": [0.10, 0.20, 0.06], "r": 0.13 }, { "ball": "Core_4", "at": [-0.12, 0.16, 0.14], "r": 0.11 }, { "ball": "Core_5", "at": [0.06, 0.24, -0.10], "r": 0.15 }, { "ball": "Core_2", "at": [-0.14, 0.14, -0.18], "r": 0.14 }, { "ball": "Core_1", "at": [0.16, 0.08, 0.20], "r": 0.12 }
+      ] },
+    { "name": "blisters", "color": "#e8c65e", "glow": 0.35, "rough": 0.1, "shapes": [
+      { "ball": "Core_5", "at": [-0.05, 0.335, 0.03], "r": 0.060 }, { "ball": "Core_5", "at": [0.10, 0.360, -0.13], "r": 0.058 }, { "ball": "Core_3", "at": [0.20, 0.270, 0.08], "r": 0.046 }, { "ball": "Core_1", "at": [0.20, 0.150, 0.28], "r": 0.050 }, { "ball": "Core_4", "at": [-0.20, 0.215, 0.18], "r": 0.048 }
+    ] }
+  ]
+}

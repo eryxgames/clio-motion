@@ -15,7 +15,8 @@ the character is supposed to look like.
 
 **Whole examples** are in [`examples/recipes`](../examples/recipes), and on the stage as buttons. People: `lamplighter` (coat, scarf, cap), `night-baker` (apron, rolled sleeves),
 `brass-diver` (cloth and stiff metal), `tin-watchman` (all metal). Animals: `moss-hound`, `reef-lizard`, `post-heron` (two legs, a long neck), `ribbon-snake` (one chain). Things: `kettle-crab`
-(six legs), `milking-stool` (three, with bones of its own), `pot-cactus` (none), `street-sweeper` (wheels on the body, and clips of its own). On wheels with springs: `ridge-scout`. To be ridden: `night-courier` (a motorcycle), `dune-skimmer` (a hovercycle). [Ready pieces](#pieces-to-start-from) are further down.
+(six legs), `milking-stool` (three, with bones of its own), `pot-cactus` (none), `street-sweeper` (wheels on the body, and clips of its own). On wheels with springs: `ridge-scout`. To be ridden: `night-courier` (a motorcycle), `dune-skimmer` (a hovercycle).
+Of tentacles: `tide-creeper` (creeps), `hook-slinger` (flings itself), `fog-walker` (on stilts), `lantern-burr` (rolls), `cellar-bloom` (flows), `red-chalice` (stays and strikes), `under-garden` (buried). [Ready pieces](#pieces-to-start-from) are further down.
 
 ## Where things are
 
@@ -291,6 +292,52 @@ each is from the middle), `head` (height of the steering head), `pegs` (the left
 - He needs room: nothing higher than the seat where his thighs are, and nothing over the pegs.
 - It has to look right from both sides, and from above in a curve. Leave 3 cm between what steers or slides and what does not.
 - A wheel under a mudguard needs the `travel` as room over it.
+
+## Of tentacles
+
+A creature that is nothing but arms round something soft. On the Model Stage, and in a game through [`js/tentacles.js`](../js/README.md), only its arms move it: they are shot out, take hold, pull and push; it swings, leaps, rolls or flows, and it can catch, carry and throw things
+and people. It needs no clips and no poses. For engines without that, `idle`, `move`, `strike` and (buried ones) `up` are written into the file.
+
+```json
+{
+  "name": "Well dweller",
+  "skeleton": { "like": "tentacles", "arms": 8, "length": 0.9, "body": 0.20, "spread": "skirt" },
+  "drive": { "style": "crawl", "nerve": 0.6 },
+  "parts": [
+    { "name": "arms", "shapes": [{ "arms": "all", "r": [0.045, 0.024, 0.007], "color": "#35506b", "under": "#c9b9a6", "tip": "#1c2a3a", "suckers": 2 }] },
+    { "name": "sack", "color": "#35506b", "rough": 0.3, "blend": 0.07, "paint": [{ "spots": "#1c2a3a", "size": 0.04, "much": 0.4 }], "shapes": [
+      { "ball": "Core", "r": 0.12 },
+      { "egg": "Core_5", "at": [0, 0.07, -0.08], "r": [0.13, 0.13, 0.18] }
+    ] },
+    { "name": "eyes", "color": "#f2e9c9", "glow": 0.4, "shapes": [{ "ball": "Core_1", "at": [0.075, 0.115, 0.02], "r": 0.028, "mirror": true }] }
+  ]
+}
+```
+
+**The skeleton** has `arms` (how many, 3 to 40), `length` (of one, metres), `links` (bones in each, 12; 14 to 16 for long ones), `body` (the radius of the soft middle), `spread`: `"ball"` (all round), `"ring"`, `"skirt"` (round and down), `"under"`, `"crown"` (upwards), and `vary` (0.12: how uneven
+they are in length and place). Its bones: `Body`; `Core_1` to `Core_6`, soft lumps in front, behind, left, right, above and below, which go their own ways a little; and `Tentacle1_1`, `Tentacle1_2` ... Put eyes, teeth and humps on a `Core` bone: front is `Core_1`, top is `Core_5`.
+There is no left and right among the arms.
+
+**`"arms": "all"`** (or numbers, `[1, 2, 3]`) is the shape for them: a tube with `r` from root to tip (two numbers or more), `flare` (0.35: thicker where it grows out), `club` (0: 1 makes the end twice as thick, as a squid's catching arms have it), `suckers` (rows of them on the under side, 1 to 4), `hooks` (rows, 1 to 3),
+`from` (where along the arm these begin), `rings` (ridges round it, as on a worm), and the colours `color`, `under`, `tip`, `inner` (in the suckers), `rim` (of the suckers, or the hooks), `bands` with `bandColor`, and `glow` (`true` or a colour: the tips shine). `rough` is 0.34: wet. They take no paint and no material.
+
+**`{ "ball": "Core", "r": 0.2 }`** puts one on each of the six lumps. That is the body, with `"blend"` in the part so that they run together; without it nothing flows.
+
+**`"drive"`**: `style` is how it goes:
+
+| | |
+|---|---|
+| `"crawl"` | on its belly, each arm for itself, as an octopus does |
+| `"haul"` | arms shot far ahead, and itself flung after them; swings where there is something above it |
+| `"stilt"` | high up, on bundles of arms (`bundle`: how many in each, 3); give it 14 arms or more, and long ones |
+| `"tumble"` | rolls over its arms; give it 18 or more, short ones, `"spread": "ball"` |
+| `"ooze"` | flows, in slow beats; a large `body` and many thin arms |
+| `"lurk"` | stays where it is and strikes; `"spread": "crown"` |
+| `"buried"` | only its arms come out of the ground, round what they are after; build it as for `"lurk"`, its body is never seen |
+
+and besides: `nerve` (0 calm to 1 frantic), `stretch` (2.3: how many times as long an arm can get), `firm` (0 runny to 1 hard), `speed` at the most (m/s), `mass` (kg; otherwise worked out from its size).
+
+Any `.glb` with three lines of bones or more called `Tentacle1_1`, `Tentacle1_2` ... (or `Arm1_1`, `Tendril1_1`, `Feeler1_1`), at least four in each, is moved the same way, if the library knows no legs or arms in it.
 
 ## Pieces to start from
 

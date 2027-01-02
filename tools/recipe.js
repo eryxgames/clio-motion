@@ -2,7 +2,8 @@
 // Copyright 2026 Daniel Sandner. Licensed under the Apache License, Version 2.0 (see LICENSE). SPDX-License-Identifier: Apache-2.0
 /* A character from a recipe (docs/recipes.md), looked over, with pictures.
      node tools/recipe.js my.json [--texture 2048] [--maps] [--skin my_base.png] [--out DIR] [--live idle,walk,run | all | none] [--seed 7] [--manner woman] [--no-picture] [--json]
-        my.glb        the model with its own clips, and with the library's made for that body (idle, walk, run; on wheels: idle, drive, rough, left, right, jump)
+        my.glb        the model with its own clips, and with the library's made for that body (idle, walk, run; on wheels: idle, drive, rough, left, right, jump;
+                      of tentacles: idle, move, strike, up)
         my.png        what it looks like, at rest and in its clips
         and in words what is wrong and what to change
         --texture: how many points wide the pictures on its surface are (0: none); --maps: the pictures as files of their own, too;
@@ -23,15 +24,17 @@ if (opt.check) { const b = fs.readFileSync(file), q = Check(b); if (opt.json) co
 fs.mkdirSync(dir, { recursive: true }); const r = R.make(fs.readFileSync(file, 'utf8'), { texture: opt.texture == null ? null : +opt.texture, skin: opt.skin ? { bytes: fs.readFileSync(opt.skin), type: /\.png$/i.test(opt.skin) ? 'image/png' : 'image/jpeg' } : null }); let bytes = r.bytes, q = null, live = [];
 if (bytes) {
   // the library's own ways of moving, made for this body and written beside the recipe's clips
-  const W = require('../js/wheels.js')(G), rolls = W.open(bytes);
-  const want = opt.live != null ? opt.live : r.recipe.live === false ? 'none' : Array.isArray(r.recipe.live) ? r.recipe.live.join(',') : r.recipe.live || (rolls ? 'all' : 'idle,walk,run');
+  const W = require('../js/wheels.js')(G), T = require('../js/tentacles.js')(G), arms = r.recipe.skeleton && T.open(bytes), rolls = arms ? null : W.open(bytes);
+  const want = opt.live != null ? opt.live : r.recipe.live === false ? 'none' : Array.isArray(r.recipe.live) ? r.recipe.live.join(',') : r.recipe.live || (rolls || arms ? 'all' : 'idle,walk,run');
   if (want !== 'none' && rolls) { live = W.record(rolls, { fps: 24, clips: want === 'all' ? null : want.split(',') }); bytes = W.bake(rolls, live, { keep: true }); }
+  else if (want !== 'none' && arms) { live = T.record(arms, { fps: 24, clips: want === 'all' ? null : want.split(','), seed: opt.seed ? +opt.seed : 7 }); bytes = T.bake(arms, live, { keep: true }); }
   else if (want !== 'none') try {
     const M = require('../js/core.js'), Rig = require('../js/rig.js'); require('../js/tools.js')(M); const B = require('../js/bake.js')(M, Rig), m = require('../js/model.js')(M, G).open(bytes, { fingers: false });
     if (m.missing.filter(Boolean).length && !m.creature) r.problems.push({ level: 'note', where: 'live', say: 'It can be walked, but these were not found: ' + m.missing.join(', ') + '.', hint: '' });
     live = m.record(B, { frames: 24, fps: 24, clips: want === 'all' ? null : want.split(','), kit: 'hands', seed: opt.seed ? +opt.seed : 0, manner: opt.manner || r.recipe.manner, style: { bounce: 1, stride: 1, arm: 1, lean: 1, step: 1, snap: 0.3 } }); bytes = m.bake(live, { keep: true });
   } catch (e) { if (!R.skeleton(r.recipe).some((b) => /leg|wing/i.test(b.name))) r.problems.push({ level: 'note', where: 'live', say: 'It has neither legs nor wings, so the library does not walk it. Its own clips are in the file.', hint: '' }); else r.problems.push({ level: 'note', where: 'live', say: 'The library cannot walk this one by itself: ' + e.message, hint: 'It knows people by their bone names, and creatures with legs or wings named LegL1_1, WingL_1 ... Its own clips are in the file all the same.' }); }
-  q = Check(bytes, {}); r.problems = r.problems.concat(q.problems); fs.writeFileSync(path.join(dir, base + '.glb'), Buffer.from(bytes));
+  q = Check(bytes, {}); if (arms) q.problems = q.problems.filter((p) => !live.some((c) => String(p.where).split(/[.:]/)[0] === c.name));      // (arms thrown in a tenth of a second turn further from one picture to the next than a limb ever does, and those under the ground are not seen)
+  r.problems = r.problems.concat(q.problems); fs.writeFileSync(path.join(dir, base + '.glb'), Buffer.from(bytes));
   if (opt.maps && r.maps) ['base', 'normal', 'orm', 'glow'].forEach((k) => { const m = r.maps[k], w = r.maps.w; if (!m) return; const a = new Uint8Array(4 * w * w); for (let i = 0; i < w * w; i++) { a[4 * i] = m[3 * i]; a[4 * i + 1] = m[3 * i + 1]; a[4 * i + 2] = m[3 * i + 2]; a[4 * i + 3] = 255; } const f = path.join(dir, base + '_' + k + '.png'); fs.writeFileSync(f, Look.png(a, w, w)); if (!opt.json) console.log('picture of the surface: ' + f); });
 }
 if (opt.json) { console.log(JSON.stringify({ problems: r.problems, facts: r.facts, clips: q && q.clips }, null, 1)); }

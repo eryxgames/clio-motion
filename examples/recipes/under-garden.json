@@ -1,0 +1,11 @@
+{
+  "recipe": 1,
+  "name": "Under garden",
+  "about": "Its body is never seen: arms come up through the ground round their prey, feel for it and drag it down. An example for docs/recipes.md: a creature of tentacles.",
+  "skeleton": { "like": "tentacles", "arms": 11, "length": 1.9, "body": 0.30, "spread": "crown", "links": 14, "vary": 0.2 },
+  "drive": { "style": "buried", "nerve": 0.5 },
+  "parts": [
+    { "name": "arms", "rough": 0.3, "shapes": [{ "arms": "all", "r": [0.092, 0.074, 0.050, 0.014], "flare": 0.1, "color": "#4b4a35", "under": "#c9b48a", "tip": "#8c2f3a", "suckers": 2, "inner": "#6a2a30", "rings": 22, "bands": 6, "bandColor": "#2c2f26" }] },
+    { "name": "root", "color": "#3a352c", "shapes": [{ "ball": "Core", "r": 0.18 }] }
+  ]
+}

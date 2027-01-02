@@ -1,0 +1,19 @@
+{
+  "recipe": 1,
+  "name": "Red chalice",
+  "about": "Stays where it grew, sways, and strikes at what comes near. An example for docs/recipes.md: a creature of tentacles.",
+  "skeleton": { "like": "tentacles", "arms": 16, "length": 1.5, "body": 0.38, "spread": "crown", "links": 12 },
+  "drive": { "style": "lurk", "stretch": 2.4 },
+  "texture": 1024,
+  "parts": [
+    { "name": "arms", "shapes": [{ "arms": "all", "r": [0.060, 0.044, 0.028, 0.020], "club": 1.1, "color": "#b5302f", "under": "#f0a07a", "tip": "#ffd9a0", "suckers": 1, "inner": "#7a1f2a", "from": 0.45, "rough": 0.28 }] },
+    { "name": "cup", "color": "#7d2b3a", "rough": 0.35, "blend": 0.10, "material": { "of": "skin", "size": 0.05 },
+      "paint": [{ "stripes": "#c65a4a", "every": 0.08, "wide": 0.4, "wild": 0.35 }, { "fade": "#3a1a28", "side": "down", "much": 0.8 }],
+      "shapes": [
+        { "ball": "Core", "r": 0.235 },
+        { "egg": "Core_6", "at": [0, -0.10, 0], "r": [0.44, 0.12, 0.44] },
+        { "ball": "Core_5", "at": [0, 0.19, 0], "r": 0.17, "cut": true, "blend": 0.05 }
+      ] },
+    { "name": "maw", "color": "#f0a07a", "glow": 0.3, "shapes": [{ "ball": "Core_5", "at": [0, 0.045, 0], "r": 0.10 }] }
+  ]
+}

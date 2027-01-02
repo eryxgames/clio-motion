@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.54.0
+
+Creatures of tentacles.
+
+- **Only their arms move them** (`js/tentacles.js`, new). An arm is shot out, takes hold of the ground, a pillar, a beam, a thing or somebody, and then pulls by getting shorter or pushes by getting longer. What all of them can give together is worked out at every step; where it is too little the body hangs, swings, slides or falls, and its speed stays with it. What gets longer gets thinner.
+- **Seven ways of going**, for any such body, also changed while it lives: it *creeps* like an octopus, every arm for itself; *flings itself* after arms shot far ahead, leaps, and swings where there is something above it; walks *on stilts* made of bundles of arms; *tumbles* over its own arms like a wheel without a rim; *flows* in slow beats; *lurks* where it grew and strikes;
+  or stays *buried*, and only its arms come up through the ground, round what they are after, feel for it and drag it down. How restless, how stretchy and how soft it is can be set.
+- **Things and people**: they catch crates, stones, logs and balls, carry and throw them. Somebody who is caught falls, is dragged, lifted and dropped as a body of his weight is, gets up again and runs. What is too heavy is not lifted: it draws itself nearer.
+- **On the Model Stage**: Move, *Its arms*. What there is to catch, pillars and beams to swing from, leap, throw, let go. Groups.
+- **In recipes**: `"like": "tentacles"`, the shape `"arms"` (suckers, hooks, rings, bands, a club, tips that glow), a ball on every lump with `"ball": "Core"`, and `"drive": { "style": ... }`. Seven new examples: **Tide creeper**, **Hook slinger**, **Fog walker**, **Lantern burr**, **Cellar bloom**, **Red chalice**, **Under garden**. A chapter in the guide. Any `.glb` with bones called `Tentacle1_1`, `Tentacle1_2` ... works too.
+- **Clips for engines**: `idle`, `move`, `strike`, `up`, in the file with "Save with clips" and from `tools/recipe.js`.
+- **Somebody who is down can be pulled**: `Fall.tug` and `Fall.held` in `js/fall.js`.
+- **Their sound**: wet where they take hold, a small kiss where they let go, earth where they come up. Measured, not listened to.
+- **Videos**: it hunts, from below, from beam to beam, takes and throws, on stilts, rolls, calm and restless.
+- "Brake hard" no longer stays on when another model is opened.
+- In JavaScript only so far.
+
 ## 0.53.0
 
 Somebody to ride them: a motorcycle and a hovercycle.

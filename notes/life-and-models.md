@@ -713,6 +713,46 @@ Checked: both machines on flat, rough and hilly ground, stairs, a kerb and a ram
 
 Not done: falling off, getting on and off as a movement, a passenger, hanging off to the side as racers do, wheelies, and C, Python and the plug-ins. The sound was measured, not heard.
 
+## 28. Nothing but arms
+
+An octopus was in the library before, as one body with a gait of its own. Here the question was another one: a creature that has no front, no legs and no beat, whose arms take hold of anything, and whose weight has to go where they take it. What was read for it is mostly about animals, and some of it about how films and games have done such things.
+
+**What moves it.** An octopus that crawls goes in any direction without turning to it, has no rhythm in its arms, and is driven mostly by arms that get longer and push; each arm pushes along one line only, so where it goes is a matter of which arms take part [114]. That is the whole plan here. An arm that holds can pull or push along itself and in no other way. What the body wants (a speed, a height,
+to lie upright) is a force and a turning moment; they are shared out among the arms that hold, each within what it can give, 120 times a second, and the body moves by what comes out. With no arm holding it goes nowhere. Nobody told the one that creeps to push rather than pull, and 64 % of the force in its arms is push.
+
+**Momentum** is then not an effect that is added. Thrown, its middle falls with 1 g (within 0.2 m/s2) and keeps its speed. Over an arm's reach the arm is a rope; it swings. Gibbons lose energy above all in the collision at each new grip, and choose their grip so that there is little of it [115, 116]; here the arms are soft and take up to a tenth of a second to pull, which does the same
+for the look of it. It lets go when it has swung through and is on its way up.
+
+**How an arm gets there.** Arms of an octopus reach by a bend that runs to the tip, helped by stretching, 0.57 on average and up to 1.8 in single stretches of the arm [117]; squids shoot their catching arms straight, in 20 to 40 ms [118]. Both are here. Every link is led round from where it pointed to where it is to point, the first ones first (the bend), or nearly all at once (the squid). The tip flies
+where that takes it. An arm has constant volume [119], so its thickness goes with one over the root of its length, and a swelling runs along it when it hauls. Of 16,563 deformations counted in the arms of octopuses, bends were two thirds and stretches a sixth [120].
+
+**The lying end.** The last fifth of an arm that holds lies along the ground, or winds round what it has: it touches with its tip first and then slides on until that part lies. Suckers hold by reduced pressure, and for long [121]. The under side is turned to what it holds, little by little along the arm.
+
+**Who goes next.** An arm looks at nine places and takes the best: near the way it grows or near the way the body wants to go (that weighing makes much of the difference between the styles), not where another holds, rather where the arms together lack something. On stilts the bundles are lifted in turn, never two that stand side by side. Five bundles fell every ten seconds, four and six not once in three minutes:
+with an odd number two that are lifted leave a gap on one side. Brittle stars turn without turning, by naming another arm the leader [122]; nothing here has a leading arm at all.
+
+**Rolling.** Each arm is set down where the rim of a wheel would touch, and lifted behind. One caterpillar makes itself a wheel in a tenth of a second [123], with its body; a wheel out of arms is an invention.
+
+**Flowing.** A slime mould goes forward in beats of one to two minutes, and faster the thicker its front is [124]. Here the beat is 2.6 s, or nobody would watch: for two fifths of it the front goes, then the rest is drawn in. The lumps of the body are held together softly.
+
+**From below.** The Bobbit worm hides in its burrow, shoots up, and pulls its prey into the sediment alive; a burrow of such a worm from 20 million years ago, 2 m long, has the traces of it round its upper end [125]. Trapdoor spiders strike when they feel the ground shake [126]. Basket stars wind their arms round what they catch [127]. So nothing is seen of this one before somebody is near. Each arm has a hole of its
+own, a ring of them round the prey; it stands, leans to where the prey is, and strikes when it is near enough. Who is held by the foot is pulled to the middle and down, and the ground gives way under him. An arm that has found nothing for some seconds goes down and comes up elsewhere.
+
+**Horror** is mostly a matter of what is left out: no beat to get used to, no front, so that nobody knows where it will go next; stillness and then a burst; arms that are busy while the body rests; weight that stays although it is fast. Accounts from film and games point the same way. The makers of the Mimics in *Edge of Tomorrow* let limbs grow while
+others went ([Framestore](https://www.framestore.com/work/edge-tomorrow)), had them turn inside out instead of round, and found it hard to keep them heavy when fast (reports at fxguide and Art of VFX). The creature at the end of *Inside* is twenty-six bodies glued together with spring-like forces
+([PC Gamer](https://pcgamer.com/how-rembrandt-princess-mononoke-and-an-emu-with-arms-inspired-insides-flesh-potato)). Here one number, `nerve`, sets how much the speed comes in spells, how far it strays, and how much its arms choose for themselves. No creature from a film or a game was copied.
+
+**Somebody in its arms** is a body of sixteen masses (section 10), pulled by the hips or by a foot. What holds him up at rest is 740 N, and he weighs 736. He pulls back at the arms with as much. The arms have no more than they have: three rocks' weight above that it does not lift him but draws itself to him.
+
+**No flips.** The bones along an arm carry their direction from one to the next, without twist. At a sharp corner, or when the arm points back at itself, such a frame jumps by half a turn, and the skin with it. So no link turns against the one before by more than 50 degrees or faster than 9 to 16 radians a second (an arm that is thrown: as fast as the throw asks), and each place along it keeps looking the way it did and comes round in
+its own time. Before that, in the worst creature one bone position in three hundred jumped by more than a right angle from one picture to the next; now one in fifteen hundred, and those are arms thrown from behind in a tenth of a second.
+
+**Checked**: the speed asked for within a fifth, on flat, rough and hilly ground and on stairs; the same way at 24, 60 and 144 pictures a second; no arm more than 10 cm in the ground (15 at the edge of a step); the lying ends where they were put, but for those that the body lies on; never on its back; on stilts three minutes without a fall; under beams 30 m in 9 s; clips in the file as they were recorded.
+
+An earlier thesis moves tentacled creatures by fixing a tip and pulling where the goal is in front of an arm and pushing where it is behind, in a cycle, and names that cycle as its weakness [128]. There is no cycle here.
+
+Not done: arms that do not go through one another (an octopus's suckers do not take hold of its own skin [129]), anchors that tear off, arms that are cut, climbing up walls, feeling the ground shake instead of knowing where the prey is, water, and C, Python and the plug-ins. Nobody has compared the creeping one with a film of an octopus. The sound was measured, not heard.
+
 ## Sources
 
 1. Fukuchi RK, Fukuchi CA, Duarte M (2017). A public dataset of running biomechanics and the effects of running
@@ -940,3 +980,19 @@ Tools and models named: [Meshy's rigging page](https://docs.meshy.ai/), [UniRig]
 111. Zhu S, Murakami S, Nishimura H (2012). Motion analysis of a motorcycle taking into account the rider's effects. Vehicle System Dynamics. [10.1080/00423114.2012.660166](https://doi.org/10.1080/00423114.2012.660166) (not read in full)
 112. Merryman RFK (1997). The optokinetic cervical reflex (OKCR) in pilots of high-performance aircraft. AL/CF-TR-1997-0082, Armstrong Laboratory. [ADA329028](https://apps.dtic.mil/sti/pdfs/ADA329028.pdf) (read as an automatic account of its text)
 113. Stewart MA, Pingali S, Newman DG (2021). Increasing altitude and the optokinetic cervical reflex. Aerospace Medicine and Human Performance. [10.3357/AMHP.5699.2021](https://doi.org/10.3357/AMHP.5699.2021) (not read in full)
+114. Levy G, Flash T, Hochner B (2015). Arm coordination in octopus crawling involves unique motor control strategies. Current Biology. [10.1016/j.cub.2015.02.064](https://doi.org/10.1016/j.cub.2015.02.064) (not read in full; its summary and reports of it)
+115. Usherwood JR, Bertram JEA (2003). Understanding brachiation: insight from a collisional perspective. Journal of Experimental Biology. [10.1242/jeb.00306](https://doi.org/10.1242/jeb.00306) (not read in full)
+116. Bertram JEA (2004). New perspectives on brachiation mechanics. American Journal of Physical Anthropology. [10.1002/ajpa.20156](https://doi.org/10.1002/ajpa.20156) (not read in full)
+117. Hanassy S, Botvinnik A, Flash T, Hochner B (2015). Stereotypical reaching movements of the octopus involve both bend propagation and arm elongation. Bioinspiration & Biomimetics. [10.1088/1748-3190/10/3/035001](https://doi.org/10.1088/1748-3190/10/3/035001) (not read in full)
+118. Kier WM, van Leeuwen JL (1997). A kinematic analysis of tentacle extension in the squid Loligo pealei. Journal of Experimental Biology. [10.1242/jeb.200.1.41](https://doi.org/10.1242/jeb.200.1.41) (not read in full)
+119. Kier WM, Smith KK (1985). Tongues, tentacles and trunks: the biomechanics of movement in muscular-hydrostats. Zoological Journal of the Linnean Society. [10.1111/j.1096-3642.1985.tb01178.x](https://doi.org/10.1111/j.1096-3642.1985.tb01178.x) (not read in full)
+120. Kennedy EBL, Buresch KC, Boinapally P, Hanlon RT (2020). Octopus arms exhibit exceptional flexibility. Scientific Reports. [10.1038/s41598-020-77873-7](https://doi.org/10.1038/s41598-020-77873-7)
+121. Kier WM, Smith AM (1990). The morphology and mechanics of octopus suckers. Biological Bulletin. [10.2307/1541971](https://doi.org/10.2307/1541971) (not read in full)
+122. Astley HC (2012). Getting around when you're round: quantitative analysis of the locomotion of the blunt-spined brittle star, Ophiocoma echinata. Journal of Experimental Biology. [10.1242/jeb.068460](https://doi.org/10.1242/jeb.068460) (not read in full)
+123. Lin H-T, Leisk GG, Trimmer B (2011). GoQBot: a caterpillar-inspired soft-bodied rolling robot. Bioinspiration & Biomimetics. [10.1088/1748-3182/6/2/026007](https://doi.org/10.1088/1748-3182/6/2/026007) (not read in full)
+124. Kuroda S, Takagi S, Nakagaki T, Ueda T (2015). Allometry in Physarum plasmodium during free locomotion: size versus shape, speed and rhythm. Journal of Experimental Biology. [10.1242/jeb.124354](https://doi.org/10.1242/jeb.124354) (not read in full)
+125. Pan Y-Y, Nara M, Löwemark L, Miguez-Salas O, Gunnarson B, Iizuka Y, Chen T-T, Dashtgard SE (2021). The 20-million-year old lair of an ambush-predatory worm preserved in northeast Taiwan. Scientific Reports 11:1174. [10.1038/s41598-020-79311-0](https://doi.org/10.1038/s41598-020-79311-0) (found through PubMed; not read in full)
+126. Nakamura S, Mukai H, Tokuda M (2022). A trapdoor spider, Latouchia typica (Araneae: Halonoproctidae), uses vibrational cues as a trigger for predatory behavior. Invertebrate Biology. [10.1111/ivb.12388](https://doi.org/10.1111/ivb.12388) (not read in full)
+127. Emson RH, Mladenov PV, Barrow K (1991). The feeding mechanism of the basket star Gorgonocephalus arcticus. Canadian Journal of Zoology. [10.1139/z91-070](https://doi.org/10.1139/z91-070) (not read in full)
+128. Schwartz SA (2015). Creating procedural animation for the terrestrial locomotion of tentacled digital creatures. Thesis, Texas A&M University. [hdl 1969.1/155261](https://hdl.handle.net/1969.1/155261) (read as an automatic account of its text)
+129. Nesher N, Levy G, Grasso FW, Hochner B (2014). Self-recognition mechanism between skin and suckers prevents octopus arms from interfering with each other. Current Biology. [10.1016/j.cub.2014.04.024](https://doi.org/10.1016/j.cub.2014.04.024) (not read in full)

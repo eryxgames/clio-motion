@@ -6,10 +6,10 @@
      o { nature, floor, space, mass, body, breath, room, seed, lufs, focus: 'all' or 'lead', file, date, author }              */
 (function (root, factory) { if (typeof module === 'object' && module.exports) module.exports = factory(); else root.ClioSoundSheet = factory(); })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
-  var FLOOR = { flat: 'concrete', rough: 'dirt', stairs: 'wood', hills: 'grass' }, VERSION = '0.53.0';
+  var FLOOR = { flat: 'concrete', rough: 'dirt', stairs: 'wood', hills: 'grass' }, VERSION = '0.54.0';
   return function (Foley) {
     // what a model is likely to be made of, by its name and kind
-    function guess(m) { if (!m || m.kind === 'person') return 'person'; if (m.kind === 'machine') return (m.legs || []).length > 4 || m.height > 1.4 ? 'hydraulic' : 'servo'; return (m.legs || []).length > 4 ? 'insect' : 'beast'; }
+    function guess(m) { if (!m || m.kind === 'person') return 'person'; if (m.arms) return 'soft'; if (m.kind === 'machine') return (m.legs || []).length > 4 || m.height > 1.4 ? 'hydraulic' : 'servo'; return (m.legs || []).length > 4 ? 'insect' : 'beast'; }
     function legs(m) { return m && m.kind !== 'person' && m.legs ? m.legs.map(function (n) { return +n.replace(/^\D*/, '') || 1; }) : null; }
     function where(m, land, o) { var nature = o.nature && o.nature !== 'auto' ? o.nature : guess(m), nr = legs(m); return { nature: nature, floor: o.floor && o.floor !== 'auto' ? o.floor : FLOOR[land] || 'concrete', space: o.space || 'room', mass: o.mass || m && m.mass || (m && m.kind !== 'person' ? Foley.weigh(nature, m.leg || 0.5 * (m.height || 1), nr.length) : nature === 'person' ? 72 : 90), legs: nr && nr.length ? nr.length : 2, seed: o.seed || 1, slow: !!o.slow, shoe: o.shoe && o.shoe !== 'auto' ? o.shoe : m && m.soldier ? 'boot' : 'hard', kit: o.kit || m && m.kit || 'hands', air: o.air, body: o.body, breath: o.breath, room: o.room }; }
     function make(sheet, o) {

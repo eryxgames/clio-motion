@@ -1,0 +1,24 @@
+{
+  "recipe": 1,
+  "name": "Hook slinger",
+  "about": "Shoots its arms far ahead and flings itself after them; swings where there is something above it. An example for docs/recipes.md: a creature of tentacles.",
+  "skeleton": { "like": "tentacles", "arms": 18, "length": 1.7, "body": 0.30, "spread": "ball", "vary": 0.25, "links": 12 },
+  "drive": { "style": "haul", "nerve": 0.7, "stretch": 2.6 },
+  "texture": 1024,
+  "parts": [
+    { "name": "arms", "shapes": [{ "arms": "all", "r": [0.056, 0.034, 0.018, 0.009], "flare": 0.7, "color": "#2b2d33", "under": "#4a3a3d", "tip": "#c9c2b0", "hooks": 1, "rim": "#d8d0bb", "from": 0.55, "rings": 26, "rough": 0.42 }] },
+    { "name": "core", "color": "#2b2d33", "rough": 0.40, "blend": 0.09, "material": { "of": "leather", "size": 0.05 },
+      "paint": [{ "spots": "#56343a", "size": 0.09, "much": 0.35 }],
+      "shapes": [
+        { "ball": "Core", "r": 0.185 },
+        { "ball": "Core_1", "at": [0, 0, 0.15], "r": 0.115, "cut": true, "blend": 0.03 }
+      ] },
+    { "name": "teeth", "color": "#d8d0bb", "skin": "hard", "rough": 0.35, "shapes": [
+      { "rod": "Core_1", "at": [0.090, 0.000, 0.105], "to": [0.018, 0.000, 0.155], "r": [0.017, 0.003] }, { "rod": "Core_1", "at": [-0.090, 0.000, 0.105], "to": [-0.018, 0.000, 0.155], "r": [0.017, 0.003] },
+      { "rod": "Core_1", "at": [0, 0.090, 0.105], "to": [0, 0.018, 0.155], "r": [0.017, 0.003] }, { "rod": "Core_1", "at": [0, -0.090, 0.105], "to": [0, -0.018, 0.155], "r": [0.017, 0.003] },
+      { "rod": "Core_1", "at": [0.064, 0.064, 0.105], "to": [0.012, 0.012, 0.140], "r": [0.014, 0.003] }, { "rod": "Core_1", "at": [-0.064, 0.064, 0.105], "to": [-0.012, 0.012, 0.140], "r": [0.014, 0.003] },
+      { "rod": "Core_1", "at": [0.064, -0.064, 0.105], "to": [0.012, -0.012, 0.140], "r": [0.014, 0.003] }, { "rod": "Core_1", "at": [-0.064, -0.064, 0.105], "to": [-0.012, -0.012, 0.140], "r": [0.014, 0.003] }
+    ] },
+    { "name": "gullet", "color": "#a3252f", "glow": 0.5, "shapes": [{ "ball": "Core_1", "at": [0, 0, 0.055], "r": 0.060 }] }
+  ]
+}

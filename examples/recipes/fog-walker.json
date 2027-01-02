@@ -1,0 +1,21 @@
+{
+  "recipe": 1,
+  "name": "Fog walker",
+  "about": "Stands high on bundles of arms that are set down in turn. An example for docs/recipes.md: a creature of tentacles.",
+  "skeleton": { "like": "tentacles", "arms": 18, "length": 2.5, "body": 0.30, "spread": "skirt", "links": 14, "vary": 0.08 },
+  "drive": { "style": "stilt", "nerve": 0.25, "bundle": 3 },
+  "texture": 1024,
+  "parts": [
+    { "name": "arms", "shapes": [{ "arms": "all", "r": [0.050, 0.036, 0.026, 0.012], "flare": 0.9, "color": "#b9b3a8", "under": "#e4ddcf", "tip": "#4f4a52", "rings": 30, "rough": 0.5 }] },
+    { "name": "hood", "color": "#b9b3a8", "rough": 0.5, "blend": 0.10, "material": { "of": "skin", "size": 0.05 },
+      "paint": [{ "fade": "#6a5f6b", "side": "up", "much": 0.8 }, { "stripes": "#8d8580", "every": 0.07, "wide": 0.3, "wild": 0.8 }],
+      "shapes": [
+        { "ball": "Core", "r": 0.175 },
+        { "egg": "Core_5", "at": [0, 0.20, -0.05], "r": [0.20, 0.34, 0.24], "turn": [-14, 0, 0] },
+        { "egg": "Core_5", "at": [0, 0.10, 0.20], "r": [0.10, 0.19, 0.10], "cut": true, "blend": 0.04 }
+      ] },
+    { "name": "lights", "color": "#ffd98a", "glow": "#ffb84a", "rough": 0.2, "shapes": [
+      { "ball": "Core_5", "at": [0, 0.20, 0.105], "r": 0.034 }, { "ball": "Core_5", "at": [0.030, 0.12, 0.100], "r": 0.022, "mirror": true }, { "ball": "Core_5", "at": [0.026, 0.05, 0.085], "r": 0.015, "mirror": true }
+    ] }
+  ]
+}

@@ -15,6 +15,7 @@
          mass   kg                                                                                      (75)
          steady how well he stands: 1 as people do, 2 twice as well, 0 not at all                          (1)
          up     he gets up again after lying still for so many seconds (needs js/rise.js; rise: { to, way, pace })   (no)
+     Fall.tug(S, 'foot', [400, 300, 0], 0)               // whoever is down is pulled by that foot (or by 'hips', 'arm', 'chest'), till it is called with null
      ClioMotion.step(...) as ever; S.mode is 'fall' till ClioMotion.stand(S, ch, env)
      S.events: { type: 'knock', hard (m/s), pos } for the push, 'die' when he goes, and { type: 'thud', part, hard (m/s), share (of the weight), pos } for each part that meets the ground
 
@@ -60,6 +61,14 @@
   var PULL = { hip: 170, knee: 140, ankle: 80, spine: 190, shoulder: 62, elbow: 45, neck: 26 };
 
   return function (M) {
+    // ------------------------------------------------------------ held by something, and dragged or lifted by it
+    /* Fall.tug(S, 'foot' | 'hips' | 'arm' | 'chest', [fx, fy, fz], side)     newtons, for the next step: it takes hold of whoever is down already. null lets go.
+       Fall.held(S, part, side) -> { p, v }                                   where that part is, and how fast */
+    var HOLDS = { foot: [[ANK, 1], [TOE, 1], [KNEE, 1], [HIP, 0.4]], hips: [[0, 1], [1, 1], [2, 1]], arm: [[HAND, 1], [ELB, 1], [SHO, 0.4]], chest: [[2, 1], [3, 1], [4, 1]] };
+    function masses(part, side) { var k = side ? 1 : 0; return HOLDS[part].map(function (q) { return [part === 'foot' || part === 'arm' ? q[0] + k : q[0], q[1]]; }); }
+    function tug(S, part, f, side) { var F = S.fall; if (S.mode !== 'fall' || !F) return false; if (!f) { F.tug = null; return true; } var L = masses(part, side), m = L.reduce(function (a, q) { return a + F.P[q[0]].m * q[1]; }, 0); F.tug = { on: L.map(function (q) { return [q[0], q[1] / m]; }), f: f.slice() }; F.asleep = false; F.still = 0; F.lying = 0; F.t = Math.min(F.t, 6); return true; }
+    function held(S, part, side) { var F = S.fall, i = { foot: ANK, hips: 2, arm: HAND, chest: 2 }[part] + ((part === 'foot' || part === 'arm') && side ? 1 : 0); if (S.mode === 'fall' && F) return { p: F.P[i].p.slice(), v: F.P[i].v.slice() }; var p = S.pose, k = side ? 1 : 0; return { p: (part === 'foot' ? p.legs[k].ankle : part === 'arm' ? p.arms[k].hand : part === 'hips' ? p.root : p.chest).slice(), v: [S.v * Math.cos(S.h), 0, S.v * Math.sin(S.h)] }; }
+
     // ------------------------------------------------------------ the push, and what it does
     function massOf(ch, b) { return b && b.mass || ch.mass || 75; }
     function placeOf(S, ch, at) {
@@ -276,6 +285,7 @@
       if (F.push && F.push.t < F.push.over) { var sh = Math.min(h, F.push.over - F.push.t) / F.push.over; for (i = 0; i < N0; i++) P[i].v = mad(P[i].v, F.push.J, F.push.near[i] * sh * P[i].w); F.push.t += h; }
       // which way he is going: where his weight is heading, seen from his feet
       if (!F.met && F.push && F.push.t >= F.push.over) { var cx = 0, cz = 0; for (i = 0; i < N0; i++) { q = P[i]; cx += q.m * (q.p[0] + q.v[0] / 3.2); cz += q.m * (q.p[2] + q.v[2] / 3.2); } cx = cx / (1.0465 * F.m) - (P[ANK].p[0] + P[ANK + 1].p[0]) / 2; cz = cz / (1.0465 * F.m) - (P[ANK].p[2] + P[ANK + 1].p[2]) / 2; var fl = Math.sqrt(cx * cx + cz * cz); if (fl > 0.06 * F.g) F.way = unit(mix(F.way, [cx / fl, 0, cz / fl], 1 - Math.exp(-h / 0.05)), F.way); }
+      if (F.tug) F.tug.on.forEach(function (q) { P[q[0]].v = mad(P[q[0]].v, F.tug.f, q[1] * h); });
       muscles(F, fr, h, low); joints(F, fr); joints(F, fr);
       for (i = 0; i < all.length; i++) { q = all[i]; q.v = mul(q.v, 1 - slow * h); q.v[1] -= G * h; var l = len(q.v), top = 14 * Math.sqrt(F.g); if (l > top) q.v = mul(q.v, top / l); q.q = q.p; q.p = mad(q.p, q.v, h); q.n = 0; q.side = false; }
       for (j = 0; j < 3; j++) {
@@ -362,6 +372,6 @@
       // for js/rise.js, which gets him up again
       inner: { frames: frames, points: points, pose: pose, propNow: propNow, over: over, grain3: grain3, outOf: outOf, partFrames: partFrames }
     };
-    return { knock: knock, SHARE: SHARE, PART: PART };
+    return { knock: knock, tug: tug, held: held, SHARE: SHARE, PART: PART };
   };
 });

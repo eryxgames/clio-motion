@@ -287,6 +287,26 @@
     for (i = 0; i < n; i++) for (e = 0; e < 3; e++) { var v = F[3 * i + e], s = [0, 0, 0]; by[v].forEach(function (t) { if (dot(U[t], U[i]) > 0.80) { s[0] += N[t][0]; s[1] += N[t][1]; s[2] += N[t][2]; } }); var l = len(s) || 1; s = [s[0] / l, s[1] / l, s[2] / l]; var k = v + '|' + tone[i] + '|' + s.map(function (x) { return Math.round(64 * x); }).join(), at = seen[k]; if (at === undefined) { at = seen[k] = o.pos.length / 3; o.pos.push(P[v][0], P[v][1], P[v][2]); o.nor.push(s[0], s[1], s[2]); o.tone.push(tone[i]); o.from.push(v); } o.idx.push(at); }
     return o;
   }
+  /* An arm without bones: z along it from its root (0 to l), y the way its under side looks, x to the side. Along that side it has suckers in rows, or hooks.
+     o: { l, r(f): how thick at f of its length, faces, suckers (rows), hooks (rows), from (where they begin), rings (ridges round it, as a worm has), flat }
+     tone: 0 its skin, 1 what is in the suckers, 2 their rims and the hooks;  along: f of each corner; under: 1 on the under side, 0 on its back */
+  function arm(o) {
+    var l = o.l, R = o.r, PI = Math.PI, rows = o.suckers || 0, hooks = o.hooks || 0, part = rows || hooks ? 0.56 : 1, n = clamp(Math.round(Math.sqrt(part * o.faces / 2 / 2.8)), 5, 16), m = Math.max(8, Math.round(part * o.faces / 2 / n)), P = [], N = [], F = [], T = [], A = [], U = [], i, k, e;
+    if (o.rings) { m = Math.max(m, 4 * o.rings); n = Math.max(5, Math.round(part * o.faces / 2 / m)); } function rad(f) { return R(f) * (o.rings ? 1 + 0.085 * Math.sin(2 * PI * o.rings * f) : 1); } function corner(x, y, z, a, b, c, t, f, u) { P.push(x, y, z); N.push(a, b, c); T.push(t); A.push(f); U.push(u); return A.length - 1; }
+    for (i = 0; i <= m; i++) { var f = i / m, r = rad(f), d = (rad(Math.min(1, f + 1e-3)) - rad(Math.max(0, f - 1e-3))) / (2e-3 * l) * (f > 0 && f < 1 ? 1 : 0.5); for (k = 0; k < n; k++) { var a = 2 * PI * k / n, s = Math.sin(a), c = Math.cos(a), y = c * (c > 0 ? 1 - (o.flat || 0) : 1), q = Math.sqrt(1 + d * d); corner(r * s, r * y, f * l, s / q, c / q, -d / q, 0, f, smoothstep(0.1, 0.75, c)); } }
+    for (i = 0; i < m; i++) for (k = 0; k < n; k++) { a = i * n + k; var b = i * n + (k + 1) % n; F.push(a, a + n, b, b, a + n, b + n); } var tip = corner(0, 0, l + rad(1) * 0.7, 0, 0, 1, 0, 1, 0); for (k = 0; k < n; k++) F.push(m * n + k, tip, m * n + (k + 1) % n);
+    // cups, or hooks, as close together as they are large, and no more than there are faces for
+    var rw = rows || hooks, each = rows ? 18 : 8, most = Math.floor((o.faces - 2 * n * m - n) / each / Math.max(rw, 1)), f0 = o.from == null ? 0.10 : o.from, sum = 0, step, at; if (!rw || most < 3) return out(); var wide = rw === 1 ? 0.52 : 0.40; for (at = f0; at < 0.97; at += 0.01) sum += 0.01 * l / R(at); step = Math.max(sum / most, 2.15 * wide);
+    for (e = 0; e < rw; e++) { at = f0 + (e % 2 ? 0.5 * step * R(f0) / l : 0); while (at < 0.97) { r = rad(at); var g = rw === 1 ? 0 : (e / (rw - 1) - 0.5) * 1.15, sg = Math.sin(g), cg = Math.cos(g), w = wide * r, bot = r * (1 - (o.flat || 0)) * 0.95; (rows ? cup : hook)([sg * r * 0.95, cg * bot, at * l], [sg, cg, 0], w, at); at += step * r / l; } }
+    return out();
+    function cup(c, d, w, f) { var s = [d[1], -d[0], 0], z = [0, 0, 1], h = 0.55 * w, rim = [], in1 = [], base = [], j, K = 6; for (j = 0; j < K; j++) { var a = 2 * PI * j / K, x = [s[0] * Math.cos(a) + z[0] * Math.sin(a), s[1] * Math.cos(a), Math.sin(a)]; base.push(corner(c[0] + w * x[0], c[1] + w * x[1], c[2] + w * x[2], x[0], x[1], x[2], 2, f, 1)); rim.push(corner(c[0] + 0.92 * w * x[0] + h * d[0], c[1] + 0.92 * w * x[1] + h * d[1], c[2] + 0.92 * w * x[2], 0.5 * x[0] + 0.8 * d[0], 0.5 * x[1] + 0.8 * d[1], 0.5 * x[2], 2, f, 1)); } var mid = corner(c[0] + 0.15 * h * d[0], c[1] + 0.15 * h * d[1], c[2], d[0], d[1], 0, 1, f, 1); for (j = 0; j < K; j++) { a = (j + 1) % K; F.push(base[j], base[a], rim[j], rim[j], base[a], rim[a], rim[j], rim[a], mid); } }
+    function hook(c, d, w, f) { var s = [d[1], -d[0], 0], h = 2.6 * w, b = [], j, K = 4; for (j = 0; j < K; j++) { var a = 2 * PI * j / K, x = [s[0] * Math.cos(a), s[1] * Math.cos(a), Math.sin(a)]; b.push(corner(c[0] + 0.5 * w * x[0], c[1] + 0.5 * w * x[1], c[2] + 0.8 * w * x[2], x[0], x[1], x[2], 2, f, 1)); } var mid = [c[0] + 0.62 * h * d[0], c[1] + 0.62 * h * d[1], c[2] - 0.15 * w], m2 = b.map(function (_, j) { var a = 2 * PI * j / K; return corner(mid[0] + 0.28 * w * s[0] * Math.cos(a), mid[1] + 0.28 * w * s[1] * Math.cos(a), mid[2] + 0.40 * w * Math.sin(a), s[0] * Math.cos(a), s[1] * Math.cos(a), Math.sin(a), 2, f, 1); }), end = corner(c[0] + h * d[0], c[1] + h * d[1], c[2] - 0.9 * w, d[0], d[1], 0, 2, f, 1); for (j = 0; j < K; j++) { a = (j + 1) % K; F.push(b[j], b[a], m2[j], m2[j], b[a], m2[a], m2[j], m2[a], end); } }
+    function out() { // every face looks outwards: those of the cups are turned by their corners' own directions
+      for (i = 0; i < F.length; i += 3) { a = 3 * F[i]; b = 3 * F[i + 1]; c = 3 * F[i + 2]; var ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2], x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx; if (x * (N[a] + N[b] + N[c]) + y * (N[a + 1] + N[b + 1] + N[c + 1]) + z * (N[a + 2] + N[b + 2] + N[c + 2]) < 0) { k = F[i + 1]; F[i + 1] = F[i + 2]; F[i + 2] = k; } }
+      for (i = 0; i < N.length; i += 3) { var g = Math.hypot(N[i], N[i + 1], N[i + 2]) || 1; N[i] /= g; N[i + 1] /= g; N[i + 2] /= g; } return { pos: P, nor: N, idx: F, tone: T, along: A, under: U }; }
+  }
+  function smoothstep(a, b, x) { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); }
+
   /* A wheel: x along its axle, outwards, y up, z forwards, its middle at nought. tone: 0 the tyre, 1 the rim, 2 what is dark in it.
      o: { r, w, rim (of r), tread: 'blocks' | 'ribs' | 'plain', lugs, spokes, deep (how deep the tread is, of r) } */
   function wheel(o) {
@@ -323,5 +343,5 @@
     var m = parted(P, F, T); m.along = m.from.map(function (v) { return along[v]; }); return m;
   }
 
-  return { shape: shape, build: build, wheel: wheel, coil: coil, field: field, nets: nets, lighten: lighten, smin: smin };
+  return { shape: shape, build: build, wheel: wheel, coil: coil, arm: arm, field: field, nets: nets, lighten: lighten, smin: smin };
 });

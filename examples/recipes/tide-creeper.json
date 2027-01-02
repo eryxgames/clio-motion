@@ -1,0 +1,19 @@
+{
+  "recipe": 1,
+  "name": "Tide creeper",
+  "about": "Creeps on its belly like an octopus: every arm for itself, no beat in it and no front. An example for docs/recipes.md: a creature of tentacles.",
+  "skeleton": { "like": "tentacles", "arms": 9, "length": 1.6, "body": 0.34, "spread": "skirt", "links": 14 },
+  "drive": { "style": "crawl", "nerve": 0.45 },
+  "texture": 1024,
+  "parts": [
+    { "name": "arms", "shapes": [{ "arms": "all", "r": [0.088, 0.060, 0.034, 0.012], "color": "#8a3f3a", "under": "#e3b79a", "tip": "#5a2440", "suckers": 2, "inner": "#8a5a50", "bands": 11, "bandColor": "#5e2530" }] },
+    { "name": "mantle", "color": "#8a3f3a", "rough": 0.38, "blend": 0.12, "material": { "of": "skin", "size": 0.03 },
+      "paint": [{ "spots": "#5e2530", "size": 0.07, "much": 0.38 }, { "fade": "#e3b79a", "side": "down", "much": 0.8 }],
+      "shapes": [
+        { "ball": "Core", "r": 0.205 },
+        { "egg": "Core_5", "at": [0, 0.13, -0.14], "r": [0.23, 0.24, 0.32], "turn": [-28, 0, 0] },
+        { "ball": "Core_1", "at": [0.135, 0.17, 0.02], "r": 0.078, "mirror": true }
+      ] },
+    { "name": "eyes", "color": "#e9c75a", "rough": 0.08, "paint": [{ "box": "Core_1", "at": [0.21, 0.195, 0.07], "size": [0.05, 0.014, 0.07], "mirror": true, "color": "#120d0a" }], "shapes": [{ "ball": "Core_1", "at": [0.172, 0.192, 0.045], "r": 0.050, "mirror": true }] }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "recipe": 1,
+  "name": "Lantern burr",
+  "about": "Rolls over its own arms like a wheel without a rim. An example for docs/recipes.md: a creature of tentacles.",
+  "skeleton": { "like": "tentacles", "arms": 24, "length": 0.95, "body": 0.27, "spread": "ball", "links": 10, "vary": 0.06 },
+  "drive": { "style": "tumble", "nerve": 0.2 },
+  "texture": 1024,
+  "parts": [
+    { "name": "arms", "shapes": [{ "arms": "all", "r": [0.048, 0.034, 0.024, 0.017], "club": 0.9, "flare": 0.6, "color": "#22464a", "under": "#3a7a74", "tip": "#7ff0c8", "glow": "#3fe0a8", "bands": 7, "bandColor": "#16282e" }] },
+    { "name": "burr", "color": "#22464a", "rough": 0.4, "blend": 0.07, "material": { "of": "scales", "size": 0.03 }, "paint": [{ "spots": "#58b59a", "size": 0.05, "much": 0.25 }], "shapes": [{ "ball": "Core", "r": 0.165 }] }
+  ]
+}

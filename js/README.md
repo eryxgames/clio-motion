@@ -33,6 +33,7 @@ No dependencies beyond Node.js.
 | `js/group.js` | Who stands where in a group, and how they keep it while they walk: `ClioGroup.places({ n: 7, min: 0.8, max: 1.6, shape: 'wedge' })` gives places from the leader, `ClioGroup.steer(who, places, o)` a speed and a heading for each, which `M.step` takes. Needs none of the other files. |
 | `js/wheels.js` | Bodies on wheels, driven live on any ground, motorcycles and what hovers: [On wheels](#on-wheels). Needs `glb.js` to read models, and nothing else. |
 | `js/rider.js` | Somebody on a motorcycle or a hovercycle: leans, braces, looks about, shoots with one hand: [Riding](#riding). Needs `core.js`. |
+| `js/tentacles.js` | Creatures that are nothing but arms: they pull, push, swing, leap, roll and flow by their arms alone, catch things and people, or stay buried and come up round them: [Tentacles](#tentacles). Needs `glb.js` to read models, and nothing else. |
 | `js/trail.js` | Hair, scarves, sashes: chains of bones that hang from a model. `model.js` finds and moves them by itself; without this file they stay stiff. |
 | `js/foley.js` | What a movement sounds like: marks in (a foot lands, lifts, a blow), sounds out, live or mixed into a loop. Needs `vendor/ballistic/engine.js`. |
 | `js/soundsheet.js` | A film's cue sheet made into its sound, its log and its .wav. |
@@ -826,6 +827,31 @@ down; on air it stays where it is. By himself he looks at the road, into a mirro
 
 `V.rider` is `{ seat, bars, pegs, fork: { at, way } }`, places in the model in metres, of bars and pegs the left one. A recipe brings it along; in any other model with two wheels in a line, or one that hovers, it is guessed from the shape. `Rider.bars(X, V)` says where the grips are now.
 
+## Tentacles
+
+    const T = require('./js/tentacles.js')(require('./js/glb.js'));
+    const m = T.open(bytes);                                   // null if it has no arms (bones called Tentacle1_1, Tentacle1_2 ...)
+    const S = T.create(m.character, env, { x: 0, z: 0, h: 0 }); T.setSeed(S, 7);
+    // every frame
+    T.step(S, m.character, { speed: 1.2, steer: 0.2, hunt: true }, {}, env, dt);
+    const nodes = m.world(S);                                  // where every node of the file is now, 4 by 4
+
+`env.terrain(x, z)` is the height of the ground. What else there is to hold on to is asked for as it goes: `env.holds = (p, far) => [{ a, b, r }, ...]`, rods near `p`: beams, pillars, branches, the edges of a wall. `env.items` are the things it may take, `[{ p, v, r, m }]`: a place, a speed, a radius, a weight. They fall, roll and are carried
+here. One with `pulled: (at, force, h) => ...` is moved by you instead: that is how it takes somebody, with `Fall.tug(S, 'hips', force)` and `Fall.held(S, 'hips')` of `js/fall.js` (the stage does it in `bench/swarm.js`).
+
+`speed` and `steer`, `heading` or `to: [x, y, z]` say where it is to go; `hunt: true` (or the number of an item) makes it strike at what comes within reach; `toss: true` throws what it has, `let: true` drops it, `swallow: true` lets a buried one pull it under the ground; `leap: true` leaps, `push: [x, y, z]` (newton-seconds) shoves it, `calm` from 0 to 1 takes
+its restlessness away, `high` is how high it carries itself (1).
+
+**How it goes** is `m.character.style`, and can be changed while it lives: `crawl`, `haul`, `stilt`, `tumble`, `ooze`, `lurk`, `buried`. With it `nerve`, `stretch`, `firm`, `vmax`. Any body can be told any of them; `T.STYLES` has the numbers behind each. Without a model, `T.character({ style: 'haul', arms: 16, L: 1.7, r: 0.36, spread: 'ball' })` is enough, and `S.pose.arms` has the line and the
+thickness of each arm.
+
+**What it gives back**: `S.pos`, `S.vel`, `S.v` of its middle; `S.held`, the number of what it has; `S.events`, to be emptied by you: `shoot`, `grip`, `letgo`, `miss`, `catch`, `toss`, `land`, `leap`, `emerge`, `sink`, `tap`, `thud`, each with `arm`, `pos`, `hard`, `what`.
+
+**What is real in it.** Nothing moves the body but the pull and push of its arms along themselves, its weight, the ground, and what it carries. What they can give together is worked out 120 times a second, with a limit for each. Where that is not enough it hangs, slides or falls. Arms keep their volume, hold where they took hold, and never turn faster than flesh can. What is not: it keeps its back
+up with a strength of its own, its arms go through one another, and an anchor never gives way.
+
+**Clips** for other engines: `T.bake(m, T.record(m), { keep: true })` writes `idle`, `move`, `strike` and, for a buried one, `up`. Every bone keeps its shape and is only turned, moved and made larger or smaller as a whole, so they play anywhere. In C, Python and the plug-ins nothing of this is live yet. A step takes 1 to 2.5 ms in Node on one core, its bones 0.1 to 0.4 ms.
+
 ## Sound
 
     require('./vendor/ballistic/engine.js');
@@ -838,7 +864,7 @@ down; on air it stays where it is. By himself he looks at the road, into a mirro
       play(s.ch, { at: e.t - s.hit / e.rate, gain: e.gain * foley.level(e.key), pan: 0.6 * e.x, rate: e.rate });
     }
 
-What goes on wheels is heard from a mark of the type `roll` ten times a second (`speed`, `turn`: how fast its wheels turn in m/s, `pull`, `load`, `slip`, `on`, `size`) and one of the type `wheel` for every knock (`kind`: `land`, `stop`, `bump`, `scrape`, `over`; `hard`).
+What goes on wheels is heard from a mark of the type `roll` ten times a second (`speed`, `turn`: how fast its wheels turn in m/s, `pull`, `load`, `slip`, `on`, `size`) and one of the type `wheel` for every knock (`kind`: `land`, `stop`, `bump`, `scrape`, `over`; `hard`). What arms without bones do is heard from marks of the type `arm`, with `kind` the event of `js/tentacles.js`, its `hard` and `what`, and `size`, the length of an arm.
 
 `e.send` is how much of it the space hears against how much is heard directly, `e.cut` a low-pass in Hz (0: none). A person's
 `shoe` is `bare`, `soft`, `hard`, `boot` or `armour`. A `fire` sounds as the `kit` does (`rifle`, `pistols`, `shotgun` ...). `floor` in a mark is what is under that foot, so that a body can walk from wood onto gravel. `foley.echo()` is the space as an
