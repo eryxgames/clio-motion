@@ -51,9 +51,14 @@ a { color: inherit; text-decoration-color: var(--accent); }
 textarea { width: 100%; padding: 8px 10px; border: 1px solid var(--line); background: var(--chip); border-radius: 2px; font: 13px/1.45 ui-monospace, Menlo, Consolas, monospace; color: inherit; resize: vertical; }
 .faces { max-height: 252px; overflow-y: auto; border: 1px solid var(--line); border-radius: 2px; margin: 8px 0; background: var(--chip); overscroll-behavior: contain; } .faces p { margin: 0; padding: 9px 10px 3px; font-size: 13px; } .faces button { display: block; width: 100%; min-height: 44px; padding: 5px 10px 7px; border: 0; background: none; text-align: left; cursor: pointer; } .faces button:hover { background: var(--bg); } .faces small { display: block; font-size: 13px; color: var(--muted); } .faces span { display: block; font-size: 23px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .faces [aria-pressed=true] { box-shadow: inset 0 0 0 2px var(--accent); } .faces .off { opacity: 0.45; } #typeSay:empty, #logoSay:empty { display: none; }
 .found { list-style: none; margin: 8px 0; padding: 0; } .found li { padding: 8px 0; border-top: 1px solid var(--line); } .found b { display: block; font-weight: 600; } .found .error b { color: var(--accent); } .found span { display: block; color: var(--muted); font-size: 14px; }
-body.puppet #moveHead, body.puppet #moveHead ~ *:not(.always) { display: none !important; }
+#parts { position: sticky; top: -16px; z-index: 2; display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); margin: -16px -18px 14px; background: var(--panel); border-bottom: 1px solid var(--line); }
+#parts button { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 56px; padding: 7px 0 6px; border: 0; background: none; color: var(--muted); cursor: pointer; font-size: 11.5px; line-height: 1.1; } #parts svg { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+#parts button:hover { color: var(--ink); background: var(--chip); } #parts button[aria-pressed="true"] { background: var(--ink); color: var(--bg); } #parts button:focus-visible { outline-offset: -3px; }
+#parts .off { opacity: 0.42; } #parts .on::after { content: ""; position: absolute; top: 6px; right: calc(50% - 17px); width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 2px var(--panel); } #parts .on[aria-pressed="true"]::after { box-shadow: 0 0 0 2px var(--ink); }
+.whois { margin-bottom: 14px; } .whois p { margin: 0 0 4px; } .part > h2:first-child { margin-top: 0; }
+body.puppet #part-life > *:not(.always) { display: none !important; }
 @media (max-width: 760px) {
-  html, body { height: auto; } body { display: block; } .stage { height: 62vh; min-height: 340px; position: sticky; top: 0; z-index: 1; } aside { height: auto; border-left: 0; border-top: 1px solid var(--line); padding: 16px 16px 40px; } h1 { font-size: 30px; } #mark { height: 28px; } .title { left: 16px; top: 10px; } .clock { top: auto; bottom: 12px; right: 12px; }
+  html, body { height: auto; } body { display: block; } .stage { height: 62vh; min-height: 340px; position: sticky; top: 0; z-index: 1; } aside { height: auto; min-height: 100vh; overflow: visible; border-left: 0; border-top: 1px solid var(--line); padding: 16px 16px 40px; } #parts { top: max(62vh, 340px); margin: -16px -16px 14px; } h1 { font-size: 30px; } #mark { height: 28px; } .title { left: 16px; top: 10px; } .clock { top: auto; bottom: 12px; right: 12px; }
 }
 </style>
 </head>
@@ -65,11 +70,25 @@ body.puppet #moveHead, body.puppet #moveHead ~ *:not(.always) { display: none !i
   <div class="drop">Let go to put it on the stage</div>
 </section>
 <aside>
-  <h2>The model</h2>
-  <div class="pair"><label class="btn main pick">Open a .glb<input type="file" id="file" accept=".glb,.json,.txt,model/gltf-binary,application/json"></label><button class="btn" id="own">Our figure</button><button class="btn" id="bat">Our bat</button><button class="btn" id="save">Save with clips</button></div>
+  <nav id="parts" role="group" aria-label="Parts of this panel">
+    <button data-v="model" aria-pressed="true" title="Model (1)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/></svg><span>Model</span></button>
+    <button data-v="recipe" aria-pressed="false" title="Recipe (2)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM15 3v4h4M9 12h7M9 16h7"/></svg><span>Recipe</span></button>
+    <button data-v="move" aria-pressed="false" title="Move (3)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 4.5m-1.8 0a1.8 1.8 0 1 0 3.6 0a1.8 1.8 0 1 0-3.6 0M5 11l4-3 4 1-2.5 5 3.5 2.5.5 4.5M10.5 14.5L8 18H4M13 9l2 3h4"/></svg><span>Move</span></button>
+    <button data-v="life" aria-pressed="false" title="Life (4)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 8m-3 0a3 3 0 1 0 6 0a3 3 0 1 0-6 0M3 20c0-4 2.5-6 5.5-6s5.5 2 5.5 6M16 5.3a3 3 0 0 1 0 5.4M17.5 14.3c2.2.7 3.5 2.7 3.5 5.7"/></svg><span>Life</span></button>
+    <button data-v="hands" aria-pressed="false" title="Hands (5)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l8.5-8.5M10 7l4-4 6.5 6.5-4 4zM14 3l-2.5-.5L8 6l2 1"/></svg><span>Hands</span></button>
+    <button data-v="falls" aria-pressed="false" title="Falls (6)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2L5 13h6l-1 9 9-12h-6.5z"/></svg><span>Falls</span></button>
+    <button data-v="sound" aria-pressed="false" title="Sound (7)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h4l5 4v-13l-5 4zM16.5 9a4.5 4.5 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/></svg><span>Sound</span></button>
+    <button data-v="film" aria-pressed="false" title="Video (8)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h12v10H3zM15 11l6-3.5v9L15 13M6 10h2"/></svg><span>Video</span></button>
+  </nav>
+  <div class="whois">
   <p id="name"></p>
   <p id="note" class="soft" role="status"></p>
   <div class="pair" id="askGun" hidden><button class="btn" id="askGunYes">It is a weapon: hold it</button></div>
+    <p class="soft" id="partSays" hidden></p>
+  </div>
+  <section class="part" id="part-model" data-part="model">
+  <h2>The model</h2>
+  <div class="pair"><label class="btn main pick">Open a .glb<input type="file" id="file" accept=".glb,.json,.txt,model/gltf-binary,application/json"></label><button class="btn" id="own">Our figure</button><button class="btn" id="bat">Our bat</button><button class="btn" id="save">Save with clips</button></div>
   <dl id="facts"></dl>
   <div class="seg" id="show" role="group" aria-label="What is shown"><button data-v="model">Model</button><button data-v="both">Both</button><button data-v="simple">Simple shapes</button></div>
   <button class="btn" id="bones" aria-pressed="false">Show the bones</button>
@@ -79,6 +98,12 @@ body.puppet #moveHead, body.puppet #moveHead ~ *:not(.always) { display: none !i
     <div class="pair"><button class="btn" id="lookOver">Look the clips over</button><span class="soft" id="clipSays"></span></div>
     <ul class="found" id="clipFound" hidden></ul>
   </div>
+  <h2 class="always">From Meshy</h2>
+  <p class="soft always">Generate a person in a T or A pose, choose Rig, then download the .glb. A walking clip that comes with it is not needed. Models from Mixamo, Ready Player Me, VRoid and Unreal are read too. Nothing leaves this page: the file is read in your browser.</p>
+  <p class="soft always" id="nature" hidden>Creatures and machines with any number of legs come from <a href="https://github.com/eryxgames/clio-rig">CLIo Rig</a>, which gives a shape without bones its skeleton.</p>
+  <p class="soft always">CLIo Motion, &copy; 2026 Daniel Sandner, Apache License 2.0. <a href="https://github.com/eryxgames/clio-motion">Source</a></p>
+  </section>
+  <section class="part" id="part-recipe" data-part="recipe" hidden>
   <h2 id="recipePart">From a recipe</h2>
   <p class="soft">A short text, which a language model can write: it names bones, shapes and poses. The model, its skin and its clips are made of it here, and what is wrong with it is said in words.</p>
   <div class="pair"><button class="btn" id="recipeHow">Copy the instructions</button><button class="btn" id="recipeOpen" aria-expanded="false" aria-controls="recipeMore">Paste or write one</button></div>
@@ -95,6 +120,116 @@ body.puppet #moveHead, body.puppet #moveHead ~ *:not(.always) { display: none !i
   <p class="soft" id="recipeSay" role="status"></p>
   <div class="pair" id="recipeMaps" hidden><button class="btn" id="mapSave" title="The picture that is wrapped round it, to paint over">Save its painting</button><button class="btn" id="mapUse" title="The same picture, painted over: .png or .jpg">Use mine instead</button><input type="file" id="mapFile" accept="image/png,image/jpeg" hidden></div>
   <ul class="found" id="recipeFound" hidden></ul>
+  </section>
+  <section class="part" id="part-move" data-part="move" hidden>
+  <h2 id="moveHead">Move</h2>
+  <div class="seg" id="pace" role="group" aria-label="Pace"><button data-v="0">Stand</button><button data-v="1.4">Walk</button><button data-v="2.6">Jog</button><button data-v="3.8">Run</button></div>
+  <div class="row"><label for="speed">Speed</label><input type="range" id="speed" min="0" max="6.5" step="0.05"><output id="speedOut" for="speed"></output></div>
+  <div class="row"><label for="steer">Turn</label><input type="range" id="steer" min="-1" max="1" step="0.25"><output id="steerOut" for="steer"></output></div>
+  <div class="row"><label for="crouch">Crouch</label><input type="range" id="crouch" min="0" max="1" step="0.02"><output id="crouchOut" for="crouch"></output></div>
+  <div class="row" id="highRow" hidden><label for="high">Height</label><input type="range" id="high" min="0" max="4" step="0.1"><output id="highOut" for="high"></output></div>
+  <div class="seg" id="ground" role="group" aria-label="Ground"><button data-v="flat">Flat</button><button data-v="rough">Rough</button><button data-v="stairs">Stairs</button><button data-v="hills">Hills</button></div>
+  <div class="pair"><button class="btn" id="jump">Jump</button></div>
+  <div class="people">
+  <h2>Wings</h2>
+  <div class="seg" id="wear" role="group" aria-label="Wings"><button data-v="">None</button><button data-v="feathers">Feathers</button><button data-v="dragon">Dragon's</button><button data-v="bat">Bat's</button></div>
+  <div class="pair"><button class="btn" id="soar">Take off</button></div>
+  <p class="soft">For people of any make. On the ground they lie folded on the back; in the air speed, turn and height do what they say.</p>
+  </div>
+  <div id="flight" hidden>
+  <h2>Flight</h2>
+  <div class="seg" id="air" role="group" aria-label="How it flies"><button data-v="hover">Hovers</button><button data-v="slow">Slow</button><button data-v="cruise">Cruises</button><button data-v="fast">As fast as it can</button></div>
+  <p class="soft" id="flightIs"></p>
+  </div>
+  </section>
+  <section class="part" id="part-life" data-part="life" hidden>
+  <h2 class="always" id="lifePart">Life</h2>
+  <div class="row always"><label for="life">Life</label><input type="range" id="life" min="0" max="1" step="0.05"><output id="lifeOut" for="life"></output></div>
+  <p class="what people">Walks like</p>
+  <div class="seg people" id="manner" role="group" aria-label="Walks like"><button data-v="">Anybody</button><button data-v="man">A man</button><button data-v="trained man">A trained man</button><button data-v="woman">A woman</button><button data-v="trained woman">A trained woman</button></div>
+  <div class="row people" id="muchRow"><label for="much">How much</label><input type="range" id="much" min="0" max="1.5" step="0.05"><output id="muchOut" for="much"></output></div>
+  <div class="row people"><label for="heavy">Weight felt</label><input type="range" id="heavy" min="0" max="1" step="0.05"><output id="heavyOut" for="heavy"></output></div>
+  <div class="row"><label for="ease">Smoothing</label><input type="range" id="ease" min="0" max="1" step="0.05"><output id="easeOut" for="ease"></output></div>
+  <p class="soft always" id="lifeClip" hidden>A clip of the file is played with this much life: everybody in his own time, looking about, breathing, and now and then doing another of its clips that is done once. At 0 it is the clip as it is in the file, and all are in step.</p>
+  <p class="soft" id="lifeSays">How much one step differs from the next, how often the eyes and the head go to something, how the weight shifts when standing. With a mouse, the model looks at the pointer. Smoothing takes what is left of the breaks out of the movement, and nothing comes late by it.</p>
+  <div class="pair always"><button class="btn" id="other">Somebody else</button><span class="soft" id="who"></span></div>
+  <div class="seg always" id="many" role="group" aria-label="How many"><button data-v="1">One</button><button data-v="5">Five</button><button data-v="15">Fifteen</button></div>
+  <div class="always" id="groupRow" hidden>
+    <p class="what">How they go together</p>
+    <div class="seg" id="groupShape" role="group" aria-label="How they go together"><button data-v="loose">Loose</button><button data-v="line">Line</button><button data-v="column">Column</button><button data-v="wedge">Wedge</button><button data-v="ring">Ring</button><button data-v="box">Box</button><button data-v="oval">Oval</button></div>
+    <div class="row"><label for="gr_near">Nearest</label><input type="range" id="gr_near"><output id="gr_nearOut" for="gr_near"></output></div>
+    <div class="row"><label for="gr_far">Furthest</label><input type="range" id="gr_far"><output id="gr_farOut" for="gr_far"></output></div>
+    <div class="row" id="gr_wideRow"><label for="gr_wide">Across</label><input type="range" id="gr_wide" min="0"><output id="gr_wideOut" for="gr_wide"></output></div>
+    <div class="row" id="gr_deepRow"><label for="gr_deep">Deep</label><input type="range" id="gr_deep" min="0"><output id="gr_deepOut" for="gr_deep"></output></div>
+    <canvas id="plan" role="img" aria-label="The group from above: everybody, the room round each, and the outline"></canvas>
+    <p class="soft"><span id="groupSay" role="status"></span> Nobody comes nearer to another than the first number, or stays further from the next than the second, from middle to middle.</p>
+  </div>
+  </section>
+  <section class="part" id="part-hands" data-part="hands" hidden>
+  <div class="people">
+  <h2>In the hands</h2>
+  <div class="seg" id="kit" role="group" aria-label="In the hands"><button data-v="hands">Nothing</button><button data-v="case">A case</button><button data-v="trolley">A case on wheels</button><button data-v="rifle">A rifle</button><button data-v="pistol">A pistol</button><button data-v="pistols">Two pistols</button><button data-v="shotgun">A shotgun</button><button data-v="rpg">A launcher</button><button data-v="chaingun">A chaingun</button><button data-v="sword">Sword and shield</button><button data-v="longsword">A longsword</button><button data-v="katana">A katana</button><button data-v="hammer">A hammer</button><button data-v="axe">An axe</button><button data-v="pickaxe">A pickaxe</button><button data-v="shovel">A shovel</button></div>
+  <div class="pair" id="armsRow"><button class="btn" id="aim" aria-pressed="false">Aim</button><button class="btn" id="fire">Fire</button><button class="btn" id="reload">Reload</button></div>
+  <div class="pair" id="bladeRow" hidden><button class="btn" id="slash">Slash</button><button class="btn" id="backhand">Backhand</button><button class="btn" id="chop">Chop</button><button class="btn" id="thrust">Thrust</button><button class="btn" id="rise">From below</button><button class="btn" id="draw">Draw and cut</button><button class="btn" id="shield" aria-pressed="false">Shield up</button><button class="btn" id="goOn" aria-pressed="false">Goes on forward</button><button class="btn" id="home" aria-pressed="false">In its scabbard</button></div>
+  <div id="toolRow" hidden><div class="pair"><button class="btn" id="atWork" aria-pressed="false">At work</button><button class="btn" id="shoulder" aria-pressed="false">On the shoulder</button></div><div class="seg" id="site" role="group" aria-label="What he works on"><button data-v="">On a bench</button><button data-v="side">In a wall</button></div><div class="row"><label for="tempo">Tempo</label><input type="range" id="tempo" min="0.5" max="1.8" step="0.05"><output id="tempoOut" for="tempo"></output></div></div>
+  <div id="stanceRow" hidden><h3 id="stanceHead">He holds it</h3><div class="seg" id="stance" role="group" aria-labelledby="stanceHead"><button data-v="">In front</button><button data-v="high">High</button><button data-v="beside">Beside his head</button><button data-v="low">Low</button></div></div>
+  <div id="foeRow" hidden><h3 id="foeHead">He strikes at</h3><div class="seg" id="foe" role="group" aria-labelledby="foeHead"><button data-v="">The air</button><button data-v="post">A post</button><button data-v="duel">An opponent</button></div><p class="soft" id="foeSay" hidden>Two of him, each with his own mind. They keep their distance, step in, strike, ward off and answer. What a blade meets stops it.</p><div id="foeKitRow" hidden><h3 id="foeKitHead">The other one has</h3><div class="seg" id="foeKit" role="group" aria-labelledby="foeKitHead"><button data-v="">The same</button><button data-v="sword">Sword and shield</button><button data-v="longsword">A longsword</button><button data-v="katana">A katana</button></div></div></div>
+  <div class="row" id="kickRow"><label for="kick">Kick</label><input type="range" id="kick" min="0" max="3" step="0.05"><output id="kickOut" for="kick"></output></div>
+  <div class="pair"><label class="btn pick">Your own weapon<input type="file" id="gunFile" accept=".glb,model/gltf-binary"></label><button class="btn" id="gunAway" hidden>Put it away</button><span class="soft" id="gunName"></span></div>
+  <div id="gunMore" hidden>
+    <div class="seg" id="gunLike" role="group" aria-label="What it is"><button data-v="pistol">Pistol</button><button data-v="pistols">Two pistols</button><button data-v="rifle">Rifle</button><button data-v="shotgun">Shotgun</button><button data-v="launcher">Launcher</button><button data-v="chaingun">Chaingun</button></div>
+    <div class="row"><label for="gunLen">Length</label><input type="range" id="gunLen" min="0.12" max="1.6" step="0.01"><output id="gunLenOut" for="gunLen"></output></div>
+    <div class="row"><label for="gunMass">Weight</label><input type="range" id="gunMass" min="0.3" max="40" step="0.1"><output id="gunMassOut" for="gunMass"></output></div>
+    <div class="pair"><button class="btn" id="gunFlip" aria-pressed="false">Turn it round</button><button class="btn" id="gunSave">Save the weapon</button></div>
+    <h3 id="boresHead">Where the shots come out</h3>
+    <canvas id="bores" width="480" height="480" role="img" aria-labelledby="boresHead" aria-describedby="boresHow"></canvas>
+    <div class="seg" id="salvo" role="group" aria-label="With several barrels"><button data-v="turn">One after another</button><button data-v="all">All at once</button></div>
+    <div class="pair"><button class="btn" id="boresFound">As found</button><span class="soft" id="boresSay"></span></div>
+    <p class="soft" id="boresHow">This is the weapon seen from the front. Tap where a shot comes out, and tap a mark to take it away. Saved with the weapon, it is found again.</p>
+  </div>
+  <p class="soft">A weapon is a .glb without a skeleton. Its barrels, its grip and where the other hand goes are read off its shape; what it weighs is felt.</p>
+  <div class="pair"><button class="btn" id="fists" aria-pressed="false">Fists up</button><button class="btn" id="take">Take something</button><button class="btn" id="hands" aria-pressed="false">Look at the hand</button></div>
+  <p class="soft">A hand with nothing in it is never quite still: it closes, rubs thumb and finger, drums, stretches. It opens before it takes a thing, and holds each its own way.</p>
+  </div>
+  </section>
+  <section class="part" id="part-falls" data-part="falls" hidden>
+  <h2>Falls and blows</h2>
+  <div class="pair"><button class="btn" id="hit">Shove</button><button class="btn people" id="punch">Punch</button><button class="btn people" id="drop" aria-pressed="false">Knock down</button></div>
+  <div class="people">
+    <p class="what">Knocked down by</p>
+    <div class="row"><label for="push">Push</label><input type="range" id="push" min="40" max="600" step="10"><output id="pushOut" for="push"></output></div>
+    <div class="seg" id="from" role="group" aria-label="From where"><button data-v="front">From the front</button><button data-v="back">From behind</button><button data-v="left">From the left</button><button data-v="right">From the right</button></div>
+    <div class="seg" id="where" role="group" aria-label="Where it lands"><button data-v="head">Head</button><button data-v="chest">Chest</button><button data-v="hips">Hips</button><button data-v="knees">Knees</button></div>
+    <div class="pair"><button class="btn" id="out" aria-pressed="false">Knocked out</button><button class="btn" id="getsup" aria-pressed="true">Gets up again</button><span class="soft" id="pushIs"></span></div>
+    <div class="seg" id="upway" role="group" aria-label="How he gets up"><button data-v="">As he lies</button><button data-v="sit">Sits up</button><button data-v="knees">Hands and knees</button></div>
+    <div class="row"><label for="uppace">Pace</label><input type="range" id="uppace" min="0.4" max="1.6" step="0.05"><output id="uppaceOut" for="uppace"></output></div>
+  </div>
+  <p class="what people">In his way</p>
+  <div class="people">
+    <div class="seg" id="way" role="group" aria-label="What lies in the way"><button data-v="">Nothing in the way</button><button data-v="things">Things</button><button data-v="wet">Ice and water</button><button data-v="both">Both</button></div>
+    <div class="row" id="heedRow" hidden><label for="heed">Sees it</label><input type="range" id="heed" min="0" max="1" step="0.05"><output id="heedOut" for="heed"></output></div>
+  </div>
+  </section>
+  <section class="part" id="part-sound" data-part="sound" hidden>
+  <h2 id="soundPart">Sound</h2>
+  <div class="pair"><button class="btn" id="sound" aria-pressed="false">Sound on</button><span class="soft" id="heardAs"></span><span class="soft" id="soundSay" role="status"></span></div>
+  <p class="what">What it is made of</p>
+  <div class="seg" id="madeOf" role="group" aria-label="What it is made of"><button data-v="auto">By the model</button><button data-v="person">Person</button><button data-v="beast">Beast</button><button data-v="insect">Insect</button><button data-v="soft">Soft and wet</button><button data-v="servo">Light machine</button><button data-v="hydraulic">Heavy machine</button></div>
+  <div id="shoeRow"><p class="what">On the feet</p>
+  <div class="seg" id="shoe" role="group" aria-label="On the feet"><button data-v="auto">By the model</button><button data-v="bare">Bare</button><button data-v="soft">Soft soles</button><button data-v="hard">Hard heels</button><button data-v="boot">Boots</button><button data-v="armour">Armour</button></div></div>
+  <p class="what">What it walks on</p>
+  <div class="seg" id="tread" role="group" aria-label="What it walks on"><button data-v="auto">By the ground</button><button data-v="concrete">Concrete</button><button data-v="wood">Wood</button><button data-v="metal">Metal</button><button data-v="gravel">Gravel</button><button data-v="dirt">Earth</button><button data-v="grass">Grass</button><button data-v="snow">Snow</button><button data-v="sand">Sand</button><button data-v="water">Water</button><button data-v="mud">Mud</button></div>
+  <p class="what">Where it is</p>
+  <div class="seg" id="space" role="group" aria-label="Where it is"><button data-v="dry">Nowhere</button><button data-v="room">Room</button><button data-v="hall">Hall</button><button data-v="street">Street</button><button data-v="forest">Forest</button><button data-v="cave">Cave</button><button data-v="open">Open field</button></div>
+  <div class="row"><label for="volume">Volume</label><input type="range" id="volume" min="0" max="1" step="0.05"><output id="volumeOut" for="volume"></output></div>
+  <div class="row"><label for="mass">Weight</label><input type="range" id="mass" min="0" max="4" step="0.02"><output id="massOut" for="mass"></output></div>
+  <div class="row"><label for="stir">Body</label><input type="range" id="stir" min="0" max="1" step="0.05"><output id="stirOut" for="stir"></output></div>
+  <div class="row" id="breathRow"><label for="breath">Breath</label><input type="range" id="breath" min="0" max="1" step="0.05"><output id="breathOut" for="breath"></output></div>
+  <div class="row"><label for="air">Air</label><input type="range" id="air" min="0" max="1" step="0.05"><output id="airOut" for="air"></output></div>
+  <div class="row"><label for="echo">Place</label><input type="range" id="echo" min="0" max="1" step="0.05"><output id="echoOut" for="echo"></output></div>
+  <p class="soft">Every sound is set off by the movement: a foot that lands or lifts, a breath in step, a blow. The step comes first; Body, Breath and Place say how much of the rest is heard. A video gets the sound that is set here. Steps are made with <a href="https://eigensoundlab.github.io/ballistic/">Ballistic Foley Lab</a>; nothing is a recording.</p>
+  </section>
+  <section class="part" id="part-film" data-part="film" hidden>
   <h2 id="filmPart">Video</h2>
   <div class="pair"><button class="btn" id="film" aria-pressed="false">Make a video</button><button class="btn" id="rec2" aria-pressed="false">Record as you go</button></div>
   <p class="soft">Make a video lays out a short one, with words and a loop. Record as you go takes the stage while you use it, for as long as you like: turn the view, change what he does, and stop when you are done. With a video laid out it is taken in that shape, with its words.</p>
@@ -134,105 +269,7 @@ body.puppet #moveHead, body.puppet #moveHead ~ *:not(.always) { display: none !i
     <div id="done" hidden><video id="clip" loop muted playsinline controls></video><div class="pair"><button class="btn main" id="clipSave">Save the video</button><button class="btn" id="wavSave">Save the sound</button><button class="btn" id="logSave">Save the sound log</button></div><p class="soft" id="clipSay" role="status"></p></div>
     <p class="soft">Turn the view with a drag, come closer with a scroll or a pinch: the film is taken from there, at 1080 pixels and 30 pictures a second. A loop comes out a little longer or shorter than asked, so that its last step runs into its first.</p>
   </div>
-  <h2 id="moveHead">Move</h2>
-  <div class="seg" id="pace" role="group" aria-label="Pace"><button data-v="0">Stand</button><button data-v="1.4">Walk</button><button data-v="2.6">Jog</button><button data-v="3.8">Run</button></div>
-  <div class="row"><label for="speed">Speed</label><input type="range" id="speed" min="0" max="6.5" step="0.05"><output id="speedOut" for="speed"></output></div>
-  <div class="row"><label for="steer">Turn</label><input type="range" id="steer" min="-1" max="1" step="0.25"><output id="steerOut" for="steer"></output></div>
-  <div class="row"><label for="crouch">Crouch</label><input type="range" id="crouch" min="0" max="1" step="0.02"><output id="crouchOut" for="crouch"></output></div>
-  <div class="row" id="highRow" hidden><label for="high">Height</label><input type="range" id="high" min="0" max="4" step="0.1"><output id="highOut" for="high"></output></div>
-  <div class="seg" id="ground" role="group" aria-label="Ground"><button data-v="flat">Flat</button><button data-v="rough">Rough</button><button data-v="stairs">Stairs</button><button data-v="hills">Hills</button></div>
-  <div class="people">
-    <div class="seg" id="way" role="group" aria-label="What lies in the way"><button data-v="">Nothing in the way</button><button data-v="things">Things</button><button data-v="wet">Ice and water</button><button data-v="both">Both</button></div>
-    <div class="row" id="heedRow" hidden><label for="heed">Sees it</label><input type="range" id="heed" min="0" max="1" step="0.05"><output id="heedOut" for="heed"></output></div>
-  </div>
-  <div class="pair"><button class="btn" id="jump">Jump</button><button class="btn" id="hit">Shove</button><button class="btn people" id="punch">Punch</button><button class="btn people" id="drop" aria-pressed="false">Knock down</button></div>
-  <div class="people">
-    <p class="what">Knocked down by</p>
-    <div class="row"><label for="push">Push</label><input type="range" id="push" min="40" max="600" step="10"><output id="pushOut" for="push"></output></div>
-    <div class="seg" id="from" role="group" aria-label="From where"><button data-v="front">From the front</button><button data-v="back">From behind</button><button data-v="left">From the left</button><button data-v="right">From the right</button></div>
-    <div class="seg" id="where" role="group" aria-label="Where it lands"><button data-v="head">Head</button><button data-v="chest">Chest</button><button data-v="hips">Hips</button><button data-v="knees">Knees</button></div>
-    <div class="pair"><button class="btn" id="out" aria-pressed="false">Knocked out</button><button class="btn" id="getsup" aria-pressed="true">Gets up again</button><span class="soft" id="pushIs"></span></div>
-    <div class="seg" id="upway" role="group" aria-label="How he gets up"><button data-v="">As he lies</button><button data-v="sit">Sits up</button><button data-v="knees">Hands and knees</button></div>
-    <div class="row"><label for="uppace">Pace</label><input type="range" id="uppace" min="0.4" max="1.6" step="0.05"><output id="uppaceOut" for="uppace"></output></div>
-  </div>
-  <div class="people">
-  <h2>Wings</h2>
-  <div class="seg" id="wear" role="group" aria-label="Wings"><button data-v="">None</button><button data-v="feathers">Feathers</button><button data-v="dragon">Dragon's</button><button data-v="bat">Bat's</button></div>
-  <div class="pair"><button class="btn" id="soar">Take off</button></div>
-  <p class="soft">For people of any make. On the ground they lie folded on the back; in the air speed, turn and height do what they say.</p>
-  </div>
-  <div id="flight" hidden>
-  <h2>Flight</h2>
-  <div class="seg" id="air" role="group" aria-label="How it flies"><button data-v="hover">Hovers</button><button data-v="slow">Slow</button><button data-v="cruise">Cruises</button><button data-v="fast">As fast as it can</button></div>
-  <p class="soft" id="flightIs"></p>
-  </div>
-  <h2 class="always" id="lifePart">Life</h2>
-  <div class="row always"><label for="life">Life</label><input type="range" id="life" min="0" max="1" step="0.05"><output id="lifeOut" for="life"></output></div>
-  <p class="what people">Walks like</p>
-  <div class="seg people" id="manner" role="group" aria-label="Walks like"><button data-v="">Anybody</button><button data-v="man">A man</button><button data-v="trained man">A trained man</button><button data-v="woman">A woman</button><button data-v="trained woman">A trained woman</button></div>
-  <div class="row people" id="muchRow"><label for="much">How much</label><input type="range" id="much" min="0" max="1.5" step="0.05"><output id="muchOut" for="much"></output></div>
-  <div class="row people"><label for="heavy">Weight felt</label><input type="range" id="heavy" min="0" max="1" step="0.05"><output id="heavyOut" for="heavy"></output></div>
-  <div class="row"><label for="ease">Smoothing</label><input type="range" id="ease" min="0" max="1" step="0.05"><output id="easeOut" for="ease"></output></div>
-  <p class="soft always" id="lifeClip" hidden>A clip of the file is played with this much life: everybody in his own time, looking about, breathing, and now and then doing another of its clips that is done once. At 0 it is the clip as it is in the file, and all are in step.</p>
-  <p class="soft" id="lifeSays">How much one step differs from the next, how often the eyes and the head go to something, how the weight shifts when standing. With a mouse, the model looks at the pointer. Smoothing takes what is left of the breaks out of the movement, and nothing comes late by it.</p>
-  <div class="pair always"><button class="btn" id="other">Somebody else</button><span class="soft" id="who"></span></div>
-  <div class="seg always" id="many" role="group" aria-label="How many"><button data-v="1">One</button><button data-v="5">Five</button><button data-v="15">Fifteen</button></div>
-  <div class="always" id="groupRow" hidden>
-    <p class="what">How they go together</p>
-    <div class="seg" id="groupShape" role="group" aria-label="How they go together"><button data-v="loose">Loose</button><button data-v="line">Line</button><button data-v="column">Column</button><button data-v="wedge">Wedge</button><button data-v="ring">Ring</button><button data-v="box">Box</button><button data-v="oval">Oval</button></div>
-    <div class="row"><label for="gr_near">Nearest</label><input type="range" id="gr_near"><output id="gr_nearOut" for="gr_near"></output></div>
-    <div class="row"><label for="gr_far">Furthest</label><input type="range" id="gr_far"><output id="gr_farOut" for="gr_far"></output></div>
-    <div class="row" id="gr_wideRow"><label for="gr_wide">Across</label><input type="range" id="gr_wide" min="0"><output id="gr_wideOut" for="gr_wide"></output></div>
-    <div class="row" id="gr_deepRow"><label for="gr_deep">Deep</label><input type="range" id="gr_deep" min="0"><output id="gr_deepOut" for="gr_deep"></output></div>
-    <canvas id="plan" role="img" aria-label="The group from above: everybody, the room round each, and the outline"></canvas>
-    <p class="soft"><span id="groupSay" role="status"></span> Nobody comes nearer to another than the first number, or stays further from the next than the second, from middle to middle.</p>
-  </div>
-  <h2 id="soundPart">Sound</h2>
-  <div class="pair"><button class="btn" id="sound" aria-pressed="false">Sound on</button><span class="soft" id="heardAs"></span><span class="soft" id="soundSay" role="status"></span></div>
-  <p class="what">What it is made of</p>
-  <div class="seg" id="madeOf" role="group" aria-label="What it is made of"><button data-v="auto">By the model</button><button data-v="person">Person</button><button data-v="beast">Beast</button><button data-v="insect">Insect</button><button data-v="soft">Soft and wet</button><button data-v="servo">Light machine</button><button data-v="hydraulic">Heavy machine</button></div>
-  <div id="shoeRow"><p class="what">On the feet</p>
-  <div class="seg" id="shoe" role="group" aria-label="On the feet"><button data-v="auto">By the model</button><button data-v="bare">Bare</button><button data-v="soft">Soft soles</button><button data-v="hard">Hard heels</button><button data-v="boot">Boots</button><button data-v="armour">Armour</button></div></div>
-  <p class="what">What it walks on</p>
-  <div class="seg" id="tread" role="group" aria-label="What it walks on"><button data-v="auto">By the ground</button><button data-v="concrete">Concrete</button><button data-v="wood">Wood</button><button data-v="metal">Metal</button><button data-v="gravel">Gravel</button><button data-v="dirt">Earth</button><button data-v="grass">Grass</button><button data-v="snow">Snow</button><button data-v="sand">Sand</button><button data-v="water">Water</button><button data-v="mud">Mud</button></div>
-  <p class="what">Where it is</p>
-  <div class="seg" id="space" role="group" aria-label="Where it is"><button data-v="dry">Nowhere</button><button data-v="room">Room</button><button data-v="hall">Hall</button><button data-v="street">Street</button><button data-v="forest">Forest</button><button data-v="cave">Cave</button><button data-v="open">Open field</button></div>
-  <div class="row"><label for="volume">Volume</label><input type="range" id="volume" min="0" max="1" step="0.05"><output id="volumeOut" for="volume"></output></div>
-  <div class="row"><label for="mass">Weight</label><input type="range" id="mass" min="0" max="4" step="0.02"><output id="massOut" for="mass"></output></div>
-  <div class="row"><label for="stir">Body</label><input type="range" id="stir" min="0" max="1" step="0.05"><output id="stirOut" for="stir"></output></div>
-  <div class="row" id="breathRow"><label for="breath">Breath</label><input type="range" id="breath" min="0" max="1" step="0.05"><output id="breathOut" for="breath"></output></div>
-  <div class="row"><label for="air">Air</label><input type="range" id="air" min="0" max="1" step="0.05"><output id="airOut" for="air"></output></div>
-  <div class="row"><label for="echo">Place</label><input type="range" id="echo" min="0" max="1" step="0.05"><output id="echoOut" for="echo"></output></div>
-  <p class="soft">Every sound is set off by the movement: a foot that lands or lifts, a breath in step, a blow. The step comes first; Body, Breath and Place say how much of the rest is heard. A video gets the sound that is set here. Steps are made with <a href="https://eigensoundlab.github.io/ballistic/">Ballistic Foley Lab</a>; nothing is a recording.</p>
-  <div class="people">
-  <h2>In the hands</h2>
-  <div class="seg" id="kit" role="group" aria-label="In the hands"><button data-v="hands">Nothing</button><button data-v="case">A case</button><button data-v="trolley">A case on wheels</button><button data-v="rifle">A rifle</button><button data-v="pistol">A pistol</button><button data-v="pistols">Two pistols</button><button data-v="shotgun">A shotgun</button><button data-v="rpg">A launcher</button><button data-v="chaingun">A chaingun</button><button data-v="sword">Sword and shield</button><button data-v="longsword">A longsword</button><button data-v="katana">A katana</button><button data-v="hammer">A hammer</button><button data-v="axe">An axe</button><button data-v="pickaxe">A pickaxe</button><button data-v="shovel">A shovel</button></div>
-  <div class="pair" id="armsRow"><button class="btn" id="aim" aria-pressed="false">Aim</button><button class="btn" id="fire">Fire</button><button class="btn" id="reload">Reload</button></div>
-  <div class="pair" id="bladeRow" hidden><button class="btn" id="slash">Slash</button><button class="btn" id="backhand">Backhand</button><button class="btn" id="chop">Chop</button><button class="btn" id="thrust">Thrust</button><button class="btn" id="rise">From below</button><button class="btn" id="draw">Draw and cut</button><button class="btn" id="shield" aria-pressed="false">Shield up</button><button class="btn" id="goOn" aria-pressed="false">Goes on forward</button><button class="btn" id="home" aria-pressed="false">In its scabbard</button></div>
-  <div id="toolRow" hidden><div class="pair"><button class="btn" id="atWork" aria-pressed="false">At work</button><button class="btn" id="shoulder" aria-pressed="false">On the shoulder</button></div><div class="seg" id="site" role="group" aria-label="What he works on"><button data-v="">On a bench</button><button data-v="side">In a wall</button></div><div class="row"><label for="tempo">Tempo</label><input type="range" id="tempo" min="0.5" max="1.8" step="0.05"><output id="tempoOut" for="tempo"></output></div></div>
-  <div id="stanceRow" hidden><h3 id="stanceHead">He holds it</h3><div class="seg" id="stance" role="group" aria-labelledby="stanceHead"><button data-v="">In front</button><button data-v="high">High</button><button data-v="beside">Beside his head</button><button data-v="low">Low</button></div></div>
-  <div id="foeRow" hidden><h3 id="foeHead">He strikes at</h3><div class="seg" id="foe" role="group" aria-labelledby="foeHead"><button data-v="">The air</button><button data-v="post">A post</button><button data-v="duel">An opponent</button></div><p class="soft" id="foeSay" hidden>Two of him, each with his own mind. They keep their distance, step in, strike, ward off and answer. What a blade meets stops it.</p><div id="foeKitRow" hidden><h3 id="foeKitHead">The other one has</h3><div class="seg" id="foeKit" role="group" aria-labelledby="foeKitHead"><button data-v="">The same</button><button data-v="sword">Sword and shield</button><button data-v="longsword">A longsword</button><button data-v="katana">A katana</button></div></div></div>
-  <div class="row" id="kickRow"><label for="kick">Kick</label><input type="range" id="kick" min="0" max="3" step="0.05"><output id="kickOut" for="kick"></output></div>
-  <div class="pair"><label class="btn pick">Your own weapon<input type="file" id="gunFile" accept=".glb,model/gltf-binary"></label><button class="btn" id="gunAway" hidden>Put it away</button><span class="soft" id="gunName"></span></div>
-  <div id="gunMore" hidden>
-    <div class="seg" id="gunLike" role="group" aria-label="What it is"><button data-v="pistol">Pistol</button><button data-v="pistols">Two pistols</button><button data-v="rifle">Rifle</button><button data-v="shotgun">Shotgun</button><button data-v="launcher">Launcher</button><button data-v="chaingun">Chaingun</button></div>
-    <div class="row"><label for="gunLen">Length</label><input type="range" id="gunLen" min="0.12" max="1.6" step="0.01"><output id="gunLenOut" for="gunLen"></output></div>
-    <div class="row"><label for="gunMass">Weight</label><input type="range" id="gunMass" min="0.3" max="40" step="0.1"><output id="gunMassOut" for="gunMass"></output></div>
-    <div class="pair"><button class="btn" id="gunFlip" aria-pressed="false">Turn it round</button><button class="btn" id="gunSave">Save the weapon</button></div>
-    <h3 id="boresHead">Where the shots come out</h3>
-    <canvas id="bores" width="480" height="480" role="img" aria-labelledby="boresHead" aria-describedby="boresHow"></canvas>
-    <div class="seg" id="salvo" role="group" aria-label="With several barrels"><button data-v="turn">One after another</button><button data-v="all">All at once</button></div>
-    <div class="pair"><button class="btn" id="boresFound">As found</button><span class="soft" id="boresSay"></span></div>
-    <p class="soft" id="boresHow">This is the weapon seen from the front. Tap where a shot comes out, and tap a mark to take it away. Saved with the weapon, it is found again.</p>
-  </div>
-  <p class="soft">A weapon is a .glb without a skeleton. Its barrels, its grip and where the other hand goes are read off its shape; what it weighs is felt.</p>
-  <div class="pair"><button class="btn" id="fists" aria-pressed="false">Fists up</button><button class="btn" id="take">Take something</button><button class="btn" id="hands" aria-pressed="false">Look at the hand</button></div>
-  <p class="soft">A hand with nothing in it is never quite still: it closes, rubs thumb and finger, drums, stretches. It opens before it takes a thing, and holds each its own way.</p>
-  </div>
-  <h2 class="always">From Meshy</h2>
-  <p class="soft always">Generate a person in a T or A pose, choose Rig, then download the .glb. A walking clip that comes with it is not needed. Models from Mixamo, Ready Player Me, VRoid and Unreal are read too. Nothing leaves this page: the file is read in your browser.</p>
-  <p class="soft always" id="nature" hidden>Creatures and machines with any number of legs come from <a href="https://github.com/eryxgames/clio-rig">CLIo Rig</a>, which gives a shape without bones its skeleton.</p>
-  <p class="soft always">CLIo Motion, &copy; 2026 Daniel Sandner, Apache License 2.0. <a href="https://github.com/eryxgames/clio-motion">Source</a></p>
+  </section>
 </aside>
 <script>
 // Copyright 2026 Daniel Sandner. Licensed under the Apache License, Version 2.0 (see LICENSE). SPDX-License-Identifier: Apache-2.0
@@ -17438,7 +17475,7 @@ window.StageRecipes = {"guide": "# Characters from a recipe\n\nA recipe is one J
   var M = MotionCore, Tools = ClioTools(M), Group = ClioGroup, Alive = ClioAlive(ClioGlb), Sites = StageSites(M, Tools), R = GaitRig, G = ClioGlb, B = GaitBake(M, R), Models = ClioModel(M, G), Fall = ClioFall(M), Rise = ClioRise(M), Stumble = ClioStumble(M), Ease = ClioEase(M), Props = ClioProps(M), Wings = ClioWings(M), Winged = ClioWinged(M, Wings), Fence = GaitFence;
   function $(id) { return document.getElementById(id); }
   function clamp(x, a, b) { return x < a ? a : x > b ? b : x; }
-  function note(t, bad) { $('note').textContent = t; $('note').classList.toggle('bad', !!bad); }
+  function note(t, bad) { $('note').hidden = !t; $('note').textContent = t; $('note').classList.toggle('bad', !!bad); }
 
   // ------------------------------------------------------------- drawing
   var cv = $('view'), gl = cv.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'high-performance' });
@@ -17942,6 +17979,18 @@ window.StageRecipes = {"guide": "# Characters from a recipe\n\nA recipe is one J
   });
   setInterval(function () { if (!document.hidden && !(Film && Film.on)) drawPlan(); }, 120);
   seg('show', function () { return set.show; }, function (v) { set.show = v; });
+  /* The panel in eight parts, one of them open: an icon for each, or its number on the keyboard. A dot says that something of it is at work;
+     what is not for this body is pale, and says so when it is opened. */
+  var PARTS = [].map.call($('parts').children, function (b) { return b.dataset.v; });
+  function partOff(v) { if (!model) return ''; if (model.puppet) return /^(move|hands|falls|sound)$/.test(v) ? 'This body plays the clips of its file. What is in here is for bodies that the library moves itself.' : ''; return v === 'hands' && beast() ? 'This is for people.' : ''; }
+  function part(v) { if (PARTS.indexOf(v) < 0) return; var was = set.part; set.part = v; sync(); if (was !== v) { $('parts').parentNode.scrollTop = 0; if (window.scrollY > 0) window.scrollTo(0, 0); } }
+  $('parts').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) part(b.dataset.v); });
+  document.addEventListener('keydown', function (e) { if (e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) && e.target.type !== 'range') return; var k = +e.key; if (k >= 1 && k <= PARTS.length) { part(PARTS[k - 1]); $('parts').children[k - 1].focus({ preventScroll: true }); } });
+  segs.push(function () {
+    var at = set.part || 'model', busy = { life: set.n > 1, hands: !beast() && (set.kit !== 'hands' || !!set.guard), falls: !!set.down || !!set.way, sound: Sound && Sound.on, film: Film && Film.on || Rec && Rec.on, model: plays() && !!model && !model.puppet };
+    [].forEach.call($('parts').children, function (b) { var v = b.dataset.v, off = partOff(v); press(b, v === at); b.classList.toggle('off', !!off); b.classList.toggle('on', !!busy[v] && !off); $('part-' + v).hidden = v !== at || !!off; });
+    var t = partOff(at); $('partSays').hidden = !t; $('partSays').textContent = t;
+  });
   // a soldier's weapons need a soldier: the same model made into a character once more, from the other body
   seg('kit', function () { return set.kit; }, function (v) { hold(v); });
   act('aim', function () { set.aim = !set.aim; }); act('fire', function () { [tr, tr2].forEach(function (t) { if (t) t.fireT = 1.3; }); }); act('reload', function () { tell('reload', true); });
@@ -18037,8 +18086,8 @@ window.StageRecipes = {"guide": "# Characters from a recipe\n\nA recipe is one J
   /* A file without a skeleton may be a weapon, or a figure that has yet to be rigged. That is not guessed: what was on the
      stage stays, and he says. Under "Your own weapon" it is known. */
   var asked = null; function askGun(g, name) { asked = g ? { g: g, name: name } : null; $('askGun').hidden = !g; if (g) note(name + ' has no skeleton, so it cannot move by itself. If it is a figure, CLIo Rig gives it one; then open it again. If it is a weapon, it can be held.'); }
-  $('askGunYes').addEventListener('click', function () { var q = asked; if (!q) return; askGun(null); if (beast()) { note('What is on the stage has no hands to hold it. Open a person first.', true); return; } openGun(q.g, q.name).catch(function (e) { note(e.message, true); }); });
-  function takeGun(file) { if (!file) return; note('Reading ' + file.name + ' ...'); file.arrayBuffer().then(function (b) { var g = G.read(b); if (!(g.json.meshes || []).length) throw new Error('There is no shape in this file.'); if (beast()) throw new Error('What is on the stage has no hands to hold it. Open a person first.'); askGun(null); return openGun(g, file.name); }).catch(function (e) { note(e.message, true); }); }
+  $('askGunYes').addEventListener('click', function () { var q = asked; if (!q) return; askGun(null); if (beast()) { note('What is on the stage has no hands to hold it. Open a person first.', true); return; } openGun(q.g, q.name).then(function () { part('hands'); }).catch(function (e) { note(e.message, true); }); });
+  function takeGun(file) { if (!file) return; note('Reading ' + file.name + ' ...'); file.arrayBuffer().then(function (b) { var g = G.read(b); if (!(g.json.meshes || []).length) throw new Error('There is no shape in this file.'); if (beast()) throw new Error('What is on the stage has no hands to hold it. Open a person first.'); askGun(null); return openGun(g, file.name); }).then(function () { part('hands'); }, function (e) { note(e.message, true); }); }
   function show(bytes, name) {
     try {
       var g0 = G.read(bytes); askGun(null); if (!(g0.json.skins || []).length && (g0.json.meshes || []).length) { askGun(g0, String(name)); return Promise.resolve(); }
@@ -18079,7 +18128,7 @@ window.StageRecipes = {"guide": "# Characters from a recipe\n\nA recipe is one J
   function take(file) { if (!file) return; if (/\.(json|txt)$/i.test(file.name)) { file.text().then(function (t) { $('recipe').value = t; openRecipe(true); makeRecipe(t); }); return; } if (!/\.glb$/i.test(file.name)) { note(/\.gltf$/i.test(file.name) ? 'A .gltf comes in several files. Export it as one .glb.' : 'This reads .glb files. In Meshy, choose GLB when you download.', true); return; } note('Reading ' + file.name + ' ...'); file.arrayBuffer().then(function (b) { return show(b, file.name); }).catch(function (e) { note(e.message, true); }); }
   $('file').addEventListener('change', function () { take(this.files[0]); this.value = ''; });
   ['dragenter', 'dragover'].forEach(function (n) { document.addEventListener(n, function (e) { e.preventDefault(); document.body.classList.add('drag'); }); }); ['dragleave', 'drop'].forEach(function (n) { document.addEventListener(n, function (e) { e.preventDefault(); if (n === 'drop' || !e.relatedTarget) document.body.classList.remove('drag'); }); });
-  document.addEventListener('drop', function (e) { var l = e.dataTransfer && [].slice.call(e.dataTransfer.files), t = l && l.filter(function (q) { return /\.(ttf|otf|woff2?)$/i.test(q.name); }), pic = l && l.filter(function (q) { return /\.(svg|png|jpe?g|webp)$/i.test(q.name); })[0]; if (t && t.length) { if (!Film.on) Film.open(true); Film.type.files(t); $('letters').scrollIntoView({ block: 'nearest' }); return; } if (pic) { if (!Film.on) Film.open(true); Film.put('title', 'own'); Film.brand.file(pic); $('ownLogo').scrollIntoView({ block: 'nearest' }); return; } take(l && l[0]); });
+  document.addEventListener('drop', function (e) { var l = e.dataTransfer && [].slice.call(e.dataTransfer.files), t = l && l.filter(function (q) { return /\.(ttf|otf|woff2?)$/i.test(q.name); }), pic = l && l.filter(function (q) { return /\.(svg|png|jpe?g|webp)$/i.test(q.name); })[0]; if (t && t.length) { if (!Film.on) Film.open(true); Film.type.files(t); part('film'); $('letters').scrollIntoView({ block: 'nearest' }); return; } if (pic) { if (!Film.on) Film.open(true); Film.put('title', 'own'); Film.brand.file(pic); part('film'); $('ownLogo').scrollIntoView({ block: 'nearest' }); return; } take(l && l[0]); });
   $('save').addEventListener('click', function () {
     var bt = this; bt.disabled = true; note('Recording the clips ...'); setTimeout(function () {
       try {
@@ -18147,7 +18196,7 @@ window.StageRecipes = {"guide": "# Characters from a recipe\n\nA recipe is one J
   $('mass').addEventListener('change', function () { Sound.put('mass', Math.round(Math.pow(10, +this.value))); }); $('mass').addEventListener('input', function () { $('massOut').textContent = Math.round(Math.pow(10, +this.value)) + ' kg'; });
   segs.push(function () { var w = Sound.where(), n = Sound.Foley.NATURES[w.nature].name + (model && model.flies ? ' on the wing.' : ' on ' + w.floor + '.'); press($('sound'), Sound.on); $('sound').textContent = Sound.on ? 'Sound is on' : 'Sound on'; $('mass').value = Math.log(w.mass) / Math.LN10; $('massOut').textContent = w.mass + ' kg'; $('heardAs').textContent = n; $('breathRow').hidden = !(Sound.Foley.NATURES[w.nature].breath || w.nature === 'person'); $('shoeRow').hidden = w.nature !== 'person'; Sound.refresh(); });
   // for tests and films: the clock in someone else's hands
-  window.Stage = { set: set, cam: cam, show: show, make: makeRecipe, hold: function (h) { held = h; }, advance: function (s) { while (s > 0) { advance(Math.min(s, 0.05)); s -= 0.05; } cam.hand = null; frame(); }, draw: frame, sync: sync, recast: recast, land: land, cast: function () { return cast; }, model: function () { return model; }, once: tell, sound: Sound, aimFor: function (s) { tr.aimT = s; }, fireFor: function (s) { tr.fireT = s; } };
+  window.Stage = { set: set, cam: cam, show: show, make: makeRecipe, hold: function (h) { held = h; }, advance: function (s) { while (s > 0) { advance(Math.min(s, 0.05)); s -= 0.05; } cam.hand = null; frame(); }, draw: frame, sync: sync, part: part, recast: recast, land: land, cast: function () { return cast; }, model: function () { return model; }, once: tell, sound: Sound, aimFor: function (s) { tr.aimT = s; }, fireFor: function (s) { tr.fireT = s; } };
   Film = StageFilm({ plays: plays, set: set, cam: cam, cv: cv, fit: fit, bladed: bladed, tooled: tooled, two: twoHands, grab: grab, paint: paint, viewFrom: viewFrom, midst: midst, backOff: backOff, room: room, troupe: troupe, as: manners, armed: function () { return !beast() && /rifle|shotgun|rpg|chaingun|flamer|pistol/.test(set.kit); }, spin: function () { return M.KITS[set.kit].spin || 0; }, take: function (k) { var own = gun && set.gun && !beast(); if (k === 'arms' || k === 'heavy') k = own ? KITOF[gun.t.like] : k === 'heavy' ? 'chaingun' : M.KITS[set.kit].civil || set.kit === 'hands' || bladed() ? 'rifle' : set.kit; if (beast()) { set.kit = 'hands'; recast(); } else hold(k); }, run: run, short: function (t) { t.cast.forEach(function (c) { if (c.S.ammo && !M.KITS[c.S.kit].melee) c.S.ammo[0] = Math.max(1, M.thing(c.ch, M.KITS[c.S.kit].props[0]).rounds - 1); }); }, strike: function (t, L) { t.cast.forEach(function (c) { c.blows = L.slice(); }); }, lay: lay, putBack: putBack, box3: box3, blow: blow, flight: flight, span: function () { return cast[0] && cast[0].S.wear ? cast[0].S.wear.span : 0; }, recast: recast, colours: colours, sync: sync, tall: tallNow,
     scale: function () { return model ? model.scale : 1; }, long: function () { return beast() ? longNow() : 0; }, model: function () { return model; }, first: function () { return tr; }, second: function (t) { if (t !== undefined) tr2 = t; return tr2; }, sound: function () { return Sound; }, taken: function () { return Rec && Rec.on ? Rec : null; }, heard: heardNow, flat: function () { return land.kind === 'flat'; }, level: function () { land.kind = 'flat'; }, hold: function (h) { held = filming = h; } });
   window.Stage.film = Film; window.Stage.record = record; Object.defineProperty(window.Stage, 'recorded', { get: function () { return live; } }); $('mark').setAttribute('viewBox', '0 0 ' + EigensoundLogo.w + ' ' + EigensoundLogo.h); $('mark').firstElementChild.setAttribute('d', EigensoundLogo.d);
@@ -18155,7 +18204,7 @@ window.StageRecipes = {"guide": "# Characters from a recipe\n\nA recipe is one J
   [['shape', 'shape'], ['shot', 'shot'], ['swing', 'turn'], ['title', 'title'], ['back', 'ground'], ['deed', 'act']].forEach(function (q) { seg(q[0], function () { return Film.f[q[1]]; }, function (v) { Film.put(q[1], v); if (q[0] === 'deed' && (v === 'duel') !== (set.foe === 'duel')) { set.foe = v === 'duel' ? 'duel' : ''; if (set.foe) { set.speed = 0; if (set.n > 1) set.n = 1; hold(bladed() ? set.kit : 'sword'); } else recast(); } if (q[0] === 'deed') { set.home = v === 'draw'; if (v === 'draw' && !bladed()) hold('katana'); } if (q[0] === 'shot' || q[0] === 'deed') Film.own(); }); });
   ['head', 'sub'].forEach(function (k) { $(k).addEventListener('input', function () { Film.f[k] = this.value; Film.type.draw(); }); segs.push(function () { if ($(k).value !== Film.f[k]) $(k).value = Film.f[k]; }); });
   $('secs').addEventListener('input', function () { Film.put('secs', +this.value); }); segs.push(function () { $('secs').value = Film.f.secs; $('secsOut').textContent = Film.f.secs + ' s'; });
-  act('loop', function () { Film.put('loop', !Film.f.loop); }); act('source', function () { Film.put('source', !Film.f.source); }); act('slow2', function () { set.slow = !set.slow; }); act('withSound', function () { Film.put('sound', !Film.f.sound); }); act('film', function () { Film.open(!Film.on); if (Film.on) $('filmPart').scrollIntoView({ block: 'start', behavior: 'smooth' }); });
+  act('loop', function () { Film.put('loop', !Film.f.loop); }); act('source', function () { Film.put('source', !Film.f.source); }); act('slow2', function () { set.slow = !set.slow; }); act('withSound', function () { Film.put('sound', !Film.f.sound); }); act('film', function () { Film.open(!Film.on); });
   segs.push(function () { press($('loop'), Film.f.loop); press($('source'), Film.f.source); press($('slow2'), set.slow); press($('withSound'), Film.f.sound); press($('film'), Film.on); $('film').textContent = Film.on ? 'Back to the stage' : 'Make a video'; $('filmMore').hidden = !Film.on; document.querySelector('.title').dataset.t = Film.f.title; $('ownLogo').hidden = Film.f.title !== 'own'; $('deed').hidden = set.slow && !/^(knock|blows|shot|draw)$/.test(Film.f.act); });
   // ---- what happens on the stage, recorded as it is used (bench/record.js)
   var live = null, liveUrl = null; function clockOf(s) { s = Math.max(0, Math.floor(s)); return Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2); }
@@ -18163,7 +18212,7 @@ window.StageRecipes = {"guide": "# Characters from a recipe\n\nA recipe is one J
   function record() {
     if (Film.busy) return; if (!Rec.on) { $('recDone').hidden = true; $('clip').pause && $('clip').pause(); return Rec.start(); }
     return Rec.stop().then(function (r) {
-      if (!r) { note('Nothing was recorded.', true); return; } live = r; if (liveUrl) URL.revokeObjectURL(liveUrl); liveUrl = URL.createObjectURL(r.blob); $('recClip').src = liveUrl; $('recDone').hidden = false; $('recSave').hidden = !canSave; $('recSay').textContent = clockOf(r.secs) + ', ' + Rec.w + ' by ' + Rec.h + ', ' + (r.blob.size / 1048576).toFixed(1) + ' MB. ' + (r.sound ? 'With sound.' : 'Without sound: turn it on before or while you record.'); $('recDone').scrollIntoView({ block: 'nearest' });
+      if (!r) { note('Nothing was recorded.', true); return; } live = r; if (liveUrl) URL.revokeObjectURL(liveUrl); liveUrl = URL.createObjectURL(r.blob); $('recClip').src = liveUrl; $('recDone').hidden = false; $('recSave').hidden = !canSave; $('recSay').textContent = clockOf(r.secs) + ', ' + Rec.w + ' by ' + Rec.h + ', ' + (r.blob.size / 1048576).toFixed(1) + ' MB. ' + (r.sound ? 'With sound.' : 'Without sound: turn it on before or while you record.'); part('film'); $('recDone').scrollIntoView({ block: 'nearest' });
     }, function (e) { note('Not recorded: ' + (e && e.message || e) + '.', true); });
   }
   act('rec', record); act('rec2', record); $('recSave').addEventListener('click', function () { if (live) handOver(live.name, live.blob).then(function (t) { if (t) $('recSay').textContent = t; }, function (e) { $('recSay').textContent = 'Not saved: ' + (e && e.message || 'declined') + '.'; }); });
