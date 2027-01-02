@@ -2,7 +2,7 @@
 // Copyright 2026 Daniel Sandner. Licensed under the Apache License, Version 2.0 (see LICENSE). SPDX-License-Identifier: Apache-2.0
 /* A character from a recipe (docs/recipes.md), looked over, with pictures.
      node tools/recipe.js my.json [--texture 2048] [--maps] [--skin my_base.png] [--out DIR] [--live idle,walk,run | all | none] [--seed 7] [--manner woman] [--no-picture] [--json]
-        my.glb        the model with its own clips, and with the library's (idle, walk, run) made for that body
+        my.glb        the model with its own clips, and with the library's made for that body (idle, walk, run; on wheels: idle, drive, rough, left, right, jump)
         my.png        what it looks like, at rest and in its clips
         and in words what is wrong and what to change
         --texture: how many points wide the pictures on its surface are (0: none); --maps: the pictures as files of their own, too;
@@ -23,8 +23,10 @@ if (opt.check) { const b = fs.readFileSync(file), q = Check(b); if (opt.json) co
 fs.mkdirSync(dir, { recursive: true }); const r = R.make(fs.readFileSync(file, 'utf8'), { texture: opt.texture == null ? null : +opt.texture, skin: opt.skin ? { bytes: fs.readFileSync(opt.skin), type: /\.png$/i.test(opt.skin) ? 'image/png' : 'image/jpeg' } : null }); let bytes = r.bytes, q = null, live = [];
 if (bytes) {
   // the library's own ways of moving, made for this body and written beside the recipe's clips
-  const want = opt.live != null ? opt.live : r.recipe.live === false ? 'none' : Array.isArray(r.recipe.live) ? r.recipe.live.join(',') : r.recipe.live || 'idle,walk,run';
-  if (want !== 'none') try {
+  const W = require('../js/wheels.js')(G), rolls = W.open(bytes);
+  const want = opt.live != null ? opt.live : r.recipe.live === false ? 'none' : Array.isArray(r.recipe.live) ? r.recipe.live.join(',') : r.recipe.live || (rolls ? 'all' : 'idle,walk,run');
+  if (want !== 'none' && rolls) { live = W.record(rolls, { fps: 24, clips: want === 'all' ? null : want.split(',') }); bytes = W.bake(rolls, live, { keep: true }); }
+  else if (want !== 'none') try {
     const M = require('../js/core.js'), Rig = require('../js/rig.js'); require('../js/tools.js')(M); const B = require('../js/bake.js')(M, Rig), m = require('../js/model.js')(M, G).open(bytes, { fingers: false });
     if (m.missing.filter(Boolean).length && !m.creature) r.problems.push({ level: 'note', where: 'live', say: 'It can be walked, but these were not found: ' + m.missing.join(', ') + '.', hint: '' });
     live = m.record(B, { frames: 24, fps: 24, clips: want === 'all' ? null : want.split(','), kit: 'hands', seed: opt.seed ? +opt.seed : 0, manner: opt.manner || r.recipe.manner, style: { bounce: 1, stride: 1, arm: 1, lean: 1, step: 1, snap: 0.3 } }); bytes = m.bake(live, { keep: true });

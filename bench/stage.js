@@ -714,7 +714,7 @@
   $('save').addEventListener('click', function () {
     var bt = this; bt.disabled = true; note('Recording the clips ...'); setTimeout(function () {
       try {
-        var clips = model.record(B, { frames: 24, fps: 24, kit: M.kitFits(model.character, set.kit) ? set.kit : 'hands', seed: set.seed, manner: set.manner || null, much: set.much, style: Object.assign({}, STYLE, { weight: set.heavy, ease: 0 }) }), out = new Blob([model.bake(clips, { keep: !!recipe.last })], { type: 'model/gltf-binary' }), nm = fileName.replace(/[^A-Za-z0-9 ._-]/g, '') + '_clio.glb';
+        var clips = driven() ? Wheels.record(model.drives, { fps: 24 }) : model.record(B, { frames: 24, fps: 24, kit: M.kitFits(model.character, set.kit) ? set.kit : 'hands', seed: set.seed, manner: set.manner || null, much: set.much, style: Object.assign({}, STYLE, { weight: set.heavy, ease: 0 }) }), out = new Blob([driven() ? Wheels.bake(model.drives, clips, { keep: true }) : model.bake(clips, { keep: !!recipe.last })], { type: 'model/gltf-binary' }), nm = fileName.replace(/[^A-Za-z0-9 ._-]/g, '') + '_clio.glb';
         if (saver) out.arrayBuffer().then(function (ab) {
           return saver.save({ filename: nm, data: out }).catch(function (e) {      // a host that does not hand over .glb files gets it packed
             if (!/type|extension|format|support/i.test((e && e.code || '') + ' ' + (e && e.message || ''))) throw e; return saver.save({ filename: nm + '.zip', data: new Blob([B.zip([{ name: nm, data: new Uint8Array(ab) }])]) });

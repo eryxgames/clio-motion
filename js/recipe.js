@@ -102,10 +102,10 @@
   /* A body on wheels (js/wheels.js drives it): for every axle a wheel on a hub, on an arm that swings up and down, with a second arm above
      it and a spring with its rod between arm and body. Lengths in metres, the front axle first. */
   function wheeled(o) {
-    var n = Math.max(1, Math.round((o.wheels || 4) / 2)), r = o.radius || 0.3, base = o.base || (n > 1 ? 2.5 * r * (n - 1) * (n > 2 ? 1 : 2) : 0), track = o.track || 4.2 * r, wide = o.wide || 0.7 * r, h = o.height || 1.9 * r, xi = (o.inner || 0.34 * track) / 2, xh = track / 2 - 0.36 * wide, B = [], i;
+    var all = Math.max(3, Math.round(o.wheels || 4)), one = all % 2, n = (all + one) / 2, r = o.radius || 0.3, base = o.base || (n > 1 ? 2.5 * r * (n - 1) * (n > 2 ? 1 : 2) : 0), track = o.track || 4.2 * r, wide = o.wide || 0.7 * r, h = o.height || 1.9 * r, xi = (o.inner || 0.34 * track) / 2, xh = track / 2 - 0.36 * wide, B = [], i;
     function b(nm, p, at, end) { B.push({ name: nm, parent: p, p: at, end: end || null }); } b('Body', null, [0, h, 0], [0, h, Math.max(0.35 * base, 0.6 * r)]);
     for (i = 0; i < n; i++) {
-      var k = 'L' + (i + 1), z = n > 1 ? base * (0.5 - i / (n - 1)) : 0, W = [track / 2, r, z];
+      var k = 'L' + (i + 1), z = n > 1 ? base * (0.5 - i / (n - 1)) : 0, W = [track / 2, r, z]; if (one && !i) { b('HubM1', 'Body', [0, r, z], [0, h, z]); b('WheelM1', 'HubM1', [0, r, z], [wide / 2, r, z]); continue; }      // (an odd one goes in front, in the middle, in a fork)
       if (o.arms !== false) {
         var dz = (i < n / 2 ? -1 : 1) * 0.16 * r, low = [xi, 0.86 * r, z], j = [xh, 0.72 * r, z], top = [xi + 0.04 * r, 1.42 * r, z], m = mix(low, j, 0.62), t = [xi + 0.10 * r, h + 0.42 * r, z + dz]; m = [m[0], m[1] + 0.05 * r, m[2] + dz];
         b('Link' + k, 'Body', low, j); b('Hub' + k, 'Link' + k, j, W); b('Wheel' + k, 'Hub' + k, W, add(W, [wide / 2, 0, 0])); b('Top' + k, 'Body', top, [xh, 0.72 * r + 0.56 * r, z]); b('Shock' + k, 'Body', t, m); b('Rod' + k, 'Link' + k, m, t);
@@ -119,9 +119,10 @@
   function skeleton(r, P) {
     P = P || []; var B = [], at = {}, sk = r.skeleton, h = r.height, kind = null;
     if (typeof sk === 'string') sk = { like: sk }; if (sk && typeof sk === 'object') {
-      var o = {}, k; for (k in sk) o[k] = sk[k]; if (o.height == null && h) o.height = h; kind = String(o.like || '').toLowerCase();
+      var o = {}, k; for (k in sk) o[k] = sk[k]; kind = String(o.like || '').toLowerCase(); if (o.height == null && h && !VEHICLE.test(kind)) o.height = h;
       if (kind === 'person' || kind === 'human' || kind === 'humanoid') B = person(o); else if (kind === 'creature' || kind === 'animal') B = creature(o); else if (VEHICLE.test(kind)) { B = wheeled(o); kind = 'vehicle'; } else P.push({ level: 'error', where: 'skeleton', say: 'There is no ready skeleton "' + o.like + '".', hint: 'Use "person", "creature" or "vehicle", or leave it out and give all bones in "bones".' });
       Object.keys(o).forEach(function (q) { var ok = kind === 'creature' || kind === 'animal' ? ['like', 'height', 'legs', 'length', 'width', 'stance', 'legBones', 'spine', 'tail', 'tailLength', 'tailUp', 'head', 'neck', 'neckLength', 'neckUp', 'jaw'] : kind === 'vehicle' ? ['like', 'wheels', 'radius', 'wide', 'base', 'track', 'height', 'inner', 'arms', 'turret'] : ['like', 'height', 'legs', 'shoulders', 'hips', 'arms', 'neck', 'armsDown']; if (ok.indexOf(q) < 0) P.push({ level: 'warning', where: 'skeleton.' + q, say: 'That is not a measure of this skeleton; it was passed over.' + near(q, ok), hint: 'There are: ' + ok.join(', ') + '.' }); });
+      if (kind === 'vehicle' && o.wheels < 3) P.push({ level: 'warning', where: 'skeleton.wheels', say: 'With fewer than three wheels it does not stand, and nothing here keeps its balance: it got three.', hint: 'Give 3 (one in front), 4, 6 or 8.' });
       if (kind !== 'vehicle') ['width', 'stance'].forEach(function (q) { var v = o[q], n = Math.floor((o.legs || 4) / 2); if (Array.isArray(v) && v.length !== n) P.push({ level: 'warning', where: 'skeleton.' + q, say: v.length + ' numbers for ' + n + ' pairs of legs.', hint: 'One number for all, or one for each pair, from the front.' }); });
     }
     B.forEach(function (b, i) { at[b.name] = i; b.ready = true; });

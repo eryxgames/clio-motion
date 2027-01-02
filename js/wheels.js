@@ -18,8 +18,10 @@
    S.events     { type: 'air' | 'land' (speed) | 'stop' (a spring at its end) | 'skid' | 'scrape' | 'over', wheel, pos, t }
 
    var m = W.open(bytes or glb);                      // a model with bones for its wheels: any named ...Wheel..., one each
-        null, if it has none. What else it finds: the arms a wheel hangs on, springs and their rods, a turret, antennas, brushes
-   m.vehicle, m.world(S)                              // the data above, and where every node is now (4 x 4, column by column)   */
+        null, if it has none or does not stand on them (fewer than three, or all in a line). What else it finds: the arms a wheel hangs on, springs and their rods, a turret, antennas, brushes
+   m.vehicle, m.world(S)                              // the data above, and where every node is now (4 x 4, column by column)
+   var clips = W.record(m, { clips: ['idle', 'drive', 'rough', 'left', 'right', 'jump'], fps: 24 });   // driven and written down, each closing in itself
+   W.bake(m, clips, { keep: true })                   // the file with these clips in it, for an engine that has no ground to ask   */
 (function (root, factory) { if (typeof module === 'object' && module.exports) module.exports = factory(); else root.ClioWheels = factory(); })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
   var PI = Math.PI, G0 = 9.81;
@@ -63,11 +65,13 @@
   }
   /* Put down somewhere: as the ground lies under its wheels, and let settle. */
   function place(S, V, env, x, z, h) {
-    var R = facing(h || 0), t = env.terrain, k; for (k = 0; k < 3; k++) {
-      var hit = V.wheels.map(function (q) { var p = out(R, sub(q.at, [0, 0, 0])); return [q.at[0], t(x + p[0], z + p[2]), q.at[2]]; }), n = hit.length, my = 0, mz = 0, mx = 0, a = 0, b = 0, c = 0, d = 0; hit.forEach(function (p) { mx += p[0] / n; my += p[1] / n; mz += p[2] / n; }); hit.forEach(function (p) { a += (p[2] - mz) * (p[1] - my); b += (p[2] - mz) * (p[2] - mz); c += (p[0] - mx) * (p[1] - my); d += (p[0] - mx) * (p[0] - mx); });
-      var f0 = facing(h || 0), f = unit(mad(f0[2], [0, 1, 0], b > 1e-9 ? a / b : 0)), l = unit(mad(f0[0], [0, 1, 0], d > 1e-9 ? c / d : 0)), u = unit(cross(f, l)); l = cross(u, f); R = [l, u, f]; var y = my - (b > 1e-9 ? a / b : 0) * mz - (d > 1e-9 ? c / d : 0) * mx; S.pos = add([x, y, z], out(R, V.com)); S.pos[0] = x + V.com[2] * f[0]; S.pos[2] = z + V.com[2] * f[2];
+    var R = facing(h || 0), f0 = R[2], l0 = R[0], t = env.terrain, k, o, y = 0, left = []; for (k = 0; k < 4; k++) {      // the plane that lies best under all its wheels
+      o = [x - R[1][0] * V.com[1], 0, z - R[1][2] * V.com[1]]; var n = V.wheels.length, m = [0, 0, 0], a = 0, b = 0, c = 0, d = 0, e = 0, P = V.wheels.map(function (q) { var p = out(R, [q.at[0], q.at[1] - q.r, q.at[2]]), v = [dot(p, f0), dot(p, l0), t(o[0] + p[0], o[2] + p[2])]; m = mad(m, v, 1 / n); return v; });
+      P.forEach(function (v) { var i = v[0] - m[0], j = v[1] - m[1], g = v[2] - m[2]; a += i * i; b += i * j; c += j * j; d += i * g; e += j * g; }); var D = a * c - b * b, A = D > 1e-9 * a * c && a > 1e-12 ? (d * c - e * b) / D : a > 1e-12 ? d / a : 0, B = D > 1e-9 * a * c && c > 1e-12 ? (e * a - d * b) / D : a <= 1e-12 && c > 1e-12 ? e / c : 0;
+      var f = unit([f0[0], A, f0[2]]), u = unit(cross(f, [l0[0], B, l0[2]])); R = [cross(u, f), u, f]; y = m[2] - A * m[0] - B * m[1]; left = P.map(function (v) { return clamp((v[2] - y - A * v[0] - B * v[1]) * u[1], -0.9 * V.down, 0.9 * V.up); });
     }
-    S.R = R; S.vel = [0, 0, 0]; S.w = [0, 0, 0]; S.wheels = V.wheels.map(function () { return { t: 0, v: 0, spin: 0, rate: 0, turn: 0, on: true, slip: 0, load: 0, at: null, stop: 0, hold: null, n: [0, 1, 0] }; }); S.was = true; S.off = 0; S.hop = null; S.over = 0; told(S, V); return S;
+    S.pos = add([x - R[1][0] * V.com[1], y, z - R[1][2] * V.com[1]], out(R, V.com));
+    S.R = R; S.vel = [0, 0, 0]; S.w = [0, 0, 0]; S.wheels = V.wheels.map(function (_, i) { return { t: left[i], v: 0, spin: 0, rate: 0, turn: 0, on: true, slip: 0, load: 0, at: null, stop: 0, hold: null, n: [0, 1, 0] }; }); S.was = true; S.off = 0; S.hop = null; S.over = 0; told(S, V); return S;
   }
   // what others want to know of it: where it is, which way it heads, how fast
   function told(S, V) {
@@ -89,7 +93,7 @@
     var R = S.R, fast = dot(S.vel, R[2]), vT = clamp(inp.speed || 0, -0.45 * V.vmax, V.vmax), g = G0 * V.grip * (env.friction ? clamp(env.friction(S.px, S.pz) / 0.7, 0.05, 1.3) : 1), most = V.skid ? 1e9 : Math.tan(V.lock) / Math.max(V.base, 0.3 * V.r), bend;
     if (inp.heading != null) { var e = wrap(inp.heading - S.h); bend = clamp(1.6 * e / Math.max(V.base, 0.4), -most, most); if (V.skid) bend = clamp(3 * e, -2.4, 2.4); } else bend = clamp(inp.steer || 0, -1, 1) * (V.skid ? 2.0 : most);
     if (V.skid) { S.steer += (clamp(bend, -0.5 * g / Math.max(Math.abs(fast), 0.3), 0.5 * g / Math.max(Math.abs(fast), 0.3)) - S.steer) * ease(6, dt); }      // (on the spot: a turn in radians a second)
-    else { bend = clamp(bend, -0.55 * g / Math.max(fast * fast, 1e-6), 0.55 * g / Math.max(fast * fast, 1e-6)); var by = clamp(bend - S.steer, -3.2 * most * dt, 3.2 * most * dt) * 1; S.steer += by * ease(40, 1); }
+    else { bend = clamp(bend, -0.55 * g / Math.max(fast * fast, 1e-6), 0.55 * g / Math.max(fast * fast, 1e-6)); var by = clamp(bend - S.steer, -3.2 * most * dt, 3.2 * most * dt); S.steer += by; }
     // in a curve that is too tight for its speed it slows down
     if (!V.skid && Math.abs(inp.steer || 0) > 0.02 && inp.heading == null) { var tight = Math.abs(clamp(inp.steer, -1, 1)) * most, fits = Math.sqrt(0.5 * g / Math.max(tight, 1e-6)) * (1 + 1.2 * (1 - Math.abs(clamp(inp.steer, -1, 1)))); if (Math.abs(vT) > fits) vT = (vT < 0 ? -1 : 1) * fits; }
     S.low += (clamp(inp.crouch || 0, 0, 1) - S.low) * ease(5, dt);
@@ -101,7 +105,7 @@
   function inertia(V) { var s = V.size, r = V.r, x = Math.max(s[0], V.track), y = s[1] + 0.5 * r, z = Math.max(s[2], V.base + r), m = V.mass / 12; return [m * (y * y + z * z), m * (x * x + z * z), m * (x * x + y * y)]; }
   function spun(V, R, L) { var I = V.I || (V.I = inertia(V)), a = into(R, L); return out(R, [a[0] / I[0], a[1] / I[1], a[2] / I[2]]); }
 
-  var HIT = {};
+  var HIT = {}, TYRE = 0.35;
   function sub1(S, V, inp, env, dt, vT, g) {
     var R = S.R, u = R[1], f = R[2], F = [0, -V.mass * G0, 0], T = [0, 0, 0], n = V.wheels.length, i, on = 0, drives = 0, bears = 0, fast = dot(S.vel, f), still = Math.abs(vT) < 0.02 && !inp.brake || inp.brake === 'park', back = [-R[0][0], -R[0][1], -R[0][2]];      // back: to its right
     for (i = 0; i < n; i++) if (S.wheels[i].on) { on++; if (V.wheels[i].drive) { drives++; bears += S.wheels[i].load; } }
@@ -111,9 +115,9 @@
     for (i = 0; i < n; i++) {
       var q = V.wheels[i], w = S.wheels[i], rc = out(R, sub(q.at, V.com)), P = add(S.pos, rc), c = mad(P, u, w.t), rv = add(S.vel, cross(S.w, rc)), mw = Math.max(0.035 * V.mass, 1e-3) , k = q.bears / V.down * V.soft, damp = 2 * Math.sqrt(k * q.bears / G0);
       // the way it points: wheels nearer to the middle of the curve turn further
-      var tg = 0; if (q.steer) { var z = q.at[2] - V.pivot, b = Math.atan(z * S.steer / (1 + S.steer * (q.at[0]))); tg = V.pivotAll ? b : q.steer * Math.abs(z) > 1e-3 ? b * Math.abs(q.steer) * (q.steer * z < 0 ? -1 : 1) : 0; } w.turn = tg; var ct = Math.cos(tg), sn = Math.sin(tg), fw = [f[0] * ct + back[0] * sn, f[1] * ct + back[1] * sn, f[2] * ct + back[2] * sn], ax = [back[0] * ct - f[0] * sn, back[1] * ct - f[1] * sn, back[2] * ct - f[2] * sn];
-      var hit = meet(env, c, fw, u, q.r, HIT), deep = hit.deep, load = 0, kt = q.bears / (0.035 * q.r), flex = deep + q.bears / kt;      // (at rest the tyre is pressed in by that much; the rim is drawn whole)
-      if (flex > 0) { var vn = dot(add(rv, [u[0] * w.v, u[1] * w.v, u[2] * w.v]), hit.n); load = Math.max(0, kt * flex - 0.35 * 2 * Math.sqrt(kt * mw) * vn); load = Math.min(load, 9 * q.bears); }
+      var tg = 0; if (q.steer) { var z = q.at[2] - V.pivot, b = Math.atan(z * S.steer / (1 + S.steer * (q.at[0]))); tg = V.pivotAll ? b : Math.abs(q.steer * z) > 1e-3 ? b * Math.abs(q.steer) * (q.steer * z < 0 ? -1 : 1) : 0; } w.turn = tg; var ct = Math.cos(tg), sn = Math.sin(tg), fw = [f[0] * ct + back[0] * sn, f[1] * ct + back[1] * sn, f[2] * ct + back[2] * sn], ax = [back[0] * ct - f[0] * sn, back[1] * ct - f[1] * sn, back[2] * ct - f[2] * sn];
+      var hit = meet(env, c, fw, u, q.r, HIT), deep = hit.deep, load = 0, sink = 0.035 * q.r, flex = deep + sink, xs = flex / sink, kt = q.bears * (1 + TYRE * xs * xs) / (1 + TYRE) / sink;      // (at rest the tyre is pressed in by that much, and harder the further; it is drawn whole)
+      if (flex > 0) { var vn = dot(add(rv, [u[0] * w.v, u[1] * w.v, u[2] * w.v]), hit.n); load = Math.max(0, kt * flex - 0.35 * 2 * Math.sqrt(kt * mw) * vn); load = Math.min(load, 14 * q.bears) * smooth(0.05, 0.4, u[1]); }
       w.on = load > 0; w.load = load; w.n = hit.n.slice(); w.at = hit.p.slice();
       // the spring: what it bears at rest, more as it goes in; its ends are hard
       var sag = w.t - 0.62 * V.up * S.low - soft, fs = Math.max(0, q.bears + k * sag) + clamp((w.v > 0 ? 0.34 : 0.46) * damp * w.v, -1.6 * q.bears, 2.2 * q.bears) + kick * (w.on || w.t > -0.6 * V.down ? 1 : 0), past = w.t - V.up; if (past > 0) { fs += 14 * k * past + 0.5 * damp * Math.max(w.v, 0); if (!w.stop && w.v > 0.35 * Math.sqrt(G0 * q.r)) S.events.push({ type: 'stop', wheel: i, pos: c.slice(), speed: w.v, t: S.t }); w.stop = 1; } else w.stop = 0;
@@ -131,7 +135,7 @@
         } else {
           w.hold = null; var give = V.skid ? 0.35 + 0.65 * smooth(0.5, 0, Math.abs(turnBy)) : 1; fy = clamp(-m * vs / 0.035, -hold * give, hold * give); var left = Math.sqrt(Math.max(0, hold * hold - fy * fy));
           fx = q.drive || slow ? (slow && !drives ? pull / Math.max(on, 1) : slow ? pull * load / Math.max(sumLoad(S), 1e-6) : bears > 0 ? pull * load / bears : 0) : 0;
-          if (V.skid) { var yaw = -dot(S.w, u); fx += clamp((turnBy - yaw) * V.mass * 0.9 * V.track, -2 * hold, 2 * hold) * (q.at[0] > 0 ? 1 : -1) * 0.5; }
+          if (V.skid) { var yaw = -dot(S.w, u); fx += clamp((turnBy - yaw) * V.mass * 4 * V.track, -2 * hold, 2 * hold) * (q.at[0] > 0 ? 1 : -1) * 0.5; }
           w.slip = Math.max(Math.abs(fx) - left, 0) / Math.max(hold, 1e-6); if (Math.abs(fx) > left) { var ex = fx - (fx < 0 ? -left : left); fx = fx < 0 ? -left : left; w.rate += ex * q.r / (0.6 * mw * q.r * q.r + 1e-6) * dt; w.rate = clamp(w.rate, (vl - 5) / q.r, (vl + 5) / q.r); if (slow && w.rate * vl < 0) w.rate = 0; w.slid = 0.12; }
         }
         w.slid = Math.max(0, (w.slid || 0) - dt); if (!w.slid) w.rate += (vl / q.r - w.rate) * ease(90, dt); w.side = vs;
@@ -140,9 +144,9 @@
       w.spin += w.rate * dt;
     }
     // ---- the body itself on the ground: its corners, and what stands on it
-    var K = V.corners || (V.corners = corners(V)), kh = V.mass * 1500, touch = 0; for (i = 0; i < K.length; i++) { var r = out(R, sub(K[i], V.com)), p = add(S.pos, r), dp = env.terrain(p[0], p[2]) - p[1]; if (dp <= 0) continue; var v = add(S.vel, cross(S.w, r)), fn = clamp(kh * dp - V.mass * 22 * v[1], 0, V.mass * 90), vh = Math.hypot(v[0], v[2]), fr = Math.min(0.5 * fn, V.mass * 12 * vh) / Math.max(vh, 1e-6); touch++; var h = [-v[0] * fr, fn, -v[2] * fr]; F = add(F, h); T = add(T, cross(r, h)); if (vh > 0.3 && S.t - (S.scraped || -9) > 0.25) { S.scraped = S.t; S.events.push({ type: 'scrape', pos: p, speed: vh, t: S.t }); } }
+    var K = V.corners || (V.corners = corners(V)), kh = V.mass * 1500, touch = 0; for (i = 0; i < K.length; i++) { var r = out(R, sub(K[i], V.com)), p = add(S.pos, r), dp = env.terrain(p[0], p[2]) - p[1]; if (dp <= 0) continue; var v = add(S.vel, cross(S.w, r)), fn = clamp(kh * dp - V.mass * 42 * v[1], 0, V.mass * 90), vh = Math.hypot(v[0], v[2]), fr = Math.min(0.5 * fn, V.mass * 12 * vh) / Math.max(vh, 1e-6); touch++; var h = [-v[0] * fr, fn, -v[2] * fr]; F = add(F, h); T = add(T, cross(r, h)); if (vh > 0.3 && S.t - (S.scraped || -9) > 0.25) { S.scraped = S.t; S.events.push({ type: 'scrape', pos: p, speed: vh, t: S.t }); } }
     // on its back or its side it turns itself over again
-    if (u[1] < 0.42) { if (!S.over) S.events.push({ type: 'over', pos: S.pos.slice(), t: S.t }); S.over += dt; if (S.over > 0.9 && len(S.vel) < 1.5 * Math.sqrt(G0 * V.r)) { var I2 = V.I || (V.I = inertia(V)), way2 = u[1] < 0.42 && Math.abs(R[0][1]) > 0.02 ? (R[0][1] > 0 ? 1 : -1) : (S.seed % 2 ? 1 : -1), rate = dot(S.w, f); T = mad(T, f, I2[2] * clamp(26 * (-way2 * 3.4 - rate), -95 * G0 / 9.81 / Math.sqrt(V.r / 0.3), 95 / Math.sqrt(V.r / 0.3)) * 1); F[1] += V.mass * G0 * 0.55; } } else if (S.over) S.over = Math.max(0, S.over - 2 * dt) < 1e-3 ? 0 : S.over - 2 * dt;
+    if (u[1] < 0.42) { if (!S.over) S.events.push({ type: 'over', pos: S.pos.slice(), t: S.t }); S.over += dt; if (S.over > 0.9 && len(S.vel) < 1.5 * Math.sqrt(G0 * V.r)) { var sc = 1 / Math.sqrt(V.r / 0.3), I2 = V.I || (V.I = inertia(V)), way2 = u[1] < 0.42 && Math.abs(R[0][1]) > 0.02 ? (R[0][1] > 0 ? 1 : -1) : (S.seed % 2 ? 1 : -1), rate = dot(S.w, f); T = mad(T, f, I2[2] * sc * clamp(26 * (-way2 * 3.4 * sc - rate), -95, 95)); F[1] += V.mass * G0 * 0.55; } } else if (S.over) S.over = Math.max(0, S.over - 2 * dt) < 1e-3 ? 0 : S.over - 2 * dt;
     // ---- on
     var acc = [F[0] / V.mass, F[1] / V.mass, F[2] / V.mass], I = V.I || (V.I = inertia(V)), wb = into(R, S.w), Tb = into(R, T), Iw = [I[0] * wb[0], I[1] * wb[1], I[2] * wb[2]], gy = cross(wb, Iw), al = out(R, [(Tb[0] - gy[0]) / I[0], (Tb[1] - gy[1]) / I[1], (Tb[2] - gy[2]) / I[2]]);
     for (i = 0; i < n; i++) { var ri = out(R, sub(V.wheels[i].at, V.com)); S.wheels[i].a = add(acc, add(cross(al, ri), cross(S.w, cross(S.w, ri)))); }      // (the body's own, where the wheel hangs)
@@ -151,7 +155,7 @@
     var sl = 0; for (i = 0; i < n; i++) if (S.wheels[i].on) sl = Math.max(sl, S.wheels[i].slip, Math.abs(S.wheels[i].side || 0) > 1.2 ? 0.5 : 0); if (sl > 0.15) { if (!S.skid || S.t - S.skid > 0.4) S.events.push({ type: 'skid', pos: S.pos.slice(), much: sl, speed: S.v, t: S.t }); S.skid = S.t; }
   }
   function sumLoad(S) { var s = 0, i; for (i = 0; i < S.wheels.length; i++) s += S.wheels[i].load; return s; }
-  function corners(V) { var l = V.lo, h = V.hi, o = []; [l[0], h[0]].forEach(function (x) { [l[1], h[1]].forEach(function (y) { [l[2], (l[2] + h[2]) / 2, h[2]].forEach(function (z) { o.push([x, y, z]); }); }); }); if (V.turret && V.turret.top) o.push(V.turret.top.slice()); return o; }
+  function corners(V) { var l = V.lo, h = V.hi, o = []; [l[0], h[0]].forEach(function (x) { [l[1], h[1]].forEach(function (y) { [l[2], (l[2] + h[2]) / 2, h[2]].forEach(function (z) { o.push([x, y, z]); }); }); }); V.wheels.forEach(function (q) { o.push([q.at[0] + 0.5 * q.w * (q.side || 1), q.at[1], q.at[2]], [q.at[0], q.at[1] + q.r, q.at[2]]); if (!q.side) o.push([q.at[0] - 0.5 * q.w, q.at[1], q.at[2]]); }); if (V.turret && V.turret.top) o.push(V.turret.top.slice()); return o; }
 
   // what rides on it: a turret that looks where it wants while the body shakes, antennas that whip
   function riders(S, V, inp, life, dt, env) {
@@ -161,7 +165,7 @@
       var b = into(R, way); ty = Math.atan2(b[0], b[2]); tp = clamp(Math.atan2(b[1], Math.hypot(b[0], b[2])), -0.5, 0.9); var dy = wrap(ty - T.yaw), a = clamp(220 * dy - 26 * T.vy, -90, 90); T.vy = clamp(T.vy + a * dt, -5, 5); T.yaw = wrap(T.yaw + T.vy * dt); a = clamp(420 * (tp - T.pitch) - 38 * T.vp, -160, 160); T.vp = clamp(T.vp + a * dt, -6, 6); T.pitch += T.vp * dt;
     }
     V.whips.forEach(function (w, i) {
-      var s = S.whips[i], r = out(R, sub(w.at, V.com)), ac = add(S.acc, [0, 0, 0]), al = S.wl ? [(S.w[0] - S.wl[0]) / dt, (S.w[1] - S.wl[1]) / dt, (S.w[2] - S.wl[2]) / dt] : [0, 0, 0]; ac = add(ac, cross(al, r)); var b = into(R, ac), o = 2 * PI * 2.1 / Math.sqrt(Math.max(w.len, 0.05) / 0.5), wind = 0.010 * S.v * Math.abs(S.v) * dot(R[2], S.v > 0.05 ? unit(S.vel) : [0, 0, 0]);
+      var s = S.whips[i], r = out(R, sub(w.at, V.com)), ac = S.acc, al = S.wl ? [(S.w[0] - S.wl[0]) / dt, (S.w[1] - S.wl[1]) / dt, (S.w[2] - S.wl[2]) / dt] : [0, 0, 0]; ac = add(ac, cross(al, r)); var b = into(R, ac), o = 2 * PI * 2.1 / Math.sqrt(Math.max(w.len, 0.05) / 0.5), wind = 0.010 * S.v * Math.abs(S.v) * dot(R[2], S.v > 0.05 ? unit(S.vel) : [0, 0, 0]);
       for (var k = 0; k < 2; k++) { var push = (k ? b[2] : b[0]) / w.len, aa = -o * o * (s[k] + (k ? wind : 0) + life * 0.006 * Math.sin((3.1 + k) * (S.t + S.at0) + 5 * i)) - 2 * 0.085 * o * s[k + 2] - 0.8 * clamp(push, -120, 120); s[k + 2] = clamp(s[k + 2] + aa * dt, -25, 25); s[k] = clamp(s[k] + s[k + 2] * dt, -1.1, 1.1); }
     }); S.wl = S.w.slice();
   }
@@ -190,11 +194,13 @@
       n.forEach(function (q, i) { if (q.mesh == null) return; (g.json.meshes[q.mesh].primitives || []).forEach(function (p) { if (p.attributes.POSITION == null) return; var P = g.array(p.attributes.POSITION), k, c = P.length / 3, every = Math.max(1, Math.floor(c / 60000)); if (q.skin != null && p.attributes.JOINTS_0 != null) { var J = g.array(p.attributes.JOINTS_0), W = g.array(p.attributes.WEIGHTS_0), js = g.json.skins[q.skin].joints, ib = g.json.skins[q.skin].inverseBindMatrices != null ? g.array(g.json.skins[q.skin].inverseBindMatrices) : null, M = js.map(function (j, e) { return ib ? mul4(rest[j], Array.prototype.slice.call(ib, 16 * e, 16 * e + 16)) : rest[j]; }); for (k = 0; k < c; k += every) { var b = 0; for (var e = 1; e < 4; e++) if (W[4 * k + e] > W[4 * k + b]) b = e; var v = at4(M[J[4 * k + b]], [P[3 * k], P[3 * k + 1], P[3 * k + 2]]); put(js[J[4 * k + b]], v[0], v[1], v[2]); } } else for (k = 0; k < c; k += every) { var u = at4(rest[i], [P[3 * k], P[3 * k + 1], P[3 * k + 2]]); put(i, u[0], u[1], u[2]); } }); });
       function under(i) { var o = []; n.forEach(function (q, e) { for (var a = e; a >= 0; a = n[a].parent) if (a === i) { if (skin[e]) o = o.concat(skin[e]); break; } }); return o; }
       if (!(all[1][1] > all[0][1])) return null; var ground = all[0][1], wheels = wh.map(function (i) {
-        var p = pos(i), v = under(i), r = 0, a = 1e9, b = -1e9, k; if (v.length > 20) { var lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (k = 0; k < v.length; k++) { lo[k % 3] = Math.min(lo[k % 3], v[k]); hi[k % 3] = Math.max(hi[k % 3], v[k]); } var mid = [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2]; r = 0.5 * Math.max(hi[1] - lo[1], hi[2] - lo[2]); a = lo[0]; b = hi[0]; if (Math.hypot(mid[1] - p[1], mid[2] - p[2]) < 0.35 * r || true) p = mid; } else { r = Math.max(p[1] - ground, 1e-3); a = p[0] - 0.3 * r; b = p[0] + 0.3 * r; }
+        var p = pos(i), v = under(i), r = 0, a = 1e9, b = -1e9, k; if (v.length > 20) { var lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (k = 0; k < v.length; k++) { lo[k % 3] = Math.min(lo[k % 3], v[k]); hi[k % 3] = Math.max(hi[k % 3], v[k]); } var mid = [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2]; r = 0.5 * Math.max(hi[1] - lo[1], hi[2] - lo[2]); a = lo[0]; b = hi[0]; p = mid; } else { r = Math.max(p[1] - ground, 1e-3); a = p[0] - 0.3 * r; b = p[0] + 0.3 * r; }
         return { i: i, at: p, r: r, w: b - a, name: names[i], key: place2(names[i]), side: p[0] > 0.1 * r ? 1 : p[0] < -0.1 * r ? -1 : 0 };
       }); wheels.sort(function (x, y) { return y.at[2] - x.at[2] || y.at[0] - x.at[0]; });
       // the body: what the wheels hang on in the end
       var ofWheel = {}, hull = n[wheels[0].i].parent, chain = {}; function line(i) { var l = []; for (var a = n[i].parent; a >= 0; a = n[a].parent) l.push(a); return l; } wheels.forEach(function (w) { var l = line(w.i); hull = null; chain[w.i] = l; }); hull = chain[wheels[0].i].filter(function (a) { return wheels.every(function (w) { return chain[w.i].indexOf(a) >= 0; }); })[0]; if (hull == null) hull = -1;
+      // it has to stand: on three wheels at least, and not all in a line
+      function far(k) { var v = wheels.map(function (w) { return w.at[k]; }); return Math.max.apply(null, v) - Math.min.apply(null, v); } if (wheels.length < 3 || far(2) < 0.5 * wheels[0].r || far(0) < 0.5 * wheels[0].r) return null;
       wheels.forEach(function (w) { var l = chain[w.i], k = l.indexOf(hull); w.line = (k < 0 ? l : l.slice(0, k)).reverse(); ofWheel[w.i] = true; });
       // its springs: a part on the body whose name belongs to this wheel, and the rod that comes to meet it from the arm
       function mine(w, re, on) { return n.map(function (_, i) { return i; }).filter(function (i) { return re.test(names[i]) && !/_end$/.test(names[i]) && place2(names[i]) === w.key && on(i); })[0]; }
@@ -213,6 +219,7 @@
       var V = vehicle({ id: 'vehicle', wheels: wheels.map(function (w) { var f = (w.at[2] - (zf + zr) / 2) / Math.max(zf - zr, 1e-6) * 2; return { at: [w.at[0], w.at[1] - ground, w.at[2]], r: w.r, w: w.w, drive: own.drive === 'front' ? +(f > 0.3) : own.drive === 'rear' ? +(f < -0.3) : 1, steer: !many || says === 'none' ? 0 : says === 'all' ? f : f > 0.35 ? 1 : 0 }; }), lo: [lo[0], lo[1] - ground, lo[2]], hi: [hi[0], hi[1] - ground, hi[2]], mass: own.mass, vmax: own.speed, up: own.up || (arms ? 0.36 : 0.16) * r, down: own.down || (arms ? 0.34 : 0.15) * r, lock: own.lock ? own.lock * PI / 180 : 0,
         grip: own.grip, soft: own.soft, turret: tur == null ? null : { at: [pos(tur)[0], pos(tur)[1] - ground, pos(tur)[2]], top: [pos(tur)[0], th - ground, pos(tur)[2]] }, whips: whips.map(function (w) { return { at: [w.at[0], w.at[1] - ground, w.at[2]], len: w.len }; }) });
       if (says === 'all') V.pivotAll = true;
+      var lies = {}; brush.forEach(function (j) { var v = under(j), y = 1e9, k; for (k = 1; k < v.length; k += 3) y = Math.min(y, v[k]); lies[j] = y - ground < 0.25 * r; });
 
       /* Where every node is: each is carried as it was at rest by the nearest above it that moves by itself. All of that in the body's own space. */
       function world(S, scale) {
@@ -225,11 +232,59 @@
         });
         if (tur != null) { var pt2 = pos(tur), Y = turn4([0, 1, 0], S.tur.yaw, pt2), ph = head != null ? pos(head) : pt2, X = turn4([1, 0, 0], -S.tur.pitch, ph); if (head != null) { D[tur] = Y; D[head] = mul4(Y, X); } else D[tur] = mul4(Y, X); }
         whips.forEach(function (w, e) { var s2 = S.whips[e], m = w.bones.length, M = null; w.bones.forEach(function (j) { var q = turn4([1, 0, 0], s2[1] / m, pos(j)), x = turn4([0, 0, 1], -s2[0] / m, pos(j)); M = M ? mul4(M, mul4(q, x)) : mul4(q, x); D[j] = M; }); var b0 = w.bones[0], up = n[b0].parent; while (up >= 0 && !D[up]) up = n[up].parent; if (up >= 0) { var Du = D[up]; w.bones.forEach(function (j) { D[j] = mul4(Du, D[j]); }); } });
-        brush.forEach(function (j) { var p3 = pos(j), sd = p3[0] > 0.01 ? 1 : p3[0] < -0.01 ? -1 : 1; D[j] = turn4([0, 1, 0], -sd * (S.brush || 0), p3); });      // (the front of each sweeps inwards)
+        brush.forEach(function (j) { var p3 = pos(j), sd = p3[0] > 0.01 ? 1 : p3[0] < -0.01 ? -1 : 1; D[j] = turn4([0, 1, 0], -sd * (S.brush || 0), p3); if (lies[j]) { var up3 = 0, sum3 = 0; wheels.forEach(function (w, e) { var k3 = 1 / (Math.pow(w.at[0] - p3[0], 2) + Math.pow(w.at[2] - p3[2], 2) + 1e-4); up3 += k3 * S.wheels[e].t; sum3 += k3; }); D[j][13] += clamp(up3 / sum3, -0.5 * V.r, 0.5 * V.r); } });      // (the front of each sweeps inwards; what lies on the ground goes up as the body sinks)
         for (i = 0; i < n.length; i++) { var a3 = i; while (a3 >= 0 && !D[a3]) a3 = n[a3].parent; W[i] = mul4(B, a3 >= 0 ? mul4(D[a3], rest[i]) : rest[i]); } return W;
       }
       return { glb: g, nodes: n, vehicle: V, wheels: wheels, hull: hull, turret: tur, head: head, whips: whips, brush: brush, world: world, rest: rest, ground: ground, height: all[1][1] - ground, lo: all[0], hi: all[1] };
     }
-    return { vehicle: vehicle, create: create, place: place, step: step, setSeed: setSeed, open: open, meet: meet };
+
+    // ------------------------------------------------------------------ clips
+    /* Driven on a ground of its own until every round is like the one before, and that round written down. In place, heading the way
+       the file does: it is the engine that carries it on, by the speed that the clip names. */
+    var CLIPS = ['idle', 'drive', 'rough', 'left', 'right', 'jump'];
+    function record(m, o) {
+      o = o || {}; var V = m.vehicle, fps = o.fps || 24, r = V.r, turn = 2 * PI * r, P = 4 * turn, out2 = [], flat = { terrain: function () { return 0; } };
+      // rough ground that comes again after four turns of a wheel
+      var rough = { terrain: function (x, z) { var a = 2 * PI * x / P, b = 1.9 * z / V.track; return r * (0.10 * Math.sin(3 * a + b) + 0.075 * Math.sin(5 * a - 2.1 * b + 1) + 0.05 * Math.sin(8 * a + 3.3 * b + 2)); } };
+      function still(S) { var a = PI / 2 - S.h, c = Math.cos(a), s = Math.sin(a); function q(v) { return [c * v[0] - s * v[2], v[1], s * v[0] + c * v[2]]; } var n = q([S.pos[0] - S.px, S.pos[1], S.pos[2] - S.pz]); return { pos: n, R: S.R.map(q), wheels: S.wheels.map(function (w) { return { t: w.t, turn: w.turn, spin: w.spin }; }), tur: { yaw: S.tur.yaw, pitch: S.tur.pitch }, whips: S.whips.map(function (w) { return w.slice(); }), brush: S.brush || 0 }; }
+      // what its turret looks at: about, and back again by the end of the round
+      function eyes(S, t, T, much) { var a = 2 * PI * t / T, h = S.h + much * (0.75 * Math.sin(a) + 0.35 * Math.sin(2 * a + 0.6)), y = 0.08 * much * Math.sin(2 * a); return [S.pos[0] + 50 * Math.cos(h), S.pos[1] + 50 * y, S.pos[2] + 50 * Math.sin(h)]; }
+      // the wheels have to stand as they did at the start: what is missing to a whole turn is shared out over the round
+      function whole(fr, last, k) { ['spin'].concat(fr[0].brush != null ? ['brush'] : []).forEach(function (w) { (w === 'spin' ? fr[0].wheels : [0]).forEach(function (_, e) { function at(f) { return w === 'spin' ? f.wheels[e] : f; } var a = at(fr[0])[w], d = at(last)[w] - a, n = Math.round(d / (2 * PI)) * 2 * PI, x; fr.forEach(function (f, i) { x = at(f)[w] - a; at(f)[w] = a + x + (n - d) * i / k; }); }); }); return fr; }
+      function round(name, env, T, go, life) {      // one round of T seconds, after enough of them
+        var n = Math.max(8, Math.round(T * fps)), dt = T / n, S = create(V, env, { h: 0 }), i, fr = [], warm = Math.ceil(Math.max(6, 2 * T) / T) * n; for (i = 0; i < warm + n; i++) { if (i >= warm) fr.push(still(S)); var q = go(S); q.aim = eyes(S, S.t, T, life); step(S, V, q, { life: 0 }, env, dt); } var C = { name: name, loop: true, duration: T, speed: 0, frames: whole(fr, still(S), n) }; return C;
+      }
+      (o.clips || CLIPS).forEach(function (name) {
+        var v = o.speed || 0.35 * V.vmax, C, T; if (name === 'idle') C = round(name, flat, 6, function () { return { speed: 0 }; }, 1);
+        else if (name === 'drive') { C = round(name, flat, 2 * turn / v, function () { return { speed: v, heading: 0 }; }, 0.12); C.speed = v; }
+        else if (name === 'rough') {      // how long a round takes there is found by driving one
+          var w = Math.min(v, 2.2 * Math.sqrt(G0 * r)), S = create(V, rough, { h: 0 }), at = [], k = 0; T = P / w; for (k = 0; k < 2 && T; k++) { S = create(V, rough, { h: 0 }); at = []; var dt = T / Math.max(8, Math.round(T * fps)); while (at.length < 6 && S.t < 60 * T) { var x = S.px; step(S, V, { speed: w, heading: 0 }, { life: 0 }, rough, dt); if (Math.floor(S.px / P) > Math.floor(x / P)) at.push(S.t - dt * (S.px - P * Math.floor(S.px / P)) / Math.max(S.px - x, 1e-9)); } if (at.length === 6) T = (at[5] - at[2]) / 3; }
+          C = round(name, rough, T, function () { return { speed: w, heading: 0 }; }, 0.12); C.speed = P / T;
+        } else if (name === 'left' || name === 'right') {      // as many turns of the wheels as come out nearly whole for the inner and the outer ones
+          var side = name === 'left' ? -0.6 : 0.6, S1 = create(V, flat, {}), a0, best = 9, n2, rate; for (k = 0; k < 400; k++) step(S1, V, { speed: 0.6 * v, steer: side }, { life: 0 }, flat, 1 / 60); rate = S1.wheels.map(function (q) { return Math.abs(q.rate) / (2 * PI); }); a0 = Math.max.apply(null, rate); for (k = 2; k <= 10; k++) { var off = 0.012 * k; rate.forEach(function (q) { var t = q * k / a0; off = Math.max(off, 0.012 * k + Math.abs(t - Math.round(t)) / Math.max(t, 0.5)); }); if (off < best) { best = off; n2 = k; } }
+          C = round(name, flat, n2 / a0, function () { return { speed: 0.6 * v, steer: side }; }, 0.12); C.speed = S1.v; C.turn = -S1.om;
+        } else if (name === 'jump') {
+          var S3 = create(V, flat, {}), d3 = 1 / fps, f3 = [], rest3; for (k = 0; k < 2 * fps; k++) step(S3, V, { aim: [S3.pos[0] + 50, S3.pos[1], 0] }, { life: 0 }, flat, d3); for (k = 0; k < 4 * fps; k++) { f3.push(still(S3)); step(S3, V, { jump: k === 0, aim: [S3.pos[0] + 50, 0.5, 0] }, { life: 0 }, flat, d3); var m3 = Math.abs(S3.vel[1]) + Math.abs(S3.w[0]) + Math.abs(S3.w[2]); rest3 = m3 < 0.02 && S3.off === 0 ? (rest3 || 0) + 1 : 0; if (k > fps && rest3 > 4) break; } f3.push(still(S3)); C = { name: name, loop: false, duration: (f3.length - 1) * d3, speed: 0, frames: f3 };
+        } else return; out2.push(C);
+      }); return out2;
+    }
+    function bake(m, clips, o) {
+      o = o || {}; var g = m.glb, n = m.nodes, json = JSON.parse(JSON.stringify(g.json, function (k, v) { return k === 'cache' ? undefined : v; })), parts = [g.bin], size = g.bin.length, rest = m.rest; json.animations = o.keep && json.animations || [];
+      if (o.keep) json.animations = json.animations.filter(function (a) { return !clips.some(function (c) { return c.name === a.name; }); });
+      function local(W, i) { var p = n[i].parent; return G.split(p < 0 ? W[i] : G.mul(G.inv(W[p]), W[i])); }
+      function put(arr, type, lo, hi) { while (size % 4) { parts.push(new Uint8Array(1)); size++; } var u = new Uint8Array(arr.buffer, arr.byteOffset, arr.byteLength); json.bufferViews.push({ buffer: 0, byteOffset: size, byteLength: u.length }); parts.push(u); size += u.length; var a = { bufferView: json.bufferViews.length - 1, componentType: 5126, count: arr.length / { SCALAR: 1, VEC3: 3, VEC4: 4 }[type], type: type }; if (lo) { a.min = lo; a.max = hi; } json.accessors.push(a); return json.accessors.length - 1; }
+      var base = n.map(function (_, i) { return local(rest, i); }), set = {};
+      clips.forEach(function (c) {
+        var fr = c.loop ? c.frames.concat([c.frames[0]]) : c.frames, k = fr.length, an = { name: c.name, channels: [], samplers: [] }, tm = new Float32Array(k), ti, L; for (var i = 0; i < k; i++) tm[i] = c.duration * i / (k - 1); ti = put(tm, 'SCALAR', [0], [tm[k - 1]]); L = fr.map(function (S) { var W = m.world(S, 1); return n.map(function (_, i) { return local(W, i); }); });
+        n.forEach(function (q, i) {
+          var r = new Float32Array(4 * k), t = new Float32Array(3 * k), dr = 0, dt = 0, e, a; for (e = 0; e < k; e++) { var l = L[e][i], b = base[i], s = 1; if (e && l.r[0] * r[4 * e - 4] + l.r[1] * r[4 * e - 3] + l.r[2] * r[4 * e - 2] + l.r[3] * r[4 * e - 1] < 0) s = -1; for (a = 0; a < 4; a++) r[4 * e + a] = s * l.r[a]; for (a = 0; a < 3; a++) { t[3 * e + a] = l.t[a]; dt = Math.max(dt, Math.abs(l.t[a] - b.t[a])); } dr = Math.max(dr, 1 - Math.abs(l.r[0] * b.r[0] + l.r[1] * b.r[1] + l.r[2] * b.r[2] + l.r[3] * b.r[3])); }
+          if (dr < 1e-9 && dt < 1e-5 * (1 + m.height)) return; set[i] = true; if (dr >= 1e-9) { an.samplers.push({ input: ti, output: put(r, 'VEC4'), interpolation: 'LINEAR' }); an.channels.push({ sampler: an.samplers.length - 1, target: { node: i, path: 'rotation' } }); } if (dt >= 1e-5 * (1 + m.height)) { an.samplers.push({ input: ti, output: put(t, 'VEC3'), interpolation: 'LINEAR' }); an.channels.push({ sampler: an.samplers.length - 1, target: { node: i, path: 'translation' } }); }
+        });
+        an.extras = { loop: !!c.loop, speed: c.speed || 0, frames: c.frames.length }; if (c.turn) an.extras.turn = c.turn; if (c.name === 'rough') an.extras.uneven = true; if (c.name === 'jump') an.extras.jumps = true; if (an.channels.length) json.animations.push(an);
+      });
+      Object.keys(set).forEach(function (i) { var q = json.nodes[i], l = base[i]; delete q.matrix; q.translation = l.t; q.rotation = l.r; q.scale = l.s; });
+      var bin = new Uint8Array(size), at = 0; parts.forEach(function (p) { bin.set(p, at); at += p.length; }); json.buffers = json.buffers && json.buffers.length ? json.buffers : [{}]; json.buffers[0] = { byteLength: size }; if (!json.animations.length) delete json.animations; return G.write(json, bin);
+    }
+    return { vehicle: vehicle, create: create, place: place, step: step, setSeed: setSeed, open: open, meet: meet, record: record, bake: bake };
   };
 });
